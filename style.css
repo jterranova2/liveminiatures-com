@@ -226,6 +226,10 @@ h1 {
 .sketch .strip:nth-child(3) { top: 74%; width: 52%; left: 18%; }
 .sjc .strip:nth-child(2) { top: 58%; width: 74%; }
 .sjc .strip:nth-child(3) { display: none; }
+.cali .field { transform: rotate(-18deg) skewX(-6deg); left: 16%; right: 12%; top: 26%; height: 54%; }
+.cali .strip:nth-child(1) { top: 20%; width: 88%; left: 0; right: auto; }
+.cali .strip:nth-child(2) { top: 48%; width: 42%; left: 10%; right: auto; }
+.cali .strip:nth-child(3) { top: 76%; width: 64%; left: 18%; right: auto; }
 
 @media (max-width: 980px) {
   .room { grid-template-columns: minmax(0, 1fr); }

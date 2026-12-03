@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0a0c0d" />
+    <meta name="color-scheme" content="dark" />
+    <title>Cali Grid Miniature</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="./assets/index-DZVvor2S.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DuS7-jd1.css">
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <aside class="card panel" aria-label="California grid now">
+      <header>
+        <h1>Cali Grid Miniature</h1>
+        <p class="sub">Bay Area board · California ISO grid</p>
+        <p id="status" class="status" role="status">Loading…</p>
+      </header>
+
+      <section class="demand">
+        <h2>Demand</h2>
+        <p class="hero"><span id="demand">—</span><small> GW</small></p>
+        <p class="fine" id="demand-sub">&nbsp;</p>
+      </section>
+
+      <section>
+        <h2>Supply mix</h2>
+        <div id="mixbar" class="mixbar" aria-hidden="true"></div>
+        <table id="mix" class="mix"></table>
+        <p class="fine" id="mix-sub">&nbsp;</p>
+      </section>
+
+      <section class="pair">
+        <div>
+          <h2>Price</h2>
+          <p class="big"><span id="np15">—</span></p>
+          <p class="fine">NP15 hub, $/MWh · <span id="sp15">SP15 —</span></p>
+        </div>
+        <div>
+          <h2>Carbon</h2>
+          <p class="big"><span id="carbon">—</span></p>
+          <p class="fine">kg CO₂ per MWh · <span id="co2">— t/h</span></p>
+        </div>
+      </section>
+      <button id="about-btn" class="link">About the data</button>
+    </aside>
+
+    <section class="card timeline" aria-label="Replay of the day">
+      <div class="controls">
+        <button id="prev" title="Previous day" aria-label="Previous day">‹</button>
+        <span id="date" class="date">—</span>
+        <button id="next" title="Next day" aria-label="Next day">›</button>
+        <span class="gap"></span>
+        <button id="play" class="primary" aria-label="Replay the day">▶ Replay</button>
+        <select id="speed" aria-label="Replay speed">
+          <option value="10">Slow</option>
+          <option value="30" selected>Normal</option>
+          <option value="90">Fast</option>
+        </select>
+        <button id="live" class="live">● Live</button>
+        <button id="home" title="Reset the camera" aria-label="Reset view">Reset view</button>
+      </div>
+      <div id="chart" class="chart"></div>
+    </section>
+
+    <div id="about" class="card about" hidden>
+      <button id="about-close" class="close" aria-label="Close">×</button>
+      <h2>About the data</h2>
+      <p>Demand, supply mix and carbon are the California ISO's public five-minute figures for its whole grid (Today's Outlook). Prices are the real-time five-minute price at the NP15 trading hub, which covers Northern California, with SP15 in the south for comparison (OASIS).</p>
+      <p>The board shows the Bay Area. The numbers are for all of the CAISO grid, so the turbines, plumes, battery yards and lines move with statewide output. Where the scenery sits is illustrative.</p>
+      <p><b>Batteries</b> below zero are charging. <b>Imports</b> below zero mean California is exporting. <b>Other</b> is everything else CAISO lists. <b>Hydro</b> is large and small hydro together.</p>
+      <p id="about-source">This page replays recorded California ISO public data baked into the build. It is not live.</p>
+    </div>
+
+
+    <div id="site-card" class="card site-card" hidden>
+      <button id="site-card-close" class="close" aria-label="Close">×</button>
+      <p class="sub" id="site-card-kind"></p>
+      <h2 id="site-card-name"></h2>
+      <p class="big" id="site-card-figure">—</p>
+      <p class="fine" id="site-card-sub"></p>
+      <p class="fine">Where this sits on the board is illustrative. The figure is for the whole California ISO grid, not this site.</p>
+    </div>
+
+    <footer class="credit">Created by Justin Terranova</footer>
+  </body>
+</html>
