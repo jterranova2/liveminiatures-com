@@ -1,0 +1,311 @@
+/* Live Miniatures lobby.
+   Visual system matched to justinterranova.com (Night shift, live styles.css?v=19):
+   near-black graphite, white ink, mint accent, Geist and Geist Mono. */
+
+:root {
+  --bg: #0a0c0d;
+  --surface: #0f1314;
+  --panel: #0f1314;
+  --panel-2: #131819;
+  --ink: #eef2f1;
+  --ink-2: #b6c0bd;
+  --muted: #7f8b88;
+  --rule: #1f2629;
+  --line-2: #2a3337;
+  --accent: #8ff5cf;
+  --accent-soft: rgba(143, 245, 207, .08);
+  --accent-ink: #04140e;
+  --serif: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16.5px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: var(--rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .22em;
+  transition: color .15s, text-decoration-color .15s;
+}
+a:hover { color: var(--accent); text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+
+.skip {
+  position: absolute; left: 16px; top: -48px; z-index: 20;
+  background: var(--accent); color: var(--accent-ink);
+  padding: 8px 14px; font-size: 14px; text-decoration: none;
+}
+.skip:focus { top: 12px; color: var(--accent-ink); }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding-inline: clamp(16px, 4.5vw, 56px); }
+
+/* Header — same sticky bar as justinterranova.com */
+.top {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(10, 12, 13, .86);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--rule);
+}
+.top-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 62px; gap: 16px;
+}
+.brand {
+  font: 600 16px/1 var(--sans);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+.brand::before {
+  content: "";
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  flex: none;
+}
+.brand:hover { color: var(--ink); }
+.brand .name { display: flex; flex-direction: column; gap: 5px; }
+.brand .name b { font: 600 16px/1 var(--sans); letter-spacing: -0.01em; }
+.brand .credit-line {
+  font: 400 11px/1 var(--mono);
+  letter-spacing: .01em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.top-nav {
+  display: flex; align-items: center;
+  gap: clamp(14px, 2.4vw, 30px);
+  font: 500 13px/1 var(--mono);
+  letter-spacing: .01em;
+}
+.top-nav a { text-decoration: none; color: var(--muted); }
+.top-nav a:hover { color: var(--ink); }
+.top-nav a[aria-current="page"] { color: var(--ink); }
+
+/* Lobby intro — hero typography */
+.intro { padding-top: clamp(44px, 8vw, 104px); padding-bottom: clamp(36px, 5vw, 72px); }
+.kicker, .lbl {
+  display: block;
+  font: 500 12px/1.4 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+h1 {
+  margin-top: 18px;
+  font: 600 clamp(2.3rem, 1.5rem + 2.4vw, 3.4rem)/1.04 var(--serif);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  max-width: 18ch;
+}
+.lead, .hero-sub {
+  margin-top: 20px;
+  font: 400 clamp(1.1rem, 1rem + .4vw, 1.3rem)/1.45 var(--sans);
+  color: var(--ink-2);
+  letter-spacing: -0.01em;
+  max-width: 40ch;
+  text-wrap: balance;
+}
+
+/* Room tiles — same card language as the portfolio work cards */
+.rooms { display: grid; gap: 16px; padding-bottom: clamp(48px, 7vw, 96px); }
+.room {
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--panel);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+.room .body, .card-txt {
+  padding: clamp(22px, 3vw, 40px);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.room .lbl { margin: 0; }
+.room h2 {
+  margin-top: 10px;
+  font: 600 clamp(1.8rem, 1.4rem + 1.4vw, 2.6rem)/1.02 var(--sans);
+  letter-spacing: -.035em;
+}
+.where {
+  margin-top: 12px;
+  font-size: 1.15rem;
+  line-height: 1.4;
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+.room .body > p:last-of-type {
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 15.5px;
+}
+.open {
+  margin-top: auto;
+  padding-top: 22px;
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  min-height: 44px;
+  font: 500 13.5px/1.3 var(--mono);
+  color: var(--accent);
+  text-decoration: none;
+}
+.open::after { content: " →"; }
+.open:hover { color: #b4ffe3; }
+.rooms > li { display: grid; }
+.room, .room .body { height: 100%; }
+
+.sketch {
+  position: relative;
+  min-height: 220px;
+  background: #070b14;
+  border-left: 1px solid var(--rule);
+  overflow: hidden;
+}
+.sketch::before {
+  content: "";
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: .45;
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent);
+  mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent);
+  pointer-events: none;
+}
+.tag {
+  position: absolute; left: 16px; top: 16px; z-index: 1;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.field {
+  position: absolute;
+  left: 10%; right: 8%;
+  top: 30%; height: 52%;
+  transform: skewX(-16deg);
+}
+.strip {
+  position: absolute;
+  left: 0; right: 16%;
+  height: 9px;
+  border-radius: 1px;
+  background:
+    repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 16px) 10px 3px / auto 2px no-repeat,
+    #1a2428;
+  box-shadow: 0 0 0 1px var(--rule);
+  opacity: .9;
+}
+.sketch .strip:nth-child(1) { top: 18%; }
+.sketch .strip:nth-child(2) { top: 46%; width: 70%; }
+.sketch .strip:nth-child(3) { top: 74%; width: 52%; left: 18%; }
+.sjc .strip:nth-child(2) { top: 58%; width: 74%; }
+.sjc .strip:nth-child(3) { display: none; }
+
+@media (max-width: 980px) {
+  .room { grid-template-columns: minmax(0, 1fr); }
+  .sketch {
+    order: -1;
+    min-height: 0;
+    aspect-ratio: 1200 / 560;
+    border-left: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+}
+
+/* About */
+.prose {
+  padding-top: clamp(44px, 8vw, 104px);
+  padding-bottom: clamp(56px, 8vw, 104px);
+  max-width: 46rem;
+}
+.prose h1 { max-width: 16ch; }
+.prose h1 + p { margin-top: 20px; color: var(--ink-2); font-size: 1.15rem; line-height: 1.45; letter-spacing: -.01em; }
+.prose p { margin-top: 14px; color: var(--ink-2); }
+.prose p a { color: var(--ink); }
+.prose h2 {
+  margin-top: 40px;
+  font: 500 12px/1.4 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.prose ul { margin-top: 8px; }
+.prose li {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: 15.5px;
+}
+.prose li:last-child { border-bottom: 1px solid var(--rule); }
+.prose li b { font-weight: 600; color: var(--ink); }
+.credits { margin-top: 8px; }
+.credits > div {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+.credits > div:last-child { border-bottom: 1px solid var(--rule); }
+.credits dt {
+  font: 600 15px/1.3 var(--sans);
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.credits dd { margin: 4px 0 0; color: var(--ink-2); font-size: 15.5px; }
+.credits a { color: var(--ink); }
+.note { margin-top: 20px; font-size: 14.5px; color: var(--muted); max-width: 46rem; }
+
+/* Footer — same bar as justinterranova.com */
+.foot { border-top: 1px solid var(--rule); }
+.foot-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 24px;
+  padding-block: 22px 28px;
+  font: 400 12.5px/1.4 var(--mono);
+  color: var(--muted);
+}
+.foot-inner a { color: var(--ink-2); text-decoration: none; }
+.foot-inner a:hover { color: var(--accent); }
+.foot-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+
+@media (max-width: 520px) {
+  .top-inner {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 62px;
+    padding-block: 12px 10px;
+    gap: 10px 16px;
+  }
+  .top-nav { gap: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
