@@ -32,7 +32,7 @@ When a room is ready to live on this site, put its static build in a folder at t
 
 - `/ewr/` — EWR Miniature (today the live map is still at https://www.justinterranova.com/ewr/)
 - `/sjc/` — SJC Miniature (today https://www.justinterranova.com/sjc/)
-- `/cali/` — Cali Grid Miniature (static replay of recorded CAISO data)
+- `/cali/` — California Grid Miniature: a single-file 3D model of the state grid that replays real days of public California ISO and EIA data
 
 EWR and SJC folders are not in this draft; the lobby links to the maps where they already are. Cali Grid is included at `/cali/`. Room builds already use a relative Vite base (`./`), so they work from those paths. Each folder needs its trailing slash. Moving the builds here is a later step and needs Justin's OK.
 
