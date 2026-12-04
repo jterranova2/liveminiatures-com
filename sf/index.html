@@ -3,9 +3,111 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#181613" />
-    <title>San Francisco · Live Miniatures preview</title>
+    <meta name="theme-color" content="#0a0c0d" />
+    <title>San Francisco · Live Miniatures</title>
+    <!-- fallback:start -->
+    <meta name="description" content="A 3D miniature of San Francisco and the bay, from the Golden Gate Bridge to the Bay Bridge, lit by the sun’s position over the city right now and the current weather. Created by Justin Terranova." />
+    <link rel="canonical" href="https://liveminiatures.com/sf/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Live Miniatures" />
+    <meta property="og:url" content="https://liveminiatures.com/sf/" />
+    <meta property="og:title" content="San Francisco · Live Miniatures" />
+    <meta property="og:description" content="A 3D miniature of San Francisco and the bay, lit by the sun’s position over the city right now and the current weather." />
+    <meta property="og:image" content="https://liveminiatures.com/media/sf-thumb.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      /* Fallback: a still of the model when WebGL 2 is missing, or the model fails or stalls (script below).
+         The caption keeps the title and credit; a note adds one line and the way home. The stage is only
+         made invisible, never display:none, because the scene sizes itself from it. */
+      #fb-still,.fb-note{display:none}
+      html.fallback #stage{visibility:hidden}
+      html.fallback #home,html.fallback #gesture,html.fallback #mode,html.fallback #more,
+      html.fallback #summary,html.fallback #wxnote,html.fallback #details{display:none}
+      html.fallback #fb-still{display:block;position:fixed;inset:0;z-index:1}
+      #fb-still img{display:block;width:100%;height:100%;object-fit:cover}
+      @media (max-aspect-ratio:4/5){#fb-still img{object-fit:contain}}
+      html.fallback .fb-note{display:block;position:fixed;z-index:4;left:16px;bottom:16px;width:330px;margin:0;padding:12px 16px;
+        background:var(--card,#fbf6ec);color:var(--card-ink,#221e18);border:1px solid #3c32231f;border-radius:16px;box-shadow:0 10px 32px #00000059;
+        font:500 13.5px/1.4 var(--sans,"Geist",ui-sans-serif,system-ui,sans-serif)}
+      html.night .fb-note{border-color:#ffffff14}
+      .fb-note p{margin:0}
+      .fb-note a{display:inline-flex;align-items:center;min-height:32px;margin-top:4px;color:inherit;font-weight:600;text-decoration:none}
+      .fb-note a:hover{text-decoration:underline;text-underline-offset:2px}
+      .fb-note a:focus-visible{outline:2px solid #3d7f8f;outline-offset:2px;border-radius:4px}
+      @media (max-width:640px){html.fallback .fb-note{left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;border-radius:14px;padding:10px 14px}}
+    </style>
+    <script>
+      /* Never leave San Francisco on an empty stage. Before the bundle runs, check for WebGL 2 (this three.js build
+         needs it); then show a still of the model if the bundle fails to load or throws before the scene has drawn
+         a few frames, or after 10 s of visible waiting with no scene. A scene that turns up after that wait takes
+         over again. Add ?nowebgl to the address to see the still. */
+      (function () {
+        var html = document.documentElement, why = '', broke = false, done = false, wait = false, t = 0,
+          line = {
+            nowebgl: 'This 3D model needs WebGL to run. Here\u2019s a still of it.',
+            error: 'The 3D model couldn\u2019t start in this browser. Here\u2019s a still of it.',
+            slow: 'The 3D model is slow to start. Here\u2019s a still of it.'
+          };
+        if (/[?&]nowebgl(?:[=&]|$)/.test(location.search)) {
+          var gc = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (k) { return /webgl/i.test(k) ? null : gc.apply(this, arguments); };
+        }
+        function up() { var s = document.getElementById('stage'); return !!(s && s.querySelector('canvas')); }
+        function paint() {
+          var box = document.getElementById('fb-still'), p = document.getElementById('fb-line');
+          if (!why || !box || !p) return;
+          if (!box.firstChild) {
+            var img = new Image();
+            img.alt = 'A still of the San Francisco model, from the Golden Gate Bridge to the Bay Bridge';
+            img.decoding = 'async';
+            img.onerror = function () { img.onerror = null; img.src = '../media/sf-thumb.webp'; };
+            img.src = '../lab/sf.jpg';
+            box.appendChild(img);
+          }
+          p.textContent = line[why];
+        }
+        function fail(w) {
+          if (done || why === 'nowebgl') return;
+          why = w; clearTimeout(t);
+          html.classList.add('fallback'); html.setAttribute('data-fallback', w);
+          paint();
+        }
+        function settle() {
+          done = true; clearTimeout(t); clearInterval(poll);
+          document.removeEventListener('visibilitychange', arm);
+          if (why) { why = ''; html.classList.remove('fallback'); html.removeAttribute('data-fallback'); }
+        }
+        /* The scene counts as up once its canvas is in #stage and three frames have passed with no error. */
+        function check() {
+          if (done || broke || wait || !up()) return;
+          wait = true;
+          var n = 0;
+          (function frame() {
+            if (broke) return;
+            if (++n < 4) { requestAnimationFrame(frame); return; }
+            settle();
+          })();
+        }
+        function arm() {
+          clearTimeout(t);
+          if (!why && !done && !document.hidden) t = setTimeout(function () { check(); if (!wait) fail('slow'); }, 10000);
+        }
+        addEventListener('error', function (e) {
+          if (done) return;
+          var s = e.target;
+          if (s && s.tagName === 'SCRIPT' || s === window && (!e.filename || e.filename.indexOf(location.origin + '/') === 0)) {
+            broke = true; fail('error');
+          }
+        }, true);
+        document.addEventListener('visibilitychange', arm);
+        document.addEventListener('DOMContentLoaded', paint);
+        var poll = setInterval(check, 500), gl = null;
+        try { gl = window.WebGL2RenderingContext ? document.createElement('canvas').getContext('webgl2') : null; } catch (e) {}
+        if (gl) { var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); arm(); }
+        else { clearInterval(poll); fail('nowebgl'); }
+      })();
+    </script>
+    <!-- fallback:end -->
     <link rel="icon" href="data:," />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -42,6 +144,11 @@
     </aside>
     <button id="home" class="fab" title="Back to the opening view">Reset view</button>
     <p id="gesture" class="gesture" aria-hidden="true">Drag · tilt · zoom</p>
+
+    <!-- fallback:start -->
+    <div id="fb-still"></div>
+    <div id="fb-note" class="fb-note"><p id="fb-line"></p><a href="../">← Live Miniatures</a></div>
+    <!-- fallback:end -->
 
   </body>
 </html>
