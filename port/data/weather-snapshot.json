@@ -1,0 +1,16 @@
+{
+ "kind": "snapshot",
+ "at": "2026-12-02T19:40:00+00:00",
+ "text": "Clear",
+ "tempF": 52,
+ "windDir": "W",
+ "windKt": 4,
+ "gustKt": null,
+ "visMi": 10,
+ "tideFt": null,
+ "tideTrend": null,
+ "nextTide": null,
+ "sources": [
+  "NWS Newark (KEWR), stored copy"
+ ]
+}
