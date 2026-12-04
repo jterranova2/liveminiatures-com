@@ -3,228 +3,281 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0c0d">
 <title>New York Harbor · Live Miniatures</title>
 <meta name="description" content="A tabletop model of New York Harbor: the real coastline, container terminals and anchorages, with a simulated day of ship traffic you can replay. Created by Justin Terranova.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <style>
-:root{color-scheme:light dark;
- --sea:light-dark(#86bcc4,#0e2830);--sea2:light-dark(#9ccbd1,#123139);--land:light-dark(#f5eddb,#2a312e);--edge:light-dark(#c9b893,#0b1110);--park:light-dark(#d9e6bd,#2c3b2b);--ind:light-dark(#ece2cf,#313835);--yard:light-dark(#e3d9c8,#3a403d);
- --page:light-dark(#efe7d6,#121719);--card:light-dark(#fffaf0,#1a2023);--ink:light-dark(#1b2326,#eee9de);--soft:light-dark(#545f62,#a8afad);--line:light-dark(#e6dcc8,#2e3639);--tile:light-dark(#f4ecdc,#232b2e);
- --acc:light-dark(#1d5fae,#82b8f2);--shipe:light-dark(#2c373b,#0a0f10);--wl:light-dark(#2f6670,#8cc9d2);--lab:light-dark(#6d5f45,#b9b2a2);
- --c-container:light-dark(#fdfcf8,#e4e9ea);--c-tanker:light-dark(#9a4f3c,#d98a6e);--c-cruise:light-dark(#7a58c8,#bba3f0);--c-ferry:#f07a22;--c-tug:light-dark(#3f4a52,#9aa6ad);
- --fh:34px}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;
+ --bg:#0a0c0d;--panel:#0f1314;--panel2:#141a1c;--ink:#eef2f1;--sub:#b3bdba;--dim:#7f8b88;--line:#1f2629;--edge:#2a3337;--mint:#8ff5cf;--mint-ink:#04140e;
+ --sea:#0c151a;--sea2:#0e1a20;--grat:#122029;--land:#161b1d;--coast:#2d3c42;--ind:#1a2022;--park:#141d19;--crane:#6b7a7e;--wl:#5c7884;
+ --c-container:#e3eae8;--c-tanker:#c9845f;--c-cruise:#a99be8;--c-ferry:#e3c26b;--c-tug:#8a9693;
+ --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+ --hh:84px;--sh:60px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-html,body{margin:0}
-body{background:var(--page);color:var(--ink);font:15px/1.45 "Archivo",system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:inherit;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:3px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overscroll-behavior:none}
+a{color:inherit;text-decoration-line:underline;text-decoration-color:var(--edge);text-decoration-thickness:1px;text-underline-offset:.22em}
+a:hover{color:var(--mint);text-decoration-color:currentColor}
 button{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.card{background:var(--card);border-radius:18px;box-shadow:0 10px 28px rgba(0,0,0,.14),0 1px 0 rgba(0,0,0,.04)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+
+/* chart */
+.stage{position:fixed;inset:0;margin:0;background:var(--bg);overflow:hidden}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#map.drag{cursor:grabbing}
+#map.over{cursor:pointer}
+.load{position:absolute;inset:0;display:grid;place-items:center;font:500 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);pointer-events:none}
+.tip{position:absolute;z-index:6;left:0;top:0;pointer-events:none;padding:8px 11px 9px;border-radius:10px;background:var(--panel);border:1px solid var(--edge);box-shadow:0 8px 22px rgba(0,0,0,.5);font-size:12.5px;line-height:1.4;color:var(--sub);white-space:nowrap}
+.tip[hidden]{display:none}
+.tip b{display:flex;align-items:center;gap:7px;margin-bottom:2px;color:var(--ink);font-weight:600;font-size:13.5px}
+svg text{font-family:var(--sans)}
+.m-out{fill:var(--bg)}
+.m-sea{fill:var(--sea);stroke:var(--line)}
+.m-grat{fill:none;stroke:var(--grat)}
+.m-anch{fill:var(--sea2);stroke:#2f4851;stroke-dasharray:5 4}
+.m-land{fill:var(--land);stroke:var(--coast);stroke-linejoin:round}
+.m-ind{fill:var(--ind)}
+.m-park{fill:var(--park)}
+.m-yard{fill:url(#box);stroke:#34413f}
+.m-crane{fill:none;stroke:var(--crane);stroke-linecap:round}
+.wl{fill:var(--wl);font-style:italic;letter-spacing:.03em}
+.ll{fill:var(--dim);font-weight:500;letter-spacing:.16em;opacity:.75}
+.al{fill:#4d6872;font-style:italic}
+.tl{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
+.sl{fill:var(--sub);font-weight:500;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
+.sl.on{fill:var(--ink);font-weight:600}
+.trail{fill:none;stroke:var(--mint);stroke-linecap:butt}
+.hl{stroke:var(--bg);stroke-linejoin:round}
+.hl.on{stroke:var(--mint)}
+.hl-container{fill:var(--c-container)}.hl-tanker{fill:var(--c-tanker)}.hl-cruise{fill:var(--c-cruise)}.hl-ferry{fill:var(--c-ferry)}.hl-tug{fill:var(--c-tug)}
+.br{fill:none;stroke:var(--bg);stroke-opacity:.6}
+.ring{fill:none;stroke:var(--mint)}
 
 /* header */
-.hdr{margin:10px 10px 0;padding:10px 14px 12px 16px;display:flex;align-items:flex-start;gap:12px}
-.eb{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
-.eb a{display:inline-block;padding:12px 6px 12px 0;margin:-12px 0;text-decoration:none}
-.eb a:hover{text-decoration:underline}
-.hdr h1{margin:3px 0 0;font-size:22px;line-height:1.1;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
-.sim{margin:6px 0 0;font-size:13px;line-height:1.3;font-weight:600;display:flex;align-items:center;gap:8px}
-.sim i{flex:none;width:8px;height:8px;border-radius:50%;background:#ff8a2a;box-shadow:0 0 0 3px rgba(255,138,42,.25)}
-.clock{margin-left:auto;text-align:right;font-size:12px;color:var(--soft);white-space:nowrap;padding-top:4px}
-.clock b{display:block;font-size:24px;line-height:1.05;font-weight:800;font-stretch:112%;color:var(--ink);font-variant-numeric:tabular-nums}
+.hdr{position:fixed;z-index:4;top:calc(8px + var(--sat));left:8px;right:8px;margin:0;padding:9px 12px 10px 14px;display:flex;align-items:flex-start;gap:12px}
+.eb{font:500 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.eb a{display:inline-block;padding:10px 6px 10px 0;margin:-10px 0;text-decoration:none}
+.eb a:hover{color:var(--ink)}
+.hdr h1{margin:3px 0 0;font-size:19px;line-height:1.15;font-weight:600;letter-spacing:-.015em}
+.sim{margin:4px 0 0;font-size:12.5px;line-height:1.3;color:var(--sub);display:flex;align-items:center;gap:7px}
+.sim i,.bar .lbl i{flex:none;width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor}
+.clock{margin-left:auto;padding-top:2px;text-align:right;font:500 10.5px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.clock b{display:block;margin-bottom:3px;font:500 22px/1 var(--mono);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
 
-/* map */
-.stage{position:relative;height:56vh;height:clamp(300px,56svh,680px);margin-top:10px;background:var(--sea);overflow:hidden}
-#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-#map.drag{cursor:grabbing}
-.load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:var(--ink);pointer-events:none}
-.fab{position:absolute;z-index:2;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
-.fab button{width:42px;height:42px;border-radius:50%;border:0;background:var(--card);box-shadow:0 4px 12px rgba(0,0,0,.18);display:grid;place-items:center;cursor:pointer;padding:0}
-.fab svg{width:19px;height:19px}
-#det{position:absolute;z-index:3;left:10px;right:10px;bottom:10px;background:var(--card);box-shadow:0 8px 22px rgba(0,0,0,.22);margin:0}
+/* map controls */
+.fab{position:fixed;z-index:3;right:8px;top:calc(var(--hh) + 16px + var(--sat));display:flex;flex-direction:column;gap:6px}
+.fab button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--sub);box-shadow:0 6px 16px rgba(0,0,0,.4);display:grid;place-items:center;cursor:pointer;padding:0}
+.fab button:hover{color:var(--ink);border-color:var(--edge)}
+.fab svg{width:18px;height:18px}
+.lgd{position:fixed;z-index:2;left:8px;bottom:calc(var(--sh) + 66px);max-width:calc(100% - 16px);display:flex;flex-wrap:wrap;align-items:center;gap:3px 11px;margin:0;padding:5px 10px;list-style:none;font-size:11.5px;font-weight:500;line-height:1.3;color:var(--sub);border-radius:10px;background:rgba(15,19,20,.9);border:1px solid var(--line);pointer-events:none}
+.lgd li{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.lgd .tr i{width:16px;height:2px;border-radius:1px;background:linear-gradient(90deg,rgba(143,245,207,0),var(--mint))}
+#det{position:fixed;z-index:4;left:8px;right:8px;bottom:calc(var(--sh) + 66px);margin:0;padding:10px 12px 12px}
 #det[hidden]{display:none}
-.lgd{position:absolute;z-index:1;left:8px;bottom:8px;max-width:calc(100% - 16px);display:flex;flex-wrap:wrap;align-items:center;gap:3px 11px;margin:0;padding:6px 11px;list-style:none;font-size:12px;font-weight:600;line-height:1.2;border-radius:12px;background:color-mix(in srgb,var(--card) 90%,transparent);box-shadow:0 3px 10px rgba(0,0,0,.14);pointer-events:none}
-.lgd li{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.lgd .hull{width:15px;height:8px}.lgd .hull.tug{width:9px}
+body.sel .lgd,body.sheet .lgd,body.sheet #det{display:none}
 
 /* replay bar */
-.bar{margin:10px;background:#15191b;color:#f3efe6;border-radius:999px;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 5px;box-shadow:0 8px 22px rgba(0,0,0,.22)}
-.bar .pp{width:44px;height:44px;border-radius:50%;border:0;background:#f3efe6;color:#15191b;display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
-.bar .pp svg{width:16px;height:16px}
-.bar .lbl{display:flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap}
-.bar .lbl i{width:8px;height:8px;border-radius:50%;background:#ff8a2a;box-shadow:0 0 0 3px rgba(255,138,42,.25)}
+.bar{position:fixed;z-index:4;left:8px;right:8px;bottom:calc(var(--sh) + 8px);height:50px;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:999px}
+.bar .pp{width:40px;height:40px;border-radius:50%;border:0;background:var(--mint);color:var(--mint-ink);display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.bar .pp svg{width:14px;height:14px}
+.bar .lbl{display:flex;align-items:center;gap:7px;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
 .bar .lg{display:none}
-.bar input{flex:1;width:100%;accent-color:var(--acc);height:44px;margin:0;background:transparent}
-.bar .sp{flex:none;border:1px solid #3a4245;background:none;color:#f3efe6;border-radius:999px;min-height:40px;min-width:58px;padding:0 10px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.bar input{flex:1;width:100%;accent-color:var(--mint);height:40px;margin:0;background:transparent;cursor:pointer}
+.bar .sp{flex:none;border:1px solid var(--edge);background:none;color:var(--ink);border-radius:999px;height:34px;min-width:58px;padding:0 10px;font:500 12px/1 var(--mono);cursor:pointer;white-space:nowrap}
 
-/* panel */
-.pnl{margin:0 10px 10px;display:flex;flex-direction:column;overflow:hidden}
-.ph{padding:14px 16px 0}
-.ph h2{margin:0;font-size:16px;font-weight:800;font-stretch:112%}
-.tabs{display:flex;gap:2px;margin:8px 0 0;padding:0 8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
-.tabs button{flex:none;border:0;background:none;padding:10px 10px 9px;min-height:44px;font-weight:600;font-size:14px;color:var(--soft);border-bottom:2.5px solid transparent;cursor:pointer}
-.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
-.pb{padding:12px 16px 16px}
+/* panel: bottom sheet on phones, side panel on desktop */
+.pnl{position:fixed;z-index:5;left:0;right:0;bottom:0;margin:0;display:flex;flex-direction:column;max-height:70vh;max-height:min(70svh,calc(100svh - var(--hh) - 150px));padding-bottom:var(--sab);border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -10px 30px rgba(0,0,0,.45)}
+.peek{flex:none}
+.grab{position:relative;display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:15px 16px 3px;text-align:left;cursor:pointer;touch-action:none}
+.grab .handle{position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--edge)}
+.grab .pk{flex:1;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grab .pk span{color:var(--sub);font-weight:400}
+.grab svg{flex:none;width:18px;height:18px;color:var(--dim);transition:transform .2s}
+.pnl.open .grab svg{transform:rotate(180deg)}
+.cred{margin:0;padding:0 16px 10px;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnl.open .cred{display:none}
+.pbody{display:none;flex:1;flex-direction:column;min-height:0}
+.pnl.open .pbody{display:flex}
+.ph{display:none;padding:14px 16px 0}
+.ph h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.tabs{flex:none;display:flex;gap:2px;margin:4px 0 0;padding:0 8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:none;padding:10px 10px 9px;min-height:44px;font-weight:500;font-size:14px;color:var(--dim);border-bottom:2px solid transparent;cursor:pointer}
+.tabs button:hover{color:var(--sub)}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--mint)}
+.pb{flex:1;overflow:auto;overscroll-behavior:contain;padding:12px 16px 16px}
 .types{display:flex;flex-wrap:wrap;gap:6px}
-.types span{display:inline-flex;align-items:center;gap:7px;background:var(--tile);border-radius:999px;padding:5px 11px 5px 9px;font-size:13px}
-.types b{font-variant-numeric:tabular-nums}
-.hull{flex:none;display:inline-block;width:18px;height:9px;border-radius:2px 7px 7px 2px;border:1.5px solid var(--shipe);background:var(--c)}
-.hull.tug{width:11px}
+.types span{display:inline-flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 11px 4px 9px;font-size:13px;color:var(--sub)}
+.types b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.hull{flex:none;display:inline-block;width:17px;height:7px;background:var(--c);clip-path:polygon(0 0,68% 0,100% 50%,68% 100%,0 100%)}
+.hull.tug{width:10px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.kpi{background:var(--tile);border-radius:12px;padding:8px 8px 7px}
-.kpi b{display:block;font-size:26px;line-height:1;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums}
-.kpi span{font-size:12px;color:var(--soft)}
-.sec{margin:16px 0 6px;font-size:13px;font-weight:700;color:var(--soft)}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 8px 7px}
+.kpi b{display:block;font:500 24px/1 var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--dim)}
+.sec{margin:18px 0 7px;font:500 10.5px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .sec:first-child{margin-top:2px}
-.cong{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
-.cong b{font-size:17px}
+.cong{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.cong b{font-size:16px;font-weight:600}
 .dots{display:flex;gap:3px;margin-left:auto}
-.dots i{width:10px;height:18px;border-radius:3px;background:var(--line)}
+.dots i{width:9px;height:16px;border-radius:2px;background:var(--edge)}
 .dots i.on{background:var(--c)}
 .rows{list-style:none;margin:0;padding:0}
-.rows li{display:flex;align-items:center;gap:10px;padding:8px 2px;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer}
+.rows li{display:flex;align-items:center;gap:10px;padding:8px 4px;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer}
 .rows li:last-child{border-bottom:0}
-.rows li:hover{background:var(--tile)}
-.rows .nm{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rows .sub{display:block;font-weight:400;font-size:13px;color:var(--soft);white-space:normal}
-.rows .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
-.rows .tm{width:46px;flex:none;font-weight:700;font-variant-numeric:tabular-nums}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--line);white-space:nowrap}
-.tag.a{background:var(--acc);color:var(--card)}
-.term{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.2em;align-items:center;gap:8px;padding:5px 0;font-size:14px}
+.rows li:hover{background:var(--panel2)}
+.rows li.on{background:rgba(143,245,207,.06)}
+.rows .nm{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rows .sub{display:block;font-weight:400;font-size:12.5px;color:var(--dim);white-space:normal}
+.rows .r{text-align:right;font:400 13px/1.3 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--sub)}
+.rows .r b{font-weight:500;color:var(--ink)}
+.rows .tm{width:46px;flex:none;font:500 13px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font:500 10.5px/1.6 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:1px 8px;border-radius:999px;border:1px solid var(--edge);color:var(--dim);white-space:nowrap}
+.tag.a{border-color:rgba(143,245,207,.45);color:var(--mint)}
+.term{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.2em;align-items:center;gap:8px;padding:5px 0;font-size:13.5px;color:var(--sub)}
 .term>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .term .bars{display:flex;gap:3px}
-.term .bars i{flex:1;height:14px;border-radius:3px;background:var(--line)}
-.term .bars i.o{background:var(--soft)}
-.term span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
-.det{border:1.5px solid var(--acc);border-radius:14px;padding:10px 12px;margin-bottom:12px}
-.det h3{margin:0;font-size:17px;font-weight:800;font-stretch:108%;display:flex;align-items:center;gap:8px}
-.det h3 button{margin-left:auto;flex:none;border:0;background:var(--line);border-radius:50%;width:40px;height:40px;cursor:pointer;font-size:20px;line-height:1;padding:0}
+.term .bars i{flex:1;height:12px;border-radius:2px;background:var(--line)}
+.term .bars i.o{background:var(--sub)}
+.term span:last-child{text-align:right;font:400 12.5px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--dim)}
+.det{border:1px solid var(--edge);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--panel2)}
+.det h3{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.det h3 button{margin-left:auto;flex:none;border:1px solid var(--edge);background:none;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:18px;line-height:1;padding:0;color:var(--sub)}
+.det h3 button:hover{color:var(--ink)}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin:8px 0 0}
-.kv dt{font-size:12px;color:var(--soft)}.kv dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.kv dt{font-size:11.5px;color:var(--dim)}.kv dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums}
 .tog{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
-.tog button{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 12px;min-height:40px;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
-.tog button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
-.note{font-size:13px;color:var(--soft)}
+.tog button{border:1px solid var(--edge);background:none;border-radius:999px;padding:6px 12px;min-height:38px;cursor:pointer;font-size:13px;font-weight:500;color:var(--sub);display:inline-flex;align-items:center;gap:6px}
+.tog button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{font-size:13px;color:var(--dim)}
 .note p{margin:0 0 8px}
-.note b{color:var(--ink)}
+.note b{color:var(--ink);font-weight:500}
+.foot{flex:none;padding:10px 16px 12px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.45;color:var(--dim)}
+.foot p{margin:0 0 3px}
+.foot p:last-child{margin:0}
+.foot a{color:var(--sub)}
 
-/* footer */
-.foot{padding:6px 18px 28px;font-size:13px;color:var(--soft)}
-.foot p{margin:0 0 6px}
-.foot a{display:inline-block;padding:11px 2px;margin:-11px -2px}
+@media (max-width:599px){.lgd .tr{display:none}}
+@media (max-width:420px){.bar .lbl{display:none}.kpi b{font-size:21px}.pb{padding:12px 14px 16px}}
+@media (max-width:899px) and (max-height:560px){#znwk,#zfit{display:none}.fab button{width:38px;height:38px}}
 
-svg text{font-family:"Archivo",system-ui,sans-serif}
-.wl{fill:var(--wl);font-style:italic;opacity:.8}
-.ll{fill:var(--lab);font-weight:700;letter-spacing:.02em;opacity:.85}
-.tl{fill:var(--ink);font-weight:800;paint-order:stroke;stroke:var(--land);stroke-linejoin:round}
-.sl{fill:var(--ink);font-weight:700;paint-order:stroke;stroke:var(--card);stroke-linejoin:round}
-
-@media (max-width:420px){.hdr h1{font-size:20px}.bar .lbl{display:none}.kpi b{font-size:22px}.pb{padding:12px 14px 16px}}
-
-/* desktop: the map fills the window, cards float over it */
+/* desktop: chart fills the window, cards float over it */
 @media (min-width:900px){
- html,body{height:100%}
- body{overflow:hidden;background:var(--sea)}
- .stage{position:fixed;inset:0;height:auto;margin:0}
- .hdr{position:fixed;z-index:3;top:12px;left:12px;margin:0;width:min(440px,calc(100% - 420px))}
- .pnl{position:fixed;z-index:2;top:12px;right:12px;margin:0;width:370px;max-height:calc(100% - 24px - var(--fh))}
- .pb{overflow:auto;flex:1}
- .fab{position:fixed;top:auto;right:398px;bottom:calc(var(--fh) + 80px);gap:8px}
- .fab button{width:46px;height:46px}
- .fab svg{width:20px;height:20px}
- #det{display:none}
- .lgd{position:fixed;left:12px;bottom:auto;top:calc(20px + var(--hh,96px));max-width:min(440px,calc(100% - 420px));font-size:12.5px;padding:7px 12px}
- .bar{position:fixed;z-index:3;margin:0;left:calc((100% - 394px) / 2);transform:translateX(-50%);width:min(620px,calc(100% - 418px));bottom:calc(var(--fh) + 12px);padding-right:12px}
+ .hdr{top:12px;left:12px;right:auto;width:400px}
+ .lgd{left:12px;bottom:auto;top:calc(20px + var(--hh));max-width:400px;font-size:12px;padding:6px 11px}
+ .fab{top:auto;right:384px;bottom:14px}
+ .fab button{width:44px;height:44px}
+ .bar{left:12px;right:440px;bottom:14px;max-width:620px;margin:0 auto}
  .bar .lg{display:inline}.bar .sh{display:none}
- .foot{position:fixed;z-index:3;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:2px 16px;padding:7px 14px 8px;font-size:12.5px;line-height:1.4;color:var(--ink);background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
- .foot p{margin:0}
- .foot a{display:inline;padding:0;margin:0}
+ .pnl{top:12px;right:12px;bottom:12px;left:auto;width:360px;max-height:none;padding-bottom:0;border-radius:14px;border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+ .peek{display:none}
+ .pbody,.pnl.open .pbody{display:flex}
+ .ph{display:block}
+ #det{display:none!important}
+ body.sel .lgd{display:flex}
 }
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 <script src="/t.js" defer></script>
 </head>
 <body>
-<header class="hdr card">
+<main class="stage" id="stage">
+  <svg id="map" role="img" aria-label="Chart of New York Harbor with simulated ships"></svg>
+  <div class="load" id="load">Building the harbor…</div>
+  <div class="tip" id="tip" hidden></div>
+</main>
+
+<header class="hdr card" id="hdr">
   <div>
     <div class="eb"><a href="../">Live Miniatures</a></div>
     <h1>New York Harbor</h1>
     <p class="sim"><i></i>Simulated ship traffic · not live positions</p>
   </div>
-  <div class="clock" aria-live="off"><b id="clk">06:00</b><span>Sample day</span></div>
+  <div class="clock" aria-live="off"><b id="clk">06:00</b>Sample day</div>
 </header>
 
-<main class="stage" id="stage">
-  <svg id="map" role="img" aria-label="Map of New York Harbor with simulated ships"></svg>
-  <div class="load" id="load">Building the harbor…</div>
-  <div class="fab">
-    <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
-    <button id="znwk" aria-label="Zoom to Port Newark and Elizabeth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 18h16M6 18V9l5 3V9l5 3V6h3v12"/></svg></button>
-    <button id="zfit" aria-label="Show the whole harbor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-  </div>
-  <ul class="lgd" id="lgd" aria-label="Ship colors by type"></ul>
-  <div class="det" id="det" hidden></div>
-</main>
+<div class="fab">
+  <button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+  <button id="zhome" aria-label="Back to the main harbor" title="Back to the main harbor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+  <button id="znwk" aria-label="Zoom to Port Newark and Elizabeth" title="Zoom to Port Newark and Elizabeth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 18h16M6 18V9l5 3V9l5 3V6h3v12"/></svg></button>
+  <button id="zfit" aria-label="Show the whole harbor" title="Show the whole harbor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<ul class="lgd" id="lgd" aria-label="Ship colors by type"></ul>
+<div class="det card" id="det" hidden></div>
 
-<div class="bar" role="group" aria-label="Replay of the sample day">
+<div class="bar card" role="group" aria-label="Replay of the sample day">
   <button class="pp" id="pp" aria-label="Pause"><svg viewBox="0 0 16 16" fill="currentColor"><path id="ppi" d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button>
-  <div class="lbl"><i></i><span class="lg">Sample day · simulated traffic</span><span class="sh">Sample day</span></div>
+  <div class="lbl"><i></i><span class="lg">Sample day · simulated</span><span class="sh">Sample day</span></div>
   <input type="range" id="scrub" min="0" max="1439" step="1" value="360" aria-label="Time of day">
   <button class="sp" id="sp" aria-label="Replay speed">×300</button>
 </div>
 
-<aside class="pnl card" id="pnl">
-  <div class="ph"><h2>Port of New York and New Jersey</h2></div>
-  <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-t="now">Now</button>
-    <button role="tab" aria-selected="false" data-t="arr">Arrivals</button>
-    <button role="tab" aria-selected="false" data-t="ships">Ships</button>
-    <button role="tab" aria-selected="false" data-t="about">About</button>
+<aside class="pnl card" id="pnl" aria-label="Port of New York and New Jersey">
+  <div class="peek">
+    <button class="grab" id="grab" aria-expanded="false" aria-controls="pbody"><i class="handle"></i><span class="pk" id="pk">Loading ships…</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+    <p class="cred">© OpenStreetMap contributors · Created by Justin Terranova</p>
   </div>
-  <div class="pb" id="pb"></div>
+  <div class="pbody" id="pbody">
+    <div class="ph"><h2>Port of New York and New Jersey</h2></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-t="now">Now</button>
+      <button role="tab" aria-selected="false" data-t="arr">Arrivals</button>
+      <button role="tab" aria-selected="false" data-t="ships">Ships</button>
+      <button role="tab" aria-selected="false" data-t="about">About</button>
+    </div>
+    <div class="pb" id="pb"></div>
+    <footer class="foot">
+      <p>Coastline © OpenStreetMap contributors (via Overture Maps). Terminals and anchorages are real; ship traffic is simulated.</p>
+      <p>Not affiliated with any shipping line, terminal or port authority.</p>
+      <p>Created by <a href="https://www.justinterranova.com/">Justin Terranova</a> · <a href="../">Live Miniatures</a></p>
+    </footer>
+  </div>
 </aside>
-
-<footer class="foot" id="foot">
-  <p>Coastline © OpenStreetMap contributors (via Overture Maps). Terminals and anchorages are real; ship traffic is simulated.</p>
-  <p>Not affiliated with any shipping line, terminal or port authority.</p>
-  <p>Created by <a href="https://www.justinterranova.com/">Justin Terranova</a> · <a href="../">Live Miniatures</a></p>
-</footer>
 
 <script>
 {
 const $ = s => document.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const svg = $('#map');
+const svg = $('#map'), tip = $('#tip'), pnl = $('#pnl');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wideMQ = matchMedia('(min-width: 900px)');
 const wide = () => wideMQ.matches;
 const RATES = [1, 5, 15]; // simulated minutes per second
-let rate = 1, playing = !reduce, t = 360, M, D, V = [], sel = null, tab = 'now', shipFilter = 'all';
-let W = 0, H = 0, view = {cx: 2200, cy: -1500, k: 50};
+let rate = 1, playing = !reduce, t = 360, M, D, V = [], sel = null, tab = 'now', shipFilter = 'all', moved = false, open = false;
+let W = 0, H = 0, view = {cx: -3900, cy: -7100, k: 20};
+// Map units are metres east (x) and south (y) of 74.05°W, 40.60°N; view.k is metres per screen pixel.
 const LON0 = -74.05, LAT0 = 40.60, KX = Math.cos(LAT0 * Math.PI / 180) * 111320, KY = 111320;
-const P = (lon, lat) => [(lon - LON0) * KX, (LAT0 - lat) * KY];
+const EXT = [-19500, -23000, 24500, 24490];   // extent of the coastline data
+const HOME = [-12900, -11800, 4700, -2400];   // busy harbor: Port Newark and Elizabeth, Howland Hook, Kill Van Kull, Bayonne, Upper Bay, Red Hook
+const WHOLE = [-12500, -16500, 17500, 15500]; // out to the Lower Bay and the sea approach
+const NWK = [-12200, -11800, -6200, -2800];   // Port Newark, Elizabeth and Howland Hook
+const KMIN = 1.5, KMAX = 90;
 const hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 const dur = m => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60); return h ? h + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + 'm'; };
 const el = (tag, at, par) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (par) par.appendChild(e); return e; };
 
-const TYPES = {container: {label: 'Container', min: 13}, tanker: {label: 'Tanker', min: 12}, cruise: {label: 'Cruise', min: 13}, ferry: {label: 'Ferry', min: 10}, tug: {label: 'Tug', min: 6}};
+// min: smallest drawn length in px; beam: width as a share of length at that size; real: true beam/length when drawn to scale
+const TYPES = {container: {label: 'Container', min: 17, beam: .34, real: .15}, tanker: {label: 'Tanker', min: 15, beam: .34, real: .17}, cruise: {label: 'Cruise', min: 17, beam: .32, real: .13},
+  ferry: {label: 'Ferry', min: 12, beam: .4, real: .28}, tug: {label: 'Tug', min: 8, beam: .5, real: .34}};
 const TYPE_ORDER = Object.keys(TYPES);
 const big = v => v.ty === 'container' || v.ty === 'tanker' || v.ty === 'cruise';
 const hull = ty => `<i class="hull${ty === 'tug' ? ' tug' : ''}" style="--c:var(--c-${ty})"></i>`;
 
-const WATER = [['Upper Bay', -74.052, 40.672, 15], ['Lower Bay', -74.035, 40.522, 17], ['Raritan Bay', -74.19, 40.488, 15], ['Newark Bay', -74.118, 40.668, 12],
-  ['Kill Van Kull', -74.103, 40.6405, 11], ['Arthur Kill', -74.215, 40.575, 11], ['Hudson River', -74.03, 40.755, 12], ['East River', -73.968, 40.735, 11],
-  ['The Narrows', -74.035, 40.608, 11], ['Ambrose Channel', -73.92, 40.482, 11], ['Jamaica Bay', -73.84, 40.612, 13], ['Atlantic Ocean', -73.86, 40.43, 15]];
-const LANDL = [['MANHATTAN', -73.972, 40.776], ['BROOKLYN', -73.95, 40.655], ['STATEN ISLAND', -74.145, 40.585], ['BAYONNE', -74.112, 40.676], ['JERSEY CITY', -74.075, 40.725],
-  ['NEWARK', -74.19, 40.725], ['ELIZABETH', -74.205, 40.66], ['QUEENS', -73.86, 40.71], ['SANDY HOOK', -74.005, 40.452]];
+// Labels: [text, x, y, size px, rotation °, shown while view.k is at most this]. Water points are checked to fall on water.
+const WATER = [['Upper Bay', 1000, -7200, 14, 0, 90], ['Newark Bay', -6200, -9000, 12, 0, 90], ['Kill Van Kull', -5300, -5150, 11, -10, 70], ['Arthur Kill', -13045, -1000, 11, -90, 40],
+  ['The Narrows', 0, -1500, 11, 65, 70], ['Hudson River', 2840, -16000, 12, -76, 90], ['East River', 6913, -15000, 11, -88, 70], ['Lower Bay', 1268, 8683, 15, 0, 90],
+  ['Raritan Bay', -11833, 12468, 14, 0, 90], ['Ambrose Channel', 10988, 13136, 11, 0, 90], ['Jamaica Bay', 17750, -1336, 13, 0, 90], ['Atlantic Ocean', 16059, 18924, 14, 0, 90]];
+const LANDL = [['MANHATTAN', 6593, -19592, 90], ['BROOKLYN', 8452, -6123, 90], ['STATEN ISLAND', -8030, 1670, 90], ['JERSEY CITY', -2113, -13915, 90], ['QUEENS', 16059, -12245, 90],
+  ['SANDY HOOK', 3803, 16475, 90], ['BAYONNE', -5240, -8460, 30], ['NEWARK', -11833, -13915, 30], ['ELIZABETH', -13101, -6679, 30]];
+// Terminal labels: text anchor and x shift (m). West-shore labels run inland, away from Newark Bay.
+const TLAB = {PNWK: ['end', 600], ELZC: ['end', 600], ELZB: ['end', 600], HOWH: ['start', -600], PJSY: ['middle', 0], RDHK: ['middle', 0]};
 
 function zoneOf(x, y) {
   let best = null, bd = 1e9;
@@ -251,19 +304,32 @@ function prep() {
       if (st.length && st[st.length - 1].i2 === i) { st[st.length - 1].b = k[i + 1][0]; st[st.length - 1].i2 = i + 1; }
       else st.push({a: k[i][0], b: k[i + 1][0], i1: i, i2: i + 1, x: k[i][1], y: k[i][2], at: zoneOf(k[i][1], k[i][2])});
     }
-    return Object.assign({}, v, {hd, mv, st, t0: k[0][0], t1: k[n - 1][0]});
+    return Object.assign({}, v, {hd, mv, st, t0: k[0][0], t1: k[n - 1][0], Lpx: TYPES[v.ty].min});
   });
+}
+
+// keyframe pair around tm
+function seg(v, tm) { const k = v.k; let lo = 0, hi = k.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (k[m][0] <= tm) lo = m; else hi = m; } return [lo, hi]; }
+// position at tm, interpolated between keyframes
+function pos(v, tm) {
+  if (tm < v.t0 || tm > v.t1) return null;
+  const [lo, hi] = seg(v, tm), a = v.k[lo], b = v.k[hi], f = b[0] > a[0] ? (tm - a[0]) / (b[0] - a[0]) : 0;
+  return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }
 
 function state(v, tm) {
   const k = v.k;
   if (tm < v.t0 || tm > v.t1) return null;
-  let lo = 0, hi = k.length - 1;
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (k[m][0] <= tm) lo = m; else hi = m; }
-  const a = k[lo], b = k[hi], f = b[0] > a[0] ? (tm - a[0]) / (b[0] - a[0]) : 0;
+  const [lo, hi] = seg(v, tm), a = k[lo], b = k[hi], f = b[0] > a[0] ? (tm - a[0]) / (b[0] - a[0]) : 0;
   const x = a[1] + (b[1] - a[1]) * f, y = a[2] + (b[2] - a[2]) * f;
   const moving = v.mv[lo] && lo !== hi;
   const sog = moving ? Math.hypot(b[1] - a[1], b[2] - a[2]) / (b[0] - a[0]) / 30.867 : 0;
+  // heading from the track just behind and ahead, so ships turn smoothly through keyframes
+  let h = v.hd[Math.min(lo, v.hd.length - 1)];
+  if (moving) {
+    const p = pos(v, Math.max(v.t0, tm - .6)), q = pos(v, Math.min(v.t1, tm + .6)), dx = q[0] - p[0], dy = q[1] - p[1];
+    if (dx * dx + dy * dy > 4) h = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+  }
   let cat = 'underway', where = '', since = null, next = null, prev = null;
   for (const s of v.st) { if (s.a <= tm && tm <= s.b) { since = s; break; } if (s.a > tm && !next) next = s; if (s.b < tm) prev = s; }
   if (since) {
@@ -276,7 +342,7 @@ function state(v, tm) {
     cat = 'inbound'; where = next.at.kind === 'berth' ? next.at.z.short : next.at.z.name;
   } else if (!next && prev && prev.at.kind === 'berth') { cat = 'outbound'; where = prev.at.z.short; }
   else if (!next && !prev) cat = v.k[0][0] >= 0 ? 'inbound' : 'outbound';
-  return {x, y, h: v.hd[Math.min(lo, v.hd.length - 1)], sog, moving, cat, where, since, next, prev};
+  return {x, y, h, sog, moving, cat, where, since, next, prev};
 }
 
 const CAT = {berth: 'At berth', anchor: 'At anchor', inbound: 'Inbound', outbound: 'Outbound', moored: 'Alongside', stopped: 'Stopped', underway: 'Underway'};
@@ -292,109 +358,143 @@ function statusText(v, s) {
   return CAT[s.cat];
 }
 
-// ---------- map drawing ----------
-let gShadow, gShips, gWake, gLabels, gShipLab, shipEls = [];
+// ---------- chart drawing ----------
+const TRAIL_N = 6; // trail segments, newest brightest
+let gGrat, gCrane, gLabels, gShips, gShipLab, ring, trailEls = [], shipEls = [];
+const NSS = {'vector-effect': 'non-scaling-stroke', 'stroke-width': 1};
 function drawMap() {
   svg.innerHTML = '';
   const defs = el('defs', {}, svg);
-  const pat = el('pattern', {id: 'box', patternUnits: 'userSpaceOnUse', width: 72, height: 30}, defs);
-  el('rect', {width: 72, height: 30, fill: 'var(--yard)'}, pat);
-  [['#c8483b', 2, 3], ['#2f6fb0', 26, 3], ['#e0a526', 50, 3], ['#3d8a5a', 2, 17], ['#8a8f93', 26, 17], ['#c8483b', 50, 17]].forEach(([c, x, y]) => el('rect', {x, y, width: 20, height: 10, fill: c, rx: 1}, pat));
-  const g = el('g', {}, svg);
-  el('rect', {x: -60000, y: -60000, width: 120000, height: 120000, fill: 'var(--sea)'}, g);
-  for (const a of D.zones.anchorages) el('circle', {cx: a.x, cy: a.y, r: a.r, fill: 'var(--sea2)', opacity: .6}, g);
-  gShadow = el('path', {d: M.land, fill: 'var(--edge)'}, g);
-  el('path', {d: M.land, fill: 'var(--land)'}, g);
-  el('path', {d: M.industrial, fill: 'var(--ind)'}, g);
-  el('path', {d: M.parks, fill: 'var(--park)'}, g);
-  for (const k in M.yards) el('path', {d: M.yards[k], fill: 'url(#box)', stroke: 'var(--edge)', 'stroke-width': 6}, g);
-  const cr = D.zones.cranes.map(c => `M${c[0]} ${c[1]}L${c[2]} ${c[3]}`).join('');
-  el('path', {d: cr, stroke: '#2a5a8c', 'stroke-width': 9, 'stroke-linecap': 'round', fill: 'none'}, g);
+  const pat = el('pattern', {id: 'box', patternUnits: 'userSpaceOnUse', width: 64, height: 28}, defs);
+  el('rect', {width: 64, height: 28, fill: '#1c2326'}, pat);
+  [['#283135', 2, 3], ['#2c3539', 22, 3], ['#252d31', 42, 3], ['#2a3236', 2, 16], ['#2f383c', 22, 16], ['#262e32', 42, 16]].forEach(([c, x, y]) => el('rect', {x, y, width: 18, height: 9, fill: c}, pat));
+  const [x0, y0, x1, y1] = EXT;
+  el('rect', {x: -400000, y: -400000, width: 800000, height: 800000, class: 'm-out'}, svg);
+  el('rect', {x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'm-sea', ...NSS}, svg);
+  gGrat = el('path', {class: 'm-grat', ...NSS}, svg);
+  for (const a of D.zones.anchorages) el('circle', {cx: a.x, cy: a.y, r: a.r, class: 'm-anch', ...NSS}, svg);
+  el('path', {d: M.land, class: 'm-land', ...NSS}, svg);
+  el('path', {d: M.industrial, class: 'm-ind'}, svg);
+  el('path', {d: M.parks, class: 'm-park'}, svg);
+  for (const id in M.yards) el('path', {d: M.yards[id], class: 'm-yard', ...NSS}, svg);
+  gCrane = el('path', {d: D.zones.cranes.map(c => `M${c[0]} ${c[1]}L${c[2]} ${c[3]}`).join(''), class: 'm-crane'}, svg);
   gLabels = el('g', {}, svg);
-  gWake = el('g', {fill: 'none', stroke: 'rgba(255,255,255,.75)', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, svg);
+  const gTrail = el('g', {class: 'trail'}, svg);
+  trailEls = Array.from({length: TRAIL_N}, (_, j) => el('path', {d: 'M0 0', 'vector-effect': 'non-scaling-stroke', 'stroke-width': (2.4 - j * .28).toFixed(2), 'stroke-opacity': (.62 * (1 - j / TRAIL_N)).toFixed(3)}, gTrail));
   gShips = el('g', {}, svg);
+  ring = el('circle', {class: 'ring', r: 1, display: 'none', ...NSS, 'stroke-width': 1.5}, gShips);
   gShipLab = el('g', {}, svg);
   shipEls = V.map(v => {
-    const gg = el('g', {}, gShips);
-    const p = el('path', {fill: `var(--c-${v.ty})`, stroke: 'var(--shipe)'}, gg);
-    const w = el('polyline', {}, gWake);
-    const lb = el('text', {class: 'sl'}, gShipLab); lb.textContent = v.n;
-    return {g: gg, p, w, lb};
+    const g = el('g', {display: 'none'}, gShips);
+    const p = el('path', {class: 'hl hl-' + v.ty, 'stroke-width': 1}, g);
+    const b = v.ty === 'tug' || v.ty === 'ferry' ? null : el('path', {class: 'br', 'stroke-width': .9}, g);
+    const lb = el('text', {class: 'sl', display: 'none'}, gShipLab); lb.textContent = v.n;
+    return {g, p, b, lb};
   });
 }
 
+// hull outline in px, bow pointing up (heading 0 = north)
+function hullPath(L, w) {
+  const h = L / 2, hw = w / 2, b = Math.min(L * .32, w * 1.25), r = Math.min(hw * .45, 1.6), f = n => +n.toFixed(2);
+  return `M0 ${f(-h)}C${f(hw * .55)} ${f(-h)} ${f(hw)} ${f(-h + b * .5)} ${f(hw)} ${f(-h + b)}L${f(hw)} ${f(h - r)}Q${f(hw)} ${f(h)} ${f(hw - r)} ${f(h)}L${f(-hw + r)} ${f(h)}Q${f(-hw)} ${f(h)} ${f(-hw)} ${f(h - r)}L${f(-hw)} ${f(-h + b)}C${f(-hw)} ${f(-h + b * .5)} ${f(-hw * .55)} ${f(-h)} 0 ${f(-h)}Z`;
+}
+
+// everything whose size depends on zoom: labels, graticule, cranes, ship sizes
 function drawLabels() {
-  const k = view.k; gLabels.innerHTML = '';
-  for (const [n, lon, lat, s] of WATER) { const [x, y] = P(lon, lat); const tx = el('text', {x, y, class: 'wl', 'font-size': s * k, 'text-anchor': 'middle'}, gLabels); tx.textContent = n; }
-  for (const [n, lon, lat] of LANDL) { const [x, y] = P(lon, lat); const tx = el('text', {x, y, class: 'll', 'font-size': 11 * k, 'text-anchor': 'middle'}, gLabels); tx.textContent = n; }
-  if (k < 34) for (const z of D.zones.terminals) { const p = M.yardlab[z.id] || [z.x, z.y]; const tx = el('text', {x: p[0], y: p[1], class: 'tl', 'font-size': 12.5 * k, 'stroke-width': 3.5 * k, 'text-anchor': 'middle'}, gLabels); tx.textContent = z.short; }
-  if (k < 60) for (const a of D.zones.anchorages) { const tx = el('text', {x: a.x, y: a.y + a.r + 14 * k, class: 'wl', 'font-size': 11 * k, 'text-anchor': 'middle'}, gLabels); tx.textContent = a.name; }
-  gShadow.setAttribute('transform', `translate(0 ${5 * k})`);
+  const k = view.k, [x0, y0, x1, y1] = EXT; gLabels.innerHTML = '';
+  const m = [.5, 1, 2, 5, 10].find(s => s * 1852 / k >= 120) || 10, st = m / 60;
+  let d = '';
+  for (let la = Math.ceil((LAT0 - y1 / KY) / st) * st; la <= LAT0 - y0 / KY; la += st) d += `M${x0} ${((LAT0 - la) * KY).toFixed(0)}H${x1}`;
+  for (let lo = Math.ceil((LON0 + x0 / KX) / st) * st; lo <= LON0 + x1 / KX; lo += st) d += `M${((lo - LON0) * KX).toFixed(0)} ${y0}V${y1}`;
+  gGrat.setAttribute('d', d);
+  for (const [n, x, y, s, r, km] of WATER) if (k <= km) { const at = {x, y, dy: '.35em', class: 'wl', 'font-size': s * k, 'text-anchor': 'middle'}; if (r) at.transform = `rotate(${r} ${x} ${y})`; el('text', at, gLabels).textContent = n; }
+  for (const [n, x, y, km] of LANDL) if (k <= km) el('text', {x, y, dy: '.35em', class: 'll', 'font-size': 10.5 * k, 'text-anchor': 'middle'}, gLabels).textContent = n;
+  if (k <= 40) for (const a of D.zones.anchorages) el('text', {x: a.x, y: a.y + a.r + 13 * k, class: 'al', 'font-size': 10.5 * k, 'text-anchor': 'middle'}, gLabels).textContent = a.name;
+  if (k <= 70) for (const z of D.zones.terminals) {
+    const p = M.yardlab[z.id] || [z.x, z.y], [an, dx] = TLAB[z.id] || ['middle', 0];
+    el('text', {x: p[0] + dx, y: p[1], dy: '.35em', class: 'tl', 'font-size': 12 * k, 'stroke-width': 3.5 * k, 'text-anchor': an}, gLabels).textContent = z.short;
+  }
+  gCrane.setAttribute('stroke-width', Math.max(9, 1.1 * k));
   for (let i = 0; i < V.length; i++) {
-    const v = V[i], L = Math.max(TYPES[v.ty].min, Math.min(40, v.L / k)), w = L * (v.ty === 'tug' ? .42 : .27), b = w * .95;
-    shipEls[i].p.setAttribute('d', `M0 ${-L / 2}L${w / 2} ${-L / 2 + b}L${w / 2} ${L / 2}L${-w / 2} ${L / 2}L${-w / 2} ${-L / 2 + b}Z`);
-    shipEls[i].lb.setAttribute('font-size', 12 * k); shipEls[i].lb.setAttribute('stroke-width', 3.2 * k);
-    shipEls[i].w.setAttribute('stroke-width', 2.6 * k);
+    const v = V[i], T = TYPES[v.ty], L = Math.max(T.min, v.L / k), w = Math.max(T.min * T.beam, L * T.real), e = shipEls[i];
+    v.Lpx = L;
+    e.p.setAttribute('d', hullPath(L, w));
+    if (e.b) e.b.setAttribute('d', `M${(-w * .3).toFixed(2)} ${(L * .3).toFixed(2)}H${(w * .3).toFixed(2)}`);
+    e.lb.setAttribute('font-size', 11.5 * k); e.lb.setAttribute('stroke-width', 3 * k);
   }
 }
 
 function measure() { const r = svg.getBoundingClientRect(); W = r.width; H = r.height; return r; }
 function setView() {
   measure();
+  view.k = Math.min(KMAX, Math.max(KMIN, view.k));
+  view.cx = Math.min(EXT[2], Math.max(EXT[0], view.cx)); view.cy = Math.min(EXT[3], Math.max(EXT[1], view.cy));
   svg.setAttribute('viewBox', `${view.cx - W * view.k / 2} ${view.cy - H * view.k / 2} ${W * view.k} ${H * view.k}`);
 }
 let lastK = 0;
-function applyView() { setView(); if (Math.abs(lastK - view.k) / view.k > 0.001) { lastK = view.k; drawLabels(); } frame(); }
+function applyView() { if (!D) return; setView(); if (Math.abs(lastK - view.k) / view.k > 0.001) { lastK = view.k; drawLabels(); } frame(); }
 
-function footH() { return wide() ? $('#foot').offsetHeight : 0; }
+// screen space the cards cover, so framing centers on the open part of the chart
+function pads() {
+  const r = svg.getBoundingClientRect(), hr = $('#hdr').getBoundingClientRect(), br = $('.bar').getBoundingClientRect(), lr = $('#lgd').getBoundingClientRect();
+  if (wide()) return {l: 16, r: r.right - pnl.getBoundingClientRect().left + 16, t: Math.max(hr.bottom, lr.height ? lr.bottom : 0) - r.top + 14, b: r.bottom - br.top + 14};
+  return {l: 8, r: 8, t: hr.bottom - r.top + 10, b: r.bottom - (lr.height ? Math.min(br.top, lr.top) : br.top) + 10};
+}
 function fit(x0, y0, x1, y1) {
   measure();
-  const pad = wide() ? {l: 20, r: 400, t: 20, b: 80 + footH()} : {l: 6, r: 6, t: 6, b: 6};
-  const aw = Math.max(200, W - pad.l - pad.r), ah = Math.max(200, H - pad.t - pad.b);
+  const p = pads(), aw = Math.max(160, W - p.l - p.r), ah = Math.max(160, H - p.t - p.b);
   view.k = Math.max((x1 - x0) / aw, (y1 - y0) / ah);
-  view.cx = (x0 + x1) / 2 - (pad.l - pad.r) / 2 * view.k;
-  view.cy = (y0 + y1) / 2 - (pad.t - pad.b) / 2 * view.k;
+  view.cx = (x0 + x1) / 2 + (p.r - p.l) / 2 * view.k;
+  view.cy = (y0 + y1) / 2 + (p.b - p.t) / 2 * view.k;
   applyView();
 }
-const FIT = () => wide() ? [-12500, -16500, 17500, 15500] : [-14500, -14500, 11500, 15500], NWK = [-12200, -11800, -6200, -2800];
+function centerOn(x, y) { measure(); const p = pads(); view.cx = x + (p.r - p.l) / 2 * view.k; view.cy = y + (p.b - p.t) / 2 * view.k; moved = true; applyView(); }
 
 // ---------- frame ----------
 function frame() {
-  const k = view.k;
+  if (!D) return;
+  const k = view.k, win = Math.min(8, Math.max(.8, k * .15)), minSeg = .6 * k, td = new Array(TRAIL_N).fill('');
   for (let i = 0; i < V.length; i++) {
     const v = V[i], s = state(v, t), e = shipEls[i];
     v.s = s;
-    if (!s) { e.g.setAttribute('display', 'none'); e.w.setAttribute('display', 'none'); e.lb.setAttribute('display', 'none'); continue; }
+    if (!s) { e.g.setAttribute('display', 'none'); e.lb.setAttribute('display', 'none'); continue; }
     e.g.removeAttribute('display');
     e.g.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.h.toFixed(1)}) scale(${k})`);
-    if (s.moving && v.ty !== 'tug') {
-      const pts = []; for (let j = 0; j <= 8; j++) { const q = state(v, t - j * 0.35); if (q) pts.push(q.x.toFixed(0) + ',' + q.y.toFixed(0)); }
-      e.w.setAttribute('points', pts.join(' ')); e.w.removeAttribute('display');
-    } else e.w.setAttribute('display', 'none');
-    const showLab = sel === v || (big(v) && k < 16) || (big(v) && s.moving && k < 45);
-    if (showLab) { e.lb.removeAttribute('display'); e.lb.setAttribute('x', (s.x + 11 * k).toFixed(0)); e.lb.setAttribute('y', (s.y - 9 * k).toFixed(0)); }
+    // short fading trail over the last few simulated minutes
+    let px = s.x, py = s.y;
+    for (let j = 0; j < TRAIL_N; j++) {
+      const q = pos(v, t - (j + 1) * win / TRAIL_N); if (!q) break;
+      if (Math.abs(q[0] - px) + Math.abs(q[1] - py) > minSeg) td[j] += `M${px.toFixed(0)} ${py.toFixed(0)}L${q[0].toFixed(0)} ${q[1].toFixed(0)}`;
+      px = q[0]; py = q[1];
+    }
+    const on = sel === v, showLab = on || (big(v) && (k <= 7 || (s.moving && k <= 24)));
+    if (showLab) { e.lb.removeAttribute('display'); e.lb.setAttribute('x', (s.x + (v.Lpx / 2 + 6) * k).toFixed(0)); e.lb.setAttribute('y', (s.y + 4 * k).toFixed(0)); e.lb.classList.toggle('on', on); }
     else e.lb.setAttribute('display', 'none');
-    e.p.setAttribute('stroke', sel === v ? 'var(--acc)' : 'var(--shipe)');
-    e.p.setAttribute('stroke-width', sel === v ? 3 : v.ty === 'container' ? 1.3 : 1.1);
+    e.p.classList.toggle('on', on);
   }
+  for (let j = 0; j < TRAIL_N; j++) trailEls[j].setAttribute('d', td[j] || 'M0 0');
+  if (sel && sel.s) { ring.removeAttribute('display'); ring.setAttribute('cx', sel.s.x.toFixed(1)); ring.setAttribute('cy', sel.s.y.toFixed(1)); ring.setAttribute('r', ((sel.Lpx / 2 + 7) * k).toFixed(1)); }
+  else ring.setAttribute('display', 'none');
   $('#clk').textContent = hhmm(t);
+  if (mouse) hoverTest();
 }
 
 // ---------- panel ----------
 function counts() {
   const c = {berth: 0, anchor: 0, inbound: 0, outbound: 0}, waits = [], anch = [], types = {};
+  let n = 0;
   for (const v of V) {
     const s = v.s; if (!s) continue;
-    types[v.ty] = (types[v.ty] || 0) + 1;
+    n++; types[v.ty] = (types[v.ty] || 0) + 1;
     if (s.cat === 'anchor' && big(v)) { waits.push(v); if (v.ty === 'container') anch.push(v); }
     if (v.ty === 'container' && c[s.cat] !== undefined) c[s.cat]++;
   }
-  return {c, waits, anch, types};
+  return {c, waits, anch, types, n};
 }
 const nextBerth = v => v.st.find(q => q.a > t && q.at.kind === 'berth');
 function shipRow(v) {
   const s = v.s;
-  return `<li data-id="${esc(v.id)}">${hull(v.ty)}<span class="nm">${esc(v.n)}<span class="sub">${esc(TYPES[v.ty].label)} · ${esc(statusText(v, s))}</span></span><span class="r">${s && s.moving ? s.sog.toFixed(1) + ' kn' : ''}</span></li>`;
+  return `<li data-id="${esc(v.id)}"${sel === v ? ' class="on"' : ''}>${hull(v.ty)}<span class="nm">${esc(v.n)}<span class="sub">${esc(TYPES[v.ty].label)} · ${esc(statusText(v, s))}</span></span><span class="r">${s && s.moving ? s.sog.toFixed(1) + ' kn' : ''}</span></li>`;
 }
 function detailHTML() {
   if (!sel) return '';
@@ -409,13 +509,17 @@ function detailHTML() {
     ${nx ? `<div><dt>Due at berth</dt><dd>${hhmm(nx.a)} · ${esc(nx.at.z.short)}</dd></div>` : ''}</dl>`;
 }
 function panel() {
-  const {c, waits, anch, types} = counts();
+  if (!D) return;
+  const {c, waits, anch, types, n} = counts();
   let h = '';
   const det = detailHTML(), od = $('#det');
+  $('#pk').innerHTML = `${n} ships in the harbor <span>· ${waits.length} at anchor</span>`;
   if (wide()) { if (det) h += `<div class="det">${det}</div>`; od.hidden = true; od.innerHTML = ''; }
-  else { od.hidden = !det; od.innerHTML = det; }
+  else { od.hidden = !det; if (od.dataset.h !== det) { od.innerHTML = det; od.dataset.h = det; } }
+  document.body.classList.toggle('sel', !!det && !wide());
+  if (!wide() && !open) return; // sheet closed: only the summary and the ship card are on screen
   if (tab === 'now') {
-    const lvl = anch.length >= 6 ? ['High', 3, '#d6452f'] : anch.length >= 3 ? ['Moderate', 2, '#e39b18'] : ['Low', 1, '#3f9a5c'];
+    const lvl = anch.length >= 6 ? ['High', 3, '#e0705a'] : anch.length >= 3 ? ['Moderate', 2, '#d9a441'] : ['Low', 1, '#6cc18f'];
     h += `<div class="sec">In the harbor now, by type</div>
     <div class="types">${TYPE_ORDER.map(ty => `<span>${hull(ty)}${TYPES[ty].label} <b>${types[ty] || 0}</b></span>`).join('')}</div>
     <div class="sec">Container ships</div>
@@ -423,9 +527,9 @@ function panel() {
     <div class="sec">Port congestion</div>
     <div class="cong" style="--c:${lvl[2]}"><div><b>${lvl[0]}</b><div class="note">${anch.length} container ship${anch.length === 1 ? '' : 's'} waiting at anchor</div></div><div class="dots">${[1, 2, 3].map(i => `<i class="${i <= lvl[1] ? 'on' : ''}"></i>`).join('')}</div></div>
     <div class="sec">Waiting at anchor</div>
-    ${waits.length ? `<ul class="rows">${waits.sort((a, b) => a.s.since.a - b.s.since.a).map(v => { const n = nextBerth(v); return `<li data-id="${esc(v.id)}">${hull(v.ty)}<span class="nm">${esc(v.n)}<span class="sub">${esc(v.s.where)}${n ? ' · berth ' + esc(n.at.z.short) + ' at ' + hhmm(n.a) : ''}</span></span><span class="r"><b>${dur(t - v.s.since.a)}</b></span></li>`; }).join('')}</ul>` : '<div class="note">None right now.</div>'}
+    ${waits.length ? `<ul class="rows">${waits.sort((a, b) => a.s.since.a - b.s.since.a).map(v => { const nb = nextBerth(v); return `<li data-id="${esc(v.id)}"${sel === v ? ' class="on"' : ''}>${hull(v.ty)}<span class="nm">${esc(v.n)}<span class="sub">${esc(v.s.where)}${nb ? ' · berth ' + esc(nb.at.z.short) + ' at ' + hhmm(nb.a) : ''}</span></span><span class="r"><b>${dur(t - v.s.since.a)}</b></span></li>`; }).join('')}</ul>` : '<div class="note">None right now.</div>'}
     <div class="sec">Container berths in use</div>
-    ${D.zones.terminals.map(z => { const n = V.filter(v => v.s && v.s.cat === 'berth' && v.ty !== 'tug' && v.s.since.at.z === z).length; return `<div class="term"><span title="${esc(z.name)}">${esc(z.short)}</span><span class="bars">${Array.from({length: z.berths}, (_, i) => `<i class="${i < n ? 'o' : ''}"></i>`).join('')}</span><span>${n}/${z.berths}</span></div>`; }).join('')}`;
+    ${D.zones.terminals.map(z => { const nb = V.filter(v => v.s && v.s.cat === 'berth' && v.ty !== 'tug' && v.s.since.at.z === z).length; return `<div class="term"><span title="${esc(z.name)}">${esc(z.short)}</span><span class="bars">${Array.from({length: z.berths}, (_, i) => `<i class="${i < nb ? 'o' : ''}"></i>`).join('')}</span><span>${nb}/${z.berths}</span></div>`; }).join('')}`;
   } else if (tab === 'arr') {
     const ev = [];
     for (const v of V) {
@@ -439,7 +543,7 @@ function panel() {
     }
     ev.sort((a, b) => a.tm - b.tm);
     h += `<div class="note" style="margin-bottom:4px">Arrivals and departures over the simulated day.</div>
-    <ul class="rows">${ev.map(e => { const done = e.tm <= t; const lab = e.k === 'arr' ? (done ? 'Arrived' : 'Due') : (done ? 'Departed' : 'Departs'); return `<li data-id="${esc(e.v.id)}" style="${done ? 'opacity:.62' : ''}"><span class="tm">${hhmm(e.tm)}</span><span class="nm">${esc(e.v.n)}<span class="sub">${e.k === 'arr' ? 'Arrival at' : 'Departure from'} ${esc(e.nm)}</span></span><span class="tag ${done ? '' : 'a'}">${lab}</span></li>`; }).join('')}</ul>`;
+    <ul class="rows">${ev.map(e => { const done = e.tm <= t; const lab = e.k === 'arr' ? (done ? 'Arrived' : 'Due') : (done ? 'Departed' : 'Departs'); return `<li data-id="${esc(e.v.id)}" style="${done ? 'opacity:.55' : ''}"><span class="tm">${hhmm(e.tm)}</span><span class="nm">${esc(e.v.n)}<span class="sub">${e.k === 'arr' ? 'Arrival at' : 'Departure from'} ${esc(e.nm)}</span></span><span class="tag ${done ? '' : 'a'}">${lab}</span></li>`; }).join('')}</ul>`;
   } else if (tab === 'ships') {
     const list = V.filter(v => v.s && (shipFilter === 'all' || v.ty === shipFilter)).sort((a, b) => (TYPE_ORDER.indexOf(a.ty) - TYPE_ORDER.indexOf(b.ty)) || a.n.localeCompare(b.n));
     h += `<div class="tog" role="group" aria-label="Filter by type"><button data-f="all" aria-pressed="${shipFilter === 'all'}">All</button>${TYPE_ORDER.map(ty => `<button data-f="${ty}" aria-pressed="${shipFilter === ty}">${hull(ty)}${TYPES[ty].label}</button>`).join('')}</div>
@@ -447,7 +551,7 @@ function panel() {
   } else {
     h += `<div class="note"><p><b>This is a sample day, not live tracking.</b> Ship names, schedules and movements are simulated to show how a busy day in the port can look. Any likeness to a real vessel's name is a coincidence.</p>
     <p>Real: the coastline (© OpenStreetMap contributors, via Overture Maps) and the container terminals, quays and anchorages of the Port of New York and New Jersey.</p>
-    <p>Ships are colored by type: ${TYPE_ORDER.map(ty => TYPES[ty].label.toLowerCase()).join(', ')}.</p>
+    <p>Ships are colored by type: ${TYPE_ORDER.map(ty => TYPES[ty].label.toLowerCase()).join(', ')}. Hulls point along each ship's heading, sized by length, and the mint trail shows its last few minutes of movement.</p>
     <p>Port congestion counts container ships at anchor: under 3 low, 3 to 5 moderate, 6 or more high.</p>
     <p>Not affiliated with any shipping line, terminal or port authority.</p></div>`;
   }
@@ -455,58 +559,81 @@ function panel() {
 }
 
 // ---------- interaction ----------
-const ptrs = new Map(); let dragged = false, pinch0 = null, down = null;
-svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); dragged = false; down = [e.clientX, e.clientY]; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: view.k}; } });
+const ptrs = new Map(); let dragged = false, pinch0 = null, down = null, mouse = null;
+svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); dragged = false; down = [e.clientX, e.clientY]; tip.hidden = true; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: view.k}; } });
 svg.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' && !e.buttons) { mouse = [e.clientX, e.clientY]; if (!playing) hoverTest(); }
   if (!ptrs.has(e.pointerId)) return;
   const p = ptrs.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1];
   ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-  if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) { dragged = true; svg.classList.add('drag'); }
+  if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) { dragged = true; moved = true; svg.classList.add('drag'); }
   if (ptrs.size === 1 && dragged) { view.cx -= dx * view.k; view.cy -= dy * view.k; setView(); }
   else if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch0.k * pinch0.d / d / view.k); }
 });
-const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; svg.classList.remove('drag'); if (!dragged && ptrs.size === 0 && e.type === 'pointerup') pick(e.clientX, e.clientY); };
+svg.addEventListener('pointerleave', () => { mouse = null; tip.hidden = true; svg.classList.remove('over'); });
+const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; svg.classList.remove('drag'); if (!dragged && ptrs.size === 0 && e.type === 'pointerup') select(nearest(e.clientX, e.clientY, e.pointerType === 'mouse' ? 10 : 18)); };
 svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
 svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * 0.0015)); }, {passive: false});
 function zoomAt(sx, sy, f) {
-  const r = measure(), nk = Math.min(160, Math.max(1.5, view.k * f)), ff = nk / view.k;
+  const r = measure(), nk = Math.min(KMAX, Math.max(KMIN, view.k * f)), ff = nk / view.k;
   const wx = view.cx + (sx - r.left - W / 2) * view.k, wy = view.cy + (sy - r.top - H / 2) * view.k;
-  view.cx = wx - (wx - view.cx) * ff; view.cy = wy - (wy - view.cy) * ff; view.k = nk; applyView();
+  view.cx = wx - (wx - view.cx) * ff; view.cy = wy - (wy - view.cy) * ff; view.k = nk; moved = true; applyView();
 }
-function zoomCenter(f) { const r = measure(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, f); }
-function pick(sx, sy) {
+function zoomCenter(f) { const r = measure(), p = pads(); zoomAt(r.left + p.l + (W - p.l - p.r) / 2, r.top + p.t + (H - p.t - p.b) / 2, f); }
+// nearest ship within px screen pixels of its hull
+function nearest(sx, sy, px) {
   const r = measure(), wx = view.cx + (sx - r.left - W / 2) * view.k, wy = view.cy + (sy - r.top - H / 2) * view.k;
-  let best = null, bd = 24 * view.k;
-  for (const v of V) if (v.s) { const d = Math.hypot(v.s.x - wx, v.s.y - wy) - (big(v) ? 3 * view.k : 0); if (d < bd) { bd = d; best = v; } }
-  select(best);
+  let best = null, bd = Infinity;
+  for (const v of V) if (v.s) { const d = Math.hypot(v.s.x - wx, v.s.y - wy) / view.k - v.Lpx / 2; if (d < bd) { bd = d; best = v; } }
+  return bd <= px ? best : null;
+}
+function hoverTest() {
+  const v = mouse && !ptrs.size ? nearest(mouse[0], mouse[1], 8) : null;
+  svg.classList.toggle('over', !!v);
+  if (!v) { tip.hidden = true; return; }
+  const s = v.s, html = `<b>${hull(v.ty)}${esc(v.n)}</b>${esc(TYPES[v.ty].label)} · ${esc(v.L)} m<br>${s.moving ? s.sog.toFixed(1) + ' kn · ' : ''}${esc(statusText(v, s))}`;
+  if (tip.dataset.h !== html) { tip.innerHTML = html; tip.dataset.h = html; }
+  tip.hidden = false;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = mouse[0] + 14, y = mouse[1] + 16;
+  if (x + tw > innerWidth - 8) x = mouse[0] - tw - 14;
+  if (y + th > innerHeight - 8) y = mouse[1] - th - 14;
+  tip.style.transform = `translate(${Math.max(8, x)}px,${Math.max(8, y)}px)`;
 }
 function select(v) { sel = v; frame(); panel(); }
+function setSH() { const r = document.documentElement.style; r.setProperty('--hh', $('#hdr').offsetHeight + 'px'); r.setProperty('--sh', (wide() ? 0 : pnl.offsetHeight) + 'px'); }
+function setOpen(o) { open = o; pnl.classList.toggle('open', o); $('#grab').setAttribute('aria-expanded', o); document.body.classList.toggle('sheet', o && !wide()); setSH(); if (D) panel(); }
+let gy = null, swiped = false;
+$('#grab').addEventListener('pointerdown', e => { gy = e.clientY; swiped = false; });
+$('#grab').addEventListener('pointerup', e => { if (gy !== null && Math.abs(e.clientY - gy) > 24) { swiped = true; setOpen(e.clientY < gy); } gy = null; });
+$('#grab').addEventListener('click', () => { if (swiped) { swiped = false; return; } setOpen(!open); });
 $('#pb').addEventListener('click', e => {
   if (e.target.closest('#x')) { select(null); return; }
   const f = e.target.closest('[data-f]'); if (f) { shipFilter = f.dataset.f; panel(); return; }
   const li = e.target.closest('li[data-id]');
   if (li) {
     const v = V.find(q => q.id === li.dataset.id);
-    if (v && v.s) { view.cx = v.s.x; view.cy = v.s.y; if (view.k > 14) view.k = 14; applyView(); }
+    if (!wide()) setOpen(false);
+    if (v && v.s) { if (view.k > 14) view.k = 14; centerOn(v.s.x, v.s.y); }
     select(v);
-    if (!wide()) $('#stage').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
   }
 });
 $('#det').addEventListener('click', e => { if (e.target.closest('#x')) select(null); });
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; document.querySelectorAll('.tabs button').forEach(q => q.setAttribute('aria-selected', q === b)); panel(); }));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; document.querySelectorAll('.tabs button').forEach(q => q.setAttribute('aria-selected', q === b)); $('#pb').scrollTop = 0; panel(); }));
 $('#zin').addEventListener('click', () => zoomCenter(1 / 1.6));
 $('#zout').addEventListener('click', () => zoomCenter(1.6));
-$('#zfit').addEventListener('click', () => fit(...FIT()));
-$('#znwk').addEventListener('click', () => fit(...NWK));
+$('#zhome').addEventListener('click', () => { moved = false; fit(...HOME); });
+$('#zfit').addEventListener('click', () => { fit(...WHOLE); moved = true; });
+$('#znwk').addEventListener('click', () => { fit(...NWK); moved = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (open && !wide()) setOpen(false); else if (sel) select(null); } });
 const ppIcon = () => { $('#ppi').setAttribute('d', playing ? 'M3 2h4v12H3zM9 2h4v12H9z' : 'M4 2l10 6-10 6z'); $('#pp').setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
 $('#pp').addEventListener('click', () => { playing = !playing; ppIcon(); });
 $('#sp').addEventListener('click', () => { rate = (rate + 1) % RATES.length; $('#sp').textContent = '×' + RATES[rate] * 60; });
 $('#scrub').addEventListener('input', e => { t = +e.target.value; frame(); panel(); });
-addEventListener('resize', () => { if (D) applyView(); });
-wideMQ.addEventListener('change', () => { if (D) { fit(...FIT()); panel(); } });
-const setFH = () => { const r = document.documentElement.style; r.setProperty('--fh', footH() + 'px'); r.setProperty('--hh', $('.hdr').offsetHeight + 'px'); };
-if ('ResizeObserver' in window) { const ro = new ResizeObserver(setFH); ro.observe($('#foot')); ro.observe($('.hdr')); } else setFH();
-$('#lgd').innerHTML = TYPE_ORDER.map(ty => `<li>${hull(ty)}${TYPES[ty].label}</li>`).join('');
+addEventListener('resize', () => { if (!D) return; setSH(); if (moved) applyView(); else fit(...HOME); });
+wideMQ.addEventListener('change', () => { document.body.classList.toggle('sheet', open && !wide()); setSH(); if (D) { if (!moved) fit(...HOME); panel(); } });
+if ('ResizeObserver' in window) { const ro = new ResizeObserver(setSH); ro.observe($('#hdr')); ro.observe(pnl); } else setSH();
+$('#lgd').innerHTML = TYPE_ORDER.map(ty => `<li>${hull(ty)}${TYPES[ty].label}</li>`).join('') + '<li class="tr"><i></i>Recent track</li>';
 
 // ---------- loop ----------
 let prev = performance.now(), lastPanel = 0, freeze = 0;
@@ -523,7 +650,7 @@ function loop(now) {
 Promise.all(['harbor_map.json', 'traffic_sample.json'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })))
   .then(([m, d]) => {
     M = m; D = d; t = d.meta.start || 360;
-    setFH(); prep(); drawMap(); fit(...FIT()); frame(); panel(); ppIcon();
+    setSH(); prep(); drawMap(); fit(...HOME); frame(); panel(); ppIcon();
     $('#scrub').value = t; $('#load').remove();
     requestAnimationFrame(loop);
   })
