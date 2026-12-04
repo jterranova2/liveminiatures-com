@@ -17,7 +17,7 @@
 <meta property="og:image" content="https://liveminiatures.com/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Live Miniatures: 3D models of Newark Liberty and San José airports running on live data.">
+<meta property="og:image:alt" content="Live Miniatures: 3D models of real places running on public data.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Live Miniatures">
 <meta name="twitter:description" content="3D models of real places that move with live public data. Created by Justin Terranova.">
@@ -27,13 +27,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 /* Live Miniatures home: a shelf of models.
-   Each live model is one card: a real night render, its name, one line, and Open. The whole card is the link.
-   The three live models share one row on a wide screen; workshop models sit below as quieter rows.
+   The front row shows range: one model per industry (aviation, energy, logistics), each a card with a real render, its name, one line and Open. The whole card is the link.
+   More models sit below as quieter rows.
    Night palette shared with justinterranova.com: graphite, white ink, mint only for "Live". */
 :root{--bg:#0a0c0d;--panel:#101415;--ink:#eef2f1;--sub:#b3bdba;--dim:#7f8b88;--line:#1f2629;--edge:#2a3337;--mint:#8ff5cf;--mint-ink:#04140e;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:radial-gradient(90% 60% at 80% 0%,#101b1b 0%,transparent 60%),var(--bg);color:var(--ink);font:400 16px/1.55 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 h1,h2,h3,p,ul{margin:0}
 ul{padding:0;list-style:none}
 a{color:inherit}
@@ -80,11 +80,16 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 .ewr img{object-position:46% 50%}
 .sjc img{object-position:58% 50%}
 .grid img{object-position:42% 50%}
+.port img{object-position:50% 50%}
 .cap{flex:1;display:flex;flex-direction:column;padding:16px 18px 18px}
 .cap>div{flex:1}
 .meta{display:flex;justify-content:space-between;gap:12px;font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .live{display:inline-flex;align-items:center;gap:7px;color:var(--mint)}
 .live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.rep,.wip{display:inline-flex;align-items:center;gap:7px;color:var(--sub)}
+.rep::before{content:"";width:6px;height:6px;border-radius:50%;border:1.5px solid currentColor}
+.wip{color:var(--dim)}
+.row .meta{margin-bottom:8px}
 .cap h3{margin-top:12px;font-weight:600;font-size:clamp(1.3rem,1.15rem + .45vw,1.55rem);line-height:1.1;letter-spacing:-.03em}
 .cap p{margin-top:6px;color:var(--sub);font-size:15px;line-height:1.45;text-wrap:pretty}
 .go{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:16px;padding:0 16px;border:1px solid var(--edge);border-radius:999px;font:500 13px/1 var(--mono);color:var(--ink);transition:background .2s,border-color .2s,color .2s}
@@ -97,7 +102,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 .row{display:flex;align-items:center;gap:18px;height:100%;padding:12px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;transition:border-color .2s,background .2s}
 .row:hover{border-color:var(--edge);background:rgba(255,255,255,.02)}
 .thumb{flex:none;width:132px;aspect-ratio:4/3;overflow:hidden;border-radius:8px;background:#111819;border:1px solid var(--line)}
-.thumb img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(.55) brightness(.75)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
 .thumb svg{display:block;width:100%;height:100%;color:#6d7a78}
 .row h3{font-weight:600;font-size:1.1rem;letter-spacing:-.02em;line-height:1.2}
 .row p{margin-top:4px;color:var(--dim);font-size:14.5px;line-height:1.45;text-wrap:pretty}
@@ -149,47 +154,47 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 <main class="wrap">
   <section class="hero">
     <h1>Real places, built small.</h1>
-    <p class="lead">3D models that move with live public data: aircraft landing at two airports, and power flowing across the Bay Area.</p>
+    <p class="lead">3D models of real places running on public data, from live aircraft at the airport to the Bay Area’s power grid and the port.</p>
     <p class="by">Created by <a href="https://www.justinterranova.com/">Justin Terranova</a></p>
   </section>
 
   <section id="live" aria-labelledby="live-h">
-    <div class="shelf"><h2 id="live-h" class="on">Live now</h2><span>3 live</span></div>
+    <div class="shelf"><h2 id="live-h">Miniatures</h2><span>Aviation · Energy · Logistics</span></div>
     <ul class="rack">
       <li>
         <a class="tile ewr" href="https://www.justinterranova.com/ewr/">
           <div class="shot"><img src="media/ewr-night.webp" width="873" height="660" alt=""></div>
-          <div class="cap"><div><div class="meta"><span>Airport · EWR</span><span class="live">Live</span></div><h3>Newark Liberty</h3><p>Aircraft, active runways and the AirTrain.</p></div><span class="go">Open</span></div>
-        </a>
-      </li>
-      <li>
-        <a class="tile sjc" href="https://www.justinterranova.com/sjc/">
-          <div class="shot"><img src="media/sjc-night.webp" width="880" height="509" alt=""></div>
-          <div class="cap"><div><div class="meta"><span>Airport · SJC</span><span class="live">Live</span></div><h3>San José</h3><p>Real aircraft over the South Bay.</p></div><span class="go">Open</span></div>
+          <div class="cap"><div><div class="meta"><span>Aviation · EWR</span><span class="live">Live</span></div><h3>Newark Liberty</h3><p>Aircraft, active runways and the AirTrain.</p></div><span class="go">Open</span></div>
         </a>
       </li>
       <li>
         <a class="tile grid" href="cali/">
           <div class="shot"><img src="media/bayarea.webp" srcset="media/bayarea-720.webp 720w, media/bayarea.webp 1040w" sizes="(max-width:640px) 100vw, (max-width:980px) 50vw, 400px" width="1040" height="594" alt=""></div>
-          <div class="cap"><div><div class="meta"><span>Power grid</span><span class="live">Live</span></div><h3>Bay Area Grid</h3><p>The Bay Area’s power grid, running on live California ISO data.</p></div><span class="go">Open</span></div>
+          <div class="cap"><div><div class="meta"><span>Energy · Bay Area</span><span class="live">Live</span></div><h3>Bay Area Grid</h3><p>The Bay Area’s power grid, running on live California ISO data.</p></div><span class="go">Open</span></div>
+        </a>
+      </li>
+      <li>
+        <a class="tile port" href="lab/#port">
+          <div class="shot"><img src="media/port.webp" srcset="media/port-640.webp 640w, media/port.webp 960w" sizes="(max-width:640px) 100vw, (max-width:980px) 100vw, 400px" width="960" height="600" alt="" loading="lazy"></div>
+          <div class="cap"><div><div class="meta"><span>Logistics · New York Harbor</span><span class="wip">In progress</span></div><h3>The Port</h3><p>Ships and container terminals around New York Harbor. The picture is from the Newark model.</p></div><span class="go">See progress</span></div>
         </a>
       </li>
     </ul>
   </section>
 
-  <section id="workshop" aria-labelledby="bench-h">
-    <div class="shelf"><h2 id="bench-h">In the workshop</h2><a href="lab/">See progress →</a></div>
+  <section id="more" aria-labelledby="more-h">
+    <div class="shelf"><h2 id="more-h">More</h2><a href="lab/">See progress →</a></div>
     <ul class="bench">
       <li>
-        <a class="row" href="lab/#port">
-          <span class="thumb"><img src="media/port.webp" srcset="media/port-640.webp 640w, media/port.webp 960w" sizes="132px" width="960" height="600" alt="" loading="lazy"></span>
-          <div><h3>The Port</h3><p>Ships and container terminals around New York Harbor. The picture is from the Newark model.</p></div>
+        <a class="row" href="https://www.justinterranova.com/sjc/">
+          <span class="thumb"><img src="media/sjc-night.webp" width="880" height="509" alt="" loading="lazy"></span>
+          <div><div class="meta"><span>Aviation · SJC</span><span class="live">Live</span></div><h3>San José</h3><p>Real aircraft over the South Bay.</p></div>
         </a>
       </li>
       <li>
         <a class="row" href="lab/#sf">
           <span class="thumb"><svg viewBox="0 0 200 150" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M0 96H200"/><path d="M62 34V124M70 34V124M62 50H70M62 70H70M130 34V124M138 34V124M130 50H138M130 70H138"/><path d="M0 80Q36 66 66 34Q100 92 134 34Q164 66 200 80"/><path d="M80 53V96M90 60.5V96M100 63V96M110 60.5V96M120 53V96"/><path d="M14 118c14-6 28-6 42 0s28 6 42 0 28-6 42 0 28 6 42 0" opacity=".45"/><path d="M34 132c14-5 28-5 42 0s28 5 42 0 28-5 42 0" opacity=".3"/></g></svg></span>
-          <div><h3>San Francisco</h3><p>The city and the bay, block by block. Not captured yet.</p></div>
+          <div><div class="meta"><span>City · San Francisco</span><span class="wip">In the workshop</span></div><h3>San Francisco</h3><p>The city and the bay, block by block. Not captured yet.</p></div>
         </a>
       </li>
     </ul>

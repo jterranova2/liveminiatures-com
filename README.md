@@ -6,7 +6,7 @@ This folder is a local draft. It has not been published, and it is not a GitHub 
 
 ## Files
 
-- `index.html`, `media/` — home page: a grid of clickable cards, one per live miniature (real renders in `media/`), plus quieter "In the workshop" rows for miniatures that are not public yet
+- `index.html`, `media/` — home page: a grid of clickable cards, a front row with one model per industry (aviation, energy, logistics, real renders in `media/`), then quieter rows for more models
 - `lab/index.html` — unlisted progress page (noindex), every miniature best first with status and last update
 - `about/index.html` — what the collection is, how the maps are labelled, and data credits
 - `style.css` — shared styles, matched to justinterranova.com (Night shift: graphite, mint, Geist)
