@@ -25,3 +25,8 @@ To make a draft public: copy its build into a root folder here, add the tile, Pr
 - Don't add sales or services wording to this site.
 - Keep `/t.js` (visit counter) on every public page, and `/drafts/tiles.js` on the homepage.
 - `/admin/` and `/drafts/` stay `noindex` and out of `sitemap.xml`; `robots.txt` disallows both.
+
+## San Francisco edge fog (Dec 4)
+- The fog of war on /sf/ was tuned in the built file `sf/assets/sf-Fg4wNt7q.js` (the edge canvas, function `v` inside `re`): soft corner fog with long fades, warm near-black, edge middles mostly clear, phone off for now.
+- The SF source project does not have this tuning yet. Port it there before the next SF build, or the next push will undo it. The tuned function is easiest to copy from that file.
+- Phone fog is off on purpose: three reviews found every phone version no better than the plain page. Bring it back only when a fresh side-by-side with Newark says it's clearly better.
