@@ -53,7 +53,8 @@ a{color:inherit}
 .hero{padding:clamp(32px,5vw,64px) 0 clamp(28px,3.6vw,44px)}
 h1{font-weight:600;font-size:clamp(2.3rem,1.5rem + 3vw,3.9rem);line-height:1.03;letter-spacing:-.045em;max-width:17ch;text-wrap:balance}
 .lead{margin-top:16px;max-width:54ch;color:var(--sub);font-size:clamp(1.05rem,1rem + .35vw,1.25rem);line-height:1.5;text-wrap:pretty}
-.by{margin-top:12px;font-size:14px;color:var(--dim)}
+.lead2{margin-top:12px;max-width:62ch;color:var(--dim);font-size:15.5px;line-height:1.55;text-wrap:pretty}
+.by{margin-top:14px;font-size:14px;color:var(--dim)}
 .by a{color:var(--ink);text-decoration-color:var(--edge);text-underline-offset:3px}
 .by a:hover{color:var(--ink);text-decoration-color:currentColor}
 
@@ -100,7 +101,7 @@ figcaption b{color:var(--ink);font-weight:500}
 .note{margin-top:14px;max-width:68ch;font-size:14.5px;color:var(--dim);text-wrap:pretty}
 
 /* Labels */
-.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;max-width:1000px}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
 .keys li{padding:14px 0;border-bottom:1px solid var(--line);color:var(--sub);font-size:15px;line-height:1.55;text-wrap:pretty}
 .keys b{display:block;margin-bottom:4px;font:500 12px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
 
@@ -125,7 +126,10 @@ figcaption b{color:var(--ink);font-weight:500}
   .rack li:last-child{grid-column:1/-1}
 }
 @media (max-width:760px){
-  .steps,.keys,.cols,.wide,.strip{grid-template-columns:minmax(0,1fr)}
+  .steps,.keys,.cols{grid-template-columns:minmax(0,1fr)}
+  .strip,.wide{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * clamp(16px,4.5vw,48px));padding-inline:clamp(16px,4.5vw,48px);scrollbar-width:none}
+  .strip::-webkit-scrollbar,.wide::-webkit-scrollbar{display:none}
+  .strip figure,.wide figure{flex:0 0 82%;scroll-snap-align:center}
 }
 @media (max-width:640px){
   .shelf span{display:none}
@@ -157,16 +161,9 @@ figcaption b{color:var(--ink);font-weight:500}
 <main class="wrap" id="main">
   <section class="hero">
     <h1>Small models of real places, running on real data.</h1>
-    <p class="lead">Live Miniatures turns real airports and cities into 3D models you can take in at a glance. Real aircraft come and go, the sun sets when it sets there, and the city sits under today’s weather. Each one opens in the browser, on a phone or a computer.</p>
+    <p class="lead">Live Miniatures turns real airports and cities into small 3D models that stay in step with the real place. Each one starts from real map data and is wired to public feeds, so the planes are the ones flying there now, the sun sets when it sets there, and the city sits under today’s weather.</p>
+    <p class="lead2">Open Newark and you see which runways are in use and whether the AirTrain is running. Open San Francisco and you see the bay and the bridges in the light they have right now. Each model opens in the browser, on a phone or a computer.</p>
     <p class="by">Created by <a href="https://www.justinterranova.com/">Justin Terranova</a></p>
-  </section>
-
-  <section aria-labelledby="what-h">
-    <div class="shelf"><h2 id="what-h">What it is</h2></div>
-    <div class="prose">
-      <p>A miniature here is a small 3D model of a real place, kept in step with the real one. Every model starts from real map data, so the streets, runways and coastline sit where they do in the world. Then it is wired to public data feeds, so what moves on the model is what is moving there now.</p>
-      <p>The aim is a place you can read in one look. Open Newark and you see which runways are in use, which planes are landing and whether the AirTrain is running. Open San Francisco and you see the bay, the bridges and the city in the light it has right now.</p>
-    </div>
   </section>
 
   <section aria-labelledby="col-h">
@@ -174,20 +171,20 @@ figcaption b{color:var(--ink);font-weight:500}
     <ul class="rack">
       <li>
         <a class="tile" href="https://www.justinterranova.com/ewr/">
-          <div class="shot"><img src="../media/ewr-day.webp" data-sun="40.69,-74.17" data-day="../media/ewr-day.webp" data-dusk="../media/ewr-dusk.webp" data-night="../media/ewr-night.webp" width="873" height="660" alt="Newark Liberty in miniature, with aircraft on the runways" loading="lazy"></div>
+          <div class="shot"><img src="../media/ewr-day.webp" width="873" height="660" alt="Newark Liberty in miniature, with aircraft on the runways" loading="lazy"></div>
           <div class="cap"><div class="meta"><span>Aviation · EWR</span><span class="live">Live</span></div><h3>Newark Liberty</h3><p>Real aircraft, the runways in use, delays, and the AirTrain with its replacement buses.</p></div>
         </a>
       </li>
       <li>
         <a class="tile" href="../sjc/">
-          <div class="shot"><img src="../media/sjc-day.webp" data-sun="37.36,-121.93" data-day="../media/sjc-day.webp" data-dusk="../media/sjc-dusk.webp" data-night="../media/sjc-night.webp" width="880" height="509" alt="San José airport in miniature, with aircraft at the gates" loading="lazy"></div>
+          <div class="shot"><img src="../media/sjc-day.webp" width="880" height="509" alt="San José airport in miniature, with aircraft at the gates" loading="lazy"></div>
           <div class="cap"><div class="meta"><span>Aviation · SJC</span><span class="live">Live</span></div><h3>San José</h3><p>The same engine on a second airport: real aircraft over the South Bay.</p></div>
         </a>
       </li>
       <li>
         <a class="tile" href="../sf/">
-          <div class="shot"><img src="../media/sf.webp" data-sun="37.78,-122.42" data-day="../media/sf.webp" data-dusk="../media/sf-dusk.webp" data-night="../media/sf-night.webp" width="900" height="675" alt="San Francisco in miniature, from the Golden Gate to the Bay Bridge" loading="lazy"></div>
-          <div class="cap"><div class="meta"><span>City · San Francisco</span><span class="live">Live</span></div><h3>San Francisco</h3><p>The city and the bay, every street, park and building, lit by the real sun and today’s weather.</p></div>
+          <div class="shot"><img src="../media/sf.webp" width="900" height="675" alt="San Francisco in miniature, from the Golden Gate to the Bay Bridge" loading="lazy"></div>
+          <div class="cap"><div class="meta"><span>City · San Francisco</span><span class="live">Live</span></div><h3>San Francisco</h3><p>The city and the bay from real map data, lit by the real sun and today’s weather.</p></div>
         </a>
       </li>
     </ul>
@@ -221,14 +218,14 @@ figcaption b{color:var(--ink);font-weight:500}
   </section>
 
   <section aria-labelledby="day-h">
-    <div class="shelf"><h2 id="day-h">One model, three times of day</h2><span>Real screenshots</span></div>
+    <div class="shelf"><h2 id="day-h">As the sun goes down</h2><span>Screenshots</span></div>
     <div class="strip">
-      <figure><img src="../media/ewr-day.webp" width="873" height="660" alt="Newark Liberty miniature by day, aircraft on the runways and Port Newark in the corner" loading="lazy"><figcaption><b>Newark · Day</b><span>Landing 4R</span></figcaption></figure>
       <figure><img src="../media/ewr-dusk.webp" width="873" height="660" alt="Newark Liberty miniature at dusk, with terminal lights coming on" loading="lazy"><figcaption><b>Newark · Dusk</b><span>Lights on</span></figcaption></figure>
       <figure><img src="../media/ewr-night.webp" width="873" height="660" alt="Newark Liberty miniature at night, with runway and street lights glowing" loading="lazy"><figcaption><b>Newark · Night</b><span>Landing 22L</span></figcaption></figure>
+      <figure><img src="../media/sjc-dusk.webp" width="880" height="509" alt="San José airport miniature at dusk, with aircraft at the gates" loading="lazy"><figcaption><b>San José · Dusk</b><span>Landing 30L</span></figcaption></figure>
     </div>
     <div class="wide">
-      <figure><img src="../media/sjc-dusk.webp" width="880" height="509" alt="San José airport miniature at dusk, with aircraft at the gates" loading="lazy"><figcaption><b>San José · Dusk</b></figcaption></figure>
+      <figure><img src="../media/sf-dusk.webp" width="900" height="675" alt="San Francisco miniature at dusk, from the Golden Gate to the Bay Bridge" loading="lazy"><figcaption><b>San Francisco · Dusk</b></figcaption></figure>
       <figure><img src="../media/sf-night.webp" width="900" height="675" alt="San Francisco miniature at night, from the Golden Gate to the Bay Bridge" loading="lazy"><figcaption><b>San Francisco · Night</b></figcaption></figure>
     </div>
     <p class="note">The runway in use follows the wind, so the same airport can look different an hour later.</p>
@@ -271,7 +268,7 @@ figcaption b{color:var(--ink);font-weight:500}
         </dl>
         <h3>San Francisco</h3>
         <dl class="credits">
-          <div><dt>Map</dt><dd>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></dd></div>
+          <div><dt>Map</dt><dd>OpenStreetMap, as above</dd></div>
           <div><dt>Terrain</dt><dd>Public elevation data</dd></div>
           <div><dt>Weather</dt><dd><a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd></div>
         </dl>
@@ -287,6 +284,5 @@ figcaption b{color:var(--ink);font-weight:500}
     <p><a href="../">Back to the models</a></p>
   </div>
 </footer>
-<script src="/sky.js"></script>
 </body>
 </html>
