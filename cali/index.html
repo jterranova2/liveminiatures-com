@@ -144,6 +144,68 @@ body.yr .daybar{display:none}
  .vexp{font-size:14px}
  .row{grid-template-columns:7.8em minmax(0,1fr) 6.6em;font-size:14px}
 }
+/* PHONE: short intro, one row of day tabs, swipeable chip rows, a compact HUD, and a map stage sized so the state fills the width */
+.more,.keybtn{display:none}
+.srow.fl::before,.srow.fr::after{position:sticky;z-index:1;flex:none;align-self:stretch;display:flex;align-items:center;pointer-events:none;font:500 26px/1 var(--text);color:var(--soft)}
+.srow.fl::before{content:"";left:0;width:28px;margin-right:-36px;background:linear-gradient(90deg,var(--bg),rgba(5,8,12,0))}
+.srow.fr::after{content:"\203A";right:0;width:56px;margin-left:-64px;justify-content:flex-end;padding-right:8px;background:linear-gradient(90deg,rgba(5,8,12,0),var(--bg) 62%)}
+@media(max-width:760px){
+ .top{padding-top:14px;padding-bottom:10px;gap:12px}
+ .top>div:first-child{position:relative}
+ .eyebrow{margin-bottom:8px}
+ h1{font-size:27px;margin-bottom:8px}
+ .lede{font-size:15px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+ .lede.open{display:block}
+ .more{display:block;position:absolute;right:0;bottom:0;min-height:0;height:22.5px;padding:0 0 0 38px;border-radius:0;font:600 15px/22.5px var(--text);color:var(--wind);background:linear-gradient(90deg,rgba(5,8,12,0),var(--bg) 36px)}
+ .more::after{content:"";position:absolute;inset:-11px -6px -11px 20px}
+ .more[aria-expanded=true]{position:static;height:auto;padding:4px 0 0;background:none}
+ .scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .scenes button{white-space:normal;text-align:left;justify-content:center;padding:7px 9px;min-height:54px;font-size:14px;line-height:1.15;border-radius:12px}
+ .views{padding-bottom:10px}
+ .srow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-left:-16px;margin-right:-16px;padding:2px 16px 4px;scroll-padding:0 16px}
+ .srow::-webkit-scrollbar{display:none}
+ .srow>*{flex:none}
+ .srow.fl::before{left:-16px}
+ .srow.fr::after{right:-16px}
+ .vexp{font-size:14px;margin-top:6px}
+ .gl{font-size:12px}
+ .stage{height:min(calc(204px + 131vw),88svh)}
+ .tl{left:12px;top:12px;max-width:calc(56% - 12px)}
+ .tr{right:12px;top:12px;max-width:44%}
+ .badge{font-size:12px;padding:5px 10px;letter-spacing:.08em}
+ .bigclock{font-size:32px;margin:8px 0 3px}
+ .date{font-size:12px}
+ .tzl{display:none}.tzs{display:inline}
+ .lab{font-size:12px}
+ .bignum{font-size:26px;margin:6px 0 7px}
+ .ren{font-size:12px;line-height:1.35;margin-top:7px}
+ .caption{left:10px;right:10px;bottom:10px;padding:10px 13px 11px;border-radius:14px}
+ .ct{font-size:12px;margin-bottom:4px}
+ .caption p{font-size:14px;line-height:1.4}
+ .camctl{left:10px;right:auto;bottom:calc(var(--caph,104px) + 20px);flex-direction:column;gap:6px}
+ .ic{min-width:44px;width:44px;padding:0}
+ .ic.wide{font-size:0}
+ .ic.wide::before{content:"\21BA";font-size:20px}
+ .banner{bottom:calc(var(--caph,104px) + 20px);left:62px;right:10px;font-size:12px;padding:6px 10px}
+ .controls{padding-top:12px}
+ .tools{display:block;padding-top:2px}
+ .tools .grp{margin-bottom:6px}
+ .keybtn{display:inline-flex;align-items:center;gap:8px;margin:2px 0 0;background:transparent;color:var(--soft);border:1px solid #2a3846;padding:0 14px;font-size:14px}
+ .keybtn::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+ .keybtn[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
+ .keybtn[hidden]{display:none}
+ .keyw{max-width:1360px;margin:0 auto;padding:0 max(4vw,16px)}
+ .key{display:none;padding:10px max(4vw,16px) 4px;font-size:13px;gap:6px 14px}
+ .key.open{display:flex}
+ .key[hidden]{display:none}
+ .wi .chip{flex:none}
+ .row{grid-template-columns:7.4em minmax(0,1fr) auto}
+ .stats b{font-size:19px}
+}
+@media(max-width:760px) and (pointer:coarse){
+ .stage canvas{touch-action:pan-x pan-y;cursor:auto}
+ .hint{display:block;top:50%;bottom:auto;transform:translate(-50%,-50%);font-size:14px;padding:8px 14px;background:rgba(9,14,20,.86)}
+}
 @media(prefers-reduced-motion:reduce){.stage canvas,.caption,.hint{transition:none}}
 </style>
 </head>
@@ -152,14 +214,15 @@ body.yr .daybar{display:none}
   <div>
     <p class="eyebrow"><a href="../" style="color:inherit;text-decoration:none">Live Miniatures</a> · A grid miniature</p>
     <h1>California's power grid, in miniature</h1>
-    <p class="lede">A 3D model of the state with its real high-voltage lines, power plants and gas pipelines, running on real 5-minute numbers from California's grid operator. Watch a whole day play out in about a minute, then switch views to look at one side of the grid at a time: where power comes from, where it goes, who delivers it, how it was built and what happens when a piece goes out.</p>
+    <p class="lede" id="lede">A 3D model of the state with its real high-voltage lines, power plants and gas pipelines, running on real 5-minute numbers from California's grid operator. Watch a whole day play out in about a minute, then switch views to look at one side of the grid at a time: where power comes from, where it goes, who delivers it, how it was built and what happens when a piece goes out.</p>
+    <button class="more" id="more" aria-expanded="false" aria-controls="lede">More</button>
   </div>
   <div class="scenes" role="tablist" aria-label="Choose a day" id="tabs"></div>
 </header>
 <nav class="views" aria-label="Views of the grid">
-  <div class="vbar" id="vbar"></div>
+  <div class="vbar srow" id="vbar"></div>
   <p class="vexp" id="vexp" aria-live="polite"></p>
-  <div class="wi" id="wi" role="group" aria-label="What to take out"></div>
+  <div class="wi srow" id="wi" role="group" aria-label="What to take out"></div>
 </nav>
 <section class="stage" id="stage" aria-label="3D miniature of California's power grid">
   <canvas id="cv" role="img" aria-label="3D model of California with terrain, high-voltage power lines, power plants, gas pipelines and cities, animated by grid data"></canvas>
@@ -182,9 +245,10 @@ body.yr .daybar{display:none}
   <span class="clock" id="yclock">2000</span>
 </div>
 <div class="tools">
-  <div class="grp" role="group" aria-label="Zoom to a region"><span class="gl">Zoom to</span><button class="chip" data-shot="home">Whole state</button><button class="chip" data-shot="bay">Bay Area</button><button class="chip" data-shot="valley">Central Valley</button><button class="chip" data-shot="labasin">LA Basin</button><button class="chip" data-shot="desert">Deserts</button><button class="chip" data-shot="north">Far North</button></div>
-  <div class="grp" role="group" aria-label="Map layers"><span class="gl">Layers</span><button class="chip tog" data-layer="lines" aria-pressed="true" style="--c:#9fe2ff">Power lines</button><button class="chip tog" data-layer="plants" aria-pressed="true" style="--c:#ffc24b">Power plants</button><button class="chip tog" data-layer="gas" aria-pressed="false" style="--c:#ffa04f">Gas pipelines</button></div>
+  <div class="grp srow" role="group" aria-label="Zoom to a region"><span class="gl">Zoom to</span><button class="chip" data-shot="home">Whole state</button><button class="chip" data-shot="bay">Bay Area</button><button class="chip" data-shot="valley">Central Valley</button><button class="chip" data-shot="labasin">LA Basin</button><button class="chip" data-shot="desert">Deserts</button><button class="chip" data-shot="north">Far North</button></div>
+  <div class="grp srow" role="group" aria-label="Map layers"><span class="gl">Layers</span><button class="chip tog" data-layer="lines" aria-pressed="true" style="--c:#9fe2ff">Power lines</button><button class="chip tog" data-layer="plants" aria-pressed="true" style="--c:#ffc24b">Power plants</button><button class="chip tog" data-layer="gas" aria-pressed="false" style="--c:#ffa04f">Gas pipelines</button></div>
 </div>
+<div class="keyw"><button class="keybtn" id="keybtn" aria-expanded="false" aria-controls="key">Map key</button></div>
 <div class="key" id="key" aria-label="Map key">
   <span><i class="k" style="background:var(--solar)"></i>Solar fields</span><span><i class="k" style="background:var(--wind)"></i>Wind farms</span><span><i class="k" style="background:var(--batt)"></i>Battery yards (blue charging, gold giving power back)</span><span><i class="k" style="background:var(--gas)"></i>Gas plants</span><span><i class="k" style="background:var(--hydro)"></i>Hydro dams</span><span><i class="k" style="background:var(--nuc)"></i>Nuclear</span><span><i class="k" style="background:var(--geo)"></i>Geothermal</span><span><i class="k" style="background:var(--imp)"></i>Power from other states</span>
   <span><i class="ln" style="background:#bfeeff;height:3px;box-shadow:0 0 6px #5ac8ff"></i>500 kV power lines (thinner lines: 220 to 345 kV)</span><span><i class="k" style="background:transparent;border:1.5px solid var(--soft);border-radius:50%"></i>Power plants of 100 MW and up, sized by capacity</span><span><i class="ln" style="background:#ffa04f"></i>Major gas pipelines</span><span><i class="k" style="background:var(--solar);border-radius:50%;box-shadow:0 0 6px var(--solar)"></i>Moving dots: power on its way, in each source's color</span>
@@ -230,7 +294,7 @@ const $ = id => document.getElementById(id);
 const R = Math.PI/180, clamp = (v,a,b) => v<a?a:v>b?b:v, lerp = (a,b,t) => a+(b-a)*t;
 const sstep = (a,b,x) => {const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 const ease = t => t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, TM = matchMedia('(max-width: 760px) and (pointer: coarse)');
 const fmtT = t => {const m=Math.round(t*5),h=Math.floor(m/60)%24,mm=String(m%60).padStart(2,'0');return (h%12||12)+':'+mm+' '+(h<12?'AM':'PM')};
 const gw = mw => (Math.abs(mw)/1000).toFixed(1)+' GW';
 const argmax = (a,i0=0,i1=a.length) => {i0=Math.max(0,i0|0);i1=Math.min(a.length,i1|0);let b=i0;for(let i=i0;i<i1;i++)if(a[i]>a[b])b=i;return b};
@@ -471,7 +535,7 @@ let placed0=false;
 function fit(){
   const r=stage.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);DPR=Math.min(2,window.devicePixelRatio||1);TDPR=Math.min(DPR,1.5);
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);tcv.width=Math.round(W*TDPR);tcv.height=Math.round(H*TDPR);
-  const nar=W<700,top=nar?128:22,bot=nar?150:44,side=nar?10:Math.max(30,W*.03);
+  const nar=W<=760,top=nar?96:22,bot=nar?116:44,side=nar?6:Math.max(30,W*.03);
   AV={cx:W/2+(nar?0:W*.04),cy:top+(H-top-bot)/2,w:W-2*side-(nar?0:W*.08),h:H-top-bot};
   const saved={...cam};
   const [btx,btz]=km(37.3,-119.6);
@@ -484,7 +548,7 @@ function fit(){
   camDirty=true;
 }
 function shot(name){
-  const h=HOME,nar=W<700,f=nar?1.15:1;
+  const h=HOME,nar=W<=760,f=nar?1.15:1;
   const at=(lat,lon,k,yaw,pitch)=>{const[x,z]=km(lat,lon);return{tx:x,tz:z,dist:h.dist*k*f,yaw:yaw*R,pitch:pitch*R,ox:AV.cx-W/2,oy:AV.cy-H/2}};
   switch(name){
     case 'dawn':return at(37.0,-119.6,.62,34,40);
@@ -635,7 +699,7 @@ function drawSite(o,L,now){
       box(bx,by,u*.9,u*.9,h,'#3b4857','#1c242d','#26303b');cx.fillStyle=`rgba(255,226,170,${(.25+.65*nt).toFixed(2)})`;for(let z=1;z<h/u-.3;z+=.8)cx.fillRect(bx+EX[0]*u*.3,by-z*u+EX[1]*u*.3,1.4,1.4)}}
 }
 let placed=[];
-function label(o,strong){const fs=Math.max(11,Math.min(13.5,o.u*2.1));cx.font='500 '+fs+'px Inter,system-ui,sans-serif';cx.textAlign='center';const t=o.name,w=cx.measureText(t).width+12,h=fs+7;
+function label(o,strong){const fs=Math.max(W<=760?12:11,Math.min(13.5,o.u*2.1));cx.font='500 '+fs+'px Inter,system-ui,sans-serif';cx.textAlign='center';const t=o.name,w=cx.measureText(t).width+12,h=fs+7;
   const tries=[[0,o.u*1.8],[0,-o.u*6-h],[w/2+o.u*2.5,-h/2],[-w/2-o.u*2.5,-h/2],[0,o.u*1.8+h+2]];let r=null;
   for(const[dx,dy]of tries){const c={x:o.sx+dx-w/2,y:o.sy+dy,w,h};if(c.x<4||c.x+w>W-4||c.y<4||c.y+h>H-4)continue;if(!placed.some(q=>c.x<q.x+q.w&&q.x<c.x+c.w&&c.y<q.y+q.h&&q.y<c.y+c.h)){r=c;break}}
   if(!r)return;placed.push(r);cx.fillStyle=strong?'rgba(12,18,26,.86)':'rgba(8,12,18,.66)';cx.beginPath();if(cx.roundRect)cx.roundRect(r.x,r.y,r.w,r.h,6);else cx.rect(r.x,r.y,r.w,r.h);cx.fill();
@@ -919,7 +983,7 @@ function hud(L){let lab='Grid demand',big=gw(L.d),m=clamp(L.d/52000,0,1),mc='',r
   setT('hlab',lab);setT('hdem',big);$('hmw').className='meter'+(mc?' '+mc:'');$('hmeter').style.width=(100-clamp(m,0,1)*100).toFixed(1)+'%';setT('hren',ren)}
 function hudLeft(){const b=VIEW==='build';$('badge').className='badge'+(S.heat&&!b?' heat':'');
   $('badgeT').textContent=b?'Plant data · year by year':S.devStandIn?'Dev data, not for sharing':S.hourly?'Replay · hourly data':S.partial?`Replay · data through ${fmtT(N-1)}`:'Replay · full day';
-  $('hdate').textContent=b?'Power plants in California':S.when+' · Pacific time'}
+  if(b)$('hdate').textContent='Power plants in California';else $('hdate').innerHTML=esc(S.when)+'<span class="tzl"> · Pacific time</span><span class="tzs" hidden> · PT</span>'}
 
 // ----- cards under the map -----
 function whoCard(){ensureTerr();const iou=TRINGS.filter(t=>t.type==='IOU'),pou=TRINGS.filter(t=>t.type!=='IOU'),it=t=>`<span><i class="k" style="background:${t.css}"></i>${esc(t.full)}</span>`;
@@ -939,10 +1003,10 @@ function wiCard(){$('vcT').textContent='How the what-if works';$('vcS').textCont
 function viewCards(){const show=VIEW==='who'||VIEW==='build'||VIEW==='whatif';$('duck').hidden=show;$('vcard').hidden=!show;$('cards').className='grid'+(VIEW==='build'?' solo':'');
   if(VIEW==='who')whoCard();else if(VIEW==='build')buildCard();else if(VIEW==='whatif')wiCard();else buildChart()}
 function setView(id,quiet){if(!VC[id])id='overview';VIEW=id;V=VC[id];
-  for(const b of document.querySelectorAll('#vbar button'))b.setAttribute('aria-pressed',String(b.dataset.v===id));
+  for(const b of document.querySelectorAll('#vbar button'))b.setAttribute('aria-pressed',String(b.dataset.v===id));showChip($('vbar'),document.querySelector('#vbar [aria-pressed=true]'));
   const vv=VIEWS.find(v=>v[0]===id);$('vexp').innerHTML=`<b>${vv[1]}.</b> ${esc(vv[2])}`;
   LAY.lines=!!V.lay[0];LAY.plants=!!V.lay[1];LAY.gas=!!V.lay[2];for(const b of document.querySelectorAll('[data-layer]'))b.setAttribute('aria-pressed',String(LAY[b.dataset.layer]));
-  rparts=[];parts=[];hover=null;$('wi').className='wi'+(id==='whatif'?' on':'');$('banner').className='banner'+(id==='whatif'?' on':'');$('key').hidden=id==='who';
+  rparts=[];parts=[];hover=null;$('wi').className='wi srow'+(id==='whatif'?' on':'');$('banner').className='banner'+(id==='whatif'?' on':'');$('key').hidden=id==='who';$('keybtn').hidden=id==='who';edges($('wi'));
   if(document.body)document.body.classList.toggle('yr',id==='build');
   if(id==='build'){playing=false;setPlayLabel();YR=reduce?BLD.now:BLD.y0;yPlay=!reduce;setT('yplay',yPlay?'Pause':'Replay the build-out');syncBuild()}else yPlay=false;
   applyBase();hudLeft();viewCards();capKey='';caption(true);syncUI();
@@ -958,7 +1022,7 @@ function caption(force){
   else{key='g|'+Math.round(T/12);time=fmtT(T);title='At a glance';
     text=(L.s>300?`Solar is covering ${Math.round(L.s/L.d*100)}% of demand and wind ${Math.round(L.w/L.d*100)}%. `:`The sun is down. Wind is covering ${Math.round(L.w/L.d*100)}% of demand. `)+(L.b<-80?`Batteries are charging at ${gw(L.b)}.`:L.b>80?`Batteries are giving ${gw(L.b)} back.`:'Batteries are mostly idle.')}
   if(key===capKey&&!force)return;const kind=key.split('|')[0]!==capKey.split('|')[0]||key!==capKey&&key[0]==='c';capKey=key;
-  const tok=++capTok,put=()=>{if(tok!==capTok)return;$('capTime').textContent=time;$('capTitle').textContent=title;$('capText').textContent=text};
+  const tok=++capTok,put=()=>{if(tok!==capTok)return;$('capTime').textContent=time;$('capTitle').textContent=title;$('capText').textContent=text;stage.style.setProperty('--caph',$('cap').offsetHeight+'px')};
   if(kind&&!reduce&&!force){$('cap').classList.add('fade');setTimeout(()=>{put();$('cap').classList.remove('fade')},260)}else{$('cap').classList.remove('fade');put()}
 }
 const ROWS=[['Solar','solar',L=>L.s],['Wind','wind',L=>L.w],['Batteries','batt',L=>L.b],['Natural gas','gas',L=>L.g],['Large hydro','hydro',L=>L.h],['Nuclear','nuc',L=>L.n],['Geothermal and other','geo',L=>L.o],['Other states','imp',L=>L.i]];
@@ -977,12 +1041,12 @@ function syncUI(){
 const chart=$('chart');let CX=null;
 function buildChart(){
   const w=chart.clientWidth,h=chart.clientHeight;if(!w||!S){CX=null;return}
-  const pl=w<520?36:46,pr=10,pt=10,pb=24,hi=Math.ceil(Math.max(...S.dem)*1.06/10000)*10000;
+  const nc=innerWidth<=760,pl=w<520?36:46,pr=10,pt=nc?22:10,pb=24,hi=Math.ceil(Math.max(...S.dem)*1.06/10000)*10000;
   const y=v=>pt+(hi-v)/hi*(h-pt-pb),x=i=>pl+i/287*(w-pl-pr);
   const line=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
   const band=line(S.dem)+net.map((v,i)=>i).reverse().map(i=>'L'+x(i).toFixed(1)+' '+y(net[i]).toFixed(1)).join('')+'Z';
   let g='';for(let v=0;v<=hi;v+=10000)g+=`<line x1="${pl}" x2="${w-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#1d2833"/><text x="${pl-6}" y="${y(v)+4}" fill="#8d9bab" font-size="12" text-anchor="end">${v/1000}</text>`;
-  g+=`<text x="${pl-6}" y="${pt-1}" fill="#8d9bab" font-size="11" text-anchor="end">GW</text>`;
+  g+=nc?`<text x="${pl-6}" y="${pt-11}" fill="#8d9bab" font-size="12" text-anchor="end">GW</text>`:`<text x="${pl-6}" y="${pt-1}" fill="#8d9bab" font-size="11" text-anchor="end">GW</text>`;
   for(const hh of[0,6,12,18,24])g+=`<text x="${x(hh*12)}" y="${h-5}" fill="#8d9bab" font-size="12" text-anchor="${hh?hh===24?'end':'middle':'start'}">${hh===0||hh===24?'12a':hh===12?'12p':hh<12?hh+'a':hh-12+'p'}</text>`;
   if(S.partial)g+=`<line x1="${x(N-1)}" x2="${x(N-1)}" y1="${pt}" y2="${h-pb}" stroke="#2a3846" stroke-dasharray="2 4"/>`;
   chart.innerHTML=g+`<path d="${band}" fill="rgba(255,194,75,.2)"/><path d="${line(S.dem)}" fill="none" stroke="#eaf0f5" stroke-width="2"/><path d="${line(net)}" fill="none" stroke="#ff7d5c" stroke-width="2.6"/>`+
@@ -1019,13 +1083,16 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture&&cv.setPointerCapture
 cv.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)){pick(e);return}
   const p=ptrs.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;
-  if(ptrs.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved<4){return}userCam();
+  if(ptrs.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved<4||TM.matches&&e.pointerType==='touch'){return}userCam();
     if(e.shiftKey||e.buttons===2){pan(dx,dy)}else{cam.yaw-=dx*.0055;cam.pitch=clamp(cam.pitch+dy*.0045,16*R,86*R)}}
   else if(ptrs.size===2){userCam();const o=[...ptrs.entries()].find(([id])=>id!==e.pointerId)[1];
-    const d0=Math.hypot(p.x-o.x,p.y-o.y),d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(d0>10&&d1>10)cam.dist=clamp(cam.dist*d0/d1,260,HOME.dist*2.2);pan(dx/2,dy/2);moved+=99}
+    const d0=Math.hypot(p.x-o.x,p.y-o.y),d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(d0>10&&d1>10)cam.dist=clamp(cam.dist*d0/d1,260,HOME.dist*2.2);
+    if(TM.matches&&e.pointerType==='touch'&&d0>30&&d1>30){let a=Math.atan2(e.clientY-o.y,e.clientX-o.x)-Math.atan2(p.y-o.y,p.x-o.x);a=(a+3*Math.PI)%(2*Math.PI)-Math.PI;cam.yaw-=a}
+    pan(dx/2,dy/2);moved+=99}
   p.x=e.clientX;p.y=e.clientY;camDirty=true});
 const up=e=>{if(ptrs.has(e.pointerId)){ptrs.delete(e.pointerId);if(moved<6&&downAt)pick(e,true)}};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>ptrs.delete(e.pointerId));cv.addEventListener('pointerleave',()=>{if(!ptrs.size)hover=null});
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(TM.matches&&e.pointerType==='touch'&&nHint<3){nHint++;hint()}});
+{const two=e=>{if(TM.matches&&e.touches.length>1&&e.cancelable)e.preventDefault()};cv.addEventListener('touchstart',two,{passive:false});cv.addEventListener('touchmove',two,{passive:false})}cv.addEventListener('pointerleave',()=>{if(!ptrs.size)hover=null});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('dblclick',()=>{autoCam=true;curShot='home';flyTo({...HOME},1400)});
 cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)){hint();return}e.preventDefault();userCam();cam.dist=clamp(cam.dist*Math.exp(e.deltaY*.0022),260,HOME.dist*2.2);camDirty=true},{passive:false});
@@ -1035,13 +1102,20 @@ function pick(e,tap){const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e
   for(const o of SITES){if(!(o.zc>NEAR)||V.sites==='city'||V.sites==='batt'&&o.type!=='batt')continue;const d=Math.hypot(o.sx-mx,o.sy-my-o.u);if(d<bd){bd=d;b=o}}
   if(VIEW==='build')for(const p of BP){if(!(p.zc>NEAR))continue;const d=Math.hypot(p.sx-mx,p.sy-my)+4;if(d<bd){bd=d;b=p}}
   if(LAY.plants)for(const p of PLANTS){if(!(p.zc>NEAR))continue;const d=Math.hypot(p.sx-mx,p.sy-my)+6;if(d<bd){bd=d;b=p}}hover=b}
-let hintT=0;function hint(){const h=$('hint');h.classList.add('show');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('show'),2600)}
+const HINT0=$('hint').textContent;let hintT=0,nHint=0;function hint(){const h=$('hint');h.textContent=TM.matches?'Use two fingers to move the map':HINT0;h.classList.add('show');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('show'),2600)}
 addEventListener('keydown',e=>{if(e.target&&/INPUT|BUTTON/.test(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();$('play').click()}});
+function edges(r){const o=r.scrollWidth-r.clientWidth>2,L=o&&r.scrollLeft>2,Rt=o&&r.scrollLeft<r.scrollWidth-r.clientWidth-2;r.classList.toggle('fl',L);r.classList.toggle('fr',Rt)}
+function showChip(r,b){if(!r||!b||r.scrollWidth-r.clientWidth<=2)return;const rr=r.getBoundingClientRect(),br=b.getBoundingClientRect();
+  if(br.left<rr.left+16||br.right>rr.right-40)r.scrollTo({left:r.scrollLeft+br.left-rr.left-(rr.width-br.width)/2,behavior:reduce?'auto':'smooth'})}
 function dramatic(){return S.heat?argmax(S.dem):argmax(S.batt,argmax(S.solar),N)}
 
-const ro=new ResizeObserver(()=>{fit();buildChart();if(VIEW==='build')yearChart()});ro.observe(stage);ro.observe(chart);ro.observe($('vcB'));
+const ro=new ResizeObserver(()=>{fit();buildChart();if(VIEW==='build')yearChart();document.querySelectorAll('.srow').forEach(edges)});ro.observe(stage);ro.observe(chart);ro.observe($('vcB'));
 $('vbar').innerHTML='<span class="gl">View</span>'+VIEWS.map(([id,n])=>`<button class="vchip" data-v="${id}" aria-pressed="false">${n}</button>`).join('');
 for(const b of document.querySelectorAll('#vbar button'))b.addEventListener('click',()=>{if(b.dataset.v!==VIEW)setView(b.dataset.v)});
+for(const r of document.querySelectorAll('.srow')){r.addEventListener('scroll',()=>edges(r),{passive:true});edges(r)}
+if(document.fonts)document.fonts.ready.then(()=>document.querySelectorAll('.srow').forEach(edges));
+$('more').addEventListener('click',()=>{const o=$('lede').classList.toggle('open');$('more').setAttribute('aria-expanded',String(o));$('more').textContent=o?'Less':'More'});
+$('keybtn').addEventListener('click',()=>{const o=$('key').classList.toggle('open');$('keybtn').setAttribute('aria-expanded',String(o))});
 $('wi').innerHTML='<span class="gl">Take out</span>'+WIS.map(([id,n])=>`<button class="chip" data-wi="${id}" aria-pressed="${id===WIX}">${n}</button>`).join('');
 for(const b of document.querySelectorAll('[data-wi]'))b.addEventListener('click',()=>setWI(b.dataset.wi));
 $('yplay').addEventListener('click',()=>{if(yPlay){yPlay=false}else{if(YR>=BLD.now-.01)YR=BLD.y0;yPlay=true}setT('yplay',yPlay?'Pause':'Replay the build-out')});
@@ -1050,6 +1124,7 @@ $('yscrub').addEventListener('input',e=>{yPlay=false;setT('yplay','Replay the bu
 fit();
 LT=lightFor(T);
 if(reduce){T=dramatic();syncUI();setPlayLabel()}
+else if(W<=760){T=Math.max(0,RISE-12);syncUI();Object.assign(cam,{...HOME,yaw:HOME.yaw-24*R,pitch:70*R,dist:HOME.dist*1.12});flyTo({...HOME},2600);mode='intro';if(TM.matches)setTimeout(hint,3200)}
 else{T=Math.max(0,RISE-12);syncUI();const st={...HOME,yaw:HOME.yaw-115*R,pitch:80*R,dist:HOME.dist*2.5,tz:HOME.tz-140};Object.assign(cam,st);flyTo({...HOME},7600);mode='intro';setTimeout(hint,8200)}
 requestAnimationFrame(t=>{last=t;stage.classList.add('on');frame(t)});
 }
