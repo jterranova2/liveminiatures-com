@@ -1,0 +1,23 @@
+# Notes for agents working on liveminiatures.com
+
+Static GitHub Pages site. No build step. Push to `main` and Pages deploys it.
+
+## Standing rule: nothing sits in previews
+
+- Anything that works goes public: its own folder at the root, a homepage tile with a real screenshot, a Progress card, a sitemap entry.
+- Anything rough goes into an admin-only draft, never a public folder. Drafts live in the site's private Supabase storage bucket (`lm-drafts`), not in this repository. Only the signed-in admin can list or open them; the public HTML never names them.
+- Do not leave a build sitting in a preview branch, a worktree or a chat. Pick one of the two above.
+- Pulling a page from the public site: delete its folder, tile, Progress card, sitemap entry and admin shortcut in one commit. If it is still worth keeping, add it as a draft.
+
+## How a draft is added
+
+Sign in at `/admin/`, open Drafts, New draft. Give it a title, a short slug, a category and a one-line blurb, pick the build folder (it must hold `index.html`; use relative paths, Vite `base: './'`), pick a thumbnail, Save. It then shows as a greyed "Not public" tile on the homepage, for the admin only, and opens at `/drafts/<slug>/`.
+
+To make a draft public: copy its build into a root folder here, add the tile, Progress card and sitemap entry, push, then remove the draft in Admin > Drafts.
+
+## Don't
+
+- Don't commit a draft's files, names or screenshots to this repository. It is public.
+- Don't add hire-me or services wording to this site.
+- Keep `/t.js` (visit counter) on every public page, and `/drafts/tiles.js` on the homepage.
+- `/admin/` and `/drafts/` stay `noindex` and out of `sitemap.xml`; `robots.txt` disallows both.

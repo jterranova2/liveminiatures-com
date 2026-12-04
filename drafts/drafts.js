@@ -99,8 +99,10 @@
       return list(sb).then(function (drafts) {
         if (!drafts.length || document.getElementById('drafts')) return;
         var css = document.createElement('style');
-        css.textContent = '#drafts .row.draft{border-style:dashed;opacity:.6;filter:grayscale(1)}' +
-          '#drafts .row.draft:hover{opacity:.9;filter:grayscale(.6)}' +
+        css.textContent = '#drafts .row.draft{border-style:dashed}' +
+          '#drafts .row.draft .thumb{filter:grayscale(1);opacity:.55;transition:filter .2s,opacity .2s}' +
+          '#drafts .row.draft h3,#drafts .row.draft p,#drafts .row.draft .meta>span:first-child{opacity:.6}' +
+          '#drafts .row.draft:hover .thumb{filter:grayscale(.4);opacity:.9}' +
           '#drafts .np{display:inline-flex;align-items:center;gap:7px;color:#f5c78f}' +
           '#drafts .np::before{content:"";width:6px;height:6px;border-radius:50%;border:1.5px dashed currentColor}' +
           '#drafts .shelf span{color:var(--dim)}#drafts .thumb .ph{display:grid;place-items:center;height:100%;font:500 11px/1 var(--mono);color:var(--dim)}';

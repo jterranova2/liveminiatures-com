@@ -1,8 +1,9 @@
-# Live Miniatures site (phase 1)
+# Live Miniatures site
 
-Static files for a first lobby at liveminiatures.com, to be published later as its own GitHub Pages site. Plain HTML and CSS. No build step, no JavaScript beyond one line that opens outside links in a new tab when the page is framed.
+The public site at https://liveminiatures.com, served by GitHub Pages from this repository's `main` branch. Static files, no build step. Agents: read `AGENTS.md` first.
 
-This folder is a local draft. It has not been published, and it is not a GitHub repository.
+- `/admin/` is the signed-in admin area (visits, private pages, drafts). It is `noindex`.
+- `/drafts/` serves admin-only drafts from private storage through a service worker. Nothing about a draft is in this repository.
 
 ## Files
 
