@@ -22,6 +22,6 @@ To make a draft public: copy its build into a root folder here, add the tile, Pr
 ## Don't
 
 - Don't commit a draft's files, names or screenshots to this repository. It is public.
-- Don't add hire-me or services wording to this site.
+- Don't add sales or services wording to this site.
 - Keep `/t.js` (visit counter) on every public page, and `/drafts/tiles.js` on the homepage.
 - `/admin/` and `/drafts/` stay `noindex` and out of `sitemap.xml`; `robots.txt` disallows both.

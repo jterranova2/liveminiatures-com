@@ -33,7 +33,7 @@ When a room is ready to live on this site, put its static build in a folder at t
 
 - `/ewr/` — EWR Miniature (today the live map is still at https://www.justinterranova.com/ewr/)
 - `/sjc/` — SJC Miniature (today https://www.justinterranova.com/sjc/)
-- `/cali/` — California Grid Miniature: taken off the public site on Dec 4, 2026 until it reaches Newark's level; the old build stays in git history
+- `/cali/` — California Grid Miniature: taken off the public site on Dec 4, 2026 until it reaches Newark's level
 
 EWR and SJC folders are not in this draft; the lobby links to the maps where they already are. Room builds already use a relative Vite base (`./`), so they work from those paths. Each folder needs its trailing slash. Moving the builds here is a later step and needs Justin's OK.
 
@@ -41,4 +41,4 @@ Do not add a tile, or mention another miniature, until that room is actually pub
 
 ## Copy rules
 
-Credit “Created by Justin Terranova.” Say only what already exists. No “coming soon,” roadmaps, or untrue claims. No employer, Peaxy, client, or company names in the collection’s own voice. Public pages use US spelling.
+Credit “Created by Justin Terranova.” Say only what already exists. No “coming soon,” roadmaps, or untrue claims. No company names in the collection’s own voice. Public pages use US spelling.
