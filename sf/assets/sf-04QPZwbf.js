@@ -1,4 +1,4 @@
-import{C as e,S as t,T as n,a as r,c as i,i as a,l as o,n as s,o as c,r as l,s as u,t as d,w as f}from"./scene-CEXoMEa7.js";var p=e=>e.toFixed(4);function m(e){let n=(e.x0+e.x1)/2,r=(e.z0+e.z1)/2,i=(e.x1-e.x0)/2-e.round,a=(e.z1-e.z0)/2-e.round;return t.fog_pars_vertex=`#ifdef USE_FOG
+import{C as e,S as t,T as n,a as r,c as i,i as a,l as o,n as s,o as c,r as l,s as u,t as d,w as f}from"./scene-Cd3IGlPE.js";var p=e=>e.toFixed(4);function m(e){let n=(e.x0+e.x1)/2,r=(e.z0+e.z1)/2,i=(e.x1-e.x0)/2-e.round,a=(e.z1-e.z0)/2-e.round;return t.fog_pars_vertex=`#ifdef USE_FOG
  varying vec2 vEdgeXZ;
 #endif
 `,t.fog_vertex=`#ifdef USE_FOG
