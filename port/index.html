@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141210">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="A small paper model of New York Harbor. A personal project by Justin Terranova.">
+  <meta name="author" content="Justin Terranova">
+  <title>New York Harbor Miniature</title>
+  <link rel="preload" href="./data/map.json" as="fetch" type="application/json" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f8ea6'/%3E%3Cpath d='M5 19h22l-3 6H8z' fill='%231f2428'/%3E%3Crect x='9' y='13' width='5' height='6' fill='%23c8553d'/%3E%3Crect x='14' y='13' width='5' height='6' fill='%23d9a441'/%3E%3C/svg%3E">
+  <script src="/t.js" defer></script>
+  <script type="module" crossorigin src="./assets/index-TXelEDwF.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Bg4RWzEp.css">
+</head>
+<body>
+  <canvas id="scene" role="application" aria-label="Map of New York Harbor. Drag to move, scroll or pinch to zoom. On a keyboard, arrow keys move it and plus and minus zoom."></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="labels" aria-hidden="true"></div>
+  <div id="side">
+    <main id="card" class="sheet fold">
+      <header><button id="back" type="button" aria-label="Back">‹</button><h1>New York Harbor Miniature</h1><button id="bar" type="button" aria-expanded="false" aria-controls="ops menu" aria-label="Menu"><span class="live" data-state="backup">Simulated ship traffic · not live positions</span><span class="rw">Reading the weather…</span><i aria-hidden="true"></i></button></header>
+      <p id="intro">A personal project: a small paper model of New York Harbor. Drag, pinch or scroll to explore.</p>
+      <button id="ops" type="button"><b>Weather and water</b> <span>Reading the weather…</span></button>
+      <nav id="menu" aria-label="Panels"></nav>
+      <div id="panel"></div>
+      <p id="feed" role="status" data-state="backup"><span id="feedline">Simulated ship traffic · not live positions</span></p>
+    </main>
+    <div id="credit" class="sheet"><p>Created by <b>Justin Terranova</b></p></div>
+  </div>
+  <button id="compass" class="sheet" type="button" aria-label="Turn the map north-up"><span>N</span></button>
+  <p id="osm"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><span class="wxc"> · Weather: NWS, NOAA</span><span class="simnote"> · Simulated ship traffic · not live positions</span></p>
+  <p id="status" role="status"><span class="wait">Unfolding the harbor…</span><span class="bad">The map could not load. Please refresh.</span></p>
+  <noscript>New York Harbor Miniature needs JavaScript.</noscript>
+</body>
+</html>
