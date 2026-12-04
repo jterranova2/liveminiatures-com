@@ -52,7 +52,7 @@ svg text{font-family:var(--sans)}
 .tl{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
 .sl{fill:var(--sub);font-weight:500;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
 .sl.on{fill:var(--ink);font-weight:600}
-.trail{fill:none;stroke:var(--mint);stroke-linecap:butt}
+.trail{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .hl{stroke:var(--bg);stroke-linejoin:round}
 .hl.on{stroke:var(--mint)}
 .hl-container{fill:var(--c-container)}.hl-tanker{fill:var(--c-tanker)}.hl-cruise{fill:var(--c-cruise)}.hl-ferry{fill:var(--c-ferry)}.hl-tug{fill:var(--c-tug)}
@@ -359,8 +359,8 @@ function statusText(v, s) {
 }
 
 // ---------- chart drawing ----------
-const TRAIL_N = 6; // trail segments, newest brightest
-let gGrat, gCrane, gLabels, gShips, gShipLab, ring, trailEls = [], shipEls = [];
+const TRAIL_N = 6; // points sampled along each trail
+let gGrat, gCrane, gLabels, gShips, gShipLab, ring, shipEls = [];
 const NSS = {'vector-effect': 'non-scaling-stroke', 'stroke-width': 1};
 function drawMap() {
   svg.innerHTML = '';
@@ -380,16 +380,20 @@ function drawMap() {
   gCrane = el('path', {d: D.zones.cranes.map(c => `M${c[0]} ${c[1]}L${c[2]} ${c[3]}`).join(''), class: 'm-crane'}, svg);
   gLabels = el('g', {}, svg);
   const gTrail = el('g', {class: 'trail'}, svg);
-  trailEls = Array.from({length: TRAIL_N}, (_, j) => el('path', {d: 'M0 0', 'vector-effect': 'non-scaling-stroke', 'stroke-width': (2.4 - j * .28).toFixed(2), 'stroke-opacity': (.62 * (1 - j / TRAIL_N)).toFixed(3)}, gTrail));
   gShips = el('g', {}, svg);
   ring = el('circle', {class: 'ring', r: 1, display: 'none', ...NSS, 'stroke-width': 1.5}, gShips);
   gShipLab = el('g', {}, svg);
-  shipEls = V.map(v => {
+  shipEls = V.map((v, i) => {
+    // one short trail per ship, fading from the ship back along its track (keeps repaints local to each ship)
+    const gr = el('linearGradient', {id: 'tg' + i, gradientUnits: 'userSpaceOnUse'}, defs);
+    el('stop', {offset: 0, 'stop-color': '#8ff5cf', 'stop-opacity': .75}, gr);
+    el('stop', {offset: 1, 'stop-color': '#8ff5cf', 'stop-opacity': 0}, gr);
+    const tr = el('polyline', {stroke: `url(#tg${i})`, 'stroke-width': 2.2, 'vector-effect': 'non-scaling-stroke', display: 'none'}, gTrail);
     const g = el('g', {display: 'none'}, gShips);
     const p = el('path', {class: 'hl hl-' + v.ty, 'stroke-width': 1}, g);
     const b = v.ty === 'tug' || v.ty === 'ferry' ? null : el('path', {class: 'br', 'stroke-width': .9}, g);
     const lb = el('text', {class: 'sl', display: 'none'}, gShipLab); lb.textContent = v.n;
-    return {g, p, b, lb};
+    return {g, p, b, lb, tr, gr, trOn: false};
   });
 }
 
@@ -453,26 +457,26 @@ function centerOn(x, y) { measure(); const p = pads(); view.cx = x + (p.r - p.l)
 // ---------- frame ----------
 function frame() {
   if (!D) return;
-  const k = view.k, win = Math.min(8, Math.max(.8, k * .15)), minSeg = .6 * k, td = new Array(TRAIL_N).fill('');
+  const k = view.k, win = Math.min(8, Math.max(.8, k * .15));
   for (let i = 0; i < V.length; i++) {
     const v = V[i], s = state(v, t), e = shipEls[i];
     v.s = s;
-    if (!s) { e.g.setAttribute('display', 'none'); e.lb.setAttribute('display', 'none'); continue; }
+    if (!s) { e.g.setAttribute('display', 'none'); e.lb.setAttribute('display', 'none'); if (e.trOn) { e.tr.setAttribute('display', 'none'); e.trOn = false; } continue; }
     e.g.removeAttribute('display');
     e.g.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.h.toFixed(1)}) scale(${k})`);
-    // short fading trail over the last few simulated minutes
-    let px = s.x, py = s.y;
-    for (let j = 0; j < TRAIL_N; j++) {
-      const q = pos(v, t - (j + 1) * win / TRAIL_N); if (!q) break;
-      if (Math.abs(q[0] - px) + Math.abs(q[1] - py) > minSeg) td[j] += `M${px.toFixed(0)} ${py.toFixed(0)}L${q[0].toFixed(0)} ${q[1].toFixed(0)}`;
-      px = q[0]; py = q[1];
-    }
+    // short fading trail over the last few simulated minutes (window scales with zoom so it keeps a similar length on screen)
+    let pts = s.x.toFixed(0) + ' ' + s.y.toFixed(0), ex = s.x, ey = s.y;
+    for (let j = 1; j <= TRAIL_N; j++) { const q = pos(v, t - j * win / TRAIL_N); if (!q) break; pts += ' ' + q[0].toFixed(0) + ' ' + q[1].toFixed(0); ex = q[0]; ey = q[1]; }
+    if (Math.hypot(ex - s.x, ey - s.y) > 3 * k) {
+      e.tr.setAttribute('points', pts);
+      e.gr.setAttribute('x1', s.x.toFixed(0)); e.gr.setAttribute('y1', s.y.toFixed(0)); e.gr.setAttribute('x2', ex.toFixed(0)); e.gr.setAttribute('y2', ey.toFixed(0));
+      if (!e.trOn) { e.tr.removeAttribute('display'); e.trOn = true; }
+    } else if (e.trOn) { e.tr.setAttribute('display', 'none'); e.trOn = false; }
     const on = sel === v, showLab = on || (big(v) && (k <= 7 || (s.moving && k <= 24)));
     if (showLab) { e.lb.removeAttribute('display'); e.lb.setAttribute('x', (s.x + (v.Lpx / 2 + 6) * k).toFixed(0)); e.lb.setAttribute('y', (s.y + 4 * k).toFixed(0)); e.lb.classList.toggle('on', on); }
     else e.lb.setAttribute('display', 'none');
     e.p.classList.toggle('on', on);
   }
-  for (let j = 0; j < TRAIL_N; j++) trailEls[j].setAttribute('d', td[j] || 'M0 0');
   if (sel && sel.s) { ring.removeAttribute('display'); ring.setAttribute('cx', sel.s.x.toFixed(1)); ring.setAttribute('cy', sel.s.y.toFixed(1)); ring.setAttribute('r', ((sel.Lpx / 2 + 7) * k).toFixed(1)); }
   else ring.setAttribute('display', 'none');
   $('#clk').textContent = hhmm(t);
