@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Live Miniatures: Real Airports, Ports and More in 3D</title>
+<title>Live Miniatures: Real Airports, Cities and More in 3D</title>
 <meta name="description" content="Live 3D miniatures of real places, driven by live public data. Watch real flights land and taxi at Newark Liberty (EWR) and San José (SJC), and more. Created by Justin Terranova.">
 <meta name="theme-color" content="#0a0c0d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0c0d'/%3E%3Ccircle cx='17' cy='17' r='5' fill='%238ff5cf'/%3E%3Ctext x='36' y='46' text-anchor='middle' font-family='Geist,ui-sans-serif,system-ui,sans-serif' font-size='22' font-weight='600' letter-spacing='-1.2' fill='%23eef2f1'%3ELM%3C/text%3E%3C/svg%3E">
@@ -12,14 +12,14 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Live Miniatures">
 <meta property="og:url" content="https://liveminiatures.com/">
-<meta property="og:title" content="Live Miniatures: Real Airports, Ports and More in 3D">
+<meta property="og:title" content="Live Miniatures: Real Airports, Cities and More in 3D">
 <meta property="og:description" content="Live 3D miniatures of real places, driven by live public data. Watch real flights land and taxi at Newark Liberty (EWR) and San José (SJC), and more. Created by Justin Terranova.">
 <meta property="og:image" content="https://liveminiatures.com/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Live Miniatures: 3D models of real places running on public data.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Live Miniatures: Real Airports, Ports and More in 3D">
+<meta name="twitter:title" content="Live Miniatures: Real Airports, Cities and More in 3D">
 <meta name="twitter:description" content="Live 3D miniatures of real places, driven by live public data. Watch real flights land and taxi at Newark Liberty (EWR) and San José (SJC), and more. Created by Justin Terranova.">
 <meta name="twitter:image" content="https://liveminiatures.com/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,7 +80,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 .ewr img{object-position:46% 50%}
 .sjc img{object-position:58% 50%}
 .grid img{object-position:50% 55%}
-.port img{object-position:50% 50%}
+.city img{object-position:50% 50%}
 .cap{flex:1;display:flex;flex-direction:column;padding:16px 18px 18px}
 .cap>div{flex:1}
 .meta{display:flex;justify-content:space-between;gap:12px;font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
@@ -156,12 +156,12 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 <main class="wrap">
   <section class="hero">
     <h1>Real places, built small.</h1>
-    <p class="lead">3D models of real places running on public data, from live aircraft at the airport to California’s power grid, the port and San Francisco.</p>
+    <p class="lead">3D models of real places running on public data, from live aircraft at the airport to California’s power grid and San Francisco.</p>
     <p class="by">Created by <a href="https://www.justinterranova.com/">Justin Terranova</a></p>
   </section>
 
   <section id="live" aria-labelledby="live-h">
-    <div class="shelf"><h2 id="live-h">Miniatures</h2><span>Aviation · Energy · Logistics</span></div>
+    <div class="shelf"><h2 id="live-h">Miniatures</h2><span>Aviation · Energy · Cities</span></div>
     <ul class="rack">
       <li>
         <a class="tile ewr" href="https://www.justinterranova.com/ewr/">
@@ -176,9 +176,9 @@ section+section{margin-top:clamp(44px,6vw,72px)}
         </a>
       </li>
       <li>
-        <a class="tile port" href="port/">
-          <div class="shot"><img src="media/port.webp" srcset="media/port-640.webp 640w, media/port.webp 960w" sizes="(max-width:640px) 100vw, (max-width:980px) 100vw, 400px" width="960" height="600" alt="" loading="lazy"></div>
-          <div class="cap"><div><div class="meta"><span>Logistics · New York Harbor</span><span class="rep">Simulated</span></div><h3>The Port</h3><p>Container ships, tankers and ferries moving through New York Harbor over a simulated day.</p></div><span class="go">Open</span></div>
+        <a class="tile city" href="sf/">
+          <div class="shot"><img src="media/sf.webp" srcset="media/sf-640.webp 640w, media/sf.webp 900w" sizes="(max-width:640px) 100vw, (max-width:980px) 100vw, 400px" width="900" height="675" alt="" loading="lazy"></div>
+          <div class="cap"><div><div class="meta"><span>City · San Francisco</span><span class="live">Live</span></div><h3>San Francisco</h3><p>The city and the bay, block by block, in today’s light and weather.</p></div><span class="go">Open</span></div>
         </a>
       </li>
     </ul>
@@ -187,12 +187,6 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   <section id="more" aria-labelledby="more-h">
     <div class="shelf"><h2 id="more-h">More</h2><a href="lab/">See progress →</a></div>
     <ul class="bench">
-      <li>
-        <a class="row" href="sf/">
-          <span class="thumb"><img src="media/sf-thumb.webp" width="480" height="360" alt="" loading="lazy"></span>
-          <div><div class="meta"><span>City · SF</span><span class="live">Live</span></div><h3>San Francisco</h3><p>The city and the bay, block by block, in today’s light and weather.</p></div>
-        </a>
-      </li>
       <li>
         <a class="row" href="sjc/">
           <span class="thumb"><img src="media/sjc-night.webp" width="880" height="509" alt="" loading="lazy"></span>
