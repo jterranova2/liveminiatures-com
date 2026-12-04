@@ -320,7 +320,7 @@
   function siteTab() {
     var counted = true; try { counted = localStorage.getItem('lm-count') !== 'off'; } catch (e) {}
     var pages = [['Home', '/'], ['California Grid', '/cali/'], ['The Port', '/port/'], ['San José airport', '/sjc/'], ['San Francisco', '/sf/'],
-      ['Wind farm', '/wind/'], ['Factory', '/factory/'], ['Progress', '/lab/'], ['About', '/about/'], ['Newark airport', 'https://www.justinterranova.com/ewr/']];
+      ['Progress', '/lab/'], ['About', '/about/'], ['Newark airport', 'https://www.justinterranova.com/ewr/']];
     view.innerHTML = '<div class="head"><div><p class="eyebrow">Shortcuts</p><h1>Site</h1><p>Signed in as ' + esc(state.user && state.user.email) + '.</p></div></div>' +
       '<div class="links">' + pages.map(function (p) { return '<a class="item" href="' + esc(p[1]) + '" target="_blank" rel="noopener"><h3>' + esc(p[0]) + '</h3><p class="when">' + esc(p[1].replace(/^https:\/\//, '')) + '</p></a>'; }).join('') + '</div>' +
       '<div class="panel" style="margin-top:22px;max-width:640px"><h2>This browser</h2><label class="switch"><input type="checkbox" id="cnt"' + (counted ? ' checked' : '') + '> Count my own visits from this browser</label>' +
