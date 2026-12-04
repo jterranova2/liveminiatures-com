@@ -393,7 +393,7 @@
   // ---------- site ----------
   function siteTab() {
     var counted = true; try { counted = localStorage.getItem('lm-count') !== 'off'; } catch (e) {}
-    var pages = [['Home', '/'], ['California Grid', '/cali/'], ['San José airport', '/sjc/'], ['San Francisco', '/sf/'],
+    var pages = [['Home', '/'], ['San José airport', '/sjc/'], ['San Francisco', '/sf/'],
       ['Progress', '/lab/'], ['Drafts (only you)', '/drafts/'], ['About', '/about/'], ['Newark airport', 'https://www.justinterranova.com/ewr/']];
     view.innerHTML = '<div class="head"><div><p class="eyebrow">Shortcuts</p><h1>Site</h1><p>Signed in as ' + esc(state.user && state.user.email) + '.</p></div></div>' +
       '<div class="links">' + pages.map(function (p) { return '<a class="item" href="' + esc(p[1]) + '" target="_blank" rel="noopener"><h3>' + esc(p[0]) + '</h3><p class="when">' + esc(p[1].replace(/^https:\/\//, '')) + '</p></a>'; }).join('') + '</div>' +
