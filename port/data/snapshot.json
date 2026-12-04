@@ -1,0 +1,563 @@
+{
+ "live": false,
+ "sample": true,
+ "source": "sample",
+ "note": "Simulated ship traffic, not live positions. Names, positions and speeds are invented by scripts/sample.mjs; they are not reports of real ships.",
+ "at": "2026-12-02T20:12:58.559Z",
+ "routes": {
+  "kvk_newark": [
+   [
+    5911,
+    -1202
+   ],
+   [
+    3191,
+    -1642
+   ],
+   [
+    -209,
+    -2322
+   ],
+   [
+    -1449,
+    -2362
+   ],
+   [
+    -1729,
+    -1922
+   ],
+   [
+    -729,
+    1278
+   ],
+   [
+    -889,
+    2318
+   ],
+   [
+    -929,
+    2358
+   ]
+  ],
+  "arthur_kill": [
+   [
+    -1609,
+    -2162
+   ],
+   [
+    -2889,
+    -1962
+   ],
+   [
+    -4729,
+    -2002
+   ],
+   [
+    -4969,
+    -2082
+   ],
+   [
+    -5009,
+    -2082
+   ],
+   [
+    -5049,
+    -2122
+   ],
+   [
+    -5089,
+    -2162
+   ],
+   [
+    -5129,
+    -2202
+   ],
+   [
+    -5169,
+    -2242
+   ],
+   [
+    -5209,
+    -2282
+   ],
+   [
+    -5649,
+    -2722
+   ],
+   [
+    -5649,
+    -2762
+   ],
+   [
+    -5729,
+    -2842
+   ],
+   [
+    -5729,
+    -2882
+   ],
+   [
+    -5729,
+    -2922
+   ],
+   [
+    -5729,
+    -2962
+   ],
+   [
+    -6129,
+    -3522
+   ],
+   [
+    -6129,
+    -3562
+   ]
+  ],
+  "port_jersey": [
+   [
+    5911,
+    -322
+   ],
+   [
+    4631,
+    318
+   ],
+   [
+    4591,
+    318
+   ],
+   [
+    4551,
+    358
+   ],
+   [
+    4511,
+    358
+   ],
+   [
+    4471,
+    398
+   ],
+   [
+    4431,
+    398
+   ],
+   [
+    4391,
+    438
+   ],
+   [
+    4351,
+    478
+   ],
+   [
+    4311,
+    478
+   ],
+   [
+    4271,
+    478
+   ],
+   [
+    4231,
+    518
+   ],
+   [
+    4191,
+    518
+   ],
+   [
+    4151,
+    558
+   ],
+   [
+    4111,
+    558
+   ]
+  ]
+ },
+ "vessels": [
+  {
+   "mmsi": "SAMPLE-1",
+   "sample": true,
+   "lat": 40.66163,
+   "lon": -74.15529,
+   "name": "Harbor Meridian",
+   "type": "container",
+   "len": 260,
+   "beam": 35,
+   "sog": 0,
+   "cog": 298,
+   "hdg": 298,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "eliz_s"
+  },
+  {
+   "mmsi": "SAMPLE-2",
+   "sample": true,
+   "lat": 40.66069,
+   "lon": -74.14735,
+   "name": "Harbor Lark",
+   "type": "container",
+   "len": 270,
+   "beam": 36,
+   "sog": 0,
+   "cog": 207,
+   "hdg": 207,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "eliz_s"
+  },
+  {
+   "mmsi": "SAMPLE-3",
+   "sample": true,
+   "lat": 40.67207,
+   "lon": -74.07087,
+   "name": "Quiet Harvest",
+   "type": "container",
+   "len": 361,
+   "beam": 49,
+   "sog": 0,
+   "cog": 118,
+   "hdg": 118,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "bayonne"
+  },
+  {
+   "mmsi": "SAMPLE-4",
+   "sample": true,
+   "lat": 40.6738,
+   "lon": -74.07493,
+   "name": "Willow Reach",
+   "type": "container",
+   "len": 331,
+   "beam": 45,
+   "sog": 0,
+   "cog": 300,
+   "hdg": 300,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "bayonne"
+  },
+  {
+   "mmsi": "SAMPLE-5",
+   "sample": true,
+   "lat": 40.66907,
+   "lon": -74.07505,
+   "name": "Atlantic Lantern",
+   "type": "container",
+   "len": 270,
+   "beam": 36,
+   "sog": 0,
+   "cog": 119,
+   "hdg": 119,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "bayonne"
+  },
+  {
+   "mmsi": "SAMPLE-6",
+   "sample": true,
+   "lat": 40.67261,
+   "lon": -74.08366,
+   "name": "Morning Field",
+   "type": "container",
+   "len": 330,
+   "beam": 45,
+   "sog": 0,
+   "cog": 299,
+   "hdg": 299,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "bayonne"
+  },
+  {
+   "mmsi": "SAMPLE-7",
+   "sample": true,
+   "lat": 40.67059,
+   "lon": -74.0789,
+   "name": "Northern Quill",
+   "type": "container",
+   "len": 321,
+   "beam": 43,
+   "sog": 0,
+   "cog": 299,
+   "hdg": 299,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "bayonne"
+  },
+  {
+   "mmsi": "SAMPLE-8",
+   "sample": true,
+   "lat": 40.64274,
+   "lon": -74.18807,
+   "name": "Coral Bastion",
+   "type": "container",
+   "len": 335,
+   "beam": 45,
+   "sog": 0,
+   "cog": 43,
+   "hdg": 43,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "howland"
+  },
+  {
+   "mmsi": "SAMPLE-9",
+   "sample": true,
+   "lat": 40.63944,
+   "lon": -74.19218,
+   "name": "Kestrel Bay",
+   "type": "container",
+   "len": 365,
+   "beam": 49,
+   "sog": 0,
+   "cog": 43,
+   "hdg": 43,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "howland"
+  },
+  {
+   "mmsi": "SAMPLE-10",
+   "sample": true,
+   "lat": 40.66917,
+   "lon": -74.1415,
+   "name": "Pacific Ember",
+   "type": "container",
+   "len": 327,
+   "beam": 44,
+   "sog": 0,
+   "cog": 208,
+   "hdg": 208,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "eliz_n"
+  },
+  {
+   "mmsi": "SAMPLE-11",
+   "sample": true,
+   "lat": 40.67519,
+   "lon": -74.14007,
+   "name": "Sound Voyager",
+   "type": "container",
+   "len": 277,
+   "beam": 37,
+   "sog": 0,
+   "cog": 129,
+   "hdg": 129,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "eliz_n"
+  },
+  {
+   "mmsi": "SAMPLE-12",
+   "sample": true,
+   "lat": 40.67752,
+   "lon": -74.14382,
+   "name": "Orchid Ace",
+   "type": "container",
+   "len": 352,
+   "beam": 48,
+   "sog": 0,
+   "cog": 129,
+   "hdg": 129,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "eliz_n"
+  },
+  {
+   "mmsi": "SAMPLE-13",
+   "sample": true,
+   "lat": 40.67964,
+   "lon": -74.14724,
+   "name": "Brightwater",
+   "type": "container",
+   "len": 348,
+   "beam": 47,
+   "sog": 0,
+   "cog": 129,
+   "hdg": 129,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "eliz_n"
+  },
+  {
+   "mmsi": "SAMPLE-14",
+   "sample": true,
+   "lat": 40.68225,
+   "lon": -74.15144,
+   "name": "Silver Tern",
+   "type": "container",
+   "len": 320,
+   "beam": 43,
+   "sog": 0,
+   "cog": 309,
+   "hdg": 309,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "eliz_n"
+  },
+  {
+   "mmsi": "SAMPLE-15",
+   "sample": true,
+   "lat": 40.68489,
+   "lon": -74.15569,
+   "name": "Granite Coast",
+   "type": "container",
+   "len": 324,
+   "beam": 44,
+   "sog": 0,
+   "cog": 309,
+   "hdg": 309,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "eliz_n"
+  },
+  {
+   "mmsi": "SAMPLE-16",
+   "sample": true,
+   "lat": 40.68791,
+   "lon": -74.15783,
+   "name": "Blue Heron",
+   "type": "container",
+   "len": 296,
+   "beam": 40,
+   "sog": 0,
+   "cog": 129,
+   "hdg": 129,
+   "nav": 5,
+   "dest": "NEWARK",
+   "berth": "newark"
+  },
+  {
+   "mmsi": "SAMPLE-17",
+   "sample": true,
+   "lat": 40.64638,
+   "lon": -74.10883,
+   "name": "Tidewater Rose",
+   "type": "container",
+   "len": 366,
+   "beam": 52,
+   "sog": 7.8,
+   "cog": 259,
+   "hdg": 259,
+   "nav": 0,
+   "dest": "NY/NJ",
+   "route": "kvk_newark",
+   "at": 0.35,
+   "dir": 1
+  },
+  {
+   "mmsi": "SAMPLE-18",
+   "sample": true,
+   "lat": 40.6615,
+   "lon": -74.14237,
+   "name": "Westerly",
+   "type": "container",
+   "len": 300,
+   "beam": 43,
+   "sog": 6.4,
+   "cog": 197,
+   "hdg": 197,
+   "nav": 0,
+   "dest": "NEWARK",
+   "route": "kvk_newark",
+   "at": 0.78,
+   "dir": -1
+  },
+  {
+   "mmsi": "SAMPLE-19",
+   "sample": true,
+   "lat": 40.64611,
+   "lon": -74.17523,
+   "name": "Amber Strait",
+   "type": "tanker",
+   "len": 183,
+   "beam": 26,
+   "sog": 5.1,
+   "cog": 89,
+   "hdg": 89,
+   "nav": 0,
+   "dest": "NY/NJ",
+   "route": "arthur_kill",
+   "at": 0.45,
+   "dir": -1
+  },
+  {
+   "mmsi": "SAMPLE-20",
+   "sample": true,
+   "lat": 40.66358,
+   "lon": -74.0646,
+   "name": "Copper Wren",
+   "type": "container",
+   "len": 334,
+   "beam": 48,
+   "sog": 4.2,
+   "cog": 297,
+   "hdg": 297,
+   "nav": 0,
+   "dest": "US NWK",
+   "route": "port_jersey",
+   "at": 0.3,
+   "dir": 1
+  },
+  {
+   "mmsi": "SAMPLE-21",
+   "sample": true,
+   "lat": 40.65103,
+   "lon": -74.07553,
+   "name": "Sample Tug 1",
+   "type": "tug",
+   "len": 30,
+   "beam": 4,
+   "sog": 6,
+   "cog": 261,
+   "hdg": 261,
+   "nav": 0,
+   "dest": "",
+   "route": "kvk_newark",
+   "at": 0.12,
+   "dir": 1
+  },
+  {
+   "mmsi": "SAMPLE-22",
+   "sample": true,
+   "lat": 40.64465,
+   "lon": -74.14674,
+   "name": "Sample Tug 2",
+   "type": "tug",
+   "len": 28,
+   "beam": 4,
+   "sog": 7.2,
+   "cog": 148,
+   "hdg": 148,
+   "nav": 0,
+   "dest": "",
+   "route": "kvk_newark",
+   "at": 0.62,
+   "dir": -1
+  },
+  {
+   "mmsi": "SAMPLE-23",
+   "sample": true,
+   "lat": 40.64601,
+   "lon": -74.15949,
+   "name": "Sample Tug 3",
+   "type": "tug",
+   "len": 32,
+   "beam": 5,
+   "sog": 5.5,
+   "cog": 279,
+   "hdg": 279,
+   "nav": 0,
+   "dest": "",
+   "route": "arthur_kill",
+   "at": 0.2,
+   "dir": 1
+  }
+ ]
+}
