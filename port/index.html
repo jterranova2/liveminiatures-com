@@ -13,7 +13,7 @@
 <style>
 :root{color-scheme:dark;
  --bg:#0a0c0d;--panel:#0f1314;--panel2:#141a1c;--ink:#eef2f1;--sub:#b3bdba;--dim:#7f8b88;--line:#1f2629;--edge:#2a3337;--mint:#8ff5cf;--mint-ink:#04140e;
- --sea:#0c151a;--sea2:#0e1a20;--grat:#122029;--land:#161b1d;--coast:#2d3c42;--ind:#1a2022;--park:#141d19;--crane:#6b7a7e;--wl:#5c7884;
+ --sea:#0b1419;--sea2:#0e1a20;--grat:#122029;--land:#1a1f21;--coast:#34454c;--ind:#1d2325;--park:#172019;--crane:#6b7a7e;--wl:#6e8b96;
  --c-container:#e3eae8;--c-tanker:#c9845f;--c-cruise:#a99be8;--c-ferry:#e3c26b;--c-tug:#8a9693;
  --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
  --hh:84px;--sh:60px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
@@ -47,8 +47,8 @@ svg text{font-family:var(--sans)}
 .m-yard{fill:url(#box);stroke:#34413f}
 .m-crane{fill:none;stroke:var(--crane);stroke-linecap:round}
 .wl{fill:var(--wl);font-style:italic;letter-spacing:.03em}
-.ll{fill:var(--dim);font-weight:500;letter-spacing:.16em;opacity:.75}
-.al{fill:#4d6872;font-style:italic}
+.ll{fill:var(--dim);font-weight:500;letter-spacing:.16em;opacity:.9}
+.al{fill:#5d7a84;font-style:italic}
 .tl{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
 .sl{fill:var(--sub);font-weight:500;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
 .sl.on{fill:var(--ink);font-weight:600}
@@ -275,7 +275,7 @@ const WATER = [['Upper Bay', 1000, -7200, 14, 0, 90], ['Newark Bay', -6200, -900
   ['The Narrows', 0, -1500, 11, 65, 70], ['Hudson River', 2840, -16000, 12, -76, 90], ['East River', 6913, -15000, 11, -88, 70], ['Lower Bay', 1268, 8683, 15, 0, 90],
   ['Raritan Bay', -11833, 12468, 14, 0, 90], ['Ambrose Channel', 10988, 13136, 11, 0, 90], ['Jamaica Bay', 17750, -1336, 13, 0, 90], ['Atlantic Ocean', 16059, 18924, 14, 0, 90]];
 const LANDL = [['MANHATTAN', 6593, -19592, 90], ['BROOKLYN', 8452, -6123, 90], ['STATEN ISLAND', -8030, 1670, 90], ['JERSEY CITY', -2113, -13915, 90], ['QUEENS', 16059, -12245, 90],
-  ['SANDY HOOK', 3803, 16475, 90], ['BAYONNE', -5240, -8460, 30], ['NEWARK', -11833, -13915, 30], ['ELIZABETH', -13101, -6679, 30]];
+  ['SANDY HOOK', 3803, 16475, 90], ['BAYONNE', -5240, -8460, 30], ['NEWARK', -11833, -13915, 14], ['ELIZABETH', -13101, -6679, 14]];
 // Terminal labels: text anchor and x shift (m). West-shore labels run inland, away from Newark Bay.
 const TLAB = {PNWK: ['end', 600], ELZC: ['end', 600], ELZB: ['end', 600], HOWH: ['start', -600], PJSY: ['middle', 0], RDHK: ['middle', 0]};
 
@@ -366,8 +366,8 @@ function drawMap() {
   svg.innerHTML = '';
   const defs = el('defs', {}, svg);
   const pat = el('pattern', {id: 'box', patternUnits: 'userSpaceOnUse', width: 64, height: 28}, defs);
-  el('rect', {width: 64, height: 28, fill: '#1c2326'}, pat);
-  [['#283135', 2, 3], ['#2c3539', 22, 3], ['#252d31', 42, 3], ['#2a3236', 2, 16], ['#2f383c', 22, 16], ['#262e32', 42, 16]].forEach(([c, x, y]) => el('rect', {x, y, width: 18, height: 9, fill: c}, pat));
+  el('rect', {width: 64, height: 28, fill: '#1f2629'}, pat);
+  [['#2a3337', 2, 3], ['#2e373b', 22, 3], ['#283034', 42, 3], ['#2c3438', 2, 16], ['#313a3e', 22, 16], ['#293135', 42, 16]].forEach(([c, x, y]) => el('rect', {x, y, width: 18, height: 9, fill: c}, pat));
   const [x0, y0, x1, y1] = EXT;
   el('rect', {x: -400000, y: -400000, width: 800000, height: 800000, class: 'm-out'}, svg);
   el('rect', {x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'm-sea', ...NSS}, svg);
