@@ -168,7 +168,7 @@
       s += '<rect x="' + x + '" y="' + (H - hp) + '" width="' + w + '" height="' + hp + '" rx="2" fill="#3a4649"><title>' + o.k + ': ' + o.p + ' views</title></rect>';
       s += '<rect x="' + x + '" y="' + (H - hv) + '" width="' + w + '" height="' + hv + '" rx="2" fill="#8ff5cf"><title>' + o.k + ': ' + o.v + ' visitors</title></rect>';
       var every = Math.ceil(out.length / 8);
-      if (i % every === 0 || i === out.length - 1) s += '<text x="' + (x + w / 2) + '" y="' + (H + 16) + '" text-anchor="middle" fill="#7f8b88" font-size="11" font-family="Geist Mono,monospace">' + o.k.slice(5).replace('-', '/') + '</text>';
+      if ((i % every === 0 && out.length - 1 - i >= every / 2) || i === out.length - 1) s += '<text x="' + (x + w / 2) + '" y="' + (H + 16) + '" text-anchor="middle" fill="#7f8b88" font-size="11" font-family="Geist Mono,monospace">' + o.k.slice(5).replace('-', '/') + '</text>';
     });
     return s + '</svg>';
   }
