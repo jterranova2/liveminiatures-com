@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, nofollow">
+<title>Workshop · Live Miniatures</title>
+<meta name="theme-color" content="#06080b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* The workshop: every miniature, best first, with where each one stands. Unlisted.
+   Same night palette as the home page; mint only for "Live". */
+:root{--bg:#06080b;--ink:#eef2f1;--sub:#a9b4b1;--dim:#6f7a78;--mint:#8ff5cf;--line:#ffffff14;--mono:"Geist Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 "Geist",system-ui,sans-serif;background:radial-gradient(90% 60% at 50% 0%,#141a20 0%,transparent 70%) no-repeat,var(--bg)}
+a{color:inherit}
+a:focus-visible{outline:2px solid var(--mint);outline-offset:4px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:26px max(4vw,20px) 80px}
+header{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.brand{text-decoration:none;font-weight:600;letter-spacing:-.02em;font-size:15px}
+.brand i{font-style:normal;color:var(--mint);margin-right:8px}
+header small{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+h1{margin:64px 0 8px;font-weight:550;font-size:clamp(2rem,1.4rem + 2vw,3rem);line-height:1.05;letter-spacing:-.045em}
+.lede{margin:0 0 44px;color:var(--sub);max-width:52ch;text-wrap:pretty}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px}
+.card{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#0b0f13;scroll-margin-top:24px;transition:border-color .25s}
+.card:target{border-color:#ffffff59}
+.shot{aspect-ratio:16/10;background:#0c1217;overflow:hidden}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;filter:saturate(1.05)}
+.ph{display:grid;place-items:center;height:100%;background:
+  radial-gradient(70% 70% at 50% 60%,transparent 30%,#0b0f13 100%),
+  repeating-linear-gradient(0deg,#9ab6d214 0 1px,transparent 1px 22px),
+  repeating-linear-gradient(90deg,#9ab6d214 0 1px,transparent 1px 22px),#0c1217}
+.ph span{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.body{display:flex;flex-direction:column;gap:6px;padding:18px 20px 20px;flex:1}
+.st{font:500 10.5px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#ffffff99}
+.st.live{color:var(--mint)}
+.st.live:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:0 6px 1px 0;box-shadow:0 0 8px currentColor}
+h2{margin:0;font-size:20px;font-weight:550;letter-spacing:-.025em;line-height:1.2}
+.body p{margin:0;color:var(--sub);font-size:14.5px;text-wrap:pretty}
+.meta{margin-top:auto;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;color:var(--dim)}
+.meta a{display:inline-flex;align-items:center;min-height:34px;padding:0 13px;border-radius:999px;border:1px solid #ffffff2e;text-decoration:none;color:var(--ink);font-size:13.5px}
+.meta a:after{content:"→";margin-left:7px}
+.meta a:hover{border-color:#ffffff66}
+footer{margin-top:56px;color:var(--dim);font-size:13px}
+@media(max-width:700px){h1{margin-top:44px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="../"><i>◇</i>Live Miniatures</a>
+  <small>Progress</small>
+</header>
+
+<h1>Every miniature, best first.</h1>
+<p class="lede">Where each world stands today: what's live, what's in preview and what's still on the bench.</p>
+
+<div class="grid">
+
+<article class="card" id="ewr">
+  <div class="shot"><img src="ewr.jpg" alt="Newark Liberty at night, with aircraft on the runways" loading="lazy"></div>
+  <div class="body">
+    <span class="st live">Live</span>
+    <h2>Newark Liberty · EWR</h2>
+    <p>Running on live flight data: arrivals, departures and the AirTrain.</p>
+    <div class="meta"><span>Updated Dec 3, 2026</span><a href="https://www.justinterranova.com/ewr/" target="_blank" rel="noopener">Open</a></div>
+  </div>
+</article>
+
+<article class="card" id="sjc">
+  <div class="shot"><img src="sjc.jpg" alt="San José airport at night, Terminal B gates" loading="lazy"></div>
+  <div class="body">
+    <span class="st live">Live</span>
+    <h2>San José · SJC</h2>
+    <p>Running on live flight data. Overnight, when few flights move, it can sit nearly still.</p>
+    <div class="meta"><span>Updated Dec 4, 2026</span><a href="https://www.justinterranova.com/sjc/" target="_blank" rel="noopener">Open</a></div>
+  </div>
+</article>
+<article class="card" id="bayarea">
+  <div class="shot"><img src="bayarea.jpg" alt="The Bay Area grid page as it looks today" loading="lazy"></div>
+  <div class="body">
+    <span class="st live">Live</span>
+    <h2>Bay Area Grid</h2>
+    <p>The Bay Area’s power grid, running on live California ISO data.</p>
+    <div class="meta"><span>Updated Dec 3, 2026</span><a href="../cali/" target="_blank" rel="noopener">Open</a></div>
+  </div>
+</article>
+
+<article class="card" id="port">
+  <div class="shot"><img src="port-placeholder.jpg" alt="Port Newark at night, cut from the Newark model" loading="lazy"></div>
+  <div class="body">
+    <span class="st">In the workshop</span>
+    <h2>Port of New York and New Jersey</h2>
+    <p>Ships, berths and container terminals. The picture is a placeholder from the Newark model until the port's own capture lands.</p>
+    <div class="meta"><span>Updated Dec 3, 2026</span></div>
+  </div>
+</article>
+
+<article class="card" id="sf">
+  <div class="shot"><div class="ph"><span>No capture yet</span></div></div>
+  <div class="body">
+    <span class="st">In the workshop</span>
+    <h2>San Francisco</h2>
+    <p>The city and the bay, block by block. Not captured yet.</p>
+    <div class="meta"><span>Updated Dec 3, 2026</span></div>
+  </div>
+</article>
+
+<article class="card" id="wind">
+  <div class="shot"><div class="ph"><span>No capture yet</span></div></div>
+  <div class="body">
+    <span class="st">In the workshop</span>
+    <h2>Wild Horse Wind Farm</h2>
+    <p>149 turbines turning to real wind. It joins the home page once its own page is public.</p>
+    <div class="meta"><span>Updated Dec 3, 2026</span></div>
+  </div>
+</article>
+
+<article class="card" id="factory">
+  <div class="shot"><div class="ph"><span>No capture yet</span></div></div>
+  <div class="body">
+    <span class="st">In the workshop</span>
+    <h2>Factory</h2>
+    <p>Robots moving parts across a working floor. Not on the home page yet.</p>
+    <div class="meta"><span>Updated Dec 2, 2026</span></div>
+  </div>
+</article>
+
+<article class="card" id="battery">
+  <div class="shot"><div class="ph"><span>No capture yet</span></div></div>
+  <div class="body">
+    <span class="st">In the workshop</span>
+    <h2>Battery Fleet Health</h2>
+    <p>How a fleet of batteries ages, cell by cell. Not on the home page yet.</p>
+    <div class="meta"><span>Updated Dec 2, 2026</span></div>
+  </div>
+</article>
+
+</div>
+
+<footer>Created by Justin Terranova.</footer>
+</div>
+</body>
+</html>

@@ -1,12 +1,13 @@
 # Live Miniatures site (phase 1)
 
-Static files for a first lobby at liveminiatures.com, to be published later as its own GitHub Pages site. Plain HTML and CSS. No build step, no JavaScript.
+Static files for a first lobby at liveminiatures.com, to be published later as its own GitHub Pages site. Plain HTML and CSS. No build step, no JavaScript beyond one line that opens outside links in a new tab when the page is framed.
 
 This folder is a local draft. It has not been published, and it is not a GitHub repository.
 
 ## Files
 
-- `index.html` — lobby, with room tiles for EWR, SJC and Cali Grid
+- `index.html`, `media/` — home page: a grid of clickable cards, one per live miniature (real renders in `media/`), plus quieter "In the workshop" rows for miniatures that are not public yet
+- `lab/index.html` — unlisted progress page (noindex), every miniature best first with status and last update
 - `about/index.html` — what the collection is, how the maps are labelled, and data credits
 - `style.css` — shared styles, matched to justinterranova.com (Night shift: graphite, mint, Geist)
 - `CNAME` — `liveminiatures.com`
