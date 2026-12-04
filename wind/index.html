@@ -137,7 +137,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--acc);backgr
 .foot{margin:14px 0 0;font-size:14px;color:var(--muted)}
 @media(max-width:600px){
   .top .chip{order:-1}
-  .fig{height:320px}
+  .fig{height:min(132vw,76vh,600px);height:min(132vw,76svh,600px)}
   .hint{display:none}
   .chart{height:130px}
 }
@@ -310,6 +310,7 @@ const CAP=TB.reduce((s,t)=>s+t.rated,0)/1000;
 const RP=LV.map(()=>new Path2D()), PADS=LV.map(()=>new Path2D());
 for(const [a,b] of FARM.roads){const A=TB[a],B=TB[b],n=Math.max(2,Math.ceil(Math.hypot(B.x-A.x,B.y-A.y)/40));let px=A.x,py=A.y,pk=lvOf(zf(px,py));for(let s=1;s<=n;s++){const x=A.x+(B.x-A.x)*s/n,y=A.y+(B.y-A.y)*s/n,k=lvOf(zf(x,y));const p=RP[Math.min(k,pk)];p.moveTo(px,py);p.lineTo(x,y);px=x;py=y;pk=k}}
 for(const t of TB){PADS[t.k].moveTo(t.x+34,t.y);PADS[t.k].arc(t.x,t.y,34,0,6.283)}
+let TZ0=1e9,TZ1=-1e9;for(const t of TB){const z=zs(LV[t.k]);if(z<TZ0)TZ0=z;if(z>TZ1)TZ1=z}
 
 /* colors */
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -321,13 +322,19 @@ const INK='#b6c0bd', ACC='#8ff5cf';
 
 /* view */
 const cv=$('cv'),ctx=cv.getContext('2d'),fig=$('fig'),tc=document.createElement('canvas'),tg=tc.getContext('2d');
-let W=0,H=0,dpr=1,Vw=null,termKey='',ORDER=[],viewDirty=true;
+let W=0,H=0,dpr=1,Vw=null,termKey='',ORDER=[],viewDirty=true,tall=false,camMoved=false;
 const cam={psi:70,el:38,zoom:1,px:0,py:0,psiT:70,zoomT:1};
+/* A tall (phone portrait) frame looks along the ridge from the south-southeast and frames the turbines, letting the terrain sheet run past the sides. */
+const homePsi=()=>tall?-20:70;
 const ZLO=zs(L0-200), ZHI=zs(zmax)+520;
 function setView(){
   const p=cam.psi*D2R,e=cam.el*D2R,r0=Math.cos(p),r1=-Math.sin(p),d0=Math.sin(p),d1=Math.cos(p),sE=Math.sin(e),cE=Math.cos(e);
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  for(const [x,y] of [[BX0,BY0],[BX1,BY0],[BX1,BY1],[BX0,BY1]])for(const z of [ZLO,ZHI]){const X=x*r0+y*r1,Y=-((x*d0+y*d1)*sE+z*cE);x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
+  if(tall){
+    let a=1e9,b=-1e9,c=1e9,d=-1e9;
+    for(const t of TB){const X=t.x*r0+t.y*r1,Dp=t.x*d0+t.y*d1;if(X<a)a=X;if(X>b)b=X;if(Dp<c)c=Dp;if(Dp>d)d=Dp}
+    const m=420;x0=a-m;x1=b+m;y0=-((d+m)*sE+(TZ1+480)*cE);y1=-((c-m)*sE+TZ0*cE);
+  }else for(const [x,y] of [[BX0,BY0],[BX1,BY0],[BX1,BY1],[BX0,BY1]])for(const z of [ZLO,ZHI]){const X=x*r0+y*r1,Y=-((x*d0+y*d1)*sE+z*cE);x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
   const top=58,bot=28,S=Math.max(1e-4,Math.min((W-24)/(x1-x0),(H-top-bot)/(y1-y0)))*cam.zoom;
   const mx=S*(x1-x0)/2*(1-1/cam.zoom),my=S*(y1-y0)/2*(1-1/cam.zoom);
   cam.px=clamp(cam.px,-mx,mx);cam.py=clamp(cam.py,-my,my);
@@ -500,14 +507,15 @@ cv.addEventListener('pointerup',e=>{if(drag&&drag.moved<8){const r=cv.getBoundin
 cv.addEventListener('pointercancel',()=>{drag=null});
 function select(i){if(SEL>=0)TILE[SEL].classList.remove('sel');SEL=i;$('insp').hidden=i<0;if(i>=0){TILE[i].classList.add('sel');$('hint').hidden=true;fillInsp()}kick()}
 $('iX').addEventListener('click',()=>select(-1));
-$('rl').addEventListener('click',()=>{cam.psiT-=45;kick()});
-$('rr').addEventListener('click',()=>{cam.psiT+=45;kick()});
+$('rl').addEventListener('click',()=>{cam.psiT-=45;camMoved=true;kick()});
+$('rr').addEventListener('click',()=>{cam.psiT+=45;camMoved=true;kick()});
 $('zi').addEventListener('click',()=>{cam.zoomT=clamp(cam.zoomT*1.6,1,4.1);kick()});
 $('zo').addEventListener('click',()=>{cam.zoomT=clamp(cam.zoomT/1.6,1,4.1);if(cam.zoomT<1.05){cam.px=0;cam.py=0}kick()});
-$('home').addEventListener('click',()=>{cam.psiT=70;cam.zoomT=1;cam.px=cam.py=0;viewDirty=true;kick()});
+$('home').addEventListener('click',()=>{camMoved=false;cam.psiT=homePsi();cam.zoomT=1;cam.px=cam.py=0;viewDirty=true;kick()});
 const figRO=new ResizeObserver(()=>{
   W=fig.clientWidth;H=fig.clientHeight;dpr=Math.min(2,window.devicePixelRatio||1);
   cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));
+  const t=H>W*1.05;if(t!==tall){tall=t;if(!camMoved)cam.psi=cam.psiT=homePsi()}
   viewDirty=true;kick();
 });figRO.observe(fig);
 
