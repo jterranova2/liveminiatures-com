@@ -1,124 +1,292 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>About · Live Miniatures</title>
-  <meta name="description" content="What Live Miniatures is, the rooms in the collection, how airport maps are labelled, and data credits for EWR Miniature, SJC Miniature and the San Francisco miniature.">
-  <meta name="theme-color" content="#0a0c0d">
-  <meta name="color-scheme" content="dark">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Live Miniatures">
-  <link rel="canonical" href="https://liveminiatures.com/about/">
-  <meta property="og:url" content="https://liveminiatures.com/about/">
-  <meta property="og:title" content="About · Live Miniatures">
-  <meta property="og:description" content="What Live Miniatures is, the rooms in the collection, how airport maps are labelled, and data credits for EWR Miniature, SJC Miniature and the San Francisco miniature.">
-  <meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="https://liveminiatures.com/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Live Miniatures: 3D models of Newark Liberty and San José airports running on live data."><meta name="twitter:image" content="https://liveminiatures.com/og.jpg">
-  <meta name="twitter:title" content="About · Live Miniatures">
-  <meta name="twitter:description" content="What Live Miniatures is, the rooms in the collection, how airport maps are labelled, and data credits for EWR Miniature, SJC Miniature and the San Francisco miniature.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0c0d'/%3E%3Ccircle cx='17' cy='17' r='5' fill='%238ff5cf'/%3E%3Ctext x='36' y='46' text-anchor='middle' font-family='Geist,ui-sans-serif,system-ui,sans-serif' font-size='22' font-weight='600' letter-spacing='-1.2' fill='%23eef2f1'%3ELM%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="../style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>About · Live Miniatures</title>
+<meta name="description" content="What Live Miniatures is and how the models are made: real map data, live public feeds and the real sun, running in your browser. Created by Justin Terranova.">
+<meta name="theme-color" content="#0a0c0d">
+<link rel="canonical" href="https://liveminiatures.com/about/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Live Miniatures">
+<meta property="og:url" content="https://liveminiatures.com/about/">
+<meta property="og:title" content="About · Live Miniatures">
+<meta property="og:description" content="What Live Miniatures is and how the models are made: real map data, live public feeds and the real sun, running in your browser.">
+<meta property="og:image" content="https://liveminiatures.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Live Miniatures: 3D models of real places running on public data.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="About · Live Miniatures">
+<meta name="twitter:description" content="What Live Miniatures is and how the models are made: real map data, live public feeds and the real sun, running in your browser.">
+<meta name="twitter:image" content="https://liveminiatures.com/og.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0c0d'/%3E%3Ccircle cx='17' cy='17' r='5' fill='%238ff5cf'/%3E%3Ctext x='36' y='46' text-anchor='middle' font-family='Geist,ui-sans-serif,system-ui,sans-serif' font-size='22' font-weight='600' letter-spacing='-1.2' fill='%23eef2f1'%3ELM%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* About: same night palette and bar as the home page. Graphite, white ink, mint only for "Live". */
+:root{--bg:#0a0c0d;--panel:#101415;--ink:#eef2f1;--sub:#b3bdba;--dim:#7f8b88;--line:#1f2629;--edge:#2a3337;--mint:#8ff5cf;--mint-ink:#04140e;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2,h3,p,ul,dl,dd,figure{margin:0}
+ul{padding:0;list-style:none}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:4px}
+::selection{background:var(--mint);color:var(--mint-ink)}
+.skip{position:absolute;left:12px;top:-60px;z-index:20;padding:8px 12px;border-radius:6px;background:var(--mint);color:var(--mint-ink);text-decoration:none}
+.skip:focus{top:10px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4.5vw,48px)}
+
+/* Bar */
+.top{position:sticky;top:0;z-index:10;background:rgba(10,12,13,.86);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
+.brand{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;font-weight:600;font-size:16px;letter-spacing:-.02em;text-decoration:none}
+.mark{color:var(--mint);font-weight:400}
+.bar nav{display:flex;gap:clamp(18px,2.6vw,30px);font-size:14px}
+.bar nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--sub);text-decoration:none}
+.bar nav a:hover,.bar nav a[aria-current]{color:var(--ink)}
+
+/* Intro */
+.hero{padding:clamp(32px,5vw,64px) 0 clamp(28px,3.6vw,44px)}
+h1{font-weight:600;font-size:clamp(2.3rem,1.5rem + 3vw,3.9rem);line-height:1.03;letter-spacing:-.045em;max-width:17ch;text-wrap:balance}
+.lead{margin-top:16px;max-width:54ch;color:var(--sub);font-size:clamp(1.05rem,1rem + .35vw,1.25rem);line-height:1.5;text-wrap:pretty}
+.by{margin-top:12px;font-size:14px;color:var(--dim)}
+.by a{color:var(--ink);text-decoration-color:var(--edge);text-underline-offset:3px}
+.by a:hover{color:var(--ink);text-decoration-color:currentColor}
+
+/* Sections */
+section{margin-top:clamp(44px,6vw,72px)}
+.hero+section{margin-top:0}
+.shelf{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:14px 0 18px;border-top:1px solid var(--line);font:500 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.shelf h2{font:inherit;color:var(--ink)}
+.prose{max-width:68ch}
+.prose p+p{margin-top:14px}
+.prose p{color:var(--sub);text-wrap:pretty}
+.prose a,.range a,.credits a,.fine a{color:var(--ink);text-decoration-color:var(--edge);text-underline-offset:3px}
+.prose a:hover,.range a:hover,.credits a:hover,.fine a:hover{color:var(--mint);text-decoration-color:currentColor}
+
+/* The collection */
+.rack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.tile{display:flex;flex-direction:column;height:100%;overflow:hidden;border:1px solid var(--edge);border-radius:14px;background:var(--panel);color:inherit;text-decoration:none;box-shadow:0 22px 44px -30px #000;transition:border-color .2s,transform .2s}
+.tile:hover{border-color:rgba(143,245,207,.45);transform:translateY(-3px)}
+.shot{position:relative;aspect-ratio:16/10;overflow:hidden;background:#141b1d;border-bottom:1px solid var(--edge)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.cap{flex:1;padding:16px 18px 18px}
+.meta{display:flex;justify-content:space-between;gap:12px;font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.live{display:inline-flex;align-items:center;gap:7px;color:var(--mint)}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.cap h3{margin-top:12px;font-weight:600;font-size:1.3rem;line-height:1.15;letter-spacing:-.03em}
+.cap p{margin-top:6px;color:var(--sub);font-size:15px;line-height:1.5;text-wrap:pretty}
+.range{margin-top:18px;max-width:68ch;color:var(--sub);text-wrap:pretty}
+
+/* How they are made */
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.step{padding:20px 22px 22px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.step .k{font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mint)}
+.step h3{margin-top:12px;font-weight:600;font-size:1.15rem;letter-spacing:-.02em;line-height:1.25}
+.step p{margin-top:8px;color:var(--sub);font-size:15px;line-height:1.55;text-wrap:pretty}
+
+/* Screenshots */
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.strip figure,.wide figure{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--edge);border-radius:12px;background:#141b1d}
+.strip img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.wide{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.wide img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+figcaption{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--edge);font:500 11.5px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+figcaption b{color:var(--ink);font-weight:500}
+.note{margin-top:14px;max-width:68ch;font-size:14.5px;color:var(--dim);text-wrap:pretty}
+
+/* Labels */
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;max-width:1000px}
+.keys li{padding:14px 0;border-bottom:1px solid var(--line);color:var(--sub);font-size:15px;line-height:1.55;text-wrap:pretty}
+.keys b{display:block;margin-bottom:4px;font:500 12px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+
+/* Credits */
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 40px}
+.cols h3{margin-bottom:4px;font:500 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.cols h3+.credits{margin-bottom:0}
+.credits+h3{margin-top:24px}
+.credits div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.5}
+.credits dt{color:var(--dim)}
+.credits dd{color:var(--sub)}
+.fine{margin-top:22px;max-width:76ch;font-size:13.5px;line-height:1.55;color:var(--dim)}
+
+/* Footer */
+.foot{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--line)}
+.foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-block:22px 30px;font:400 12.5px/1.5 var(--mono);color:var(--dim)}
+.foot-in a{color:var(--sub);text-decoration:none}
+.foot-in a:hover{color:var(--mint)}
+
+@media (max-width:980px){
+  .rack{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rack li:last-child{grid-column:1/-1}
+}
+@media (max-width:760px){
+  .steps,.keys,.cols,.wide,.strip{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .shelf span{display:none}
+  .rack{grid-template-columns:minmax(0,1fr);gap:16px}
+  .credits div{grid-template-columns:minmax(0,1fr);gap:2px}
+  .cap{padding:14px 16px 16px}
+  .step{padding:18px}
+}
+@media (max-width:420px){
+  .bar nav{gap:18px}
+  .brand{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){
+  .tile{transition:none}
+  .tile:hover{transform:none}
+}
+</style>
 <script src="/t.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
-    <div class="wrap top-inner">
-      <a class="brand" href="../">
-        <span class="name"><b>Live Miniatures</b><span class="credit-line">Created by Justin Terranova</span></span>
-      </a>
-      <nav class="top-nav" aria-label="Site">
-        <a href="../">Rooms</a>
-        <a href="./" aria-current="page">About</a>
-        <a href="https://www.justinterranova.com/">Portfolio</a>
-      </nav>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true">◇</span>Live Miniatures</a>
+    <nav aria-label="Site"><a href="../lab/">Progress</a><a href="./" aria-current="page">About</a><a href="https://www.justinterranova.com/">Portfolio</a></nav>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="hero">
+    <h1>Small models of real places, running on real data.</h1>
+    <p class="lead">Live Miniatures turns real airports and cities into 3D models you can take in at a glance. Real aircraft come and go, the sun sets when it sets there, and the city sits under today’s weather. Each one opens in the browser, on a phone or a computer.</p>
+    <p class="by">Created by <a href="https://www.justinterranova.com/">Justin Terranova</a></p>
+  </section>
+
+  <section aria-labelledby="what-h">
+    <div class="shelf"><h2 id="what-h">What it is</h2></div>
+    <div class="prose">
+      <p>A miniature here is a small 3D model of a real place, kept in step with the real one. Every model starts from real map data, so the streets, runways and coastline sit where they do in the world. Then it is wired to public data feeds, so what moves on the model is what is moving there now.</p>
+      <p>The aim is a place you can read in one look. Open Newark and you see which runways are in use, which planes are landing and whether the AirTrain is running. Open San Francisco and you see the bay, the bridges and the city in the light it has right now.</p>
     </div>
-  </header>
+  </section>
 
-  <main id="main">
-    <div class="wrap">
-      <article class="prose">
-        <h1>About Live Miniatures</h1>
-        <p>Live Miniatures is a collection of paper-craft models of real places, made by Justin Terranova as a personal project.</p>
-        <p>The collection has three rooms: <a href="https://www.justinterranova.com/ewr/">EWR Miniature</a>, a paper model of Newark Liberty; <a href="https://www.justinterranova.com/sjc/">SJC Miniature</a>, a paper model of San José airport on the same engine; and <a href="../sf/">San Francisco</a>, the city and the bay in today’s light and weather.</p>
+  <section aria-labelledby="col-h">
+    <div class="shelf"><h2 id="col-h">The collection</h2><span>3 live</span></div>
+    <ul class="rack">
+      <li>
+        <a class="tile" href="https://www.justinterranova.com/ewr/">
+          <div class="shot"><img src="../media/ewr-day.webp" data-sun="40.69,-74.17" data-day="../media/ewr-day.webp" data-dusk="../media/ewr-dusk.webp" data-night="../media/ewr-night.webp" width="873" height="660" alt="Newark Liberty in miniature, with aircraft on the runways" loading="lazy"></div>
+          <div class="cap"><div class="meta"><span>Aviation · EWR</span><span class="live">Live</span></div><h3>Newark Liberty</h3><p>Real aircraft, the runways in use, delays, and the AirTrain with its replacement buses.</p></div>
+        </a>
+      </li>
+      <li>
+        <a class="tile" href="../sjc/">
+          <div class="shot"><img src="../media/sjc-day.webp" data-sun="37.36,-121.93" data-day="../media/sjc-day.webp" data-dusk="../media/sjc-dusk.webp" data-night="../media/sjc-night.webp" width="880" height="509" alt="San José airport in miniature, with aircraft at the gates" loading="lazy"></div>
+          <div class="cap"><div class="meta"><span>Aviation · SJC</span><span class="live">Live</span></div><h3>San José</h3><p>The same engine on a second airport: real aircraft over the South Bay.</p></div>
+        </a>
+      </li>
+      <li>
+        <a class="tile" href="../sf/">
+          <div class="shot"><img src="../media/sf.webp" data-sun="37.78,-122.42" data-day="../media/sf.webp" data-dusk="../media/sf-dusk.webp" data-night="../media/sf-night.webp" width="900" height="675" alt="San Francisco in miniature, from the Golden Gate to the Bay Bridge" loading="lazy"></div>
+          <div class="cap"><div class="meta"><span>City · San Francisco</span><span class="live">Live</span></div><h3>San Francisco</h3><p>The city and the bay, every street, park and building, lit by the real sun and today’s weather.</p></div>
+        </a>
+      </li>
+    </ul>
+    <p class="range">The collection covers aviation and cities today. The <a href="../lab/">Progress</a> page shows where each model stands.</p>
+  </section>
 
-        <h2>How the airport maps are labelled</h2>
-        <p>The panels on the airport maps mark what is live, estimated or scheduled. When the map cannot tell which runways are in use, or whether a train is running, it says so and draws nothing there.</p>
-        <ul>
-          <li><b>Live.</b> Real aircraft, the weather, delays, and, at Newark, AirTrain closures and the shuttle buses that replace the trains.</li>
-          <li><b>Estimated.</b> When the ATIS is missing or stale, a runway guess from the wind is marked as likely. At Newark, AirTrain trains are estimated from published frequency, not tracked.</li>
-          <li><b>Scheduled.</b> At Newark, the next NJ TRANSIT and Amtrak departures from the airport station come from their timetables: scheduled times, not live.</li>
-          <li><b>Scenery.</b> Houses, cars, trees and other set dressing, and, at Newark, a toy Manhattan and Port Newark with its cranes and ships. These are marked as scenery. They are not live.</li>
-        </ul>
-        <p>The airport rooms do not play a labelled sample in place of live traffic. If a source cannot be read, the map says so. Usual routes shown on a plane are from a community listing, not a live schedule. Airline colors are drawn by hand to identify flights.</p>
+  <section aria-labelledby="how-h">
+    <div class="shelf"><h2 id="how-h">How the models are made</h2></div>
+    <div class="steps">
+      <div class="step">
+        <span class="k">01 · Real map data</span>
+        <h3>The ground is the real ground.</h3>
+        <p>Streets, buildings, parks, rail and shorelines come from OpenStreetMap. Runways and their lighting draw on the FAA’s published airport data. Hills come from public elevation data. In San Francisco, heights are exaggerated a little so the city reads at this size.</p>
+      </div>
+      <div class="step">
+        <span class="k">02 · Live feeds</span>
+        <h3>What moves is moving now.</h3>
+        <p>Aircraft positions come from public ADS-B receivers, which pick up the signals planes broadcast to everyone. The airport models also read the airport’s runway information (ATIS), FAA delay status, the weather and, at Newark, the AirTrain’s status and its live shuttle buses.</p>
+      </div>
+      <div class="step">
+        <span class="k">03 · The real sun</span>
+        <h3>Each model keeps its own clock.</h3>
+        <p>The light comes from where the sun actually is over that place, so Newark goes dark about three hours before San José. At dusk the terminal and runway lights come on, and at night the streets glow. San Francisco also takes today’s weather from a live forecast.</p>
+      </div>
+      <div class="step">
+        <span class="k">04 · In your browser</span>
+        <h3>Nothing to install.</h3>
+        <p>Each model is a 3D scene drawn with WebGL, the graphics built into every modern browser. The pictures on this page are screenshots of the running models.</p>
+      </div>
+    </div>
+  </section>
 
-        <h2>Not for navigation</h2>
-        <p>The maps are not for navigation.</p>
+  <section aria-labelledby="day-h">
+    <div class="shelf"><h2 id="day-h">One model, three times of day</h2><span>Real screenshots</span></div>
+    <div class="strip">
+      <figure><img src="../media/ewr-day.webp" width="873" height="660" alt="Newark Liberty miniature by day, aircraft on the runways and Port Newark in the corner" loading="lazy"><figcaption><b>Newark · Day</b><span>Landing 4R</span></figcaption></figure>
+      <figure><img src="../media/ewr-dusk.webp" width="873" height="660" alt="Newark Liberty miniature at dusk, with terminal lights coming on" loading="lazy"><figcaption><b>Newark · Dusk</b><span>Lights on</span></figcaption></figure>
+      <figure><img src="../media/ewr-night.webp" width="873" height="660" alt="Newark Liberty miniature at night, with runway and street lights glowing" loading="lazy"><figcaption><b>Newark · Night</b><span>Landing 22L</span></figcaption></figure>
+    </div>
+    <div class="wide">
+      <figure><img src="../media/sjc-dusk.webp" width="880" height="509" alt="San José airport miniature at dusk, with aircraft at the gates" loading="lazy"><figcaption><b>San José · Dusk</b></figcaption></figure>
+      <figure><img src="../media/sf-night.webp" width="900" height="675" alt="San Francisco miniature at night, from the Golden Gate to the Bay Bridge" loading="lazy"><figcaption><b>San Francisco · Night</b></figcaption></figure>
+    </div>
+    <p class="note">The runway in use follows the wind, so the same airport can look different an hour later.</p>
+  </section>
 
-        <h2>Data and map credits</h2>
-        <p>The airport rooms share these sources:</p>
+  <section aria-labelledby="key-h">
+    <div class="shelf"><h2 id="key-h">What the labels mean</h2></div>
+    <div class="prose" style="margin-bottom:6px"><p>The panels on the airport models say what is live, what is estimated and what is set dressing. When a model can’t tell which runways are in use, or whether a train is running, it says so and draws nothing there. It never shows a sample in place of live traffic.</p></div>
+    <ul class="keys">
+      <li><b>Live</b>Real aircraft, the weather, delays and, at Newark, AirTrain closures and the shuttle buses that replace the trains.</li>
+      <li><b>Estimated</b>When the runway information is missing or stale, a runway guess from the wind is marked as likely. At Newark, AirTrain trains follow their published frequency and are not tracked.</li>
+      <li><b>Scheduled</b>At Newark, the next NJ TRANSIT and Amtrak departures from the airport station come from their timetables: scheduled times, not live.</li>
+      <li><b>Scenery</b>Houses, cars, trees and other set dressing, plus a small Manhattan and Port Newark with its cranes and ships. They are part of the model, not live data.</li>
+    </ul>
+    <p class="note">Usual routes shown on a plane come from a community listing, not a live schedule. Airline colors are drawn by hand to tell flights apart. The models are not for navigation.</p>
+  </section>
+
+  <section aria-labelledby="cred-h">
+    <div class="shelf"><h2 id="cred-h">Data and map credits</h2></div>
+    <div class="cols">
+      <div>
+        <h3>Airport models</h3>
         <dl class="credits">
-          <div>
-            <dt>Map</dt>
-            <dd>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></dd>
-          </div>
-          <div>
-            <dt>Runways and lighting</dt>
-            <dd><a href="https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/">FAA NASR</a></dd>
-          </div>
-          <div>
-            <dt>Aircraft</dt>
-            <dd><a href="https://flyitalyadsb.com">FlyItalyADSB</a> (flyitalyadsb.com), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; backup <a href="https://adsb.lol">adsb.lol</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></dd>
-          </div>
-          <div>
-            <dt>Usual routes</dt>
-            <dd><a href="https://github.com/vradarserver/standing-data">Virtual Radar Server standing data</a>, community listing, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>, via <a href="https://www.adsb.lol">adsb.lol</a>. Not live.</dd>
-          </div>
-          <div>
-            <dt>ATIS</dt>
-            <dd><a href="https://atis.info">atis.info</a></dd>
-          </div>
-          <div>
-            <dt>Weather</dt>
-            <dd><a href="https://www.weather.gov">National Weather Service</a></dd>
-          </div>
-          <div>
-            <dt>Delays</dt>
-            <dd><a href="https://nasstatus.faa.gov">FAA NAS Status</a></dd>
-          </div>
+          <div><dt>Map</dt><dd>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></dd></div>
+          <div><dt>Runways and lighting</dt><dd><a href="https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/">FAA NASR</a></dd></div>
+          <div><dt>Aircraft</dt><dd><a href="https://flyitalyadsb.com">FlyItalyADSB</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; backup <a href="https://adsb.lol">adsb.lol</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></dd></div>
+          <div><dt>Usual routes</dt><dd><a href="https://github.com/vradarserver/standing-data">Virtual Radar Server standing data</a>, community listing, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>, via adsb.lol. Not live.</dd></div>
+          <div><dt>ATIS</dt><dd><a href="https://atis.info">atis.info</a></dd></div>
+          <div><dt>Weather</dt><dd><a href="https://www.weather.gov">National Weather Service</a></dd></div>
+          <div><dt>Delays</dt><dd><a href="https://nasstatus.faa.gov">FAA NAS Status</a></dd></div>
         </dl>
-        <p>EWR Miniature also uses:</p>
+      </div>
+      <div>
+        <h3>Newark only</h3>
         <dl class="credits">
-          <div>
-            <dt>AirTrain shuttles</dt>
-            <dd><a href="https://passio3.com/ewrpanynj">Port Authority via Passio</a>, live</dd>
-          </div>
-          <div>
-            <dt>AirTrain trains</dt>
-            <dd>Estimated from published frequency, not tracked</dd>
-          </div>
-          <div>
-            <dt>AirTrain status</dt>
-            <dd><a href="https://www.njtransit.com/station-advisory/2138622">NJ Transit advisory</a></dd>
-          </div>
-          <div>
-            <dt>Rail timetables</dt>
-            <dd><a href="https://www.njtransit.com/developer-tools">NJ TRANSIT</a> and <a href="https://www.amtrak.com">Amtrak</a>, scheduled times</dd>
-          </div>
+          <div><dt>AirTrain shuttles</dt><dd><a href="https://passio3.com/ewrpanynj">Port Authority via Passio</a>, live</dd></div>
+          <div><dt>AirTrain trains</dt><dd>Estimated from published frequency, not tracked</dd></div>
+          <div><dt>AirTrain status</dt><dd><a href="https://www.njtransit.com/station-advisory/2138622">NJ TRANSIT advisory</a></dd></div>
+          <div><dt>Rail timetables</dt><dd><a href="https://www.njtransit.com/developer-tools">NJ TRANSIT</a> and <a href="https://www.amtrak.com">Amtrak</a>, scheduled times</dd></div>
         </dl>
-        <p class="note">EWR Miniature is not affiliated with or endorsed by the Port Authority of New York and New Jersey, NJ TRANSIT, Amtrak or any airline.</p>
-      </article>
+        <h3>San Francisco</h3>
+        <dl class="credits">
+          <div><dt>Map</dt><dd>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></dd></div>
+          <div><dt>Terrain</dt><dd>Public elevation data</dd></div>
+          <div><dt>Weather</dt><dd><a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd></div>
+        </dl>
+      </div>
     </div>
-  </main>
+    <p class="fine">Live Miniatures is a personal project. It is not affiliated with or endorsed by the Port Authority of New York and New Jersey, NJ TRANSIT, Amtrak, any airport or any airline.</p>
+  </section>
+</main>
 
-  <footer class="foot">
-    <div class="wrap foot-inner">
-      <p>Created by Justin Terranova</p>
-      <p class="foot-meta"><a href="https://www.justinterranova.com/">Portfolio at justinterranova.com</a><span> · </span><a href="../">Back to the rooms</a></p>
-    </div>
-  </footer>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p>Live Miniatures · <a href="https://www.justinterranova.com/">Created by Justin Terranova</a></p>
+    <p><a href="../">Back to the models</a></p>
+  </div>
+</footer>
+<script src="/sky.js"></script>
 </body>
 </html>
