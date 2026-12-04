@@ -251,7 +251,7 @@ const wide = () => wideMQ.matches;
 const RATES = [1, 5, 15]; // simulated minutes per second
 let rate = 1, playing = !reduce, t = 360, M, D, V = [], sel = null, tab = 'now', shipFilter = 'all', moved = false, open = false;
 let W = 0, H = 0, view = {cx: -3900, cy: -7100, k: 20};
-// Map units are metres east (x) and south (y) of 74.05°W, 40.60°N; view.k is metres per screen pixel.
+// Map units are meters east (x) and south (y) of 74.05°W, 40.60°N; view.k is meters per screen pixel.
 const LON0 = -74.05, LAT0 = 40.60, KX = Math.cos(LAT0 * Math.PI / 180) * 111320, KY = 111320;
 const EXT = [-19500, -23000, 24500, 24490];   // extent of the coastline data
 const HOME = [-12900, -11800, 4700, -2400];   // busy harbor: Port Newark and Elizabeth, Howland Hook, Kill Van Kull, Bayonne, Upper Bay, Red Hook
@@ -465,7 +465,8 @@ function frame() {
     e.g.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.h.toFixed(1)}) scale(${k})`);
     // short fading trail over the last few simulated minutes (window scales with zoom so it keeps a similar length on screen)
     let pts = s.x.toFixed(0) + ' ' + s.y.toFixed(0), ex = s.x, ey = s.y;
-    for (let j = 1; j <= TRAIL_N; j++) { const q = pos(v, t - j * win / TRAIL_N); if (!q) break; pts += ' ' + q[0].toFixed(0) + ' ' + q[1].toFixed(0); ex = q[0]; ey = q[1]; }
+    const tw = v.ty === 'tug' ? win * .5 : win; // tugs work close to the terminals: shorter trails, less clutter
+    for (let j = 1; j <= TRAIL_N; j++) { const q = pos(v, t - j * tw / TRAIL_N); if (!q) break; pts += ' ' + q[0].toFixed(0) + ' ' + q[1].toFixed(0); ex = q[0]; ey = q[1]; }
     if (Math.hypot(ex - s.x, ey - s.y) > 3 * k) {
       e.tr.setAttribute('points', pts);
       e.gr.setAttribute('x1', s.x.toFixed(0)); e.gr.setAttribute('y1', s.y.toFixed(0)); e.gr.setAttribute('x2', ex.toFixed(0)); e.gr.setAttribute('y2', ey.toFixed(0));
