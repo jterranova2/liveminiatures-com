@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="admin.css?v=1">
+<link rel="stylesheet" href="admin.css?v=3">
 </head>
 <body>
 <!-- This page is only a shell. It holds no private content: traffic numbers and private pages are fetched after sign-in,
@@ -22,6 +22,7 @@
     <nav id="menu" aria-label="Admin" hidden>
       <a href="#traffic" data-tab="traffic">Traffic</a>
       <a href="#private" data-tab="private">Private</a>
+      <a href="#drafts" data-tab="drafts">Drafts</a>
       <a href="#site" data-tab="site">Site</a>
       <button type="button" id="signout" class="linkish">Sign out</button>
     </nav>
@@ -36,6 +37,7 @@
 </main>
 
 <script src="supabase-2.118.0.js"></script>
-<script src="admin.js?v=2"></script>
+<script src="/drafts/drafts.js?v=1"></script>
+<script src="admin.js?v=3"></script>
 </body>
 </html>

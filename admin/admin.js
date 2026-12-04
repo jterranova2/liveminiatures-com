@@ -52,7 +52,10 @@
       '<button type="button" class="btn" id="out2">Sign out</button>');
     $('#out2').addEventListener('click', signOut);
   }
-  function signOut() { sb.auth.signOut().finally(function () { state.admin = false; history.replaceState(null, '', '/admin/'); signInScreen(); }); }
+  function signOut() {
+    if (window.LMDrafts) window.LMDrafts.forget();
+    sb.auth.signOut().finally(function () { state.admin = false; history.replaceState(null, '', '/admin/'); signInScreen(); });
+  }
   $('#signout').addEventListener('click', signOut);
 
   function start() {
@@ -68,12 +71,17 @@
         if (a.data !== true) { state.admin = false; return notAdmin(s.user.email); }
         state.admin = true;
         try { if (localStorage.getItem('lm-count') == null) localStorage.setItem('lm-count', 'off'); } catch (e) {}
+        // Came here from a draft that asked for a sign-in: go back to it.
+        var after = null; try { after = localStorage.getItem('lm-after'); localStorage.removeItem('lm-after'); } catch (e) {}
+        if (after && /^\/drafts\/(\?open=[a-z0-9-]{2,60}(&next=[^#]*)?)?$/.test(after)) { location.replace(after); return; }
         gate.hidden = true; menu.hidden = false; view.hidden = false;
         route();
       });
     }).catch(function (e) { signInScreen(e && e.message); });
   }
-  sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT' && state.admin) { state.admin = false; signInScreen(); } });
+  sb.auth.onAuthStateChange(function (ev) {
+    if (ev === 'SIGNED_OUT') { if (window.LMDrafts) window.LMDrafts.forget(); if (state.admin) { state.admin = false; signInScreen(); } }
+  });
 
   // ---------- routing ----------
   function route() {
@@ -83,6 +91,7 @@
     menu.querySelectorAll('a[data-tab]').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === tab); });
     if (tab === 'private') return h[1] === 'new' ? editPage(null) : h[1] && h[2] === 'edit' ? editPage(h[1]) : h[1] ? showPage(h[1]) : listPages();
     if (tab === 'site') return siteTab();
+    if (tab === 'drafts') return h[1] === 'new' ? draftForm(null) : h[1] ? draftForm(decodeURIComponent(h[1])) : draftsTab();
     return traffic();
   }
   addEventListener('hashchange', route);
@@ -316,11 +325,76 @@
     });
   }
 
+  // ---------- drafts (rough miniatures only the admin can see) ----------
+  function draftsTab() {
+    view.innerHTML = '<div class="head"><div><p class="eyebrow">Only you can see these</p><h1>Drafts</h1>' +
+      '<p>Rough miniatures that aren’t public. When you’re signed in they show greyed out on the homepage, and only you can open them.</p></div>' +
+      '<a class="btn small" href="#drafts/new">Add a draft</a></div><div class="list" id="dl"><p class="muted">Loading…</p></div>' +
+      '<p class="note">Each draft is a built miniature folder (with index.html at its top) kept in private storage. Nothing about it is in the public site. To make one public, ask Claude to move it onto the site.</p>';
+    LMDrafts.list(sb).then(function (drafts) {
+      var box = $('#dl');
+      if (!drafts.length) { box.innerHTML = '<p class="empty">No drafts yet.</p>'; return; }
+      box.innerHTML = drafts.map(function (d) {
+        return '<div class="item drow">' + (d.thumbUrl ? '<img src="' + esc(d.thumbUrl) + '" alt="">' : '') +
+          '<div class="grow"><span class="lock">Not public</span> <span class="muted" style="font-size:13px">' + esc(d.category) + '</span>' +
+          '<h3 style="margin-top:8px">' + esc(d.title) + '</h3>' + (d.blurb ? '<p>' + esc(d.blurb) + '</p>' : '') +
+          '<p class="when">' + esc('/drafts/' + d.slug + '/') + (d.updated ? ' · updated ' + esc(when(d.updated)) : '') + '</p></div>' +
+          '<div class="acts"><a class="btn small" href="/drafts/?open=' + encodeURIComponent(d.slug) + '" target="_blank" rel="noopener">Open</a>' +
+          '<a class="btn small" href="#drafts/' + encodeURIComponent(d.slug) + '">Edit</a></div></div>';
+      }).join('');
+    }).catch(function (e) { $('#dl').innerHTML = '<p class="err">Couldn’t load drafts: ' + esc(e && e.message) + '</p>'; });
+  }
+  function draftForm(slug) {
+    view.innerHTML = '<p class="muted">Loading…</p>';
+    var load = slug ? LMDrafts.list(sb).then(function (all) { return all.filter(function (d) { return d.slug === slug; })[0] || null; })
+      : Promise.resolve({ slug: '', title: '', blurb: '', category: '', sort: 100 });
+    load.then(function (d) {
+      if (!d) { view.innerHTML = '<p class="err">No draft called ' + esc(slug) + '.</p><p><a href="#drafts">Back</a></p>'; return; }
+      view.innerHTML = '<div class="head"><div><p class="eyebrow"><a href="#drafts" class="muted">← Drafts</a></p><h1>' + (slug ? 'Edit draft' : 'Add a draft') + '</h1></div></div>' +
+        '<form class="form" id="df"><label>Title<input type="text" name="title" required maxlength="120" value="' + esc(d.title) + '"></label>' +
+        '<label>Short name, used in its address (lowercase letters, numbers, dashes)<input type="text" name="slug" required pattern="[a-z0-9][a-z0-9-]{1,59}" value="' + esc(d.slug) + '"' + (slug ? ' readonly' : '') + '></label>' +
+        '<label>Kind (for example Manufacturing, or Energy · WA)<input type="text" name="category" maxlength="60" value="' + esc(d.category === 'Draft' && !slug ? '' : d.category) + '"></label>' +
+        '<label>One line about it<input type="text" name="blurb" maxlength="200" value="' + esc(d.blurb) + '"></label>' +
+        '<label>Order (lower comes first)<input type="number" name="sort" value="' + esc(d.sort) + '"></label>' +
+        '<label>' + (slug ? 'Replace the build (optional): pick the built folder' : 'The built folder (the one with index.html at its top, often dist)') +
+        '<input type="file" name="build" webkitdirectory directory multiple' + (slug ? '' : ' required') + '></label>' +
+        '<label>Thumbnail picture (optional)<input type="file" name="thumb" accept="image/*"></label>' +
+        '<div class="row"><button class="btn primary" type="submit">' + (slug ? 'Save' : 'Add draft') + '</button>' +
+        (slug ? '<button class="btn danger" type="button" id="ddel">Remove draft</button>' : '') + '<span class="status" id="dst"></span></div></form>';
+      var f = $('#df'), st = $('#dst');
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var key = f.slug.value.trim(), meta = { title: f.title.value.trim(), blurb: f.blurb.value.trim(), category: f.category.value.trim() || 'Draft', sort: +f.sort.value || 100, thumb: d.thumb };
+        var build = f.build.files, thumb = f.thumb.files[0] || null;
+        f.querySelector('button[type=submit]').disabled = true;
+        var job;
+        if (build && build.length) {
+          job = LMDrafts.upload(sb, key, build, thumb, meta, function (n, t) { st.textContent = 'Uploading ' + n + ' of ' + t + '…'; });
+        } else {
+          var ext = thumb ? ((thumb.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg') : null;
+          st.textContent = 'Saving…';
+          job = (thumb ? sb.storage.from('lm-drafts').upload(key + '/thumb.' + ext, thumb, { upsert: true, contentType: thumb.type, cacheControl: '0' })
+            .then(function (r) { if (r.error) throw r.error; meta.thumb = 'thumb.' + ext; }) : Promise.resolve())
+            .then(function () { return LMDrafts.saveMeta(sb, key, meta); });
+        }
+        job.then(function () { location.hash = '#drafts'; }).catch(function (err) {
+          st.textContent = 'Not saved: ' + (err && err.message);
+          f.querySelector('button[type=submit]').disabled = false;
+        });
+      });
+      if (slug) $('#ddel').addEventListener('click', function () {
+        if (!confirm('Remove the draft “' + d.title + '” and all its files from private storage? This can’t be undone.')) return;
+        st.textContent = 'Removing…';
+        LMDrafts.remove(sb, slug).then(function () { location.hash = '#drafts'; }).catch(function (err) { st.textContent = err && err.message; });
+      });
+    });
+  }
+
   // ---------- site ----------
   function siteTab() {
     var counted = true; try { counted = localStorage.getItem('lm-count') !== 'off'; } catch (e) {}
     var pages = [['Home', '/'], ['California Grid', '/cali/'], ['The Port', '/port/'], ['San José airport', '/sjc/'], ['San Francisco', '/sf/'],
-      ['Progress', '/lab/'], ['About', '/about/'], ['Newark airport', 'https://www.justinterranova.com/ewr/']];
+      ['Progress', '/lab/'], ['Drafts (only you)', '/drafts/'], ['About', '/about/'], ['Newark airport', 'https://www.justinterranova.com/ewr/']];
     view.innerHTML = '<div class="head"><div><p class="eyebrow">Shortcuts</p><h1>Site</h1><p>Signed in as ' + esc(state.user && state.user.email) + '.</p></div></div>' +
       '<div class="links">' + pages.map(function (p) { return '<a class="item" href="' + esc(p[1]) + '" target="_blank" rel="noopener"><h3>' + esc(p[0]) + '</h3><p class="when">' + esc(p[1].replace(/^https:\/\//, '')) + '</p></a>'; }).join('') + '</div>' +
       '<div class="panel" style="margin-top:22px;max-width:640px"><h2>This browser</h2><label class="switch"><input type="checkbox" id="cnt"' + (counted ? ' checked' : '') + '> Count my own visits from this browser</label>' +

@@ -8,7 +8,7 @@
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   if (!/(^|\.)liveminiatures\.com$/.test(location.hostname)) return;
-  if (/^\/admin(\/|$)/.test(location.pathname)) return;
+  if (/^\/(admin|drafts)(\/|$)/.test(location.pathname)) return;
   if (navigator.webdriver || navigator.globalPrivacyControl === true) return;
   if (/bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|embedly|quora link|whatsapp|telegram/i.test(navigator.userAgent || '')) return;
   if (get('lm-count') === 'off') return;
