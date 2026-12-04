@@ -4,7 +4,9 @@ Static GitHub Pages site. No build step. Push to `main` and Pages deploys it.
 
 ## Standing rule: nothing sits in previews
 
-- Anything that works goes public: its own folder at the root, a homepage tile with a real screenshot, a Progress card, a sitemap entry.
+- The bar to go public is Newark (`/ewr/`), not "it works". Before a map goes public or comes back, a fresh-context reviewer scores it side by side with Newark on real phone (390 wide) and desktop (1440 wide) screenshots for polish, smoothness, detail and a calm professional look. Below Newark's level, it stays an admin draft. Passing console or load checks is not a pass.
+- The California Grid (`/cali/`) and the Port (`/port/`) were taken off on Dec 4, 2026 for falling short. Neither comes back until it passes that side-by-side.
+- Anything that passes goes public: its own folder at the root, a homepage tile with a real screenshot, a Progress card, a sitemap entry.
 - Anything rough goes into an admin-only draft, never a public folder. Drafts live in the site's private Supabase storage bucket (`lm-drafts`), not in this repository. Only the signed-in admin can list or open them; the public HTML never names them.
 - Do not leave a build sitting in a preview branch, a worktree or a chat. Pick one of the two above.
 - Pulling a page from the public site: delete its folder, tile, Progress card, sitemap entry and admin shortcut in one commit. If it is still worth keeping, add it as a draft.
