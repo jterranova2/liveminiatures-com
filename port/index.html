@@ -414,9 +414,14 @@ function drawLabels() {
   for (const [n, x, y, s, r, km] of WATER) if (k <= km) { const at = {x, y, dy: '.35em', class: 'wl', 'font-size': s * k, 'text-anchor': 'middle'}; if (r) at.transform = `rotate(${r} ${x} ${y})`; el('text', at, gLabels).textContent = n; }
   for (const [n, x, y, km] of LANDL) if (k <= km) el('text', {x, y, dy: '.35em', class: 'll', 'font-size': 10.5 * k, 'text-anchor': 'middle'}, gLabels).textContent = n;
   if (k <= 40) for (const a of D.zones.anchorages) el('text', {x: a.x, y: a.y + a.r + 13 * k, class: 'al', 'font-size': 10.5 * k, 'text-anchor': 'middle'}, gLabels).textContent = a.name;
+  // When Port Newark and the Elizabeth berths sit too close on screen, show two short labels instead of three.
+  const tight = k > 40;
   if (k <= 70) for (const z of D.zones.terminals) {
+    if (tight && z.id === 'ELZC') continue;
     const p = M.yardlab[z.id] || [z.x, z.y], [an, dx] = TLAB[z.id] || ['middle', 0];
-    el('text', {x: p[0] + dx, y: p[1], dy: '.35em', class: 'tl', 'font-size': 12 * k, 'stroke-width': 3.5 * k, 'text-anchor': an}, gLabels).textContent = z.short;
+    const t = el('text', {x: p[0] + dx, y: p[1], dy: '.35em', class: 'tl', 'font-size': 12 * k, 'stroke-width': 3.5 * k, 'text-anchor': an}, gLabels);
+    t.textContent = tight && z.id === 'ELZB' ? 'Elizabeth' : z.short;
+    t.dataset.px = p[0]; t.dataset.an = an; t.dataset.dx = dx;
   }
   gCrane.setAttribute('stroke-width', Math.max(9, 1.1 * k));
   for (let i = 0; i < V.length; i++) {
@@ -436,7 +441,19 @@ function setView() {
   svg.setAttribute('viewBox', `${view.cx - W * view.k / 2} ${view.cy - H * view.k / 2} ${W * view.k} ${H * view.k}`);
 }
 let lastK = 0;
-function applyView() { if (!D) return; setView(); if (Math.abs(lastK - view.k) / view.k > 0.001) { lastK = view.k; drawLabels(); } frame(); }
+function applyView() { if (!D) return; setView(); if (Math.abs(lastK - view.k) / view.k > 0.001) { lastK = view.k; drawLabels(); } keepLabelsOnScreen(); frame(); }
+// Terminal labels near a screen edge or under the zoom buttons flip to the other side of their point.
+function keepLabelsOnScreen() {
+  const k = view.k, vx0 = view.cx - W * k / 2, fr = $('.fab').getBoundingClientRect(), sr = svg.getBoundingClientRect();
+  const right = Math.min(W, (wide() ? pnl.getBoundingClientRect().left : fr.left) - sr.left) - 6, left = 6, off = 500;
+  for (const t of gLabels.querySelectorAll('text.tl')) {
+    const px = +t.dataset.px, an = t.dataset.an, dx = +t.dataset.dx;
+    t.setAttribute('x', px + dx); t.setAttribute('text-anchor', an);
+    const b = t.getBBox(), x0 = (b.x - vx0) / k, x1 = (b.x + b.width - vx0) / k;
+    if (x1 > right && x0 > left) { t.setAttribute('text-anchor', 'end'); t.setAttribute('x', px - off); }
+    else if (x0 < left && x1 < right) { t.setAttribute('text-anchor', 'start'); t.setAttribute('x', px + off); }
+  }
+}
 
 // screen space the cards cover, so framing centers on the open part of the chart
 function pads() {
