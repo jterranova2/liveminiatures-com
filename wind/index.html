@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wild Horse Wind Farm · Live Miniatures</title>
 <meta name="description" content="A live paper-model miniature of the Wild Horse wind farm in central Washington: all 149 turbines turning with the latest weather-model wind, with an estimated output readout.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0c0d'/%3E%3Ccircle cx='17' cy='17' r='5' fill='%238ff5cf'/%3E%3Ctext x='36' y='46' text-anchor='middle' font-family='Geist,ui-sans-serif,system-ui,sans-serif' font-size='22' font-weight='600' letter-spacing='-1.2' fill='%23eef2f1'%3ELM%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
@@ -66,6 +67,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .chart{position:relative;height:150px;touch-action:pan-y;cursor:ew-resize}
 .chart svg{position:absolute;inset:0;width:100%;height:100%}
 .chart text{font:12px "Archivo",system-ui,sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.chart .fc{fill:var(--ink);fill-opacity:.05}
+.chart .g{stroke:var(--line)}
+.chart .day{stroke:var(--soft);stroke-width:.8}
+.chart .ci{stroke:var(--soft);stroke-dasharray:3 4}
+.chart .mw{fill:var(--acc);fill-opacity:.22;stroke:var(--acc);stroke-width:1.5}
+.chart .wv{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.chart .nw{stroke:var(--ink);stroke-dasharray:2 3}
+.chart .cl{stroke:var(--acc);stroke-width:2}
+.chart .cd{fill:var(--acc);stroke:var(--card);stroke-width:2}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--acc);background:transparent}
 .calm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:6px 0 0;padding:10px 12px;border-radius:10px;background:var(--acc2)}
 .calm[hidden],.insp[hidden],.hint[hidden]{display:none}
@@ -226,6 +236,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const HUB=67, ROT=40, KW=0.075, VEX=2.2, ZB=520, VIS=40;
 const PC=[[4,66],[5,152],[6,280],[7,457],[8,690],[9,978],[10,1296],[11,1598],[12,1818],[13,1935],[14,1980],[15,1995],[16,2000],[25,2000]];
 const RATED={1:1800,2:2000};
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function curve(v,r){if(v<4||v>25)return 0;for(let i=1;i<PC.length;i++)if(v<=PC[i][0]){const a=PC[i-1],b=PC[i];return Math.min(r,(a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]))*r/2000)}return r}
 
 /* terrain */
@@ -374,27 +385,27 @@ function drawChart(){
   const narrow=Wc<520,ml=26,mr=narrow?8:44,mt=10,mb=22,iw=Wc-ml-mr,ih=Hc-mt-mb,n=WX.n;
   const X=k=>ml+iw*k/(n-1),vmax=Math.max(15,Math.ceil(Math.max(...HS.map(h=>h.v))/5)*5),Yv=v=>mt+ih*(1-v/vmax),Ym=m=>mt+ih*(1-m/CAP);
   const xn=X(nowT()),f=v=>v.toFixed(1);
-  let s=`<rect x="${f(xn)}" y="${mt}" width="${f(Math.max(0,ml+iw-xn))}" height="${ih}" fill="var(--ink)" opacity=".05"/>`;
-  for(let v=0;v<=vmax;v+=5)s+=`<line x1="${ml}" x2="${ml+iw}" y1="${f(Yv(v))}" y2="${f(Yv(v))}" stroke="var(--line)"/><text x="${ml-5}" y="${f(Yv(v)+4)}" text-anchor="end">${v}</text>`;
+  let s=`<rect class="fc" x="${f(xn)}" y="${mt}" width="${f(Math.max(0,ml+iw-xn))}" height="${ih}"/>`;
+  for(let v=0;v<=vmax;v+=5)s+=`<line class="g" x1="${ml}" x2="${ml+iw}" y1="${f(Yv(v))}" y2="${f(Yv(v))}"/><text x="${ml-5}" y="${f(Yv(v)+4)}" text-anchor="end">${v}</text>`;
   if(!narrow)for(const m of [0,100,200])s+=`<text x="${ml+iw+5}" y="${f(Ym(m)+4)}">${m}</text>`;
-  s+=`<line x1="${ml}" x2="${ml+iw}" y1="${f(Yv(4))}" y2="${f(Yv(4))}" stroke="var(--soft)" stroke-dasharray="3 4"/>`;
-  s+=`<path d="M${X(0)},${Ym(0)}${HS.map((h,k)=>`L${f(X(k))},${f(Ym(h.mw))}`).join('')}L${f(X(n-1))},${f(Ym(0))}Z" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="1.5"/>`;
-  s+=`<path d="${HS.map((h,k)=>`${k?'L':'M'}${f(X(k))},${f(Yv(h.v))}`).join('')}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>`;
-  for(let k=0;k<n;k++){const d=new Date((WX.t0+k*60)*60000);if(d.getUTCHours()===0){s+=`<line x1="${f(X(k))}" x2="${f(X(k))}" y1="${mt}" y2="${mt+ih+4}" stroke="var(--soft)" stroke-width=".8"/>`;if(X(k)+40<ml+iw)s+=`<text x="${f(X(k)+4)}" y="${Hc-6}">${DAYS[d.getUTCDay()]} ${d.getUTCDate()}</text>`}}
+  s+=`<line class="ci" x1="${ml}" x2="${ml+iw}" y1="${f(Yv(4))}" y2="${f(Yv(4))}"/>`;
+  s+=`<path class="mw" d="M${f(X(0))},${f(Ym(0))}${HS.map((h,k)=>`L${f(X(k))},${f(Ym(h.mw))}`).join('')}L${f(X(n-1))},${f(Ym(0))}Z"/>`;
+  s+=`<path class="wv" d="${HS.map((h,k)=>`${k?'L':'M'}${f(X(k))},${f(Yv(h.v))}`).join('')}"/>`;
+  for(let k=0;k<n;k++){const d=new Date((WX.t0+k*60)*60000);if(d.getUTCHours()===0){s+=`<line class="day" x1="${f(X(k))}" x2="${f(X(k))}" y1="${mt}" y2="${mt+ih+4}"/>`;if(X(k)+40<ml+iw)s+=`<text x="${f(X(k)+4)}" y="${Hc-6}">${DAYS[d.getUTCDay()]} ${d.getUTCDate()}</text>`}}
   s+=`<text x="${f(ml+4)}" y="${f(Yv(4)-4)}">cut-in</text>`;
   if(ml+iw-xn>70)s+=`<text x="${f(ml+iw-4)}" y="${mt+13}" text-anchor="end">forecast</text>`;
-  s+=`<line x1="${f(xn)}" x2="${f(xn)}" y1="${mt}" y2="${mt+ih}" stroke="var(--ink)" stroke-dasharray="2 3"/>`;
-  s+=`<g id="cur"><line y1="${mt}" y2="${mt+ih}" stroke="var(--acc)" stroke-width="2"/><circle r="4.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/></g>`;
+  s+=`<line class="nw" x1="${f(xn)}" x2="${f(xn)}" y1="${mt}" y2="${mt+ih}"/>`;
+  s+=`<g id="cur"><line class="cl" x1="0" x2="0" y1="${mt}" y2="${mt+ih}"/><circle class="cd" cx="0" cy="${f(Ym(0))}" r="4.5"/></g>`;
   cs.innerHTML=s;CH={X,Ym,ml,iw};placeCursor();
 }
 function placeCursor(){if(!CH||!HS)return;const g=cs.querySelector('#cur');if(!g)return;const x=CH.X(T).toFixed(1);g.firstChild.setAttribute('x1',x);g.firstChild.setAttribute('x2',x);g.lastChild.setAttribute('cx',x);g.lastChild.setAttribute('cy',CH.Ym(M?M.tot:0).toFixed(1))}
 const chartRO=new ResizeObserver(drawChart);chartRO.observe(chartEl);
 function chartPick(e){if(!CH)return;const r=chartEl.getBoundingClientRect();setT(clamp((e.clientX-r.left-CH.ml)/CH.iw,0,1)*(WX.n-1))}
-chartEl.addEventListener('pointerdown',e=>{chartEl.setPointerCapture(e.pointerId);chartPick(e)});
+const capture=(el,e)=>{try{el.setPointerCapture(e.pointerId)}catch{/* a synthetic or ended pointer can't be captured */}};
+chartEl.addEventListener('pointerdown',e=>{capture(chartEl,e);chartPick(e)});
 chartEl.addEventListener('pointermove',e=>{if(e.buttons)chartPick(e)});
 
 /* time controls */
-const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function fmt(mins,short){const d=new Date(Math.round(mins/15)*15*60000),h=d.getUTCHours(),m=d.getUTCMinutes(),hh=(h%12)||12,ap=h<12?'AM':'PM';return`${DAYS[d.getUTCDay()]}, ${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${hh}${short&&!m?'':':'+String(m).padStart(2,'0')} ${ap}`}
 const scrub=$('scrub');
 function setT(t){mode='scrub';T=t;syncPlay()}
@@ -407,7 +418,7 @@ function syncPlay(){const p=mode==='play';$('playTxt').textContent=p?'Pause':'Re
 /* interaction on the model */
 let SEL=-1,drag=null;
 const segD=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1,u=clamp(((px-ax)*dx+(py-ay)*dy)/l,0,1);return Math.hypot(px-ax-u*dx,py-ay-u*dy)};
-cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:0};if(cam.zoom>1.02)cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:0};if(cam.zoom>1.02)capture(cv,e)});
 cv.addEventListener('pointermove',e=>{if(!drag||!e.buttons)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(cam.zoom>1.02){cam.px+=dx;cam.py+=dy;viewDirty=true;kick()}});
 cv.addEventListener('pointerup',e=>{if(drag&&drag.moved<8){const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=-1,bd=1e9;TB.forEach((t,i)=>{if(t.bx==null)return;const d=Math.min(segD(mx,my,t.bx,t.by,t.hx,t.hy),Math.hypot(mx-t.hx,my-t.hy)-t.rp*.7);if(d<Math.max(13,t.rp*.5)&&d<bd){bd=d;best=i}});select(best)}drag=null});
 function select(i){if(SEL>=0)TILE[SEL].classList.remove('sel');SEL=i;$('insp').hidden=i<0;if(i>=0){TILE[i].classList.add('sel');$('hint').hidden=true;fillInsp()}kick()}
@@ -474,7 +485,7 @@ function draw(c,clock,dt){
     aff(ctx,zs(1050));ctx.globalCompositeOperation='source-atop';
     for(const b of CL){
       if(!still){b.x+=wx*V0*VIS*.3*dt;b.y+=wy*V0*VIS*.3*dt;if(b.x<BX0-b.r)b.x=BX1+b.r;if(b.x>BX1+b.r)b.x=BX0-b.r;if(b.y<BY0-b.r)b.y=BY1+b.r;if(b.y>BY1+b.r)b.y=BY0-b.r}
-      const gr=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);gr.addColorStop(0,`rgba(30,40,50,${.16*c.cloud*c.light})`);gr.addColorStop(1,'rgba(30,40,50,0)');
+      const gr=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);gr.addColorStop(0,`rgba(30,40,50,${(.16*c.cloud*c.light).toFixed(3)})`);gr.addColorStop(1,'rgba(30,40,50,0)');
       ctx.fillStyle=gr;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.283);ctx.fill();
     }
     ctx.globalCompositeOperation='source-over';
@@ -537,7 +548,7 @@ document.addEventListener('visibilitychange',kick);
 function kick(){if(!raf&&visible&&!document.hidden&&WX&&W){last=performance.now();raf=requestAnimationFrame(frame)}}
 function frame(now){
   raf=0;if(!visible||document.hidden)return;
-  if(now-last<30){raf=requestAnimationFrame(frame);return}
+  if(now-last<30){if(!raf)raf=requestAnimationFrame(frame);return}
   const dt=Math.min(.1,(now-last)/1000);last=now;
   const dp=cam.psiT-cam.psi,dz=cam.zoomT-cam.zoom;
   if(Math.abs(dp)>.05){cam.psi+=dp*Math.min(1,dt*7);viewDirty=true}else if(dp){cam.psi=cam.psiT;viewDirty=true}
@@ -551,7 +562,7 @@ function frame(now){
   for(const t of TB){let d=((c.dir-t.yaw+540)%360)-180;t.yaw=(t.yaw+d*(1-Math.exp(-dt/2.5))+360)%360;t.rpm+=(t.tr-t.rpm)*k;if(!still)t.ang+=t.rpm/60*6.283*dt}
   draw(c,now,dt);placeCursor();
   if(now-lastPanel>250){panel(c);lastPanel=now}
-  raf=requestAnimationFrame(frame);
+  if(!raf)raf=requestAnimationFrame(frame);
 }
 function load(wx){
   WX=wx;HS=[];for(let k=0;k<WX.n;k++){const m=runModel(cond(k),false);HS.push({v:m.V0,mw:m.tot})}
