@@ -61,7 +61,8 @@ export function checkDigit(first10) {
 }
 
 // Fictional owner prefixes, used only for simulated boxes.
-export const SIM_OWNERS = ['ZGHU', 'ZRPU', 'ZKLU', 'ZWTU'];
+// Checked on bic-code.org Dec 5 2026: none of these is a registered owner code (ZGHU is, so it was dropped).
+export const SIM_OWNERS = ['QZXU', 'ZRPU', 'ZKLU', 'ZWTU'];
 
 export function containerNumber(rng, owners = SIM_OWNERS) {
   const own = pick(rng, owners);

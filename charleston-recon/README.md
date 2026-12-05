@@ -3,8 +3,9 @@
 Reconciles a carrier's own records for one port day with the terminal's EDI for
 that day, and returns every "ghost": a move one side has and the other doesn't,
 or where the two disagree. **Everything is simulated.** No real carrier,
-terminal, vessel or container data, and the owner prefixes (`ZGHU`, `ZRPU`,
-`ZKLU`, `ZWTU`) are made up. Label anything drawn from this "Simulated EDI".
+terminal, vessel or container data, and the owner prefixes (`QZXU`, `ZRPU`,
+`ZKLU`, `ZWTU`) are made up and were checked as unregistered on
+bic-code.org on Dec 5 2026 (`ZGHU` was dropped: it is a registered code). Label anything drawn from this "Simulated EDI".
 
 - `recon.js`: the module (ES module, no dependencies, runs in browser and Node).
 - `index.html`: a standalone console that runs `sampleDay()` through
@@ -36,7 +37,7 @@ day = {
   yard: [{ cntr, block: 'W3', bay: 12, row: 4, tier: 2 }],   // carrier thinks it's here
   gate: [{ cntr, dir: 'IN' | 'OUT', time: ISO, gate: 'Wando Welch gate' }],
 }
-slot = { cntr: 'ZGHU1234567', iso: '45G1', kg: 21400, full: true, brt: '0120486' }
+slot = { cntr: 'QZXU1234568', iso: '45G1', kg: 21400, full: true, brt: '0120486' }
 ```
 
 - `cntr` must be a valid ISO 6346 number (`validContainer()`, `checkDigit()`).
