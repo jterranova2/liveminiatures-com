@@ -63,6 +63,17 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
   Wording: the "Why this exists" note is Justin's Dec 5 text (sign-off kept); About this model adds "Simulated data only. Not affiliated with or endorsed by SC Ports, any terminal operator or any carrier."; "Kestrel Bay" is now "Tamsel Reach" (invented; not checked against a ship registry). recon.js unchanged.
   Not re-reviewed yet.
 - Review shots: `review/charleston-*.png` (builder's, Dec 5 third pass: views, ghosts, picker, all layers and bay plan, rendered in headless Chrome at 1440×900 and 390×844). Cloud shots of the built copy and side-by-sides are on the project drive, not in this repo.
+- Dec 5 re-review of the third pass (fresh reviewer; builder's GPU shots as the true render, cloud shots second): Newark 8.5 desktop, 9 phone; Charleston 6 desktop, 7.5 phone. Does not match: phone is close, desktop is the gap. (Cloud desktop shots at 9 s showed an empty yard; at 25 s the render matches the builder's, so that was software-render timing, not a bug.) Fixes, most important first:
+  1. Desktop Marine, Recon, Equipment: one camera puts the berth line at about x=80-250 inside the dark vignette, so ships barely show and about 40% of the frame is upland grass and houses. Centre on the berth and ships, zoom in about one level, right padding about 400px for the panel. Show the per-crane rate badges (27/h ...) as phone does.
+  2. Intermodal, both sizes: truck queue drawn as orange blob ellipses running through the stacks. Draw trucks or a queue line along the real gate road out to Long Point Rd and I-526, show the rail ramp; phone zoom out about one level; no grass or trees between yard stacks.
+  3. Equipment phone: berth cut at left edge, tractor dots pile on the screen edge, legend covers top left (and hides 27/h, 32/h badges in all-layers); crane pill and terminal label sit on markers. Centre the terminal; fold the legend into a chip or the sheet.
+  4. Recon and ghosts: desktop ghost markers are small red dots (bigger, halo, severity colour); phone Recon shows 3 of 14 ghosts with the gate cluster off screen (frame them all); desktop ghost pick should fly to it with panel offset.
+  5. Ghost card phone: "Carrier vs terminal EDI" header clipped under the grab handle; start the sheet at about 40%.
+  Better than expected: phone Marine/Recon berth view as crisp as Newark's planes; bay plan is a showcase piece; picker clean.
+- Dec 5 risk recheck of the third pass: fix first, two items.
+  - Vessel "Blue Heron" is a real registered name (e.g. IMO 8511897): rename to a new invented name checked on a vessel database. Other 19 names spot-checked, no exact match found (not exhaustive).
+  - "Why this exists" note (optional tightening for a carrier reader): "Years ago I worked in equipment, alongside marine operations and vessel reconciliation, at an ocean carrier. A carrier's plan and a terminal's EDI don't always line up, and finding the gaps by hand was slow, so I built a reconciliation tool for my team. Ghost hunter is a new, independent project on the same general problem, built from scratch on simulated data with no employer's code, data or designs: it reads both sides, flags the ghosts and puts them on the map."
+  - Optional: use the About disclaimer wording in the picker too. Clean otherwise: no employer or carrier names, disclaimers visible, no "live" ships, crane counts confirmed, hosts only NWS, NOAA, own data, /t.js.
 
 ## Local edits a source rebuild must carry over
 
