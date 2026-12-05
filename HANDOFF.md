@@ -22,15 +22,10 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 - Built output only; source is `harbor-v4` on the Desktop (Desktop Engine session; its own HANDOFF.md there). Ghost hunter module: branch `swarm/charleston-recon`, `charleston-recon/recon.js` (copied unchanged into the build).
 - Dec 5 review (fresh reviewer, real shots side by side): Newark 9, Charleston 6. Does not match yet. Stays off the site until it does.
 - Dec 5 risk review: fix first, nothing high. Owner prefix ZGHU is a registered BIC code: dropped for QZXU in `recon.js` (31bf394) and patched in the built bundle here. A source rebuild must re-copy `recon.js` from `swarm/charleston-recon`.
-- Polish list, most important first:
-  1. Equipment view: crane-rate pills stack into a wall over ship labels; an "E" marker sits inside the Wando Welch name.
-  2. Ghost and status dots drawn over label text ("Pine Har●or"); keep markers and labels apart.
-  3. Text clipped at edges or under the controls (gate tag "...49 min t", ETD tag at the left edge, ship labels under the layer row, "Charleston Harbor" under the tab row).
-  4. Phone: title card, tabs, layer row and panel leave ~40% for the map; compass sits under the panel. One compact bar on phone, panel starts as a peek.
-  5. KPI panel: values wrap mid-phrase; one Simulated badge per section instead of every row; mark only the Public data rows.
-  6. Phone ghost card covers ~60%: pan so the marker sits above the sheet.
-  7. Wording: "crane counts from SC Ports' public pages"; "the aircraft carrier Yorktown"; stored weather shows its date and time.
-- Review shots: `review/charleston-*.png` (builder's). Cloud shots of the built copy and side-by-sides are on the project drive, not in this repo.
+- Dec 5 polish pass (Claude, from the 7-item list): all seven done in this build. Crane rates show as one pill per terminal and single-crane pills only when zoomed in; block letters stay off labels and out of the Equipment view. Ghost markers slide clear of label text; gate, traffic and crane tags step off map labels; tags slide sideways to fit instead of being cut at an edge; map labels hide under the tab row, layer row and panel. Phone: one compact bar (header, short tabs, Layers), the panel starts as a peek, compass and full-screen sit above it, and a tapped ghost pans so its marker sits between the bar and the sheet. KPI values break only between parts; one Simulated badge per section; only Public data rows carry a badge. Wording: "crane counts from SC Ports' public pages", "the aircraft carrier Yorktown", stored weather shows its date and time. Also: ETA-coloured truck dots in Intermodal; the Next arrival card moves under the header at 641–1180 px instead of hiding.
+- Justin's own story, two touches, no carrier named: a "Why this exists" note under the Ghost hunter EDI summary (open on desktop, one line with a tap to expand on phone), and one line under the credit on the "What data do you have?" card.
+- Not re-reviewed yet: needs a fresh side-by-side against Newark before it goes on the site.
+- Review shots: `review/charleston-*.png` (builder's, Dec 5 polish pass, rendered in headless Chrome at 1440×900 and 390×844). Cloud shots of the built copy and side-by-sides are on the project drive, not in this repo.
 
 ## Local edits a source rebuild must carry over
 
