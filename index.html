@@ -2,194 +2,234 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Live Miniatures: Real Airports, Cities and More in 3D</title>
-<meta name="description" content="Live 3D miniatures of real places, driven by live public data. Watch real flights land and taxi at Newark Liberty (EWR) and San José (SJC), and more. Created by Justin Terranova.">
-<meta name="theme-color" content="#0a0c0d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0c0d'/%3E%3Ccircle cx='17' cy='17' r='5' fill='%238ff5cf'/%3E%3Ctext x='36' y='46' text-anchor='middle' font-family='Geist,ui-sans-serif,system-ui,sans-serif' font-size='22' font-weight='600' letter-spacing='-1.2' fill='%23eef2f1'%3ELM%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), and San Francisco in today’s weather. Created by Justin Terranova.">
+<meta name="theme-color" content="#070403">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23140b08'/%3E%3Ccircle cx='17' cy='17' r='5' fill='%23d8b06a'/%3E%3Ctext x='36' y='46' text-anchor='middle' font-family='Georgia,serif' font-size='24' font-weight='600' fill='%23f4ece1'%3ELM%3C/text%3E%3C/svg%3E">
 <link rel="canonical" href="https://liveminiatures.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Live Miniatures">
 <meta property="og:url" content="https://liveminiatures.com/">
 <meta property="og:title" content="Live Miniatures: Real Airports, Cities and More in 3D">
-<meta property="og:description" content="Live 3D miniatures of real places, driven by live public data. Watch real flights land and taxi at Newark Liberty (EWR) and San José (SJC), and more. Created by Justin Terranova.">
+<meta property="og:description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), and San Francisco in today’s weather. Created by Justin Terranova.">
 <meta property="og:image" content="https://liveminiatures.com/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Live Miniatures: 3D models of real places running on public data.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Live Miniatures: Real Airports, Cities and More in 3D">
-<meta name="twitter:description" content="Live 3D miniatures of real places, driven by live public data. Watch real flights land and taxi at Newark Liberty (EWR) and San José (SJC), and more. Created by Justin Terranova.">
+<meta name="twitter:description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), and San Francisco in today’s weather. Created by Justin Terranova.">
 <meta name="twitter:image" content="https://liveminiatures.com/og.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="assets/room-a944f722.js">
 <style>
-/* Live Miniatures home: a shelf of models.
-   The front row shows range: one model per industry (aviation, energy, logistics), each a card with a real render, its name, one line and Open. The whole card is the link.
-   More models sit below as quieter rows.
-   Night palette shared with justinterranova.com: graphite, white ink, mint only for "Live". */
-:root{--bg:#0a0c0d;--panel:#101415;--ink:#eef2f1;--sub:#b3bdba;--dim:#7f8b88;--line:#1f2629;--edge:#2a3337;--mint:#8ff5cf;--mint-ink:#04140e;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:dark}
+/* Live Miniatures home: a dark gallery. Each model sits in a glass case on a mahogany table under
+   its own light; the room fades into a warm dark haze. The camera is fixed, angled down for depth.
+   Below the room, the same models as a plain list (it also feeds the tables their shots, and is where
+   the admin-only drafts appear). */
+@font-face{font-family:"Cormorant";src:url(fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Cormorant";src:url(fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Cormorant";src:url(fonts/cormorant-garamond-latin-500-italic.woff2) format("woff2");font-weight:500;font-style:italic;font-display:swap}
+@font-face{font-family:"Geist";src:url(fonts/geist-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Geist";src:url(fonts/geist-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Geist";src:url(fonts/geist-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(fonts/geist-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(fonts/geist-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+:root{--bg:#070403;--panel:#120b08;--ink:#f4ece1;--sub:#cdbfae;--dim:#9a8a78;--line:#2a1c15;--edge:#3d2b20;--brass:#d2ac68;--brass-ink:#1a1008;--live:#9fe3c0;--mint:#d2ac68;--serif:"Cormorant","Cormorant Garamond",Georgia,"Times New Roman",serif;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 h1,h2,h3,p,ul{margin:0}
 ul{padding:0;list-style:none}
 a{color:inherit}
-:focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:4px}
-::selection{background:var(--mint);color:var(--mint-ink)}
-.skip{position:absolute;left:12px;top:-60px;z-index:20;padding:8px 12px;border-radius:6px;background:var(--mint);color:var(--mint-ink);text-decoration:none}
+:focus-visible{outline:2px solid var(--brass);outline-offset:3px;border-radius:4px}
+::selection{background:var(--brass);color:var(--brass-ink)}
+.skip{position:absolute;left:12px;top:-60px;z-index:30;padding:8px 12px;border-radius:6px;background:var(--brass);color:var(--brass-ink);text-decoration:none}
 .skip:focus{top:10px}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4.5vw,48px)}
 
-/* Bar */
-.top{position:sticky;top:0;z-index:10;background:rgba(10,12,13,.86);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
-.brand{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;font-weight:600;font-size:16px;letter-spacing:-.02em;text-decoration:none}
-.mark{color:var(--mint);font-weight:400}
+/* Bar, over the room */
+.top{position:absolute;inset:0 0 auto;z-index:20}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.brand{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;font:600 14px/1 "Geist",sans-serif;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.mark{width:7px;height:7px;transform:rotate(45deg);background:var(--brass);box-shadow:0 0 10px rgba(210,172,104,.6)}
 .bar nav{display:flex;gap:clamp(18px,2.6vw,30px);font-size:14px}
 .bar nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--sub);text-decoration:none}
 .bar nav a:hover{color:var(--ink)}
 
-/* Intro */
-.hero{padding:clamp(32px,5vw,64px) 0 clamp(26px,3.4vw,40px)}
-h1{font-weight:600;font-size:clamp(2.4rem,1.5rem + 3.2vw,4.2rem);line-height:1.02;letter-spacing:-.045em;max-width:16ch;text-wrap:balance}
-.lead{margin-top:16px;max-width:46ch;color:var(--sub);font-size:clamp(1.05rem,1rem + .35vw,1.25rem);line-height:1.45;text-wrap:pretty}
-.by{margin-top:12px;font-size:14px;color:var(--dim)}
+/* The room */
+.hall{position:relative;height:100vh;height:100svh;min-height:620px;max-height:1100px;overflow:hidden;background:radial-gradient(120% 80% at 50% 70%,#1a0e09 0%,#0b0605 55%,var(--bg) 100%)}
+.hall canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.1s ease}
+.hall canvas.on{opacity:1}
+.hall::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 95% at 50% 62%,rgba(7,4,3,0) 52%,rgba(7,4,3,.55) 80%,rgba(7,4,3,.92) 100%),linear-gradient(to bottom,rgba(7,4,3,.75),rgba(7,4,3,0) 30%,rgba(7,4,3,0) 82%,var(--bg))}
+.hall-copy{position:absolute;z-index:5;left:0;right:0;top:clamp(92px,13vh,150px);pointer-events:none}
+.hall-copy .wrap>*{pointer-events:auto}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--brass)}
+h1{margin-top:14px;font:600 clamp(2.6rem,1.6rem + 3.4vw,4.6rem)/.98 var(--serif);letter-spacing:-.01em;max-width:14ch;text-wrap:balance;color:var(--ink)}
+h1 .h1b{display:block;margin-top:.14em;font-size:.56em;line-height:1.08;font-weight:500;font-style:italic;color:#e2bd78;letter-spacing:0}
+.lead{margin-top:14px;max-width:44ch;color:var(--sub);font-size:clamp(1rem,.96rem + .3vw,1.16rem);line-height:1.5;text-wrap:pretty}
+.by{margin-top:10px;font-size:13.5px;color:var(--dim)}
 .by a{color:var(--sub);text-decoration-color:var(--edge);text-underline-offset:3px}
 .by a:hover{color:var(--ink);text-decoration-color:currentColor}
+#tags{position:absolute;inset:0;z-index:6;pointer-events:none}
+.tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 14px 9px;border-radius:10px;text-decoration:none;color:var(--ink);text-align:center;white-space:nowrap;pointer-events:auto;opacity:0;transition:opacity .9s ease .6s,background .25s}
+.lit .tag{opacity:1}
+.tag .nm{font:600 clamp(1.15rem,1rem + .5vw,1.5rem)/1 var(--serif);letter-spacing:.01em}
+.tag .mt{display:inline-flex;align-items:center;gap:8px;font:500 13px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:#d4c7b6}
+.tag .tm{display:inline-flex;align-items:center;gap:6px;color:var(--live)}
+.tag .tm::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.tag .tm b{font-weight:600}
+.tag .tm i{font-style:normal;color:#e6dbcc}
+.tag .tm i::before{content:"· ";color:var(--dim)}
+.tag .ds{max-width:28ch;margin-top:4px;font-size:15px;line-height:1.38;color:#e2d6c6;white-space:normal;text-wrap:balance}
+.tag .op{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:10px;padding:0 20px;border:1px solid rgba(217,179,111,.7);border-radius:999px;background:rgba(18,10,6,.55);font:600 13px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#ecc883;transition:color .2s,border-color .2s,background .2s}
+.tag:hover .op,.tag.hot .op,.tag:focus-visible .op{color:#1a1008;background:#e2bd78;border-color:#e2bd78}
+.tag:hover,.tag.hot,.tag:focus-visible{background:rgba(20,12,8,.6)}
+.tag:hover .nm,.tag.hot .nm{color:#fff}
+.tag.side{gap:6px;padding:6px 8px}
+.tag.side.l{align-items:flex-start;text-align:left}
+.tag.side.r{align-items:flex-end;text-align:right}
+.tag.side .nm{white-space:normal;max-width:7.5em;font-size:1.3rem;line-height:1.05}
+.tag.side .mt{flex-direction:column;align-items:inherit;gap:6px;font-size:10px}
+.hint{position:absolute;z-index:5;left:50%;bottom:18px;transform:translateX(-50%);font:500 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim);opacity:0;transition:opacity 1s ease 1.6s;text-decoration:none;padding:10px}
+.lit .hint{opacity:1;color:#cdbfae}
+.hint:hover{color:var(--ink)}
+/* No WebGL: a still of the room instead */
+.hall.still canvas,.hall.still #tags{display:none}
+.hall.still{background:#070403 url(media/room-desktop.webp) center bottom/cover no-repeat}
+@media (max-aspect-ratio:9/10){.hall.still{background-image:url(media/room-phone.webp)}}
+@media (max-width:640px) and (max-aspect-ratio:9/10){.hall.still{height:auto;aspect-ratio:780/3788;background-position:center top;background-size:100% auto}}
+.hall.still .hint{opacity:.8}
 
-/* Shelves */
-section+section{margin-top:clamp(44px,6vw,72px)}
-.hero+section{margin-top:0}
-.shelf{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:14px 0 16px;border-top:1px solid var(--line);font:500 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+/* Collection list */
+main{position:relative}
+.shelf{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:14px 0 18px;border-top:1px solid var(--line);font:500 12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .shelf h2{font:inherit;color:var(--ink)}
-.shelf .on{color:var(--mint)}
-.shelf a{padding:12px 0;margin:-12px 0;color:var(--sub);text-decoration:none}
-.shelf a:hover{color:var(--mint)}
-
-/* Live models: one card each, the whole card is the link */
-.rack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.tile{display:flex;flex-direction:column;height:100%;overflow:hidden;border:1px solid var(--edge);border-radius:14px;background:var(--panel);color:inherit;text-decoration:none;box-shadow:0 22px 44px -30px #000;transition:border-color .2s,transform .2s,box-shadow .2s}
-.tile:hover{border-color:rgba(143,245,207,.45);transform:translateY(-3px);box-shadow:0 30px 54px -32px #000}
-.tile:focus-visible{outline-offset:4px;border-radius:14px}
-.shot{position:relative;aspect-ratio:4/3;overflow:hidden;background:#141b1d;border-bottom:1px solid var(--edge)}
-.shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
-.tile:hover .shot img{transform:scale(1.03)}
+.shelf span{color:var(--dim)}
+.shelf h2{white-space:nowrap}
+@media (max-width:560px){.shelf{flex-direction:column;gap:4px}}
+section+section{margin-top:clamp(44px,6vw,72px)}
+#collection{padding-top:clamp(28px,4vw,48px)}
+.rack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tile{display:flex;flex-direction:column;height:100%;overflow:hidden;border:1px solid var(--edge);border-radius:6px;background:linear-gradient(180deg,#160d09,#0f0907);color:inherit;text-decoration:none;box-shadow:0 22px 44px -30px #000;transition:border-color .2s,transform .2s}
+.tile:hover{border-color:rgba(210,172,104,.55);transform:translateY(-2px)}
+.shot{position:relative;aspect-ratio:4/3;overflow:hidden;background:#140c09;border-bottom:1px solid var(--edge)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
 .ewr img{object-position:46% 50%}
 .sjc img{object-position:58% 50%}
-.grid img{object-position:50% 55%}
-.city img{object-position:50% 50%}
 .cap{flex:1;display:flex;flex-direction:column;padding:16px 18px 18px}
 .cap>div{flex:1}
-.meta{display:flex;justify-content:space-between;gap:12px;font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
-.live{display:inline-flex;align-items:center;gap:7px;color:var(--mint)}
+.meta{display:flex;justify-content:space-between;gap:12px;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.live{display:inline-flex;align-items:center;gap:7px;color:var(--live)}
 .live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
-.rep,.wip{display:inline-flex;align-items:center;gap:7px;color:var(--sub)}
-.rep::before{content:"";width:6px;height:6px;border-radius:50%;border:1.5px solid currentColor}
-.wip{color:var(--dim)}
-.row .meta{margin-bottom:8px}
-.cap h3{margin-top:12px;font-weight:600;font-size:clamp(1.3rem,1.15rem + .45vw,1.55rem);line-height:1.1;letter-spacing:-.03em}
+.cap h3{margin-top:12px;font:600 clamp(1.45rem,1.3rem + .45vw,1.7rem)/1.05 var(--serif)}
 .cap p{margin-top:6px;color:var(--sub);font-size:15px;line-height:1.45;text-wrap:pretty}
-.go{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:16px;padding:0 16px;border:1px solid var(--edge);border-radius:999px;font:500 13px/1 var(--mono);color:var(--ink);transition:background .2s,border-color .2s,color .2s}
+.go{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:16px;padding:0 16px;border:1px solid var(--edge);border-radius:999px;font:500 12.5px/1 var(--mono);letter-spacing:.06em;color:var(--ink);transition:background .2s,border-color .2s,color .2s}
 .go::after{content:"→";transition:transform .2s}
-.tile:hover .go{background:var(--mint);border-color:var(--mint);color:var(--mint-ink)}
-.tile:hover .go::after{transform:translateX(3px)}
-
-/* Workshop: quieter rows, not models you can open yet */
+.tile:hover .go{background:var(--brass);border-color:var(--brass);color:var(--brass-ink)}
+/* Admin-only drafts (added by /drafts/tiles.js) reuse these */
 .bench{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.row{display:flex;align-items:center;gap:18px;height:100%;padding:12px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;transition:border-color .2s,background .2s}
-.row:hover{border-color:var(--edge);background:rgba(255,255,255,.02)}
-.thumb{flex:none;width:132px;aspect-ratio:4/3;overflow:hidden;border-radius:8px;background:#111819;border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:18px;height:100%;padding:12px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none}
+.row .meta{margin-bottom:8px}
+.thumb{flex:none;width:132px;aspect-ratio:4/3;overflow:hidden;border-radius:6px;background:#140c09;border:1px solid var(--line)}
 .thumb img{display:block;width:100%;height:100%;object-fit:cover}
-.thumb svg{display:block;width:100%;height:100%;color:#6d7a78}
-.row h3{font-weight:600;font-size:1.1rem;letter-spacing:-.02em;line-height:1.2}
-.row p{margin-top:4px;color:var(--dim);font-size:14.5px;line-height:1.45;text-wrap:pretty}
+.row h3{font:600 1.25rem/1.1 var(--serif)}
+.row p{margin-top:4px;color:var(--dim);font-size:14.5px;line-height:1.45}
 
-/* Footer */
 .foot{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--line)}
 .foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-block:22px 30px;font:400 12.5px/1.5 var(--mono);color:var(--dim)}
 .foot-in a{color:var(--sub);text-decoration:none}
-.foot-in a:hover{color:var(--mint)}
+.foot-in a:hover{color:var(--brass)}
 
-@media (max-width:980px){
-  .rack{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .rack li:last-child{grid-column:1/-1}
-  .rack li:last-child .tile{flex-direction:row}
-  .rack li:last-child .shot{flex:0 0 50%;border-bottom:0;border-right:1px solid var(--edge)}
-  .rack li:last-child .cap{justify-content:center;padding:24px 28px}
-  .rack li:last-child .cap>div{flex:none}
-}
+@media (min-width:901px){.tag .ds{min-height:2.76em}.hall-copy{top:clamp(84px,11vh,124px)}h1{max-width:none;font-size:clamp(2.6rem,1.3rem + 2.5vw,3.9rem)}.lead{max-width:60ch;margin-top:12px}}
+@media (min-width:901px) and (max-height:820px){.tag .ds{display:none}.tag .op{margin-top:8px;min-height:36px}.hall-copy{top:80px}h1{font-size:clamp(2.4rem,1rem + 4.4vh,3.3rem)}.lead{margin-top:10px}}
+@media (max-width:900px){.rack{grid-template-columns:minmax(0,1fr)}.tile{flex-direction:row}.shot{flex:0 0 42%;aspect-ratio:auto;min-height:150px;border-bottom:0;border-right:1px solid var(--edge)}.cap{justify-content:center}.cap>div{flex:none}}
 @media (max-width:640px){
-  .rack,.bench{grid-template-columns:minmax(0,1fr);gap:16px}
-  .rack li:last-child .tile{flex-direction:column}
-  .rack li:last-child .shot{flex:none;border-right:0;border-bottom:1px solid var(--edge)}
-  .rack li:last-child .cap{justify-content:flex-start;padding:14px 16px 16px}
-  .rack li:last-child .cap>div{flex:1}
-  .shot{aspect-ratio:16/10}
+  .hall{min-height:700px;max-height:none}
+  .hall-copy{top:84px}
+  h1{max-width:12ch}
+  .lead{font-size:15px;max-width:34ch}
+  .by{margin-top:10px}
+  .bench{grid-template-columns:minmax(0,1fr)}
+  .shot{flex:0 0 36%;min-height:132px}
+  .room-on .rack .shot{display:none}
+  .room-on .tile{flex-direction:column}
+  .meta span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cap{padding:14px 16px 16px}
   .thumb{width:112px}
+  .tag{padding:6px 10px 7px}
+  .tag .ds{font-size:15px}
+  .tag .op{min-height:44px}
+  .tag{padding-top:14px}
+  .tag .nm{font-size:1.65rem}
+  .tag .mt{font-size:12px;color:#c3b5a3}
+  .hint{display:none}
+  .room-on #collection{display:none}
 }
-@media (max-width:420px){
-  .bar nav{gap:18px}
-  .brand{font-size:15px}
-  .cap p{font-size:14.5px}
-}
-@media (prefers-reduced-motion:reduce){
-  .tile,.shot img,.go,.go::after,.row{transition:none}
-  .tile:hover,.tile:hover .shot img,.tile:hover .go::after{transform:none}
-}
+@media (max-width:420px){.bar nav{gap:18px}.brand{font-size:13px;letter-spacing:.12em}}
+@media (prefers-reduced-motion:reduce){.hall canvas,.tag,.hint,.tile,.go,.go::after{transition:none}.tile:hover{transform:none}}
 </style>
 <script src="/t.js" defer></script>
 <script src="/drafts/tiles.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#live">Skip to the models</a>
+<a class="skip" href="#tags">Skip to the models</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="./"><span class="mark" aria-hidden="true">◇</span>Live Miniatures</a>
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Live Miniatures</a>
     <nav aria-label="Site"><a href="about/">About</a><a href="https://www.justinterranova.com/">Portfolio</a></nav>
   </div>
 </header>
 
-<main class="wrap">
-  <section class="hero">
-    <h1>Real places, built small.</h1>
-    <p class="lead">3D models of real places running on public data, from live aircraft at the airport to San Francisco in today’s weather.</p>
-    <p class="by">Created by <a href="https://www.justinterranova.com/">Justin Terranova</a></p>
-  </section>
+<div class="hall" id="hall">
+  <canvas id="room" aria-hidden="true"></canvas>
+  <div class="hall-copy">
+    <div class="wrap">
+      <p class="eyebrow">A gallery of live models</p>
+      <h1>Real places, built small.<span class="h1b">Real data, live wherever it can be.</span></h1>
+      <p class="lead">3D models built from public map data: live flights at Newark and San José, and San Francisco in today’s light and weather.</p>
+      <p class="by">Created by <a href="https://www.justinterranova.com/">Justin Terranova</a></p>
+    </div>
+  </div>
+  <nav id="tags" aria-label="Miniatures in the room"></nav>
+  <a class="hint" href="#collection">The collection ↓</a>
+</div>
 
-  <section id="live" aria-labelledby="live-h">
-    <div class="shelf"><h2 id="live-h">Miniatures</h2></div>
+<main class="wrap">
+  <section id="collection" aria-labelledby="live-h">
+    <div class="shelf"><h2 id="live-h">The collection</h2><span>Each in its own local time</span></div>
     <ul class="rack">
       <li>
-        <a class="tile ewr" href="https://www.justinterranova.com/ewr/">
+        <a class="tile ewr" href="https://www.justinterranova.com/ewr/" data-key="ewr" data-name="Newark Liberty" data-kind="Aviation · EWR" data-tz="America/New_York" data-px="46">
           <div class="shot"><img src="media/ewr-day.webp" data-sun="40.69,-74.17" data-day="media/ewr-day.webp" data-dusk="media/ewr-dusk.webp" data-night="media/ewr-night.webp" width="873" height="660" alt=""></div>
-          <div class="cap"><div><div class="meta"><span>Aviation · EWR</span><span class="live">Live</span></div><h3>Newark Liberty</h3><p>Aircraft, active runways and the AirTrain.</p></div><span class="go">Open</span></div>
+          <div class="cap"><div><div class="meta"><span>Aviation · EWR</span><span class="live">Live</span></div><h3>Newark Liberty</h3><p>Live aircraft over the runways, with the AirTrain modeled.</p></div><span class="go">Open live view</span></div>
         </a>
       </li>
       <li>
-        <a class="tile city" href="sf/">
-          <div class="shot"><img src="media/sf.webp" srcset="media/sf-640.webp 640w, media/sf.webp 900w" sizes="(max-width:640px) 100vw, (max-width:980px) 100vw, 400px" data-sun="37.78,-122.42" data-day="media/sf.webp" data-day-set="media/sf-640.webp 640w, media/sf.webp 900w" data-dusk="media/sf-dusk.webp" data-dusk-set="media/sf-dusk-640.webp 640w, media/sf-dusk.webp 900w" data-night="media/sf-night.webp" data-night-set="media/sf-night-640.webp 640w, media/sf-night.webp 900w" width="900" height="675" alt="" loading="lazy"></div>
-          <div class="cap"><div><div class="meta"><span>City · San Francisco</span><span class="live">Live</span></div><h3>San Francisco</h3><p>The city and the bay, block by block, in today’s light and weather.</p></div><span class="go">Open</span></div>
+        <a class="tile city" href="sf/" data-key="sf" data-name="San Francisco" data-kind="City · SF" data-tz="America/Los_Angeles" data-px="50">
+          <div class="shot"><img src="media/sf.webp" srcset="media/sf-640.webp 640w, media/sf.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" data-sun="37.78,-122.42" data-day="media/sf.webp" data-day-set="media/sf-640.webp 640w, media/sf.webp 900w" data-dusk="media/sf-dusk.webp" data-dusk-set="media/sf-dusk-640.webp 640w, media/sf-dusk.webp 900w" data-night="media/sf-night.webp" data-night-set="media/sf-night-640.webp 640w, media/sf-night.webp 900w" width="900" height="675" alt=""></div>
+          <div class="cap"><div><div class="meta"><span>City · San Francisco</span><span class="live">Live</span></div><h3>San Francisco</h3><p>The city and the bay, block by block, in today’s light and weather.</p></div><span class="go">Open live view</span></div>
         </a>
       </li>
       <li>
-        <a class="tile sjc" href="sjc/">
-          <div class="shot"><img src="media/sjc-day.webp" data-sun="37.36,-121.93" data-day="media/sjc-day.webp" data-dusk="media/sjc-dusk.webp" data-night="media/sjc-night.webp" width="880" height="509" alt="" loading="lazy"></div>
-          <div class="cap"><div><div class="meta"><span>Aviation · SJC</span><span class="live">Live</span></div><h3>San José</h3><p>Real aircraft over the South Bay.</p></div><span class="go">Open</span></div>
+        <a class="tile sjc" href="sjc/" data-key="sjc" data-name="San José" data-kind="Aviation · SJC" data-tz="America/Los_Angeles" data-px="58">
+          <div class="shot"><img src="media/sjc-day.webp" data-sun="37.36,-121.93" data-day="media/sjc-day.webp" data-dusk="media/sjc-dusk.webp" data-night="media/sjc-night.webp" width="880" height="509" alt=""></div>
+          <div class="cap"><div><div class="meta"><span>Aviation · SJC</span><span class="live">Live</span></div><h3>San José</h3><p>Live aircraft over the South Bay.</p></div><span class="go">Open live view</span></div>
         </a>
       </li>
     </ul>
   </section>
 </main>
 <script src="/sky.js"></script>
+<script type="module" src="assets/room-a944f722.js"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">
     <p>Live Miniatures · <a href="https://www.justinterranova.com/">Created by Justin Terranova</a></p>
-    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Flight data <a href="https://flyitalyadsb.com/">FlyItalyADSB</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Flight data <a href="https://flyitalyadsb.com/">FlyItalyADSB</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) · Weather data <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="about/#cred-h">All credits</a></p>
   </div>
 </footer>
 <script>
