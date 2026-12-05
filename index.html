@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Live Miniatures: Real Airports, Cities and More in 3D</title>
-<meta name="description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), and San Francisco in today’s weather. Created by Justin Terranova.">
+<meta name="description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), San Francisco in today’s weather, and the container port on Newark Bay with simulated ships. Created by Justin Terranova.">
 <meta name="theme-color" content="#070403">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23140b08'/%3E%3Ccircle cx='17' cy='17' r='5' fill='%23d8b06a'/%3E%3Ctext x='36' y='46' text-anchor='middle' font-family='Georgia,serif' font-size='24' font-weight='600' fill='%23f4ece1'%3ELM%3C/text%3E%3C/svg%3E">
 <link rel="canonical" href="https://liveminiatures.com/">
@@ -13,20 +13,20 @@
 <meta property="og:site_name" content="Live Miniatures">
 <meta property="og:url" content="https://liveminiatures.com/">
 <meta property="og:title" content="Live Miniatures: Real Airports, Cities and More in 3D">
-<meta property="og:description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), and San Francisco in today’s weather. Created by Justin Terranova.">
+<meta property="og:description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), San Francisco in today’s weather, and the container port on Newark Bay with simulated ships. Created by Justin Terranova.">
 <meta property="og:image" content="https://liveminiatures.com/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Live Miniatures: 3D models of real places running on public data.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Live Miniatures: Real Airports, Cities and More in 3D">
-<meta name="twitter:description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), and San Francisco in today’s weather. Created by Justin Terranova.">
+<meta name="twitter:description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), San Francisco in today’s weather, and the container port on Newark Bay with simulated ships. Created by Justin Terranova.">
 <meta name="twitter:image" content="https://liveminiatures.com/og.jpg">
 <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="assets/room-a944f722.js">
+<link rel="modulepreload" href="assets/room-32611e70.js">
 <style>
-/* Live Miniatures home: a dark gallery. Each model sits in a glass case on a mahogany table under
+/* Live Miniatures home: a dark gallery. Each model sits open on an ebony plinth on a mahogany table under
    its own light; the room fades into a warm dark haze. The camera is fixed, angled down for depth.
    Below the room, the same models as a plain list (it also feeds the tables their shots, and is where
    the admin-only drafts appear). */
@@ -78,12 +78,14 @@ h1 .h1b{display:block;margin-top:.14em;font-size:.56em;line-height:1.08;font-wei
 .tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 14px 9px;border-radius:10px;text-decoration:none;color:var(--ink);text-align:center;white-space:nowrap;pointer-events:auto;opacity:0;transition:opacity .9s ease .6s,background .25s}
 .lit .tag{opacity:1}
 .tag .nm{font:600 clamp(1.15rem,1rem + .5vw,1.5rem)/1 var(--serif);letter-spacing:.01em}
-.tag .mt{display:inline-flex;align-items:center;gap:8px;font:500 13px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:#d4c7b6}
-.tag .tm{display:inline-flex;align-items:center;gap:6px;color:var(--live)}
+.tag .mt{display:inline-flex;flex-wrap:wrap;justify-content:center;row-gap:7px;max-width:max(260px,21vw);align-items:center;gap:8px;font:500 13px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:#d4c7b6}
+.tag .tm{display:inline-flex;flex-basis:100%;justify-content:center;align-items:center;gap:6px;color:var(--live)}
 .tag .tm::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 .tag .tm b{font-weight:600}
+.tag .tm.sim{color:#d9a441}.tag .tm.sim::before{box-shadow:none}
 .tag .tm i{font-style:normal;color:#e6dbcc}
 .tag .tm i::before{content:"· ";color:var(--dim)}
+.tag .tm i:empty{display:none}
 .tag .ds{max-width:28ch;margin-top:4px;font-size:15px;line-height:1.38;color:#e2d6c6;white-space:normal;text-wrap:balance}
 .tag .op{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:10px;padding:0 20px;border:1px solid rgba(217,179,111,.7);border-radius:999px;background:rgba(18,10,6,.55);font:600 13px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#ecc883;transition:color .2s,border-color .2s,background .2s}
 .tag:hover .op,.tag.hot .op,.tag:focus-visible .op{color:#1a1008;background:#e2bd78;border-color:#e2bd78}
@@ -125,6 +127,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 .meta{display:flex;justify-content:space-between;gap:12px;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .live{display:inline-flex;align-items:center;gap:7px;color:var(--live)}
 .live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.live.sim{color:#d9a441}.live.sim::before{box-shadow:none}
 .cap h3{margin-top:12px;font:600 clamp(1.45rem,1.3rem + .45vw,1.7rem)/1.05 var(--serif)}
 .cap p{margin-top:6px;color:var(--sub);font-size:15px;line-height:1.45;text-wrap:pretty}
 .go{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:16px;padding:0 16px;border:1px solid var(--edge);border-radius:999px;font:500 12.5px/1 var(--mono);letter-spacing:.06em;color:var(--ink);transition:background .2s,border-color .2s,color .2s}
@@ -190,7 +193,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
     <div class="wrap">
       <p class="eyebrow">A gallery of live models</p>
       <h1>Real places, built small.<span class="h1b">Real data, live wherever it can be.</span></h1>
-      <p class="lead">3D models built from public map data: live flights at Newark and San José, and San Francisco in today’s light and weather.</p>
+      <p class="lead">3D models built from public map data: live flights at Newark and San José, San Francisco in today’s light and weather, and the port on Newark Bay with simulated ships.</p>
       <p class="by">Created by <a href="https://www.justinterranova.com/">Justin Terranova</a></p>
     </div>
   </div>
@@ -220,16 +223,22 @@ section+section{margin-top:clamp(44px,6vw,72px)}
           <div class="cap"><div><div class="meta"><span>Aviation · SJC</span><span class="live">Live</span></div><h3>San José</h3><p>Live aircraft over the South Bay.</p></div><span class="go">Open live view</span></div>
         </a>
       </li>
+      <li>
+        <a class="tile port" href="port/" data-key="port" data-name="Port Newark and Elizabeth" data-kind="Shipping · Port" data-px="50">
+          <div class="shot"><img src="media/port.webp" srcset="media/port-640.webp 640w, media/port.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" width="900" height="675" alt=""></div>
+          <div class="cap"><div><div class="meta"><span>Shipping · Port</span><span class="live sim">Simulated</span></div><h3>Port Newark and Elizabeth</h3><p>Container terminals on Newark Bay, with simulated ship traffic.</p></div><span class="go">Open the model</span></div>
+        </a>
+      </li>
     </ul>
   </section>
 </main>
 <script src="/sky.js"></script>
-<script type="module" src="assets/room-a944f722.js"></script>
+<script type="module" src="assets/room-32611e70.js"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">
     <p>Live Miniatures · <a href="https://www.justinterranova.com/">Created by Justin Terranova</a></p>
-    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Flight data <a href="https://flyitalyadsb.com/">FlyItalyADSB</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) · Weather data <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="about/#cred-h">All credits</a></p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Flight data <a href="https://flyitalyadsb.com/">FlyItalyADSB</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) · Weather data <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Port weather and water <a href="https://www.weather.gov/">NWS</a> and <a href="https://tidesandcurrents.noaa.gov/">NOAA</a> · <a href="about/#cred-h">All credits</a></p>
   </div>
 </footer>
 <script>

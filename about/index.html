@@ -79,6 +79,7 @@ section{margin-top:clamp(44px,6vw,72px)}
 .meta{display:flex;justify-content:space-between;gap:12px;font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .live{display:inline-flex;align-items:center;gap:7px;color:var(--mint)}
 .live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.live.sim{color:#d9a441}.live.sim::before{box-shadow:none}
 .cap h3{margin-top:12px;font-weight:600;font-size:1.3rem;line-height:1.15;letter-spacing:-.03em}
 .cap p{margin-top:6px;color:var(--sub);font-size:15px;line-height:1.5;text-wrap:pretty}
 .range{margin-top:18px;max-width:68ch;color:var(--sub);text-wrap:pretty}
@@ -167,7 +168,7 @@ figcaption b{color:var(--ink);font-weight:500}
   </section>
 
   <section aria-labelledby="col-h">
-    <div class="shelf"><h2 id="col-h">The collection</h2><span>3 live</span></div>
+    <div class="shelf"><h2 id="col-h">The collection</h2><span>3 live · 1 simulated</span></div>
     <ul class="rack">
       <li>
         <a class="tile" href="https://www.justinterranova.com/ewr/">
@@ -187,8 +188,14 @@ figcaption b{color:var(--ink);font-weight:500}
           <div class="cap"><div class="meta"><span>City · San Francisco</span><span class="live">Live</span></div><h3>San Francisco</h3><p>The city and the bay from real map data, lit by the real sun and today’s weather.</p></div>
         </a>
       </li>
+      <li>
+        <a class="tile" href="../port/">
+          <div class="shot"><img src="../media/port.webp" width="900" height="675" alt="Port Newark and Elizabeth in miniature, with container yards, cranes and ships on Newark Bay" loading="lazy"></div>
+          <div class="cap"><div class="meta"><span>Shipping · Port</span><span class="live sim">Simulated</span></div><h3>Port Newark and Elizabeth</h3><p>Container terminals on Newark Bay from real map data. The ships are simulated, not live positions.</p></div>
+        </a>
+      </li>
     </ul>
-    <p class="range">The collection covers aviation and cities today.</p>
+    <p class="range">The collection covers aviation, cities and shipping today.</p>
   </section>
 
   <section aria-labelledby="how-h">
@@ -202,12 +209,12 @@ figcaption b{color:var(--ink);font-weight:500}
       <div class="step">
         <span class="k">02 · Live feeds</span>
         <h3>What moves is moving now.</h3>
-        <p>Aircraft positions come from public ADS-B receivers, which pick up the signals planes broadcast to everyone. The airport models also read the airport’s runway information (ATIS), FAA delay status, the weather and, at Newark, the AirTrain’s status and its live shuttle buses.</p>
+        <p>Aircraft positions come from public ADS-B receivers, which pick up the signals planes broadcast to everyone. The airport models also read the airport’s runway information (ATIS), FAA delay status, the weather and, at Newark, the AirTrain’s status and its live shuttle buses. At the port, the ships are simulated rather than live positions, and the weather and water readings come from the National Weather Service and NOAA.</p>
       </div>
       <div class="step">
         <span class="k">03 · The real sun</span>
         <h3>Each model keeps its own clock.</h3>
-        <p>The light comes from where the sun actually is over that place, so Newark goes dark about three hours before San José. At dusk the terminal and runway lights come on, and at night the streets glow. San Francisco also takes today’s weather from a live forecast.</p>
+        <p>The light comes from where the sun actually is over that place, so Newark goes dark about three hours before San José. At dusk the terminal and runway lights come on, and at night the streets glow. San Francisco also takes today’s weather from a live forecast. The port is shown in daylight.</p>
       </div>
       <div class="step">
         <span class="k">04 · In your browser</span>
@@ -272,9 +279,15 @@ figcaption b{color:var(--ink);font-weight:500}
           <div><dt>Terrain</dt><dd>Public elevation data</dd></div>
           <div><dt>Weather</dt><dd><a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd></div>
         </dl>
+        <h3>Port</h3>
+        <dl class="credits">
+          <div><dt>Map</dt><dd>OpenStreetMap, as above</dd></div>
+          <div><dt>Weather and water</dt><dd><a href="https://www.weather.gov">National Weather Service</a> and <a href="https://tidesandcurrents.noaa.gov">NOAA Tides and Currents</a></dd></div>
+          <div><dt>Ships</dt><dd>Simulated, not live positions</dd></div>
+        </dl>
       </div>
     </div>
-    <p class="fine">Live Miniatures is a personal project. It is not affiliated with or endorsed by the Port Authority of New York and New Jersey, NJ TRANSIT, Amtrak, the FAA, the City and County of San Francisco, any airport or any airline.</p>
+    <p class="fine">Live Miniatures is a personal project. It is not affiliated with or endorsed by the Port Authority of New York and New Jersey, NJ TRANSIT, Amtrak, the FAA, the City and County of San Francisco, any airport, port terminal, shipping line or airline.</p>
     <p class="fine">Visits are counted anonymously, with a random ID kept in your browser: no cookies, no names and no emails. Browsers that send Global Privacy Control are not counted.</p>
   </section>
 </main>
