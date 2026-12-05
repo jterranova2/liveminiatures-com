@@ -11,8 +11,8 @@
   <link rel="preload" href="./data/map.json" as="fetch" type="application/json" crossorigin>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f8ea6'/%3E%3Cpath d='M5 19h22l-3 6H8z' fill='%231f2428'/%3E%3Crect x='9' y='13' width='5' height='6' fill='%23c8553d'/%3E%3Crect x='14' y='13' width='5' height='6' fill='%23d9a441'/%3E%3C/svg%3E">
   <script src="/t.js" defer></script>
-  <script type="module" crossorigin src="./assets/index-9Sc5Guz6.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-8otiXcYx.css">
+  <script type="module" crossorigin src="./assets/index-FczNbKr7.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-iiJQbPvB.css">
 </head>
 <body>
   <canvas id="scene" role="application" aria-label="Map of Port Newark and Elizabeth. Drag to move, scroll or pinch to zoom. On a keyboard, arrow keys move it and plus and minus zoom."></canvas>
@@ -29,6 +29,7 @@
     </main>
     <div id="credit" class="sheet"><p>Created by <b>Justin Terranova</b></p></div>
   </div>
+  <aside id="alert" class="sheet now" hidden aria-live="polite"><div><b>Next arrival</b><span id="nowline">Silver Tern, inbound up the channel</span><small>Simulated ship, not a live position</small></div><button id="nowgo" type="button">Show</button></aside>
   <button id="compass" class="sheet" type="button" aria-label="Turn the map north-up"><span>N</span></button>
   <p id="osm"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><span class="wxc"> · <span class="long">Weather: </span>NWS, NOAA</span><span class="simnote"> · Simulated ships<span class="long"> · not live positions</span></span></p>
   <p id="status" role="status"><span class="wait">Unfolding the harbor…</span><span class="bad">The map could not load. Please refresh.</span></p>
