@@ -4,12 +4,21 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 
 ## Live now (Dec 5, 2026, main b2a00e5 and later)
 
-- Homepage: the turntable since Dec 5 (main f203cc2, Justin's pick): one model at a time on a round display stand under a spotlight. Newark, San Francisco, San José and the Port. The earlier room of four tables is kept at `/room/` as a fallback (see below).
+- Homepage: the turntable since Dec 5 (main f203cc2, Justin's pick; pass 2 main 1941ad2): one model at a time on a still pedestal table under a spotlight; click or tap the model to open its map. Newark, San Francisco, San José and the Port. The earlier room of four tables is kept at `/room/` as a fallback (see below).
 - Port Newark and Elizabeth (`/port/`): Port v11 since Dec 5 (source `swarm/port-v11` 5bff9b0; fresh review Newark 9, v11 8 desktop / 7.5 phone, v10 was 7). Ships simulated; tagged "Simulated" everywhere, never "Live".
 - Every map shows "Created by Justin Terranova" on desktop and phone.
 - San Francisco map (Dec 5, Justin's ask: "a lot more city and a lot less lag"): starts closer (computer north-up, zoom 17.5 vs 11.8; phone 30 vs 27.4), can't zoom out past the start, and the land, roads and edge box are cut to the city plus both bridges. About a third less drawing per frame, download 5.9 to 4.4 MB, memory roughly halved. Before/after shots and the crop tools: `/mnt/project-files/liveminiatures/sf-crop/`.
 - San Francisco's homepage picture (`media/sf*.webp`, day, dusk, night): a closer angle with the Golden Gate, downtown and the Bay Bridge in frame (Dec 5). Camera for a reshoot: default view, `?time=HHMM&wx=clear`, right-drag up 160 px, zoom in twice, right-drag left 160 px, zoom in twice more, at 1200x900.
 - Before/after shots of the glass change: `/mnt/project-files/liveminiatures/home/glass-*` (on the project's shared drive, not in this repo).
+
+## Homepage turntable pass 2 (live Dec 5, main 1941ad2)
+
+- Justin, Dec 5 (voice): "I don't think the table should be spinning per se ... you should be able to click on the table or the link to go into the map deeper ... the table could look better, the lighting could look better ... it could be better optimized on phone."
+- Now: the stand holds still at a set angle (`ANGLE` -0.2), with only a slight lean toward the pointer on a computer (none with reduced motion). No drag-to-turn. Pointing at the model lifts it a touch, shows a hand cursor and lights the Open button; a click or tap on the model or stand opens that map (`location.assign`). On phones a sideways swipe still changes models; dots and arrows too.
+- Look: a pedestal table (turned walnut column, ebony top with brass edge, velvet inset, brass-ringed foot), softbox environment light, warm key spotlight with soft shadows, a fill, a wash and a rim light, and a soft floor pool. All drawn in the script, no new assets.
+- Phone (under 900 px): smaller headline and tighter gaps so the stand, name, words, Open button and dots all fit on the first screen at 390x844; the stand fits 94% of the width; the hint line ("tap the model to open it") shows on phones too.
+- Script: `assets/turntable-98346527.js`. Rollback to the spinning version: point both references in `index.html` back to `assets/turntable-310582d5.js` (kept) and restore the CSS with `git show f203cc2:index.html > index.html`.
+- Checked live in Chrome at 1440x900, 390x844 and 430x905 (and 900x700 before the push); switching, hover, click-to-open (lands on `/ewr/`), empty-tap does nothing, no-WebGL fallback. Shots: `/mnt/project-files/liveminiatures/phone-fix/turntable2-*.png` (shared drive). Risk review (fresh reviewer): passed.
 
 ## Homepage turntable (live Dec 5, main f203cc2)
 
