@@ -13,6 +13,14 @@ These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AG
 - San Francisco's homepage picture (`media/sf*.webp`, day, dusk, night): a closer angle with the Golden Gate, downtown and the Bay Bridge in frame (Dec 5). Camera for a reshoot: default view, `?time=HHMM&wx=clear`, right-drag up 160 px, zoom in twice, right-drag left 160 px, zoom in twice more, at 1200x900.
 - Before/after shots of the glass change: `/mnt/project-files/liveminiatures/home/glass-*` (on the project's shared drive, not in this repo).
 
+## Map opening move (live Dec 5, main 845f7fa)
+- Justin, Dec 5: "when people click on a map, could the map like zoom in a little bit and angle itself ... so that it kind of gives it a nice presentation and gives people the idea that they can move around with their mouse or with their finger." Then: "Do this one now".
+- Port and San Francisco: on open the camera starts a bit wider (zoom x.82), near top-down (tilt x.4) and turned 0.5 rad, then eases over about 2.6 s to the home view, turns 0.06 rad past it and settles back (the drag hint). Camera tween only, no new renders.
+- Skipped with reduced motion (and on the Port with `?v=`). Any drag, wheel or key on the Port, or any drag on SF, stops it where it is. Known small gaps (risk review): on SF a key or the Home button doesn't stop it (it ends at home ~3 s later); a phone rotated mid-move may leave the Port on the old orientation's view.
+- Files: `port/assets/index-bc785a8c.js` (the Port's `Ze` start plus `lmGo`), `sf/assets/sf-e18b1355.js` (`lmIntro`, called on SF's first frame). The patch script was in a session's scratch folder; the code is in those two files. Rollback: point `port/index.html` back to `index-ClIc-_7b.js` and `sf/index.html` to `sf-6f73d188.js` (both kept).
+- Newark and San José are iframes of justinterranova.com/ewr/ and /sjc/, so they don't have this yet; their own sessions on that repo need to add it.
+- Phone shot: `/mnt/project-files/liveminiatures/looks/map-intro-port-phone.jpg`.
+
 ## Homepage headline (Dec 5)
 - Justin, Dec 5: "Real Places Built Small Live Data. So that it captures all the elements of it in one headline." The h1 now reads "Real places, built small." with "Live data." on its own line (`.h1c`), same size. Social titles unchanged.
 - Risk review (fresh reviewer): passed; "Live data" holds because the airports show live flights, San Francisco live light and weather, and the port live weather and water levels, while its ships stay labelled Simulated on the page.
@@ -85,6 +93,7 @@ These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AG
 - SEO head on every public page (Dec 5): title, description, canonical, `og:` and `twitter:` tags pointing at `media/og-<page>.jpg` (1200x630 JPG), the JSON-LD block, and the `/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png` links. In `sf/index.html` and `port/index.html` these sit in the built page's head; a new build must keep them. Also SF's extra details line ("An interactive 3D map of San Francisco from OpenStreetMap…") and the linked "Created by Justin Terranova" on SF and the Port.
 
 - `sf/index.html`: the OpenStreetMap credit lines, the desktop fog (now in `sf/assets/sf-6f73d188.js`), the Dec 5 crop and start view (see AGENTS.md, "San Francisco crop and start view"), and the intro line under the title ("A personal project: a small model of San Francisco and the bay, lit by the real sun and the current weather."), hidden on preview links with `?time`, `?cloud` or `?wx`.
+- The map opening move (Dec 5): `lmGo` in the Port bundle and `lmIntro` in SF's script (see "Map opening move" above). A source rebuild must carry them over.
 - `port/index.html` and `port/assets/index-*.css`: the even corner fog, and the intro line "…with simulated ships and the latest weather and water levels." Never the word "live" on the Port (risk review, Dec 5).
 
 ## Where the room script lives (now the `/room/` fallback)
