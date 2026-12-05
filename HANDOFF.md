@@ -2,6 +2,8 @@
 
 Read AGENTS.md first for the standing rules. This file says where things stand.
 
+These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AGENTS.md and README.md from the GitHub Pages build (they were public at /HANDOFF.html etc. until Dec 5).
+
 ## Live now (Dec 5, 2026, main b2a00e5 and later)
 
 - Homepage: the turntable since Dec 5 (main f203cc2, Justin's pick; pass 2 main 1941ad2): one model at a time on a still pedestal table under a spotlight; click or tap the model to open its map. Newark, San Francisco, San José and the Port. The earlier room of four tables is kept at `/room/` as a fallback (see below).

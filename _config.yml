@@ -1,0 +1,5 @@
+# The site is plain HTML. These working notes for whoever builds it stay in the repo but are not published.
+exclude:
+  - HANDOFF.md
+  - AGENTS.md
+  - README.md
