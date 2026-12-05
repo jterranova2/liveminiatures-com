@@ -140,6 +140,29 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
   - Sixth-pass bugs: berthed hulls about 350 m (12,000 TEU class; was 221 m), ships under way and at anchor to match; the wake starts at the stern, about 520 m long, narrowing and fading to nothing; ghost markers have wider steps to clear bay plan pills; open panel rows fade out at the bottom instead of a hard cut; no building centred in open water (the Leatherman red speck was an OSM shed); Intermodal frames gate and terminal on both sizes; the bay plan flight aims inland of the hull so the yard fills the frame; lighter equipment dots.
   - Not done: Newark's building and tree density outside the terminals (data, not shading); Leatherman phone Intermodal shows the terminal but its gate tag is off the top; ghost pin can still sit beside a bay plan pill in All layers.
 
+## Seventh-pass re-review (Dec 5, 577e20e, bundle index-BKqug79B.js)
+
+Fresh quality reviewer, side by side with Newark on 2x shots (review/ and /mnt/project-files/liveminiatures/charleston/v9): Newark 9 desktop / 9 phone, Charleston 6 / 6. Does not match yet. Not public.
+
+Fixes the reviewer ranked, most important first:
+1. Desktop framing now too tight: Marine, Recon, Equipment and All layers fill the frame edge to edge, left side cropped, no water context, ships read as flat side views. Pull back to Newark's oblique angle so the whole terminal plus water fits. Bay plan view: bottom ~30% empty water and Atlas Bloom hidden behind the panel; shift the map centre left of the panel.
+2. Berthed ships are crude blocks (deck cargo as a few slabs, superstructure a white bar), far below the yard's detail.
+3. One label system: six pill styles in use (blue, orange, dark, red, gold, white). Newark uses one white callout plus one accent. "WANDO WELCH TERMINAL" sits on stacks with no halo.
+4. Scene finish: faceted low-poly grass with speckle, no vignette or edge falloff, yard reads as an undifferentiated carpet; add asphalt tone, lane contrast, a focal point.
+5. Phone framing: Recon, Equipment and Leatherman push the terminal into the top half.
+6. Picker toggles: off state beige on cream barely reads; on phone the sheet covers ~75% of the first screen.
+
+Bugs: cream double lines down the river (reads as a road); anchored ship throws green/teal line beams and a pale band across the water over the "Wando River" label (desktop and phone); ships clipped by screen edge or under map buttons; Recon "6" pin on Atlas Bloom, Atlas Bloom label missing in Recon desktop; "Pine Harbor · bay plan" on crane booms (phone); Recon "4" pin against the right edge (phone); Ghosts desktop exceptions list squeezed to one clipped row, phone ghost card runs off the bottom with no scroll cue; overlapping equipment dots; tab bar shifts left when the panel expands; compass and fullscreen buttons swap order between desktop and phone.
+
+Risk recheck (fresh reviewer, read only):
+- MUST FIX before public: the "Simulated EDI" tag never renders. The section builder qt=(e,t,n,r=``)=>... ignores its fourth argument, so the Recon section's tag is dropped, and ghost cards (top line gk) show realistic container and gate lines with no "sim" marker. Render the tag or add "· sim" to the card's top line.
+- Still to do before public: check owner codes QZXU, ZRPU, ZKLU, ZWTU by hand on the official BIC register (site search gave no results; web search found no hits).
+- Optional: "sim" on yard fill labels, at-anchor labels and the Equipment key; one-line privacy note for /t.js (anonymous visitor counter).
+- Safe: no carrier, employer or real vessel names (20 ship names all on the checked list); "simulated" shows on first view (picker) and in both headers; disclaimer present; no hire-me wording or personal info; noindex; external hosts only OSM, weather.gov, NOAA tides.
+- "Why this exists" wording is Justin's own approved text (Dec 5) and matches what he said about his past work.
+
+Score trend: 6 on desktop for seven passes in a row; phone 5 to 7.5. Next step waits on Justin's decision.
+
 ## Local edits a source rebuild must carry over
 
 - `sf/index.html`: the OpenStreetMap credit lines, the desktop fog (`sf/assets/sf-Fg4wNt7q.js`), and the intro line under the title ("A personal project: a small model of San Francisco and the bay, lit by the real sun and the current weather."), hidden on preview links with `?time`, `?cloud` or `?wx`.
