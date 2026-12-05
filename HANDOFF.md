@@ -82,6 +82,18 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
   Rename: "Blue Heron" is now "Larkspur Tide". VesselFinder vessel search (any type, in service) returned no vessel by that name, and none for "Tamsel Reach" either (third pass). Only VesselFinder was checked.
   Wording, credit line, disclaimers and the "Why this exists" note unchanged; recon.js unchanged. Shots: review/charleston-*.png retaken (headless Chrome, software GL, 9 s after ready, 1440x900 and 390x844). Not re-reviewed yet.
 
+- Dec 5 re-review of the fourth pass (fresh reviewer, builder's GPU shots): Newark 9 desktop, 9 phone; Charleston 6 desktop, 7 phone. Does not match. Phone layout matches Newark's polish (tab bar, ghost sheet, bay plan sheet); desktop Marine now centres the berth. Fixes, most important first:
+  1. Desktop, every view: the right panel (about 370px wide, 420-720px tall) covers the subject. Leatherman Intermodal: half the terminal and gate road under it; Wando Intermodal: truck queue under it; Recon reuses the Marine camera and shows 2 of 14 ghosts. Open the panel collapsed (tabs plus a short summary) and pad every camera about 400px on the right; give Recon its own framing.
+  2. Desktop Marine, Recon, bay plan: hulls are white slivers under crane booms and rate chips. Frame from further seaward; rate chips only when zoomed in or on hover; opening a bay plan flies to that ship (Pine Harbor selected leaves the top third as empty water).
+  3. Intermodal, both sizes: trucks render as red and yellow slabs 3-4x building scale, nose to tail like a train. Truck scale with gaps. Leatherman phone shows neither gate nor trucks; reframe.
+  4. Flaws: Leatherman desktop yard hangs over the water with a straight cut edge (about x 1050-1180, y 480); bay plan desktop panel opens scrolled down (fragment "PUBLIC DATA · 5 Leatherman" under the tabs); data bug "Crane 6 · bays 82-78" when the bay axis ends at 78.
+  5. All-layers desktop: terminal against the dark left edge, ships off screen, gate label touches "Slow traffic" and the panel; hide crane chips when equipment is on, tone down coloured yard tiles. Phone Equipment: the "Wando Welch cranes 12 of 15..." banner covers cranes and markers.
+- Dec 5 risk recheck of the fourth pass: fix first, three items.
+  - "Silver Tern" is a real registered vessel (UK pleasure craft, MMSI 235118055); also the default "Next arrival" text in index.html. Rename (e.g. "Silver Plover", no match found).
+  - "Ivory Cape" was a real reefer (Ivory Bay class); rename (e.g. "Ivory Marsh", no match found).
+  - Picker disclaimer: use the About wording, "Simulated data only. Not affiliated with or endorsed by SC Ports, any terminal operator or any carrier."
+  - Optional: the picker title "What data do you have? Pick what you would bring" could read as asking for a carrier's data; alternative "Choose data layers. Pick any, and the map lights up those layers." The "Why this exists" note is safe as written. Other 18 vessel names had no exact match. Hosts unchanged.
+
 ## Local edits a source rebuild must carry over
 
 - `sf/index.html`: the OpenStreetMap credit lines, the desktop fog (`sf/assets/sf-Fg4wNt7q.js`), and the intro line under the title ("A personal project: a small model of San Francisco and the bay, lit by the real sun and the current weather."), hidden on preview links with `?time`, `?cloud` or `?wx`.
