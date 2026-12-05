@@ -12,9 +12,10 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 
 ## Next, in order
 
-1. Port polish in its source build (Desktop Engine, harbor-v4): carry over the even corner fog from `port/assets/index-*.css`, nudge the camera east so the airfield strip leaves the bottom-left corner, larger and consistent ship tags, more variety in the yards.
-2. California grid (`/cali/`): stays off until it passes the side-by-side. Another thread owns it.
-3. Intro lines that say what is live: done Dec 5 for San Francisco and the Port (see below). Newark and San José run on justinterranova.com from their own source builds; their intro lines were left alone. If wanted, the Newark and San José sessions can add "with live flights, runways and weather from public feeds" in their source, after a risk check.
+1. San José look check (Dec 5): passed. Live shots next to Newark on branch `swarm/sjc-check`; same engine, card and lighting.
+2. Port polish in its source build (Desktop Engine, harbor-v4): carry over the even corner fog from `port/assets/index-*.css`, nudge the camera east so the airfield strip leaves the bottom-left corner, larger and consistent ship tags, more variety in the yards. Desktop Engine is building it as `swarm/port-v11`; ship it only if it beats v10 side by side with Newark, and keep the intro line and corner fog.
+3. California grid (`/cali/`): stays off until it passes the side-by-side. Another thread owns it.
+4. Intro lines that say what is live: done Dec 5 for San Francisco and the Port (see below). Newark and San José run on justinterranova.com from their own source builds; their intro lines were left alone. If wanted, the Newark and San José sessions can add "with live flights, runways and weather from public feeds" in their source, after a risk check.
 
 ## Local edits a source rebuild must carry over
 
