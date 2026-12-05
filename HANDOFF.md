@@ -11,6 +11,15 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 - San Francisco's homepage picture (`media/sf*.webp`, day, dusk, night): a closer angle with the Golden Gate, downtown and the Bay Bridge in frame (Dec 5). Camera for a reshoot: default view, `?time=HHMM&wx=clear`, right-drag up 160 px, zoom in twice, right-drag left 160 px, zoom in twice more, at 1200x900.
 - Before/after shots of the glass change: `/mnt/project-files/liveminiatures/home/glass-*` (on the project's shared drive, not in this repo).
 
+## Homepage phone layout (live Dec 5, main 67f3a56)
+
+- Justin: "looks terrible on phone. Everything looks spaced weirdly." Cause: the phone view used a perspective camera, so the four tables grew down the page, the gaps widened, and each Open button sat on top of the next table.
+- Fix: on phone the camera is near-flat (fov factor .08 vs 1.3, distance 2500 vs 80), and each table is placed so its label and button sit under it with a 72 px gap before the next table (measured per table, so short labels don't leave bigger gaps). Desktop and tablet unchanged (checked live at 1440x900: same layout numbers as before).
+- Done by patching the minified bundle directly (no build workspace here): `assets/room-06e21040.js` = `assets/room-d4d2ff7d.js` plus the patch list in the shared drive's `liveminiatures/phone-fix/` notes. The same change is mirrored in `room-src/src/room.js` (backup `room-before-phonefix.js`), so a rebuild from source keeps it.
+- Rollback: point the two references in `index.html` back to `assets/room-d4d2ff7d.js`.
+- Checked live in Chrome at 390x844 and 430x932. Before/after shots: `/mnt/project-files/liveminiatures/phone-fix/` (shared drive).
+- Not done: the no-WebGL phone fallback picture `media/room-phone.webp` still shows the old uneven spacing; reshoot it from the live page at 390 wide.
+
 ## Search and sharing (live since Dec 5, main 18c8941)
 
 - What it adds: page titles and descriptions, share images (`media/og-*.jpg`), JSON-LD (WebSite, CollectionPage, BreadcrumbList, Airport/City/Place), favicons, an image sitemap, an "About the models" text section under the homepage collection, local fonts on About, and a `/ewr/` page (same wrapper as `/sjc/`, framing justinterranova.com/ewr/). `/ewr/` and `/sjc/` carry plain text under the model.
