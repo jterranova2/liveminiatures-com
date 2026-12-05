@@ -10,6 +10,13 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 - San Francisco's homepage picture (`media/sf*.webp`, day, dusk, night): a closer angle with the Golden Gate, downtown and the Bay Bridge in frame (Dec 5). Camera for a reshoot: default view, `?time=HHMM&wx=clear`, right-drag up 160 px, zoom in twice, right-drag left 160 px, zoom in twice more, at 1200x900.
 - Before/after shots of the glass change: `/mnt/project-files/liveminiatures/home/glass-*` (on the project's shared drive, not in this repo).
 
+## Search and sharing (Dec 5, branch `seo`, not merged)
+
+- What it adds: page titles and descriptions, share images (`media/og-*.jpg`), JSON-LD (WebSite, CollectionPage, BreadcrumbList, Airport/City/Place), favicons, an image sitemap, an "About the models" text section under the homepage collection, local fonts on About, and a `/ewr/` page (same wrapper as `/sjc/`, framing justinterranova.com/ewr/). `/ewr/` and `/sjc/` carry plain text under the model.
+- justinterranova.com/sjc/ names liveminiatures.com/sjc/ as its canonical page. justinterranova.com/ewr/ is still its own page.
+- Share images: `media/og-*.jpg`, 1200x630, made from the thumbnails in `thumbs/`, `sf-thumb/` and `sbs/`.
+- To ship: rebase `seo` onto main (homepage edits are in the head, tile alt text, the Newark tile link and one section after `#collection`), merge to main, open `/ewr/` once to check the frame loads, then submit `sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+
 ## Next, in order
 
 1. San José look check (Dec 5): passed. Live shots next to Newark on branch `swarm/sjc-check`; same engine, card and lighting.
@@ -19,6 +26,8 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 5. Homepage tables (live Dec 5, Justin's yes): the pictures were hazy because the spotlight laid a sheen over them and the light beams crossed the tables, lifting the darks (black level 47 vs the picture's own 22; now 17). Each picture is now drawn unlit, with only its spotlight's pool, mild contrast and light sharpening, on a raised 9 cm stone-gray model base with a pale top edge, seen from a lower camera (desktop pitch 0.76, phone 0.8). Subline is now "Pick a table and step inside." (was "Real data, live wherever it can be."). Before/after shots: `/mnt/project-files/liveminiatures/home-depth/`. No-WebGL fallback pictures reshot.
 
 ## Local edits a source rebuild must carry over
+
+- SEO head on every public page (Dec 5): title, description, canonical, `og:` and `twitter:` tags pointing at `media/og-<page>.jpg` (1200x630 JPG), the JSON-LD block, and the `/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png` links. In `sf/index.html` and `port/index.html` these sit in the built page's head; a new build must keep them. Also SF's extra details line ("An interactive 3D map of San Francisco from OpenStreetMap…") and the linked "Created by Justin Terranova" on SF and the Port.
 
 - `sf/index.html`: the OpenStreetMap credit lines, the desktop fog (`sf/assets/sf-Fg4wNt7q.js`), and the intro line under the title ("A personal project: a small model of San Francisco and the bay, lit by the real sun and the current weather."), hidden on preview links with `?time`, `?cloud` or `?wx`.
 - `port/index.html` and `port/assets/index-*.css`: the even corner fog, and the intro line "…with simulated ships and the latest weather and water levels." Never the word "live" on the Port (risk review, Dec 5).

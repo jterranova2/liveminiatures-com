@@ -4,24 +4,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Live Miniatures: Real Airports, Cities and More in 3D</title>
-<meta name="description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), San Francisco in today’s weather, and the container port on Newark Bay with simulated ships. Created by Justin Terranova.">
+<title>Live Miniatures: Live 3D Airport Maps and Miniature Cities</title>
+<meta name="description" content="Interactive 3D miniatures of real places: live flights at Newark (EWR) and San José (SJC), San Francisco in today’s light and weather, and a container port with simulated ships. Created by Justin Terranova.">
+<meta name="author" content="Justin Terranova">
 <meta name="theme-color" content="#070403">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23140b08'/%3E%3Ccircle cx='17' cy='17' r='5' fill='%23d8b06a'/%3E%3Ctext x='36' y='46' text-anchor='middle' font-family='Georgia,serif' font-size='24' font-weight='600' fill='%23f4ece1'%3ELM%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="canonical" href="https://liveminiatures.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Live Miniatures">
+<meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://liveminiatures.com/">
-<meta property="og:title" content="Live Miniatures: Real Airports, Cities and More in 3D">
-<meta property="og:description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), San Francisco in today’s weather, and the container port on Newark Bay with simulated ships. Created by Justin Terranova.">
-<meta property="og:image" content="https://liveminiatures.com/og.jpg">
+<meta property="og:title" content="Live Miniatures: real places, built small">
+<meta property="og:description" content="Interactive 3D models of real places that run in your browser: live flights at Newark and San José, San Francisco in today’s weather, and a container port with simulated ships.">
+<meta property="og:image" content="https://liveminiatures.com/media/og-home.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Live Miniatures: 3D models of real places running on public data.">
+<meta property="og:image:alt" content="Four 3D miniatures: Newark Liberty and San José airports with live aircraft, San Francisco and the bay, and Port Newark with simulated ships.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Live Miniatures: Real Airports, Cities and More in 3D">
-<meta name="twitter:description" content="Live 3D miniatures of real places, running on live public data wherever it can. Real flights at Newark Liberty (EWR) and San José (SJC), San Francisco in today’s weather, and the container port on Newark Bay with simulated ships. Created by Justin Terranova.">
-<meta name="twitter:image" content="https://liveminiatures.com/og.jpg">
+<meta name="twitter:title" content="Live Miniatures: real places, built small">
+<meta name="twitter:description" content="Interactive 3D models of real places that run in your browser: live flights at Newark and San José, San Francisco in today’s weather, and a container port with simulated ships.">
+<meta name="twitter:image" content="https://liveminiatures.com/media/og-home.jpg">
+<meta name="twitter:image:alt" content="Four 3D miniatures: Newark Liberty and San José airports with live aircraft, San Francisco and the bay, and Port Newark with simulated ships.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://liveminiatures.com/#website",
+   "url": "https://liveminiatures.com/",
+   "name": "Live Miniatures",
+   "description": "Interactive 3D miniatures of real airports, cities and ports, running on public data.",
+   "inLanguage": "en",
+   "creator": {
+    "@id": "https://liveminiatures.com/#creator"
+   }
+  },
+  {
+   "@type": "Person",
+   "@id": "https://liveminiatures.com/#creator",
+   "name": "Justin Terranova",
+   "url": "https://www.justinterranova.com/"
+  },
+  {
+   "@type": "CollectionPage",
+   "@id": "https://liveminiatures.com/#page",
+   "url": "https://liveminiatures.com/",
+   "name": "Live Miniatures: Live 3D Airport Maps and Miniature Cities",
+   "isPartOf": {
+    "@id": "https://liveminiatures.com/#website"
+   },
+   "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://liveminiatures.com/media/og-home.jpg",
+    "width": 1200,
+    "height": 630
+   },
+   "creator": {
+    "@id": "https://liveminiatures.com/#creator"
+   },
+   "mainEntity": {
+    "@type": "ItemList",
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Newark Liberty Airport (EWR)",
+      "url": "https://liveminiatures.com/ewr/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "San Francisco",
+      "url": "https://liveminiatures.com/sf/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "San José Airport (SJC)",
+      "url": "https://liveminiatures.com/sjc/"
+     },
+     {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Port Newark and Elizabeth",
+      "url": "https://liveminiatures.com/port/"
+     }
+    ]
+   }
+  }
+ ]
+}
+</script>
 <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="assets/room-d4d2ff7d.js">
@@ -142,6 +219,17 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 .row h3{font:600 1.25rem/1.1 var(--serif)}
 .row p{margin-top:4px;color:var(--dim);font-size:14.5px;line-height:1.45}
 
+/* About the models: plain words under the collection, for readers and search engines */
+#about-models{padding-top:clamp(8px,2vw,24px)}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
+.notes h3{font:600 clamp(1.25rem,1.15rem + .35vw,1.45rem)/1.1 var(--serif);color:var(--ink)}
+.notes p{margin-top:8px;color:var(--sub);font-size:15px;line-height:1.5;text-wrap:pretty}
+#about-models .more{margin-top:22px;max-width:72ch;color:var(--dim);font-size:14.5px;line-height:1.5}
+#about-models .more a{color:var(--sub);text-underline-offset:3px;text-decoration-color:var(--edge);white-space:nowrap}
+#about-models .more a::after{content:" →"}
+#about-models .more a:hover{color:var(--ink);text-decoration-color:currentColor}
+@media (max-width:900px){.notes{grid-template-columns:minmax(0,1fr)}}
+
 .foot{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--line)}
 .foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-block:22px 30px;font:400 12.5px/1.5 var(--mono);color:var(--dim)}
 .foot-in a{color:var(--sub);text-decoration:none}
@@ -206,30 +294,39 @@ section+section{margin-top:clamp(44px,6vw,72px)}
     <div class="shelf"><h2 id="live-h">The collection</h2><span>Each in its own local time</span></div>
     <ul class="rack">
       <li>
-        <a class="tile ewr" href="https://www.justinterranova.com/ewr/" data-key="ewr" data-name="Newark Liberty" data-kind="Aviation · EWR" data-tz="America/New_York" data-px="46">
-          <div class="shot"><img src="media/ewr-day.webp" data-sun="40.69,-74.17" data-day="media/ewr-day.webp" data-dusk="media/ewr-dusk.webp" data-night="media/ewr-night.webp" width="873" height="660" alt=""></div>
+        <a class="tile ewr" href="ewr/" data-key="ewr" data-name="Newark Liberty" data-kind="Aviation · EWR" data-tz="America/New_York" data-px="46">
+          <div class="shot"><img src="media/ewr-day.webp" data-sun="40.69,-74.17" data-day="media/ewr-day.webp" data-dusk="media/ewr-dusk.webp" data-night="media/ewr-night.webp" width="873" height="660" alt="3D miniature of Newark Liberty airport with live aircraft on the runways"></div>
           <div class="cap"><div><div class="meta"><span>Aviation · EWR</span><span class="live">Live</span></div><h3>Newark Liberty</h3><p>Live aircraft over the runways, with the AirTrain modeled.</p></div><span class="go">Open live view</span></div>
         </a>
       </li>
       <li>
         <a class="tile city" href="sf/" data-key="sf" data-name="San Francisco" data-kind="City · SF" data-tz="America/Los_Angeles" data-px="50">
-          <div class="shot"><img src="media/sf.webp" srcset="media/sf-640.webp 640w, media/sf.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" data-sun="37.78,-122.42" data-day="media/sf.webp" data-day-set="media/sf-640.webp 640w, media/sf.webp 900w" data-dusk="media/sf-dusk.webp" data-dusk-set="media/sf-dusk-640.webp 640w, media/sf-dusk.webp 900w" data-night="media/sf-night.webp" data-night-set="media/sf-night-640.webp 640w, media/sf-night.webp 900w" width="900" height="675" alt=""></div>
+          <div class="shot"><img src="media/sf.webp" srcset="media/sf-640.webp 640w, media/sf.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" data-sun="37.78,-122.42" data-day="media/sf.webp" data-day-set="media/sf-640.webp 640w, media/sf.webp 900w" data-dusk="media/sf-dusk.webp" data-dusk-set="media/sf-dusk-640.webp 640w, media/sf-dusk.webp 900w" data-night="media/sf-night.webp" data-night-set="media/sf-night-640.webp 640w, media/sf-night.webp 900w" width="900" height="675" alt="3D miniature of San Francisco and the bay, with the Golden Gate Bridge and the Bay Bridge"></div>
           <div class="cap"><div><div class="meta"><span>City · San Francisco</span><span class="live">Live</span></div><h3>San Francisco</h3><p>The city and the bay, block by block, in today’s light and weather.</p></div><span class="go">Open live view</span></div>
         </a>
       </li>
       <li>
         <a class="tile sjc" href="sjc/" data-key="sjc" data-name="San José" data-kind="Aviation · SJC" data-tz="America/Los_Angeles" data-px="58">
-          <div class="shot"><img src="media/sjc-day.webp" data-sun="37.36,-121.93" data-day="media/sjc-day.webp" data-dusk="media/sjc-dusk.webp" data-night="media/sjc-night.webp" width="880" height="509" alt=""></div>
+          <div class="shot"><img src="media/sjc-day.webp" data-sun="37.36,-121.93" data-day="media/sjc-day.webp" data-dusk="media/sjc-dusk.webp" data-night="media/sjc-night.webp" width="880" height="509" alt="3D miniature of San José airport with live aircraft"></div>
           <div class="cap"><div><div class="meta"><span>Aviation · SJC</span><span class="live">Live</span></div><h3>San José</h3><p>Live aircraft over the South Bay.</p></div><span class="go">Open live view</span></div>
         </a>
       </li>
       <li>
         <a class="tile port" href="port/" data-key="port" data-name="Port Newark and Elizabeth" data-kind="Shipping · Port" data-px="50">
-          <div class="shot"><img src="media/port.webp" srcset="media/port-640.webp 640w, media/port.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" width="900" height="675" alt=""></div>
+          <div class="shot"><img src="media/port.webp" srcset="media/port-640.webp 640w, media/port.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" width="900" height="675" alt="3D model of the Port Newark and Elizabeth container terminals on Newark Bay"></div>
           <div class="cap"><div><div class="meta"><span>Shipping · Port</span><span class="live sim">Simulated</span></div><h3>Port Newark and Elizabeth</h3><p>Container terminals on Newark Bay, with simulated ship traffic.</p></div><span class="go">Open the model</span></div>
         </a>
       </li>
     </ul>
+  </section>
+  <section id="about-models" aria-labelledby="notes-h">
+    <div class="shelf"><h2 id="notes-h">About the models</h2><span>Built from public data</span></div>
+    <div class="notes">
+      <div><h3>Live 3D airport maps</h3><p>The Newark Liberty (EWR) and San José (SJC) miniatures are live 3D flight maps you can turn and zoom: the aircraft are real flights from public ADS-B data, and the runways in use come from the published ATIS broadcasts.</p></div>
+      <div><h3>A city in today’s light</h3><p>San Francisco is a 3D map of the city and the bay, from the Golden Gate Bridge to the Bay Bridge, lit by where the sun is over the city right now and dimmed under today’s cloud.</p></div>
+      <div><h3>A port in miniature</h3><p>Port Newark and Elizabeth is a 3D model of the container terminals on Newark Bay. Its ships are simulated, not live positions; the weather and water levels come from the National Weather Service and NOAA.</p></div>
+    </div>
+    <p class="more">Each model is built from OpenStreetMap and other public data and runs in the browser, on a phone or a computer, with nothing to install. <a href="about/">How the models are made</a></p>
   </section>
 </main>
 <script src="/sky.js"></script>

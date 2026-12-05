@@ -22,6 +22,11 @@ Sign in at `/admin/`, open Drafts, New draft. Give it a title, a short slug, a c
 
 To make a draft public: copy its build into a root folder here, add the tile, Progress card and sitemap entry, push, then remove the draft in Admin > Drafts.
 
+## Search and sharing (Dec 5)
+
+- Every public page has a unique title and description, a canonical URL, `og:`/`twitter:` tags with a 1200x630 JPG in `media/og-<page>.jpg`, a JSON-LD block, the site favicons, and an entry in `sitemap.xml`. A new public map gets all of these, plus a short plain-text paragraph a search engine can read.
+- "Live" only where it is: never in the Port's title, description or share image.
+
 ## Don't
 
 - Don't commit a draft's files, names or screenshots to this repository. It is public.

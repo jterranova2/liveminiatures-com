@@ -4,17 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141210">
-  <meta name="description" content="A small 3D model of Port Newark and Elizabeth, the container port on Newark Bay, with simulated ship traffic. Created by Justin Terranova.">
+  <meta name="description" content="An interactive 3D map of Port Newark and Elizabeth, the container terminals on Newark Bay, with simulated ship traffic (not live positions) and the latest weather and water levels. Created by Justin Terranova.">
   <meta name="author" content="Justin Terranova">
-  <title>Port Newark and Elizabeth · Live Miniatures</title>
+  <title>Port Newark and Elizabeth: 3D Container Port Map · Live Miniatures</title>
   <link rel="canonical" href="https://liveminiatures.com/port/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Live Miniatures">
   <meta property="og:url" content="https://liveminiatures.com/port/">
-  <meta property="og:title" content="Port Newark and Elizabeth · Live Miniatures">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Port Newark and Elizabeth in 3D · Live Miniatures">
   <meta property="og:description" content="A small 3D model of the container port on Newark Bay, with simulated ship traffic. Created by Justin Terranova.">
-  <meta property="og:image" content="https://liveminiatures.com/media/port.webp">
+  <meta property="og:image" content="https://liveminiatures.com/media/og-port.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="3D miniature of the Port Newark and Elizabeth container terminals on Newark Bay, with simulated ships.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Port Newark and Elizabeth in 3D · Live Miniatures">
+  <meta name="twitter:description" content="A small 3D model of the container port on Newark Bay, with simulated ship traffic. Created by Justin Terranova.">
+  <meta name="twitter:image" content="https://liveminiatures.com/media/og-port.jpg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <script type="application/ld+json">
+{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Live Miniatures", "item": "https://liveminiatures.com/"}, {"@type": "ListItem", "position": 2, "name": "Port Newark and Elizabeth", "item": "https://liveminiatures.com/port/"}]}, {"@type": "WebPage", "@id": "https://liveminiatures.com/port/#page", "url": "https://liveminiatures.com/port/", "name": "Port Newark and Elizabeth: 3D Container Port Map", "description": "An interactive 3D map of Port Newark and Elizabeth, the container terminals on Newark Bay, with simulated ship traffic (not live positions) and the latest weather and water levels. Created by Justin Terranova.", "isPartOf": {"@type": "WebSite", "@id": "https://liveminiatures.com/#website", "name": "Live Miniatures", "url": "https://liveminiatures.com/"}, "primaryImageOfPage": {"@type": "ImageObject", "url": "https://liveminiatures.com/media/og-port.jpg", "width": 1200, "height": 630}, "creator": {"@type": "Person", "@id": "https://liveminiatures.com/#creator", "name": "Justin Terranova", "url": "https://www.justinterranova.com/"}, "about": {"@type": "Place", "name": "Port Newark and Elizabeth", "geo": {"@type": "GeoCoordinates", "latitude": 40.684, "longitude": -74.15}, "address": {"@type": "PostalAddress", "addressLocality": "Newark and Elizabeth", "addressRegion": "NJ", "addressCountry": "US"}}}]}
+  </script>
   <link rel="preload" href="./data/map.json" as="fetch" type="application/json" crossorigin>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f8ea6'/%3E%3Cpath d='M5 19h22l-3 6H8z' fill='%231f2428'/%3E%3Crect x='9' y='13' width='5' height='6' fill='%23c8553d'/%3E%3Crect x='14' y='13' width='5' height='6' fill='%23d9a441'/%3E%3C/svg%3E">
   <script src="/t.js" defer></script>
@@ -34,7 +46,7 @@
       <div id="panel"></div>
       <p id="feed" role="status" data-state="backup"><span id="feedline">Simulated ship traffic · not live positions</span></p>
     </main>
-    <div id="credit" class="sheet"><p>Created by <b>Justin Terranova</b></p></div>
+    <div id="credit" class="sheet"><p>Created by <a href="https://www.justinterranova.com/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b>Justin Terranova</b></a></p></div>
   </div>
   <aside id="alert" class="sheet now" hidden aria-live="polite"><div><b>Next arrival</b><span id="nowline">Silver Tern, inbound up the channel</span><small>Simulated ship, not a live position</small></div><button id="nowgo" type="button">Show</button></aside>
   <button id="compass" class="sheet" type="button" aria-label="Turn the map north-up"><span>N</span></button>
