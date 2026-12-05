@@ -33,7 +33,15 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 - Dec 5 risk recheck: fix first, two wording changes, nothing else.
   - Ghost hunter note: replace "Ghost hunter is that idea rebuilt: it reads both sides, finds every ghost and puts it on the map." with "Ghost hunter is a fresh take on that problem, built from scratch on simulated data: it reads both sides, flags the ghosts and puts them on the map." (avoids reading as a rebuild of a former employer's tool; "every" overclaims).
   - Picker: drop "Built by someone who worked these problems from the inside." (reads as a tagline and hints at insider data); use "Simulated data only. Not affiliated with SC Ports or any carrier." and make the picker's real-data sentence include crane counts (SC Ports' public pages).
-- Review shots: `review/charleston-*.png` (builder's, Dec 5 polish pass, rendered in headless Chrome at 1440×900 and 390×844). Cloud shots of the built copy and side-by-sides are on the project drive, not in this repo.
+- Dec 5 second pass (Claude, source commit c2aa265 in harbor-v4): the five gaps and both wording fixes, in this build.
+  1. Framing: each view fits its terminal box plus berthed ships (Intermodal: the gate road), padded and capped at 4x home zoom; with layers on and no view, the camera fits all terminals instead of open water.
+  2. One panel: tabs, Layers button and folding sections live in a single top-right card; chips and the Next arrival card are gone once layers are on.
+  3. Equipment: white-ringed RTG and tractor markers plus a map key (bottom left; phone, under the header).
+  4. Ghosts: one marker per ship, yard block, gate or terminal with a count; one label per ship ("Name · bay plan" button sits seaward of the hull).
+  5. Phone: header plus about 85% map; solid tab bar; panel is a sheet with a handle; an open ghost card caps the sheet at half height and pans so its marker stays visible; slicer chips wrap whole; bay plan is a side profile (hull, hatch line, deck and hold tiers, bridge, bay numbers, bow); "Simulated" once in the panel plus the header line.
+  Wording: the Ghost hunter note and the picker lines are as the risk recheck asked; the picker's real-data sentence names the crane counts (15 Wando Welch, 5 Leatherman, SC Ports' public pages). recon.js unchanged (matches `swarm/charleston-recon`).
+  Not re-reviewed yet. Wando Welch sits near the north edge of the board, so the phone view shows some dark edge top right.
+- Review shots: `review/charleston-*.png` (builder's, Dec 5 second pass: views, ghosts, picker, all layers and bay plan, rendered in headless Chrome at 1440×900 and 390×844). Cloud shots of the built copy and side-by-sides are on the project drive, not in this repo.
 
 ## Local edits a source rebuild must carry over
 
