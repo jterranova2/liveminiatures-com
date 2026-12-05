@@ -16,6 +16,7 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 2. Port v11 is live (Dec 5). Remaining gaps to Newark, per the reviewer: no focal point or motion (yards read as one even texture, small ships, a flat, mostly empty bay) and no coloured status tags or routes like Newark's. The homepage picture `media/port.webp` is still the v10 view; reshoot it if the yards change a lot.
 3. California grid (`/cali/`): stays off until it passes the side-by-side. Another thread owns it.
 4. Intro lines that say what is live: done Dec 5 for San Francisco and the Port (see below). Newark and San José run on justinterranova.com from their own source builds; their intro lines were left alone. If wanted, the Newark and San José sessions can add "with live flights, runways and weather from public feeds" in their source, after a risk check.
+5. Homepage tables, preview ready (Dec 5, not live until Justin says yes): the table pictures were hazy because the spotlight put a sheen over them and the light beams overlapped them, lifting the darks (black level 47 vs the picture's 22). The preview draws each picture unlit, with only the spotlight's pool and mild contrast and sharpening, and sets it on a raised stone-gray model base (9 cm, pale top edge) with a lower camera (desktop pitch 0.76, phone 0.8). Subline "Real data, live wherever it can be." becomes "Pick a table and step inside." Shots and diffs: `/mnt/project-files/liveminiatures/home-depth/`. Source: `/mnt/project-files/liveminiatures/room-src/src/room-preview.js`. To ship, see that folder's README (reshoot the no-WebGL fallback pictures too).
 
 ## Local edits a source rebuild must carry over
 
@@ -24,4 +25,4 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 
 ## Where the homepage room script lives
 
-Not in this repo. Its source is `room/src/room.js` in the build workspace, bundled to `assets/room-<hash>.js` by `room/build.sh`. Tags copy each card's badge and button text, so adding a table only needs a new card in `#collection`.
+Not in this repo. Its source is `room/src/room.js` in the build workspace, bundled to `assets/room-<hash>.js` by `room/build.sh`. A durable copy (live and preview) is in `/mnt/project-files/liveminiatures/room-src/`; copy it back if the workspace is gone. Tags copy each card's badge and button text, so adding a table only needs a new card in `#collection`.
