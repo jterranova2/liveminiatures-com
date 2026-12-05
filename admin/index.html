@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin · Live Miniatures</title>
+<title>Creator menu · Live Miniatures</title>
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0a0c0d">
@@ -11,16 +11,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=4">
 </head>
 <body>
-<!-- This page is only a shell. It holds no private content: traffic numbers and private pages are fetched after sign-in,
+<!-- This page is only a shell. It holds no private content: visitor numbers and private pages are fetched after sign-in,
      and the database hands them only to the site's admin account. -->
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true">◇</span>Live Miniatures <span class="tag">Admin</span></a>
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">◇</span>Live Miniatures <span class="tag">Creator menu</span></a>
     <nav id="menu" aria-label="Admin" hidden>
-      <a href="#traffic" data-tab="traffic">Traffic</a>
+      <a href="#visitors" data-tab="visitors">Visitors</a>
       <a href="#private" data-tab="private">Private</a>
       <a href="#drafts" data-tab="drafts">Drafts</a>
       <a href="#site" data-tab="site">Site</a>
@@ -38,6 +38,7 @@
 
 <script src="supabase-2.118.0.js"></script>
 <script src="/drafts/drafts.js?v=2"></script>
-<script src="admin.js?v=3"></script>
+<script src="world.js?v=1"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>
