@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#141210">
+<title>Ghost hunter: carrier records vs terminal EDI</title>
+<style>
+  :root { --ink:#2b221a; --soft:#6f6455; --line:#e6dccb; --sheet:#fffaf0; --bg:#141210; --hi:#b5402f; --md:#dd9a2c; --lo:#9a9185; --ok:#3d9a5b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 ui-rounded, "SF Pro Rounded", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 18px; display: grid; gap: 14px; grid-template-columns: 420px 1fr; grid-template-rows: auto 1fr; min-height: 100vh; }
+  .sheet { background: var(--sheet); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  header.sheet { grid-column: 1 / -1; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; }
+  h1 { font-size: 17px; margin: 0; }
+  .sub { color: var(--soft); font-size: 12.5px; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #5a3e1e; }
+  .tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--md); }
+  .stats { display: flex; gap: 22px; margin-left: auto; }
+  .stat b { display: block; font-size: 19px; }
+  .stat span { font-size: 11.5px; color: var(--soft); }
+  .list { padding: 8px; overflow: auto; max-height: calc(100vh - 130px); }
+  .row { width: 100%; text-align: left; border: 0; background: none; font: inherit; color: inherit; display: grid; grid-template-columns: 12px 1fr auto; gap: 4px 10px; padding: 10px 10px; border-radius: 10px; cursor: pointer; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row:hover, .row[aria-selected="true"] { background: #f6eedd; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; }
+  .high .dot { background: var(--hi); } .medium .dot { background: var(--md); } .low .dot { background: var(--lo); }
+  .row b { font-size: 13.5px; }
+  .row small { grid-column: 2 / -1; color: var(--soft); font-size: 12px; }
+  .row em { font-style: normal; font-size: 11.5px; color: var(--soft); }
+  .detail { padding: 18px 20px; display: grid; gap: 14px; align-content: start; }
+  .detail h2 { margin: 0; font-size: 18px; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .side { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .side h3 { margin: 0 0 4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); }
+  .why, .next { margin: 0; }
+  .next { background: #f3f7ef; border-radius: 10px; padding: 10px 12px; }
+  .next b { color: #2f6b40; }
+  .where { font-size: 12.5px; color: var(--soft); }
+  pre { margin: 0; background: #1f1a15; color: #efe4d0; border-radius: 10px; padding: 12px 14px; font: 12px/1.5 ui-monospace, "SF Mono", Consolas, monospace; overflow: auto; white-space: pre; }
+  pre mark { background: #5a3e1e; color: #ffe2a8; border-radius: 3px; }
+  .ediTitle { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 0 0 -8px; }
+  footer { grid-column: 1 / -1; color: #b9ad9b; font-size: 11.5px; text-align: center; padding-bottom: 6px; }
+  @media (max-width: 760px) {
+    .wrap { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+    .stats { margin-left: 0; gap: 16px; }
+    .list { max-height: 42vh; }
+    .sides { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="sheet">
+    <div>
+      <h1>Ghost hunter</h1>
+      <div class="sub">Carrier records vs terminal EDI (COARRI, CODECO) · Port of Charleston</div>
+      <div class="tag">Simulated EDI · sample day, not real cargo</div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+  <nav class="sheet list" id="list" aria-label="Ghosts"></nav>
+  <main class="sheet detail" id="detail" aria-live="polite"></main>
+  <footer>Created by Justin Terranova · every vessel, container and message here is simulated</footer>
+</div>
+<script type="module">
+import { reconcile, sampleDay } from './recon.js';
+const seed = Number(new URLSearchParams(location.search).get('seed') || 3);
+const r = reconcile(sampleDay(seed), seed);
+const day = sampleDay(seed);
+const vName = Object.fromEntries(day.vessels.map(v => [v.id, v.name]));
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString('en-US');
+$('stats').innerHTML = [
+  [fmt(r.summary.plannedMoves), 'planned moves'],
+  [(r.summary.matchRate * 100).toFixed(1) + '%', 'matched'],
+  [r.summary.ghosts.high, 'need action'],
+  [r.summary.ghosts.total, 'ghosts'],
+].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+const whereText = (w) => w.kind === 'vessel' ? `${vName[w.vessel] || w.vessel}, bay ${w.bay} row ${w.row} tier ${w.tier}`
+  : w.kind === 'yard' ? `${w.terminal} yard, block ${w.block}` : `${w.gate}`;
+function ediFor(g) {
+  const vid = g.vessel;
+  const pickMsg = () => {
+    if (g.type.startsWith('GATE_OUT')) return ['CODECO gate-out report (BGM 36)', r.edi.codeco.out];
+    if (g.type.startsWith('GATE_IN')) return ['CODECO gate-in report (BGM 34)', r.edi.codeco.in];
+    const loa = ['LOA_SHUTOUT', 'LOA_UNPLANNED', 'POSITION', 'WEIGHT', 'TIMING'].includes(g.type);
+    return [loa ? 'COARRI loading report (BGM 270)' : 'COARRI discharge report (BGM 98)', r.edi.coarri[vid]?.[loa ? 'load' : 'discharge'] || ''];
+  };
+  const [title, text] = pickMsg();
+  const lines = text.split('\n');
+  const hits = lines.flatMap((l, i) => l.startsWith('EQD+CN+' + g.cntr + '+') ? [i] : []);
+  if (!hits.length) {
+    const head = lines.slice(0, 5).join('\n');
+    return [title, `${head}\n…\n(no EQD segment for ${g.cntr} in this message)`];
+  }
+  const out = hits.map(i => lines.slice(i, i + 4).map((l, k) => k === 0 ? `<mark>${l}</mark>` : l).join('\n')).join('\n…\n');
+  return [title, `${lines.slice(2, 4).join('\n')}\n…\n${out}`];
+}
+function show(i) {
+  const g = r.ghosts[i];
+  document.querySelectorAll('.row').forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
+  const [et, ex] = ediFor(g);
+  $('detail').innerHTML = `
+    <div><h2>${g.title}</h2><div class="where">${g.cntr} · ${whereText(g.where)} · ${g.severity} priority</div></div>
+    <div class="sides">
+      <div class="side"><h3>Carrier's records</h3>${g.carrierSays}</div>
+      <div class="side"><h3>Terminal's EDI</h3>${g.terminalSays}</div>
+    </div>
+    <p class="why">${g.why}</p>
+    <p class="next"><b>Next step:</b> ${g.next}</p>
+    <p class="ediTitle">${et}</p>
+    <pre>${ex}</pre>`;
+}
+$('list').innerHTML = r.ghosts.map((g, i) => `
+  <button class="row ${g.severity}" type="button" data-i="${i}">
+    <span class="dot"></span><b>${g.title}</b><em>${g.cntr}</em>
+    <small>${whereText(g.where)}</small>
+  </button>`).join('');
+$('list').addEventListener('click', (e) => { const b = e.target.closest('.row'); if (b) show(Number(b.dataset.i)); });
+show(0);
+</script>
+</body>
+</html>
