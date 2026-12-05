@@ -53,7 +53,16 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
   - Add to About this model, after "The light is held at mid-morning.": "Simulated data only. Not affiliated with or endorsed by SC Ports, any terminal operator or any carrier."
   - Optional: "Kestrel Bay" is a real registered vessel (IMO 9071478); rename (e.g. "Kestrel Shoal", check it too).
   - Clean: no carrier, employer or client names; EDI uses generic CARRIER/TERMINAL ids; only QZXU/ZRPU/ZKLU/ZWTU containers; nothing calls ships "live"; crane counts match SC Ports' crane specs page; network calls only api.weather.gov, NOAA tides, same-origin data, /t.js.
-- Review shots: `review/charleston-*.png` (builder's, Dec 5 second pass: views, ghosts, picker, all layers and bay plan, rendered in headless Chrome at 1440×900 and 390×844). Cloud shots of the built copy and side-by-sides are on the project drive, not in this repo.
+- Dec 5 third pass (Claude, source commit c8dfdad in harbor-v4): the re-review's five fixes, the yard items and the risk recheck's wording, in this build.
+  1. Phone: views look more steeply down (28°) and `keepInside` closes in until no screen corner shows the board's edge; Marine and Recon frame the berths (ships and cranes), Equipment the yard. With a sheet open, the ghost or the bay plan's ship flies to the middle of the map strip above it (clear of the compass).
+  2. Desktop: every view fits the berths, cranes and yard blocks left of the panel, with no board edge; Intermodal fits the gate and the last ~1 km of its queue road. Picking a ghost flies to it on desktop too.
+  3. Ships at berth: a white halo under each hull (rim about 4 px at any zoom); "bay plan" labels stand on the hull's upper end.
+  4. Labels: ghost markers outrank gate, crane-summary and traffic tags, which step clear of them and of each other or hide (never cut); the crane pill sits further inland, off the wharf; equipment dots keep a minimum size on screen; yard-fill tags are off on phones.
+  5. Desktop panel stops above the compass, full-screen button and credits and scrolls inside; all five tabs show whole; the header shows a stored reading as "stored Dec 4" (full time in the weather card). The picker hides the Next arrival card while open.
+  Also: no yard wash in Marine. Yards show their stacks in every builder shot (headless Chrome, 9 s after load); the empty beige yard in the cloud shots was likely a shot taken before the closer detail level finished building.
+  Wording: the "Why this exists" note is Justin's Dec 5 text (sign-off kept); About this model adds "Simulated data only. Not affiliated with or endorsed by SC Ports, any terminal operator or any carrier."; "Kestrel Bay" is now "Tamsel Reach" (invented; not checked against a ship registry). recon.js unchanged.
+  Not re-reviewed yet.
+- Review shots: `review/charleston-*.png` (builder's, Dec 5 third pass: views, ghosts, picker, all layers and bay plan, rendered in headless Chrome at 1440×900 and 390×844). Cloud shots of the built copy and side-by-sides are on the project drive, not in this repo.
 
 ## Local edits a source rebuild must carry over
 
