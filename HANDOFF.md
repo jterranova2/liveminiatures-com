@@ -17,7 +17,8 @@ These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AG
 - Justin asked for a more real table, better light, shading, depth and smoke. Four looks were sketched: A gallery (walnut, warm beam, mist), B black marble (brass column, cool light), C smoky lounge (black lacquer, oxblood top, orange rim, smoke), D museum case (glass drum).
 - Waiting on his pick or a mix. Nothing live changed; the live stand is still assets/turntable-48ac3003.js.
 - Test source with all four looks: /mnt/project-files/liveminiatures/looks/turntable-looks-src.js (outside this repo; its `parent.__ttLook` switch is for testing only and must come out before shipping). Sheet: looks/looks-sheet.jpg.
-- When building: new hashed file, keep 48ac3003 for rollback, keep the phone fit, swipe and nudge, risk check, check desktop and 390/430.
+- Phone round (same day, his feedback on his phone): stand too big, arrows crowded, the peeking next map felt odd, table too plain, wants subtle depth. Sketched: layout 1 (smaller stand, arrows in the side gutters, arrows glow once instead of the peek) and layout 2 (bigger stand, arrows moved under it by the dots); a richer table (reeded edge, wood inlay band, apron with brass bead, lower phone view) and dust in the light beam. Sheet: looks/phone-sheet.jpg.
+- When building: new hashed file, keep 48ac3003 for rollback, move the layout CSS into index.html (the sketch script injects it for testing), drop the peek, keep the phone fit and swipe, risk check, check desktop and 390/430.
 
 ## Homepage phone pass 3 (Dec 5)
 
