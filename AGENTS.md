@@ -35,10 +35,19 @@ To make a draft public: copy its build into a root folder here, add the tile, Pr
 - `/admin/` and `/drafts/` stay `noindex` and out of `sitemap.xml`; `robots.txt` disallows both.
 
 ## San Francisco edge fog (Dec 4)
-- The fog of war on /sf/ was tuned in the built file `sf/assets/sf-Fg4wNt7q.js` (the edge canvas, function `v` inside `re`): soft corner fog with long fades, warm near-black, edge middles mostly clear, phone off for now.
+- The fog of war on /sf/ was tuned in the built file `sf/assets/sf-Fg4wNt7q.js` (carried into `sf-6f73d188.js` on Dec 5) (the edge canvas, function `v` inside `re`): soft corner fog with long fades, warm near-black, edge middles mostly clear, phone off for now.
 - The SF source project does not have this tuning yet. Port it there before the next SF build, or the next push will undo it. The tuned function is easiest to copy from that file.
 - Phone fog is off on purpose: three reviews found every phone version no better than the plain page. Bring it back only when a fresh side-by-side with Newark says it's clearly better.
 
+
+## San Francisco crop and start view (Dec 5)
+- Done in the built files, not the SF source: `sf/assets/scene-4bd44035.js` (from `scene-fjDkTzwT.js`), `sf/assets/sf-6f73d188.js` (from `sf-Fg4wNt7q.js`), new data `terrain-a9793abe.bin` and `map-50dc618c.json` (blocks file unchanged). Port these into the SF source before its next build, or the next push undoes them.
+- Config changes in the scene's `sf` object: `edge` is now `[[37.65,-122.56],[37.86,-122.3]]` (was `[[37.65,-122.615],[37.97,-122.195]]`); `wide` view is north-up `az:0, el:50, pad:.03` framing the Golden Gate's south end, the Bay Bridge's first tower and the city down to 37.752; `tall` (phone) view keeps `az:68, el:50` but frames the Golden Gate, downtown and the Bay Bridge with no Marin points.
+- Data: terrain grid, roads and tall buildings are cut to the edge plus 2.7 km (beyond that the edge fog is solid, so nothing visible is lost). Land cells 309k to 121k.
+- Small city buildings (the 164k instanced boxes that cast no shadow) are drawn without their hidden bottom face.
+- Entry: zoom-out floor is the start view (`Ce*.99`, was `Ce*.92`); pan box for the view centre is `[37.715,-122.5]` to `[37.825,-122.34]`.
+- The west and north edges are set so the phone's deep view isn't pushed by the edge clamp; tighter edges push the Golden Gate under the title card. Rebuild with `/mnt/project-files/liveminiatures/sf-crop/tools/` (`crop.py` then `patch.py cfg.json`, both read the original Dec 4 files).
+- Rollback: point `sf/index.html` back at `sf-Fg4wNt7q.js` and `scene-fjDkTzwT.js` (both kept).
 ## Visit counter and creator menu (Dec 5)
 
 - `t.js` must never send or store an IP address, a name or an email. Only city, region, country, network owner and the position rounded to 0.1° from the GeoJS lookup.

@@ -7,6 +7,7 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 - Homepage: a dark gallery room with four open display tables (no glass, at Justin's ask). Newark, San Francisco, San José and the Port.
 - Port Newark and Elizabeth (`/port/`): Port v11 since Dec 5 (source `swarm/port-v11` 5bff9b0; fresh review Newark 9, v11 8 desktop / 7.5 phone, v10 was 7). Ships simulated; tagged "Simulated" everywhere, never "Live".
 - Every map shows "Created by Justin Terranova" on desktop and phone.
+- San Francisco map (Dec 5, Justin's ask: "a lot more city and a lot less lag"): starts closer (computer north-up, zoom 17.5 vs 11.8; phone 30 vs 27.4), can't zoom out past the start, and the land, roads and edge box are cut to the city plus both bridges. About a third less drawing per frame, download 5.9 to 4.4 MB, memory roughly halved. Before/after shots and the crop tools: `/mnt/project-files/liveminiatures/sf-crop/`.
 - San Francisco's homepage picture (`media/sf*.webp`, day, dusk, night): a closer angle with the Golden Gate, downtown and the Bay Bridge in frame (Dec 5). Camera for a reshoot: default view, `?time=HHMM&wx=clear`, right-drag up 160 px, zoom in twice, right-drag left 160 px, zoom in twice more, at 1200x900.
 - Before/after shots of the glass change: `/mnt/project-files/liveminiatures/home/glass-*` (on the project's shared drive, not in this repo).
 
@@ -31,7 +32,7 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 
 - SEO head on every public page (Dec 5): title, description, canonical, `og:` and `twitter:` tags pointing at `media/og-<page>.jpg` (1200x630 JPG), the JSON-LD block, and the `/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png` links. In `sf/index.html` and `port/index.html` these sit in the built page's head; a new build must keep them. Also SF's extra details line ("An interactive 3D map of San Francisco from OpenStreetMap…") and the linked "Created by Justin Terranova" on SF and the Port.
 
-- `sf/index.html`: the OpenStreetMap credit lines, the desktop fog (`sf/assets/sf-Fg4wNt7q.js`), and the intro line under the title ("A personal project: a small model of San Francisco and the bay, lit by the real sun and the current weather."), hidden on preview links with `?time`, `?cloud` or `?wx`.
+- `sf/index.html`: the OpenStreetMap credit lines, the desktop fog (now in `sf/assets/sf-6f73d188.js`), the Dec 5 crop and start view (see AGENTS.md, "San Francisco crop and start view"), and the intro line under the title ("A personal project: a small model of San Francisco and the bay, lit by the real sun and the current weather."), hidden on preview links with `?time`, `?cloud` or `?wx`.
 - `port/index.html` and `port/assets/index-*.css`: the even corner fog, and the intro line "…with simulated ships and the latest weather and water levels." Never the word "live" on the Port (risk review, Dec 5).
 
 ## Where the homepage room script lives
