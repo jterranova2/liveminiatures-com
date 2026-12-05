@@ -1,0 +1,490 @@
+/* Live Miniatures homepage: one model at a time on a round display stand, lit like a gallery piece.
+   The stand holds still at a set angle (only a slight lean toward the pointer on a computer). Click or tap the
+   model or its stand to open that map. The models come from the #collection tiles in the page (name, kind,
+   clock zone, badge, picture, words, link), so a new public tile shows up here with no change to this file.
+   Arrows, dots, the list and the left/right keys change the model. On a phone the stand and words are sized to fit
+   one screen with room for the arrows at its sides, the model follows a sideways swipe and slides off as the next
+   slides on, and on the first visit the arrows glow once. The room is a cool gray-blue: a soft beam of light from
+   the spot, dust in the beam and a low haze, drawn still, so it costs nothing while nothing moves.
+   It draws only when something changes. If WebGL or this file fails, the page drops the `tt-on` class and
+   shows the plain collection list instead. */
+import * as THREE from './three-0.160.0.module.min.js';
+
+const root = document.documentElement;
+const off = () => root.classList.remove('tt-on');
+try { start(); } catch (e) { off(); }
+
+function start() {
+  const $ = id => document.getElementById(id);
+  const tiles = [...document.querySelectorAll('#collection a.tile[data-key]')];
+  if (!tiles.length) { off(); return; }
+  const M = tiles.map(t => {
+    const img = t.querySelector('img');
+    const badge = t.querySelector('.live');
+    const p = t.querySelector('.cap p');
+    const go = t.querySelector('.go');
+    return {
+      name: t.dataset.name, short: t.dataset.short || t.dataset.name, kind: t.dataset.kind, tz: t.dataset.tz || null,
+      badge: badge ? badge.textContent.trim() : '', sim: badge ? badge.classList.contains('sim') : false,
+      img: img.getAttribute('src'), thumb: img.currentSrc || img.getAttribute('src'),
+      w: +img.getAttribute('width') || 4, h: +img.getAttribute('height') || 3,
+      desc: p ? p.textContent.trim() : '', href: t.href, go: go ? go.textContent.trim() : 'Open'
+    };
+  });
+
+  const canvas = $('tt-c'), stage = $('tt-stage'), hall = $('hall'), info = $('tt-info');
+  const phoneQ = matchMedia('(max-width:899px)');
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: false, powerPreference: 'high-performance'});
+  } catch (e) { off(); return; }
+  let cur = 0;
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  $('tt-rail').innerHTML = M.map((m, i) => `<button type="button" class="tt-thumb" data-tt-i="${i}" aria-current="${i === 0}"><img src="${esc(m.thumb)}" alt="" width="168" height="105" decoding="async"><span>${esc(m.short)}</span></button>`).join('');
+  $('tt-dots').innerHTML = `<button type="button" class="tt-pn" data-tt-step="-1" aria-label="Previous model">‹</button>` +
+    M.map((m, i) => `<button type="button" class="tt-d" data-tt-i="${i}" aria-label="${esc(m.name)}" aria-current="${i === 0}"></button>`).join('') +
+    `<button type="button" class="tt-pn" data-tt-step="1" aria-label="Next model">›</button>`;
+
+  function clockText(m) {
+    if (!m.tz) return '';
+    try { return new Intl.DateTimeFormat('en-US', {timeZone: m.tz, hour: 'numeric', minute: '2-digit', timeZoneName: 'short'}).format(new Date()); } catch (e) { return ''; }
+  }
+  const hint = () => phoneQ.matches ? (coarse ? 'swipe for more · tap to open' : 'drag for more · click to open')
+    : (coarse ? 'tap the model to open it' : 'click the model to open it');
+  const countText = i => `${i + 1} / ${M.length} · ${hint()}`;
+  function fill(i) {
+    const m = M[i];
+    $('tt-kind').textContent = m.kind;
+    $('tt-badge').textContent = m.badge;
+    $('tt-badge').hidden = !m.badge;
+    $('tt-badge').classList.toggle('sim', m.sim);
+    $('tt-clock').textContent = clockText(m);
+    $('tt-name').textContent = m.name;
+    $('tt-desc').textContent = m.desc;
+    $('tt-go').href = m.href;
+    $('tt-go').firstChild.textContent = m.go + ' ';
+    $('tt-count').textContent = countText(i);
+    hall.querySelectorAll('[data-tt-i]').forEach(b => b.setAttribute('aria-current', String(+b.dataset.ttI === i)));
+  }
+  fill(0);
+  setInterval(() => { $('tt-clock').textContent = clockText(M[cur]); }, 30000);
+
+  /* renderer and room */
+  renderer.setPixelRatio(Math.min(devicePixelRatio, phoneQ.matches ? 2 : 1.75));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const BG = 0x040506;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(BG);
+  scene.fog = new THREE.FogExp2(BG, 0.06);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+
+  /* soft reflections: a dark room with one big warm softbox overhead and two dim ones at the sides */
+  {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const env = new THREE.Scene();
+    env.background = new THREE.Color(0x050302);
+    const box = (w, h, c, k, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide}));
+      m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+    };
+    box(5, 5, 0xffe4c2, 5, 0, 7, 1.5);
+    box(3, 4, 0xffd2a4, 1.2, -6, 2.5, 4);
+    box(2.5, 4, 0xffc18a, 1.4, 6, 3, -4);
+    scene.environment = pmrem.fromScene(env, 0.03).texture;
+    pmrem.dispose();
+  }
+
+  /* the lights: a gallery spot on the model, a low warm fill, a rim from behind */
+  scene.add(new THREE.HemisphereLight(0xffe9d2, 0x0e0704, 0.32));
+  const fillL = new THREE.DirectionalLight(0xffd9b4, 0.42); fillL.position.set(-4, 2.4, 6); scene.add(fillL);
+  const wash = new THREE.SpotLight(0xffd2a6, 22, 0, .45, 1, 2); wash.position.set(-1.6, 1.5, 5); wash.target.position.set(0, .45, 0); scene.add(wash, wash.target);
+  const rim = new THREE.DirectionalLight(0xffbe82, 0.9); rim.position.set(2.5, 4.5, -6); scene.add(rim);
+  const spot = new THREE.SpotLight(0xfff0dc, 120, 0, 0.36, 0.7, 2);
+  spot.position.set(0.3, 6.6, 1.4); spot.target.position.set(0, 0.95, 0);
+  spot.castShadow = true; spot.shadow.mapSize.set(phoneQ.matches ? 1024 : 2048, phoneQ.matches ? 1024 : 2048);
+  spot.shadow.bias = -0.0003; spot.shadow.normalBias = 0.01; spot.shadow.radius = 5;
+  scene.add(spot, spot.target);
+
+  /* procedural textures: walnut grain for the column, soft round pools of light */
+  function grain() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#5b321d'; g.fillRect(0, 0, 1024, 256);
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 260; i++) {
+      const x = rnd() * 1024, w = 1 + rnd() * 5, dark = rnd() < .6;
+      g.fillStyle = dark ? `rgba(28,12,5,${.08 + rnd() * .22})` : `rgba(170,110,70,${.05 + rnd() * .12})`;
+      g.beginPath(); g.moveTo(x, 0);
+      for (let y = 0; y <= 256; y += 16) g.lineTo(x + Math.sin(y * .02 + i) * 3, y);
+      g.lineTo(x + w, 256);
+      for (let y = 256; y >= 0; y -= 16) g.lineTo(x + w + Math.sin(y * .02 + i) * 3, y);
+      g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1);
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  function pool(inner, outer) {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    r.addColorStop(0, `rgba(255,255,255,${inner})`); r.addColorStop(.45, `rgba(255,255,255,${inner * .45})`); r.addColorStop(1, `rgba(255,255,255,${outer})`);
+    g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  }
+
+  /* the stand: a pedestal table. An ebony foot, a turned walnut column, and a round ebony top with a brass
+     edge and a dark velvet inset that the model sits on. */
+  const ebony = new THREE.MeshPhysicalMaterial({color: 0x1a0d07, roughness: .55, clearcoat: .25, clearcoatRoughness: .45, envMapIntensity: .35});
+  const walnut = new THREE.MeshPhysicalMaterial({map: grain(), color: 0xd29a70, roughness: .48, clearcoat: .45, clearcoatRoughness: .3, envMapIntensity: .5});
+  const brass = new THREE.MeshStandardMaterial({color: 0xc9a46a, roughness: .3, metalness: 1, envMapIntensity: 1.1});
+  const velvet = new THREE.MeshPhysicalMaterial({color: 0x120d0b, roughness: 1, sheen: 1, sheenRoughness: .6, sheenColor: new THREE.Color(0x4a3a30), envMapIntensity: .2});
+  const floorM = new THREE.MeshStandardMaterial({color: 0x0e0b09, roughness: .32, envMapIntensity: .25});
+  /* the table keeps its warm lights, but the floor reads cool: its light is turned gray-blue before the fog */
+  floorM.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
+    '#include <opaque_fragment>\n  gl_FragColor.rgb = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722)) * vec3(.82, 1., 1.49);'); };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), floorM);
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), new THREE.MeshBasicMaterial({map: pool(.5, 0), color: 0x161a20, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false}));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = .003; scene.add(glow);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(22, 12), new THREE.MeshBasicMaterial({map: pool(.5, 0), color: 0x12161c, transparent: true, depthWrite: false, fog: false}));
+  back.position.set(0, 2.6, -7); scene.add(back);
+  /* a dark contact shadow where the foot meets the floor */
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({map: pool(1, 0), color: 0x000000, transparent: true, opacity: .6, depthWrite: false}));
+  ao.rotation.x = -Math.PI / 2; ao.position.y = .004; scene.add(ao);
+
+  const standParts = [];
+  const add = (geo, mat, y, parent = scene) => { const o = new THREE.Mesh(geo, mat); o.position.y = y; o.castShadow = o.receiveShadow = true; parent.add(o); standParts.push(o); return o; };
+  const TOP = .9;
+  add(new THREE.CylinderGeometry(.86, .92, .07, 96), ebony, .035);
+  add(new THREE.TorusGeometry(.865, .012, 12, 128), brass, .07).rotation.x = Math.PI / 2;
+  /* the column's profile, bottom to top: a wide foot, a slim waist, a flared collar under the top */
+  const prof = [[.0, .07], [.6, .07], [.6, .1], [.5, .14], [.4, .22], [.33, .36], [.3, .5], [.31, .62], [.36, .72], [.46, .79], [.5, .815], [.0, .815]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  add(new THREE.LatheGeometry(prof, 96), walnut, 0);
+  add(new THREE.CylinderGeometry(1.24, 1.2, .07, 128), ebony, TOP - .05);
+  add(new THREE.TorusGeometry(1.24, .016, 12, 160), brass, TOP - .015).rotation.x = Math.PI / 2;
+  const holder = new THREE.Group(); holder.position.y = TOP; scene.add(holder);
+  add(new THREE.CylinderGeometry(1.16, 1.16, .012, 128), velvet, -.009, holder);
+
+  /* atmosphere: a soft beam from the spot (drawn only behind the stand so the map stays sharp), dust in the beam,
+     and a low cool haze. All of it is still; it is drawn with the rest only when something changes. */
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const NZ = new Float32Array(256 * 256); for (let i = 0; i < NZ.length; i++) NZ[i] = rnd();
+  const sm = t => t * t * (3 - 2 * t);
+  function noise(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi);
+    const a = NZ[(yi & 255) * 256 + (xi & 255)], b = NZ[(yi & 255) * 256 + ((xi + 1) & 255)];
+    const c = NZ[((yi + 1) & 255) * 256 + (xi & 255)], d = NZ[((yi + 1) & 255) * 256 + ((xi + 1) & 255)];
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  const fbm = (x, y) => { let s = 0, a = .5, f = 1; for (let i = 0; i < 5; i++) { s += a * noise(x * f, y * f); a *= .5; f *= 2.03; } return s; };
+  const BEAM = new THREE.Color(0xe6eeff);
+  {
+    const from = spot.position.clone(), dir = spot.target.position.clone().sub(from).normalize();
+    const len = from.y / -dir.y, to = from.clone().addScaledVector(dir, len), r = len * Math.tan(.21);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(r, len, 96, 1, true), new THREE.ShaderMaterial({
+      uniforms: {c: {value: BEAM}, k: {value: .5}, top: {value: from.y}},
+      vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vY = w.y; vec4 m = viewMatrix * w; vV = -m.xyz; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * m; }',
+      fragmentShader: 'uniform vec3 c; uniform float k, top; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float f = pow(abs(dot(normalize(vN), normalize(vV))), 2.2); float h = smoothstep(0., 1.4, vY) * (1. - smoothstep(top - 2.4, top - .2, vY)); gl_FragColor = vec4(c * k * f * h, 1.); }',
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide
+    }));
+    beam.position.copy(from).add(to).multiplyScalar(.5);
+    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.clone().sub(to).normalize());
+    beam.renderOrder = 2; scene.add(beam);
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g = c.getContext('2d'), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.4, 'rgba(255,255,255,.35)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 32, 32);
+    const n = 140, pos = new Float32Array(n * 3), tgt = spot.target.position;
+    for (let i = 0; i < n; i++) {
+      const t = .12 + rnd() * .72, rr = Math.sqrt(rnd()) * t * 5.83 * Math.tan(.2), a = rnd() * 6.28;
+      pos[i * 3] = from.x + (tgt.x - from.x) * t + Math.cos(a) * rr; pos[i * 3 + 1] = from.y + (tgt.y - from.y) * t; pos[i * 3 + 2] = from.z + (tgt.z - from.z) * t + Math.sin(a) * rr;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    scene.add(new THREE.Points(geo, new THREE.PointsMaterial({map: new THREE.CanvasTexture(c), color: BEAM, size: .035, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending})));
+  }
+  /* the haze: soft clouds that always face the camera and fade out where they meet the floor */
+  const haze = [];
+  {
+    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), im = g.createImageData(S, S), d = im.data;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const dx = x / S - .5, dy = y / S - .5, r = Math.sqrt(dx * dx + dy * dy) * 2;
+      const a = Math.max(0, 1 - r) ** 1.6 * Math.max(0, fbm(x / S * 4 + 20, y / S * 4 + 11) * 1.7 - .45);
+      const i = (y * S + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.min(255, a * 255);
+    }
+    g.putImageData(im, 0, 0);
+    const ct = new THREE.CanvasTexture(c), hg = new THREE.PlaneGeometry(1, 1), MIST = new THREE.Color(0x8a94a8);
+    const puff = (x, y, z, w, h, a) => {
+      const m = new THREE.Mesh(hg, new THREE.ShaderMaterial({
+        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {map: {value: ct}, c: {value: MIST}, a: {value: a}}]),
+        vertexShader: `#include <fog_pars_vertex>
+varying vec2 vUv; varying float vY;
+void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vY = w.y; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`,
+        fragmentShader: `#include <fog_pars_fragment>
+uniform sampler2D map; uniform vec3 c; uniform float a; varying vec2 vUv; varying float vY;
+void main() { gl_FragColor = vec4(c, texture2D(map, vUv).a * a * smoothstep(0., .8, vY));
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`,
+        transparent: true, depthWrite: false, fog: true
+      }));
+      m.position.set(x, y, z); m.scale.set(w * (rnd() < .5 ? -1 : 1), h, 1); scene.add(m); haze.push(m);
+    };
+    for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, dd = 1.5 + rnd() * 3.4, w = 2.4 + rnd() * 2.6; puff(Math.cos(a) * dd, .25 + rnd() * .35, Math.sin(a) * dd - .8, w, w * .45, .4 * (.5 + rnd() * .5)); }
+  }
+
+  /* each model: a stone-gray base with its picture on top, drawn unlit so it keeps its own contrast */
+  const loader = new THREE.TextureLoader();
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const stone = new THREE.MeshStandardMaterial({color: 0x77726b, roughness: .75, envMapIntensity: .5});
+  const stoneTop = new THREE.MeshStandardMaterial({color: 0xbcb5a9, roughness: .65, envMapIntensity: .5});
+  let dirty = true;
+  const BASE_Y = -.003;
+  const blocks = M.map(m => {
+    const g = new THREE.Group();
+    const aspect = m.h / m.w, W = aspect < .62 ? 1.86 : 1.74, D = W * aspect;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(W + .06, .08, D + .06), [stone, stone, stoneTop, stone, stone, stone]);
+    base.position.y = .04; base.castShadow = base.receiveShadow = true; g.add(base);
+    const tex = loader.load(m.img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.needsUpdate = true; dirty = true; wake(); });
+    const topMat = new THREE.MeshBasicMaterial({map: tex, color: 0xffffff, toneMapped: false});
+    const top = new THREE.Mesh(new THREE.BoxGeometry(W, .014, D), [stone, stone, topMat, stone, stone, stone]);
+    top.position.y = .087; top.castShadow = top.receiveShadow = true; g.add(top);
+    g.position.y = BASE_Y; g.visible = false; holder.add(g);
+    return g;
+  });
+  blocks[0].visible = true;
+
+  /* the set angle: turned a little so the base shows depth, and the map still reads */
+  const ANGLE = -0.2;
+  holder.rotation.y = ANGLE;
+  const PHONE_EL = 36, PHONE_FILL = .72, OUT = 2.9;
+  /* slide a model sideways across the screen, whatever angle the stand is turned to */
+  function setX(o, d) {
+    const a = holder.rotation.y;
+    o.position.x = d * Math.cos(a); o.position.z = d * Math.sin(a); o.userData.x = d;
+  }
+
+  /* on a phone the stand gets whatever height is left on the first screen after the words above and below it */
+  const hero = hall.querySelector('.tt-hero');
+  function sizeStage() {
+    if (!phoneQ.matches) { hall.style.removeProperty('--tt-chrome'); return; }
+    const h = hall.getBoundingClientRect(), he = hero.getBoundingClientRect(), inf = info.getBoundingClientRect();
+    const chrome = Math.round(he.bottom - h.top + inf.height + 12);
+    if (Math.abs(chrome - (parseFloat(hall.style.getPropertyValue('--tt-chrome')) || 0)) > 1) hall.style.setProperty('--tt-chrome', chrome + 'px');
+  }
+  const sizer = new ResizeObserver(sizeStage); sizer.observe(hero); sizer.observe(info);
+  sizeStage();
+
+  /* framing: a phone looks down at the stand and fits it to the stage both ways; a computer centres it right of the words */
+  const rimPts = [];
+  for (let k = 0; k < 32; k++) {
+    const a = k / 32 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    rimPts.push([1.26 * c, TOP + .01, 1.26 * s], [1.26 * c, TOP - .09, 1.26 * s], [.92 * c, 0, .92 * s]);
+  }
+  function bbox() {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of rimPts) { const [x, y] = toScreen(p[0], p[1], p[2]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return {x0, x1, y0, y1};
+  }
+  let W = 1, H = 1, phone = phoneQ.matches, ppu = 100;
+  function frame() {
+    phone = phoneQ.matches;
+    sizeStage();
+    $('tt-count').textContent = countText(cur);
+    const r = stage.getBoundingClientRect();
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    camera.clearViewOffset();
+    if (phone) {
+      const el = PHONE_EL * Math.PI / 180;
+      camera.fov = 30; camera.position.set(0, .55 + 6 * Math.sin(el), 6 * Math.cos(el)); camera.lookAt(0, .55, 0);
+      camera.updateProjectionMatrix();
+      /* as big as the stage allows while keeping about 60px each side for the arrows: fit width and height, then centre */
+      let b = bbox();
+      const k = Math.max((b.x1 - b.x0) / (W * Math.min(PHONE_FILL, (W - 124) / W)), (b.y1 - b.y0) / (H * .9));
+      camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * k) * 180 / Math.PI;
+      camera.updateProjectionMatrix();
+      b = bbox();
+      camera.setViewOffset(W, H, (b.x0 + b.x1) / 2 - W / 2, (b.y0 + b.y1) / 2 - H / 2, W, H);
+      camera.updateProjectionMatrix();
+      ppu = (b.x1 - b.x0) / 2.52;
+    } else {
+      camera.fov = 27; camera.position.set(0, 5.5, 6.7); camera.lookAt(0, .7, 0);
+      const infoRight = info.getBoundingClientRect().right - r.left;
+      const padR = parseFloat(getComputedStyle(hall).paddingRight) || 0;
+      const room = W - padR - infoRight;
+      camera.setViewOffset(W, H, -Math.max(0, infoRight + room / 2 - W / 2), -H * .03, W, H);
+      camera.updateProjectionMatrix();
+      const e = extent(), fit = room - 2 * 96;
+      if (fit > 120 && e.r - e.l > fit) camera.fov = Math.min(50, 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * (e.r - e.l) / fit) * 180 / Math.PI);
+    }
+    camera.updateProjectionMatrix();
+    placeArrows();
+    dirty = true; wake();
+  }
+  const v = new THREE.Vector3();
+  function toScreen(x, y, z) { v.set(x, y, z).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }
+  /* the stand's left and right edges on screen, and the height of its top */
+  function extent() {
+    const [a] = toScreen(-.92, .04, 0), [b] = toScreen(.92, .04, 0), [c, y] = toScreen(-1.26, TOP - .04, 0), [d] = toScreen(1.26, TOP - .04, 0);
+    return {l: Math.min(a, c), r: Math.max(b, d), y};
+  }
+  function placeArrows() {
+    const e = extent();
+    if (phone) {
+      /* on a phone the arrows sit in the room left and right of the stand */
+      const r = stage.getBoundingClientRect(), h = hall.getBoundingClientRect(), y = e.y + r.top - h.top;
+      $('tt-prev').style.left = (r.left - h.left + 29) + 'px'; $('tt-prev').style.top = y + 'px';
+      $('tt-next').style.left = (r.right - h.left - 29) + 'px'; $('tt-next').style.top = y + 'px';
+      return;
+    }
+    $('tt-prev').style.left = (e.l - 44) + 'px'; $('tt-prev').style.top = e.y + 'px';
+    $('tt-next').style.left = (e.r + 44) + 'px'; $('tt-next').style.top = e.y + 'px';
+  }
+  new ResizeObserver(frame).observe(stage);
+  phoneQ.addEventListener('change', frame);
+
+  /* switching models: the old one sinks into the stand, the new one rises */
+  let sw = null, drag = 0, dragTo = 0;
+  function go(i, dir) {
+    const n = M.length;
+    i = (i + n) % n;
+    if (i === cur && !sw) return;
+    if (!dir) dir = (i - cur + n) % n <= n / 2 ? 1 : -1;
+    sw = {from: cur, to: i, t: still ? .999 : 0, dir, slide: phone, x0: blocks[cur].userData.x || 0};
+    cur = i; fill(i); drag = dragTo = 0; wake();
+  }
+  $('tt-prev').onclick = () => go(cur - 1, -1);
+  $('tt-next').onclick = () => go(cur + 1, 1);
+  hall.addEventListener('click', e => {
+    const b = e.target.closest('[data-tt-i],[data-tt-step]');
+    if (!b) return;
+    if (b.dataset.ttStep) go(cur + +b.dataset.ttStep); else go(+b.dataset.ttI);
+  });
+  addEventListener('keydown', e => {
+    if (!inView || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (e.key === 'ArrowLeft') go(cur - 1);
+    if (e.key === 'ArrowRight') go(cur + 1);
+  });
+
+  /* pointing at the model: it lifts a touch and the pointer becomes a hand; a click or tap opens its map */
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function hit(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    return ray.intersectObjects([blocks[cur], ...standParts], true).length > 0;
+  }
+  let hover = false, lift = 0, lean = 0, leanTo = 0, down = null;
+  stage.addEventListener('pointermove', e => {
+    if (down && phone && !sw) {
+      /* the model follows a sideways swipe */
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      if (down.moved || (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy))) {
+        down.moved = true; dragTo = Math.max(-1.5, Math.min(1.5, dx / ppu)); wake();
+      }
+    }
+    if (e.pointerType === 'mouse') {
+      const h = !sw && hit(e);
+      if (h !== hover) { hover = h; stage.style.cursor = h ? 'pointer' : ''; $('tt-go').classList.toggle('hot', h); wake(); }
+      const r = stage.getBoundingClientRect();
+      leanTo = still ? 0 : ((e.clientX - r.left) / r.width - .5) * .12;
+      wake();
+    }
+  });
+  stage.addEventListener('pointerleave', () => { if (hover) { hover = false; stage.style.cursor = ''; $('tt-go').classList.remove('hot'); } leanTo = 0; wake(); });
+  stage.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY, t: performance.now()}; });
+  stage.addEventListener('pointercancel', () => { down = null; dragTo = 0; wake(); });
+  stage.addEventListener('pointerup', e => {
+    if (!down) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = performance.now() - down.t;
+    down = null;
+    if (phone && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) { go(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); return; }
+    dragTo = 0; wake();
+    if (Math.hypot(dx, dy) < 10 && dt < 700 && !sw && hit(e)) location.assign(M[cur].href);
+  });
+
+  /* draw only while the stand is on screen, the tab is showing and something is moving */
+  let inView = true, raf = 0;
+  new IntersectionObserver(es => { inView = es[0].isIntersecting; if (inView) wake(); }, {rootMargin: '80px'}).observe(stage);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  function wake() { if (!raf && inView && !document.hidden) { clock.getDelta(); raf = requestAnimationFrame(tick); } }
+
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const clock = new THREE.Clock();
+  function tick() {
+    raf = 0;
+    const dt = Math.min(clock.getDelta(), .05);
+    let moving = false;
+    const k = Math.min(1, dt * 6);
+    const liftTo = hover && !sw ? .035 : 0;
+    if (Math.abs(liftTo - lift) > 1e-4) { lift += (liftTo - lift) * k; moving = true; } else lift = liftTo;
+    if (Math.abs(leanTo - lean) > 1e-4) { lean += (leanTo - lean) * Math.min(1, dt * 3); moving = true; } else lean = leanTo;
+    holder.rotation.y = ANGLE + lean;
+    if (sw && sw.slide) {
+      /* phone: the old model slides off one side as the next slides on from the other */
+      sw.t += dt / .55;
+      const t = Math.min(1, sw.t), q = ease(t), a = blocks[sw.from], b = blocks[sw.to];
+      blocks.forEach((o, j) => { if (j !== sw.from && j !== sw.to) { o.visible = false; setX(o, 0); } });
+      a.visible = b.visible = true; a.position.y = b.position.y = BASE_Y; a.scale.setScalar(1); b.scale.setScalar(1);
+      setX(a, sw.x0 + (-sw.dir * OUT - sw.x0) * q); setX(b, (sw.dir * OUT + sw.x0) * (1 - q));
+      if (t >= 1) { blocks.forEach((o, j) => { o.visible = j === sw.to; setX(o, 0); }); sw = null; }
+      moving = true;
+    } else if (sw) {
+      sw.t += dt / .8;
+      const t = Math.min(1, sw.t);
+      blocks.forEach(o => setX(o, 0));
+      if (t < .45) {
+        const q = ease(t / .45), b = blocks[sw.from];
+        b.position.y = BASE_Y - .14 * q; b.scale.setScalar(1 - .08 * q);
+      } else {
+        blocks.forEach((b, j) => { b.visible = j === sw.to; });
+        const q = ease((t - .45) / .55), b = blocks[sw.to];
+        b.position.y = BASE_Y - .14 * (1 - q); b.scale.setScalar(.92 + .08 * q);
+      }
+      if (t >= 1) { blocks.forEach((b, j) => { b.visible = j === sw.to; b.position.y = BASE_Y; b.scale.setScalar(1); }); sw = null; }
+      moving = true;
+    } else {
+      const b = blocks[cur];
+      b.position.y = BASE_Y + lift;
+      if (Math.abs(dragTo - drag) > 1e-3) { drag += (dragTo - drag) * Math.min(1, dt * (down ? 28 : 9)); moving = true; } else drag = dragTo;
+      /* while swiping, the neighbouring model follows in from the edge it will come from */
+      const side = drag < -.02 ? 1 : drag > .02 ? -1 : 0;
+      blocks.forEach((o, j) => {
+        const on = side !== 0 && j === (cur + side + M.length) % M.length && j !== cur;
+        if (on) { o.visible = true; o.position.y = BASE_Y; setX(o, side * OUT + drag); }
+        else if (j !== cur && o.visible) { o.visible = false; setX(o, 0); }
+      });
+      setX(b, drag);
+    }
+    if (moving) dirty = true;
+    if (dirty) { haze.forEach(m => m.quaternion.copy(camera.quaternion)); renderer.render(scene, camera); dirty = false; }
+    if (moving && inView && !document.hidden) raf = requestAnimationFrame(tick);
+  }
+  frame();
+  canvas.classList.add('on');
+  wake();
+  if (phone && !still && M.length > 1) {
+    let seen = false;
+    try { seen = sessionStorage.getItem('lm-tt-nudge') === '1'; sessionStorage.setItem('lm-tt-nudge', '1'); } catch (e) {}
+    if (!seen) setTimeout(() => {
+      if (sw || down || cur !== 0 || !inView) return;
+      document.querySelector('.tt-arrows').classList.add('nudge');
+    }, 1400);
+  }
+  window.lmTurn = {go, get cur() { return cur; }};
+}
