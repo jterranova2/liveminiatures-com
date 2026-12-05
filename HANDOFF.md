@@ -4,14 +4,25 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 
 ## Live now (Dec 5, 2026, main b2a00e5 and later)
 
-- Homepage: a dark gallery room with four open display tables (no glass, at Justin's ask). Newark, San Francisco, San José and the Port.
+- Homepage: the turntable since Dec 5 (main f203cc2, Justin's pick): one model at a time on a round display stand under a spotlight. Newark, San Francisco, San José and the Port. The earlier room of four tables is kept at `/room/` as a fallback (see below).
 - Port Newark and Elizabeth (`/port/`): Port v11 since Dec 5 (source `swarm/port-v11` 5bff9b0; fresh review Newark 9, v11 8 desktop / 7.5 phone, v10 was 7). Ships simulated; tagged "Simulated" everywhere, never "Live".
 - Every map shows "Created by Justin Terranova" on desktop and phone.
 - San Francisco map (Dec 5, Justin's ask: "a lot more city and a lot less lag"): starts closer (computer north-up, zoom 17.5 vs 11.8; phone 30 vs 27.4), can't zoom out past the start, and the land, roads and edge box are cut to the city plus both bridges. About a third less drawing per frame, download 5.9 to 4.4 MB, memory roughly halved. Before/after shots and the crop tools: `/mnt/project-files/liveminiatures/sf-crop/`.
 - San Francisco's homepage picture (`media/sf*.webp`, day, dusk, night): a closer angle with the Golden Gate, downtown and the Bay Bridge in frame (Dec 5). Camera for a reshoot: default view, `?time=HHMM&wx=clear`, right-drag up 160 px, zoom in twice, right-drag left 160 px, zoom in twice more, at 1200x900.
 - Before/after shots of the glass change: `/mnt/project-files/liveminiatures/home/glass-*` (on the project's shared drive, not in this repo).
 
-## Homepage phone layout (live Dec 5, main 67f3a56)
+## Homepage turntable (live Dec 5, main f203cc2)
+
+- Justin, Dec 5: "Let's try the turntable page and save the old page as a fallback option." It also answers his phone ask that each table's text sit right under its own table: on phones the model's name, words and button sit directly under the stand.
+- Files: `index.html` (hero, stand, words, rail; `#collection` stays in the page and feeds the stand), `assets/turntable-<hash>.js` (readable source, no build step; rename to a new hash when it changes), `assets/three-0.160.0.module.min.js` with `three-0.160.0.LICENSE.txt` (three.js r160 from npm, unchanged, MIT).
+- How it works: a head script adds `tt-on` to `<html>` when WebGL and modules are there; the script reads each `#collection a.tile` (name, `data-short` for the rail, kind, clock zone, `.live` badge text and `sim`, picture `src` after `/sky.js`, words, `.go` text, link), so a new public tile shows on the stand with no code change. Without WebGL, or if the script fails to load, `tt-on` is dropped and the plain collection list shows. It draws only while the stand is on screen.
+- Layout: from 900 px wide, words left and the stand centred in the space to their right (it pulls back in narrow windows so the arrows fit), the collection rail along the bottom. Below 900 px it stacks: title, stand, model, dots, list.
+- Fallback: `room/index.html` is the room homepage as it was (main 7db714d) with `<base href="/">`, `noindex`, its own canonical and no JSON-LD; its `#` links point at `/room/#...`. Not in the sitemap. It still uses `assets/room-06e21040.js`; don't delete that file.
+- Rollback to the room: copy `room/index.html` over `index.html`, then remove the `<base>` and `noindex` lines, set the canonical back to `https://liveminiatures.com/`, restore the JSON-LD block from git (`git show 7db714d:index.html`), and change `/room/#tags` and `/room/#collection` back to `#tags` and `#collection`. Or simply `git show 7db714d:index.html > index.html`.
+- Checked live in Chrome at 1440x900, 900x700, 390x844 and 430x905; `/room/` checked too. Shots: `/mnt/project-files/liveminiatures/phone-fix/caption-*.png` and `turntable-live-desktop-1440.png` (shared drive). Risk review (fresh reviewer): passed.
+- Not done: `media/og-home.jpg` (share image) still shows the room; remake it from the turntable if wanted.
+
+## Homepage phone layout (live Dec 5, main 67f3a56; now on the `/room/` fallback)
 
 - Justin: "looks terrible on phone. Everything looks spaced weirdly." Cause: the phone view used a perspective camera, so the four tables grew down the page, the gaps widened, and each Open button sat on top of the next table.
 - Fix: on phone the camera is near-flat (fov factor .08 vs 1.3, distance 2500 vs 80), and each table is placed so its label and button sit under it with a 72 px gap before the next table (measured per table, so short labels don't leave bigger gaps). Desktop and tablet unchanged (checked live at 1440x900: same layout numbers as before).
@@ -44,7 +55,7 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 - `sf/index.html`: the OpenStreetMap credit lines, the desktop fog (now in `sf/assets/sf-6f73d188.js`), the Dec 5 crop and start view (see AGENTS.md, "San Francisco crop and start view"), and the intro line under the title ("A personal project: a small model of San Francisco and the bay, lit by the real sun and the current weather."), hidden on preview links with `?time`, `?cloud` or `?wx`.
 - `port/index.html` and `port/assets/index-*.css`: the even corner fog, and the intro line "…with simulated ships and the latest weather and water levels." Never the word "live" on the Port (risk review, Dec 5).
 
-## Where the homepage room script lives
+## Where the room script lives (now the `/room/` fallback)
 
 Not in this repo. Its source is `room/src/room.js` in the build workspace, bundled to `assets/room-<hash>.js` by `room/build.sh`. A durable copy (live and preview) is in `/mnt/project-files/liveminiatures/room-src/`; copy it back if the workspace is gone. Tags copy each card's badge and button text, so adding a table only needs a new card in `#collection`.
 
