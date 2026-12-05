@@ -4,32 +4,142 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>San José Airport (SJC) · Live Miniatures</title>
-<meta name="description" content="A live 3D miniature of San José Mineta International Airport (SJC), with real aircraft moving on public flight data. Created by Justin Terranova.">
+<title>San José Airport Live 3D Map (SJC) · Live Miniatures</title>
+<meta name="description" content="A live 3D map of San José Mineta International Airport (SJC): real aircraft from public ADS-B data and the runways in use, in a miniature you can turn and zoom. Created by Justin Terranova.">
+<meta name="author" content="Justin Terranova">
 <link rel="canonical" href="https://liveminiatures.com/sjc/">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Live Miniatures">
+<meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://liveminiatures.com/sjc/">
-<meta property="og:title" content="San José Airport (SJC) · Live Miniatures">
-<meta property="og:description" content="A live 3D miniature of San José airport, with real aircraft moving on public flight data.">
-<meta property="og:image" content="https://liveminiatures.com/media/sjc-night.webp">
+<meta property="og:title" content="San José Airport Live 3D Map (SJC) · Live Miniatures">
+<meta property="og:description" content="A live 3D miniature of San José airport: real aircraft from public flight data over the South Bay.">
+<meta property="og:image" content="https://liveminiatures.com/media/og-sjc.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="3D miniature of San José Mineta International Airport with live aircraft labelled by flight.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="San José Airport Live 3D Map (SJC) · Live Miniatures">
+<meta name="twitter:description" content="A live 3D miniature of San José airport: real aircraft from public flight data over the South Bay.">
+<meta name="twitter:image" content="https://liveminiatures.com/media/og-sjc.jpg">
 <meta name="theme-color" content="#0a0c0d">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Live Miniatures",
+     "item": "https://liveminiatures.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "San José Airport (SJC)",
+     "item": "https://liveminiatures.com/sjc/"
+    }
+   ]
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://liveminiatures.com/sjc/#page",
+   "url": "https://liveminiatures.com/sjc/",
+   "name": "San José Airport Live 3D Map (SJC) · Live Miniatures",
+   "description": "A live 3D map of San José Mineta International Airport (SJC): real aircraft from public ADS-B data and the runways in use, in a miniature you can turn and zoom. Created by Justin Terranova.",
+   "isPartOf": {
+    "@type": "WebSite",
+    "@id": "https://liveminiatures.com/#website",
+    "name": "Live Miniatures",
+    "url": "https://liveminiatures.com/"
+   },
+   "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://liveminiatures.com/media/og-sjc.jpg",
+    "width": 1200,
+    "height": 630
+   },
+   "creator": {
+    "@type": "Person",
+    "@id": "https://liveminiatures.com/#creator",
+    "name": "Justin Terranova",
+    "url": "https://www.justinterranova.com/"
+   },
+   "about": {
+    "@type": "Airport",
+    "name": "San José Mineta International Airport",
+    "iataCode": "SJC",
+    "icaoCode": "KSJC",
+    "geo": {
+     "@type": "GeoCoordinates",
+     "latitude": 37.3626,
+     "longitude": -121.9291
+    },
+    "address": {
+     "@type": "PostalAddress",
+     "addressLocality": "San José",
+     "addressRegion": "CA",
+     "addressCountry": "US"
+    }
+   }
+  }
+ ]
+}
+</script>
 <style>
-/* San José on Live Miniatures. The model itself runs on justinterranova.com, where its live flight feed is set up;
-   this page shows it full screen under a slim bar back to Live Miniatures. */
-html,body{margin:0;height:100%;background:#0a0c0d;color:#eef2f1;font:500 13px/1 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-body{display:flex;flex-direction:column;height:100dvh}
-.bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;height:40px;padding:0 max(12px,env(safe-area-inset-left)) 0 max(12px,env(safe-area-inset-left));border-bottom:1px solid #1f2629}
+/* San José · SJC on Live Miniatures. The model itself runs on justinterranova.com, where its live flight feed is set up;
+   this page shows it under a slim bar, with a strip below it and plain words about the model further down. */
+@font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+html,body{margin:0;background:#0a0c0d;color:#eef2f1;font:500 13px/1 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:40px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));border-bottom:1px solid #1f2629}
 .bar a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
-.bar a:focus-visible{outline:2px solid #8ff5cf;outline-offset:2px;border-radius:4px}
-.bar span{color:#7f8b88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-iframe{flex:1;width:100%;border:0;display:block;background:#0a0c0d}
+.bar a:focus-visible,.strip a:focus-visible,.info a:focus-visible{outline:2px solid #8ff5cf;outline-offset:2px;border-radius:4px}
+.bar h1{margin:0;font:inherit;color:#7f8b88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+iframe{display:block;width:100%;height:calc(100vh - 84px);height:calc(100dvh - 84px);min-height:420px;border:0;background:#0a0c0d}
+.strip{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));border-top:1px solid #1f2629;color:#7f8b88;font-size:12.5px}
+.strip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip a{flex:none;display:inline-flex;align-items:center;min-height:44px;color:#cfd8d5;text-decoration:none}
+.strip a:hover{color:#fff}
+.info{max-width:760px;margin:0 auto;padding:40px max(20px,env(safe-area-inset-left)) 56px;font:400 16px/1.6 "Geist",ui-sans-serif,system-ui,sans-serif;color:#c9d2cf}
+.info h2{margin:0;font:600 clamp(1.5rem,1.3rem + .8vw,2rem)/1.15 "Geist",ui-sans-serif,system-ui,sans-serif;color:#eef2f1;letter-spacing:-.01em}
+.info h3{margin:28px 0 0;font:600 15px/1.3 "Geist",ui-sans-serif,system-ui,sans-serif;color:#eef2f1}
+.info p{margin:12px 0 0}
+.info ul{margin:10px 0 0;padding-left:1.1em}
+.info li{margin-top:6px}
+.info b{color:#eef2f1;font-weight:500}
+.info a{color:#eef2f1;text-underline-offset:3px;text-decoration-color:#3a4446}
+.info a:hover{text-decoration-color:currentColor}
+.info .by{margin-top:28px;color:#8b9693;font-size:14.5px}
+.info .more{margin-top:10px;font-size:14.5px}
 </style>
 <script src="/t.js" defer></script>
 </head>
 <body>
-<nav class="bar"><a href="../">← Live Miniatures</a><span>San José · SJC</span><a href="https://www.justinterranova.com/sjc/" target="_top">Full screen</a></nav>
+<nav class="bar" aria-label="Site"><a href="../">← Live Miniatures</a><h1>San José · SJC</h1><a href="https://www.justinterranova.com/sjc/" target="_top">Full screen</a></nav>
 <iframe src="https://www.justinterranova.com/sjc/" title="San José airport live miniature" allow="fullscreen" allowfullscreen></iframe>
+<div class="strip"><span>Real flights from public ADS-B data · Created by Justin Terranova</span><a href="#about">About this model ↓</a></div>
+<main class="info" id="about">
+  <h2>San José Airport (SJC), live in 3D</h2>
+  <p>A live 3D map of San José Mineta International Airport, built small on the same engine as the Newark model. The aircraft are real flights placed from public ADS-B data, so you can watch planes arrive and depart over the South Bay. The runways in use come from the airport’s own reports, and the light follows the real sun over San José.</p>
+  <h3>What is live</h3>
+  <ul>
+      <li><b>Aircraft:</b> positions from public ADS-B receivers (FlyItalyADSB, with adsb.lol as a backup).</li>
+      <li><b>Runways in use:</b> from the airport’s ATIS reports. When those are missing or stale, a guess from the wind is shown and marked as likely.</li>
+      <li><b>Delays and weather:</b> FAA airport status and the National Weather Service.</li>
+  </ul>
+  <h3>What is not</h3>
+  <p>Buildings, streets and parked cars are scenery drawn from OpenStreetMap, not live data. Usual routes shown on a plane come from a community listing, not a live schedule. The model is not for navigation and is not a webcam.</p>
+  <p class="by">Created by <a href="https://www.justinterranova.com/">Justin Terranova</a>. A personal project, not affiliated with or endorsed by the airport, the FAA or any airline. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>; <a href="../about/#cred-h">all data credits</a>.</p>
+  <p class="more">More miniatures: <a href="../ewr/">Newark Liberty airport</a> · <a href="../sf/">San Francisco</a> · <a href="../port/">Port Newark and Elizabeth</a> · <a href="../about/">How the models are made</a></p>
+</main>
 </body>
 </html>
