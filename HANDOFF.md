@@ -10,12 +10,12 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 - San Francisco's homepage picture (`media/sf*.webp`, day, dusk, night): a closer angle with the Golden Gate, downtown and the Bay Bridge in frame (Dec 5). Camera for a reshoot: default view, `?time=HHMM&wx=clear`, right-drag up 160 px, zoom in twice, right-drag left 160 px, zoom in twice more, at 1200x900.
 - Before/after shots of the glass change: `/mnt/project-files/liveminiatures/home/glass-*` (on the project's shared drive, not in this repo).
 
-## SEO (Dec 5, branch `seo`, waiting for Justin's yes)
+## Search and sharing (Dec 5, branch `seo`, not merged)
 
-- What it adds: keyword titles and descriptions on every page, new share images (`media/og-*.jpg`), JSON-LD (WebSite, CollectionPage, BreadcrumbList, Airport/City/Place), favicons, an image sitemap, an "About the models" text section under the homepage collection, local fonts on About, and a new `/ewr/` page (same wrapper as `/sjc/`, iframing justinterranova.com/ewr/) so Newark ranks on this domain. `/ewr/` and `/sjc/` now carry plain text under the model.
-- justinterranova.com/sjc/ points its canonical at liveminiatures.com/sjc/ (that site's SEO thread). justinterranova.com/ewr/ stays its own page.
-- Keyword targets, social image script and shots: `/mnt/project-files/liveminiatures/seo/` (shared drive, not this repo).
-- To ship: rebase `seo` onto main (homepage edits are in the head, tile alt text, the Newark tile link and one section after `#collection`), push to main, then submit `sitemap.xml` in Google Search Console and Bing Webmaster Tools (Justin's accounts).
+- What it adds: page titles and descriptions, share images (`media/og-*.jpg`), JSON-LD (WebSite, CollectionPage, BreadcrumbList, Airport/City/Place), favicons, an image sitemap, an "About the models" text section under the homepage collection, local fonts on About, and a `/ewr/` page (same wrapper as `/sjc/`, framing justinterranova.com/ewr/). `/ewr/` and `/sjc/` carry plain text under the model.
+- justinterranova.com/sjc/ names liveminiatures.com/sjc/ as its canonical page. justinterranova.com/ewr/ is still its own page.
+- Share images: `media/og-*.jpg`, 1200x630, made from the thumbnails in `thumbs/`, `sf-thumb/` and `sbs/`.
+- To ship: rebase `seo` onto main (homepage edits are in the head, tile alt text, the Newark tile link and one section after `#collection`), merge to main, open `/ewr/` once to check the frame loads, then submit `sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 
 ## Next, in order
 
