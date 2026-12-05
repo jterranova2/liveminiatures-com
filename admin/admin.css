@@ -115,3 +115,31 @@ textarea{min-height:460px;font:14px/1.6 var(--mono)}
 .drow .acts{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:640px){.drow{flex-wrap:wrap}.drow .acts{width:100%}}
 #box .lock,.item.draft .lock,.drow .lock{color:var(--warn);border-color:rgba(245,199,143,.4);border-style:dashed}
+
+/* Creator menu: who's looking */
+.filters{display:grid;gap:8px;justify-items:start}
+.wide2{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);margin-top:16px}
+.feed,.orgs{list-style:none;margin:0;padding:0;display:grid}
+.feed li,.orgs li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.feed li:first-child,.orgs li:first-child{border-top:0;padding-top:2px}
+.feed .grow,.orgs .grow{flex:1;min-width:0;display:grid;gap:2px}
+.feed b,.orgs b{font-weight:600;letter-spacing:-.01em}
+.feed .m,.orgs .m{font-size:13.5px;color:var(--sub);overflow-wrap:anywhere}
+.feed .m a{color:var(--ink);text-decoration-color:rgba(143,245,207,.45)}
+.feed time,.orgs time{flex:none;font:500 12px/1.6 var(--mono);color:var(--dim);white-space:nowrap}
+.ico{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--panel-2);border:1px solid var(--edge);color:var(--sub)}
+.ico svg{width:18px;height:18px}
+.ico.sm{width:22px;height:22px;border-radius:6px;margin-right:8px;vertical-align:-6px}
+.ico.sm svg{width:13px;height:13px}
+.ico.k-org,.ico.k-school{color:var(--mint);border-color:rgba(143,245,207,.4);background:rgba(143,245,207,.07)}
+.ico.k-cloud{color:var(--warn)}
+.back{display:inline-block;margin-left:6px;font:500 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mint);border:1px solid rgba(143,245,207,.35);padding:3px 5px;border-radius:5px;vertical-align:2px}
+.more{margin-top:12px}
+.cc{font:500 11px/1 var(--mono);color:var(--dim);border:1px solid var(--edge);border-radius:4px;padding:2px 4px;margin-left:4px}
+.mapbox{margin-top:16px}
+.maphead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.maphead h2{margin:0}
+.dots{display:block;width:100%;height:auto;max-height:520px}
+code{font:13px var(--mono);background:var(--panel-2);padding:1px 5px;border-radius:5px;color:var(--ink)}
+@media (max-width:980px){.wide2{grid-template-columns:1fr}}
+@media (max-width:600px){.feed li,.orgs li{gap:10px}.feed time,.orgs time{font-size:11px}.ico{width:30px;height:30px}}

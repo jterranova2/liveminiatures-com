@@ -1,14 +1,25 @@
-/* Live Miniatures visit counter. Anonymous and cookieless: each browser gets a random ID ('lm-vid'); no name, email or
-   IP address is sent. Sends 'view' when a page opens and 'leave' (seconds the page was on screen) when it is hidden or
-   closed, to the Live Miniatures admin dashboard (liveminiatures.com/admin/). Nobody can read the counts back except the
-   site's admin. Off for robots, for browsers that send Global Privacy Control, for the admin's own browsers (the admin
-   page sets 'lm-count' = 'off'), and anywhere but liveminiatures.com. */
+/* Live Miniatures visit counter, also used by the Newark map at justinterranova.com/ewr/.
+   Anonymous and cookieless: each browser gets a random ID ('lm-vid'); no name or email is sent, and the IP address is
+   never sent to or stored by this site. Sends 'view' when a page opens and 'leave' (seconds the page was on screen) when
+   it is hidden or closed, to the creator menu (liveminiatures.com/admin/). Nobody can read the counts back except the
+   site's admin.
+   Approximate place: once per browser tab session, the browser asks GeoJS (get.geojs.io, free IP lookup on MaxMind
+   GeoLite data) for the city and the network owner (an internet provider, company or school) of its connection. Only
+   those, plus the city's position rounded to about 10 km, are kept; GeoJS's answer also holds the IP, which is dropped
+   at once. Skipped for browsers that send Do Not Track or are set to a European time zone (counted, without a place).
+   Off for robots, for browsers that send Global Privacy Control, for the admin's own browsers (the admin page sets
+   'lm-count' = 'off'; add ?lm-count=off to a page address to switch a browser off), and on any other site. */
 (function () {
   var SB = 'https://bbrznvcfsrkdcppsphfi.supabase.co', KEY = 'sb_publishable_VcvK39pFfjGDswffVIMQEw_xuq4jHgh';
-  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  if (!/(^|\.)liveminiatures\.com$/.test(location.hostname)) return;
-  if (/^\/(admin|drafts)(\/|$)/.test(location.pathname)) return;
+  var GEO = 'https://get.geojs.io/v1/ip/geo.json';
+  function get(k, s) { try { return (s || localStorage).getItem(k); } catch (e) { return null; } }
+  function set(k, v, s) { try { (s || localStorage).setItem(k, v); } catch (e) {} }
+  var host = location.hostname.replace(/^www\./, '');
+  var site = host === 'liveminiatures.com' ? host
+    : host === 'justinterranova.com' && /^\/ewr(\/|\/index\.html)?$/.test(location.pathname) ? host : '';
+  if (!site) return;
+  if (/^\/(admin|drafts|creator)(\/|$)/.test(location.pathname)) return;
+  try { var c = new URLSearchParams(location.search).get('lm-count'); if (c === 'off' || c === 'on') set('lm-count', c); } catch (e) {}
   if (navigator.webdriver || navigator.globalPrivacyControl === true) return;
   if (/bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|embedly|quora link|whatsapp|telegram/i.test(navigator.userAgent || '')) return;
   if (get('lm-count') === 'off') return;
@@ -23,7 +34,12 @@
   }
   var q = new URLSearchParams(location.search);
   var ref = '';
-  try { var r = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; if (!/(^|\.)liveminiatures\.com$/.test(r)) ref = r; } catch (e) {}
+  // Where the visitor came from (site name only). Moves inside liveminiatures.com aren't counted as a source; on the
+  // Newark map, arriving from the portfolio or from Live Miniatures is kept, since that's worth knowing.
+  try {
+    var r = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : '';
+    if (!(site === 'liveminiatures.com' && /(^|\.)liveminiatures\.com$/.test(r))) ref = r;
+  } catch (e) {}
   var first = null;
   try { first = JSON.parse(get('lm-first') || 'null'); } catch (e) {}
   if (!first) {
@@ -32,20 +48,59 @@
     set('lm-first', JSON.stringify(first));
   }
   var dev = innerWidth < 700 ? 'phone' : innerWidth < 1100 && matchMedia('(pointer: coarse)').matches ? 'tablet' : 'desktop';
-  var path = (location.pathname || '/').slice(0, 120);
-  function send(rows) {
+  var path = ('/' + (location.pathname || '/').replace(/index\.html$/, '').replace(/[^A-Za-z0-9\/._~%-]/g, '').replace(/^\/+/, '')).slice(0, 120);
+  // If the database hasn't had the place columns added yet (lm_creator.sql), it refuses the row; send it again without them.
+  var NEW = ['site', 'city', 'region', 'country', 'cc', 'org', 'asn', 'lat', 'lon'];
+  function send(rows, again) {
     try {
       fetch(SB + '/rest/v1/lm_events', { method: 'POST', keepalive: true,
         headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify(rows) }).catch(function () {});
+        body: JSON.stringify(rows) }).then(function (res) {
+          if (res.status === 400 && !again && site === 'liveminiatures.com') send(rows.map(function (o) {
+            var b = {}; for (var k in o) if (NEW.indexOf(k) < 0) b[k] = o[k]; return b;
+          }), true);
+        }).catch(function () {});
     } catch (e) {}
   }
-  function row(name, props) {
-    return { vid: vid, name: name, path: path, ref: ref.slice(0, 80) || null, src: first.src, med: first.med, camp: first.camp, dev: dev, props: props || null };
+  function row(name, props, g) {
+    var o = { vid: vid, name: name, path: path, ref: ref.slice(0, 80) || null, src: first.src, med: first.med, camp: first.camp,
+              dev: dev, props: props || null, site: site };
+    if (g) for (var k in g) if (g[k] != null) o[k] = g[k];
+    return o;
   }
-  send([row('view')]);
+
+  // Approximate place, looked up once per tab session. Only these fields are kept; the IP in GeoJS's answer is dropped.
+  function str(v, n) { v = v == null ? '' : String(v).trim(); return v && v !== '0' ? v.slice(0, n) : null; }
+  function deg(v, lim) { v = parseFloat(v); return isFinite(v) && Math.abs(v) <= lim ? Math.round(v * 10) / 10 : null; }
+  function place(j) {
+    var cc = str(j.country_code, 2);
+    return { city: str(j.city, 80), region: str(j.region, 80), country: str(j.country, 60),
+             cc: cc && /^[A-Z]{2}$/.test(cc) ? cc : null, org: str(j.organization_name, 100),
+             asn: /^\d{1,10}$/.test(String(j.asn)) ? +j.asn : null, lat: deg(j.latitude, 90), lon: deg(j.longitude, 180) };
+  }
+  function lookup() {
+    var cached = null;
+    try { cached = JSON.parse(get('lm-geo', sessionStorage) || 'null'); } catch (e) {}
+    if (cached) return Promise.resolve(cached);
+    if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || !window.fetch) return Promise.resolve(null);
+    // No place lookup for browsers set to a European time zone (EU and UK rules ask for consent first); still counted.
+    try { if (/^Europe\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) return Promise.resolve(null); } catch (e) {}
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 2500);
+    return fetch(GEO, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) { clearTimeout(timer); if (!j) return null; var g = place(j); set('lm-geo', JSON.stringify(g), sessionStorage); return g; })
+      .catch(function () { clearTimeout(timer); return null; });
+  }
+
+  // The view goes out once the place is known, or after 2.5 s without it, or at once if the page is closed first.
+  var viewSent = false;
+  function sendView(g) { if (viewSent) return; viewSent = true; send([row('view', null, g)]); }
+  lookup().then(sendView);
+
   var shown = document.visibilityState === 'visible' ? Date.now() : 0, total = 0, sent = false;
   function flush() {
+    sendView(null);
     if (shown) { total += Date.now() - shown; shown = 0; }
     if (sent || total < 1000) return;
     sent = true;
