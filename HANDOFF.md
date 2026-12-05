@@ -13,6 +13,12 @@ These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AG
 - San Francisco's homepage picture (`media/sf*.webp`, day, dusk, night): a closer angle with the Golden Gate, downtown and the Bay Bridge in frame (Dec 5). Camera for a reshoot: default view, `?time=HHMM&wx=clear`, right-drag up 160 px, zoom in twice, right-drag left 160 px, zoom in twice more, at 1200x900.
 - Before/after shots of the glass change: `/mnt/project-files/liveminiatures/home/glass-*` (on the project's shared drive, not in this repo).
 
+## Homepage stand looks (Dec 5, sketch round, not shipped)
+- Justin asked for a more real table, better light, shading, depth and smoke. Four looks were sketched: A gallery (walnut, warm beam, mist), B black marble (brass column, cool light), C smoky lounge (black lacquer, oxblood top, orange rim, smoke), D museum case (glass drum).
+- Waiting on his pick or a mix. Nothing live changed; the live stand is still assets/turntable-48ac3003.js.
+- Test source with all four looks: /mnt/project-files/liveminiatures/looks/turntable-looks-src.js (outside this repo; its `parent.__ttLook` switch is for testing only and must come out before shipping). Sheet: looks/looks-sheet.jpg.
+- When building: new hashed file, keep 48ac3003 for rollback, keep the phone fit, swipe and nudge, risk check, check desktop and 390/430.
+
 ## Homepage phone pass 3 (Dec 5)
 
 - Justin, Dec 5: "doesn't look good on phone ... It doesn't seem like it's sized accordingly and also it's not clear that you can swipe to the left or right on the table to move to the next map ... it just needs to fit better onto a phone screen."
