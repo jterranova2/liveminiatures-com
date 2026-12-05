@@ -1,6 +1,8 @@
 /* Live Miniatures drafts (admin only).
    Rough miniatures that aren't ready for the public live in a private storage bucket, lm-drafts, as one folder each:
    <name>/index.html and the rest of the build, <name>/draft.json ({title, blurb, category, sort, thumb}) and a thumbnail.
+   One file at the bucket's top, _status.json ({drafts: {<name>: {stage, status, where}}}), holds each draft's progress
+   line, so a session can update every status by replacing that one file.
    Only the site's admin account can list or read that bucket, so nothing about a draft (not even its name) is in the
    public site. This file is loaded only after an admin sign-in is found in the browser:
    - on the homepage (by /drafts/tiles.js) it adds greyed "Not public" tiles under the public ones;
@@ -29,6 +31,9 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function statusLine(d) {
+    return d.status || d.stage ? '<p class="st">' + (d.stage ? '<b>' + esc(d.stage) + '</b>' : '') + esc(d.status) + '</p>' : '';
+  }
   function typeOf(path) { return TYPES[(String(path).split('.').pop() || '').toLowerCase()] || 'application/octet-stream'; }
 
   // ---------- the sign-in handed to the service worker ----------
@@ -56,8 +61,13 @@
   }
 
   // ---------- reading the bucket ----------
+  function progress(st) {
+    return st.download('_status.json').then(function (d) {
+      return d.data ? d.data.text().then(function (t) { try { return (JSON.parse(t) || {}).drafts || {}; } catch (e) { return {}; } }) : {};
+    }, function () { return {}; });
+  }
   function list(sb) {
-    var st = sb.storage.from(BUCKET);
+    var st = sb.storage.from(BUCKET), prog = progress(st);
     return st.list('', { limit: 200, sortBy: { column: 'name', order: 'asc' } }).then(function (r) {
       if (r.error) throw r.error;
       var slugs = (r.data || []).filter(function (x) { return !x.id && SLUG.test(x.name); }).map(function (x) { return x.name; });
@@ -65,10 +75,14 @@
         return st.download(slug + '/draft.json').then(function (d) {
           return d.data ? d.data.text().then(function (t) { try { return JSON.parse(t); } catch (e) { return {}; } }) : {};
         }).then(function (j) {
-          return {
-            slug: slug, title: String(j.title || slug), blurb: String(j.blurb || ''), category: String(j.category || 'Draft'),
-            sort: isFinite(j.sort) ? +j.sort : 100, thumb: /^[\w.-]+$/.test(j.thumb || '') ? j.thumb : 'thumb.jpg', updated: j.updated || null
-          };
+          return prog.then(function (p) {
+            var q = p[slug] || {};
+            return {
+              slug: slug, title: String(j.title || slug), blurb: String(j.blurb || ''), category: String(j.category || 'Draft'),
+              sort: isFinite(j.sort) ? +j.sort : 100, thumb: /^[\w.-]+$/.test(j.thumb || '') ? j.thumb : 'thumb.jpg', updated: j.updated || null,
+              stage: String(q.stage || j.stage || ''), status: String(q.status || j.status || ''), where: String(q.where || '')
+            };
+          });
         });
       }));
     }).then(function (drafts) {
@@ -105,7 +119,8 @@
           '#drafts .row.draft:hover .thumb{filter:grayscale(.4);opacity:.9}' +
           '#drafts .np{display:inline-flex;align-items:center;gap:7px;color:#f5c78f}' +
           '#drafts .np::before{content:"";width:6px;height:6px;border-radius:50%;border:1.5px dashed currentColor}' +
-          '#drafts .shelf span{color:var(--dim)}#drafts .thumb .ph{display:grid;place-items:center;height:100%;font:500 11px/1 var(--mono);color:var(--dim)}';
+          '#drafts .shelf span{color:var(--dim)}#drafts .thumb .ph{display:grid;place-items:center;height:100%;font:500 11px/1 var(--mono);color:var(--dim)}' +
+          '#drafts .row.draft p.st{opacity:1;color:#f5c78f;font-size:.92em;margin-top:6px}#drafts .row.draft p.st b{font-weight:600;margin-right:6px}';
         document.head.appendChild(css);
         var sec = document.createElement('section');
         sec.id = 'drafts';
@@ -113,9 +128,9 @@
         sec.innerHTML = '<div class="shelf"><h2 id="drafts-h">Not public</h2><span>Only you can see these</span></div><ul class="bench">' +
           drafts.map(function (d) {
             return '<li><a class="row draft" href="/drafts/?open=' + encodeURIComponent(d.slug) + '">' +
-              '<span class="thumb">' + (d.thumbUrl ? '<img src="' + esc(d.thumbUrl) + '" alt="" loading="lazy">' : '<span class="ph">Draft</span>') + '</span>' +
+              '<span class="thumb">' + (d.thumbUrl ? '<img src="' + esc(d.thumbUrl) + '" alt="" loading="lazy">' : '<span class="ph">No screenshot yet</span>') + '</span>' +
               '<div><div class="meta"><span>' + esc(d.category) + '</span><span class="np">Not public</span></div><h3>' + esc(d.title) + '</h3>' +
-              (d.blurb ? '<p>' + esc(d.blurb) + '</p>' : '') + '</div></a></li>';
+              (d.blurb ? '<p>' + esc(d.blurb) + '</p>' : '') + statusLine(d) + '</div></a></li>';
           }).join('') + '</ul>';
         var more = document.getElementById('more') || document.querySelector('main section:last-of-type');
         if (more && more.parentNode) more.parentNode.insertBefore(sec, more.nextSibling);
@@ -187,11 +202,21 @@
     function index(sb) {
       say('<p class="muted">Loading drafts…</p>');
       return list(sb).then(function (drafts) {
-        say('<p class="eyebrow">Only you can see these</p><h1>Drafts</h1><p>Miniatures that aren’t public yet. <a href="/admin/#drafts">Manage drafts</a></p>' +
+        if (!document.getElementById('dl-css')) {
+          var css = document.createElement('style'); css.id = 'dl-css';
+          css.textContent = '.item.draft .ph{display:grid;place-items:center;aspect-ratio:4/3;border:1px dashed var(--edge);border-radius:8px;margin-bottom:10px;font:500 11px/1 var(--mono);color:var(--dim)}' +
+            '.item.draft .row1{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.item.draft .stage{font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--sub);border:1px solid var(--edge);padding:5px 7px;border-radius:6px}' +
+            '.item.draft .cat{font:500 12px/1.3 var(--mono);color:var(--dim);margin-top:10px}.item.draft p.st{color:var(--warn)}';
+          document.head.appendChild(css);
+        }
+        say('<p class="eyebrow">Only you can see these</p><h1>Drafts</h1><p>Miniatures that aren’t public yet, ' + drafts.length + ' in all. <a href="/admin/#drafts">Manage drafts</a></p>' +
           (drafts.length ? '<div class="dlist">' + drafts.map(function (d) {
             return '<a class="item draft" href="/drafts/?open=' + encodeURIComponent(d.slug) + '">' +
-              (d.thumbUrl ? '<img src="' + esc(d.thumbUrl) + '" alt="" loading="lazy">' : '') +
-              '<span class="lock">Not public</span><h3>' + esc(d.title) + '</h3>' + (d.blurb ? '<p>' + esc(d.blurb) + '</p>' : '') + '</a>';
+              (d.thumbUrl ? '<img src="' + esc(d.thumbUrl) + '" alt="" loading="lazy">' : '<span class="ph">No screenshot yet</span>') +
+              '<span class="row1"><span class="lock">Not public</span>' + (d.stage ? '<span class="stage">' + esc(d.stage) + '</span>' : '') + '</span>' +
+              '<p class="cat">' + esc(d.category) + '</p><h3>' + esc(d.title) + '</h3>' + (d.blurb ? '<p>' + esc(d.blurb) + '</p>' : '') +
+              (d.status ? '<p class="st">' + esc(d.status) + '</p>' : '') +
+              '<p class="when">' + (d.where ? esc(d.where) : '') + (d.updated ? (d.where ? ' · ' : '') + 'updated ' + esc(String(d.updated).slice(0, 10)) : '') + '</p></a>';
           }).join('') + '</div>' : '<p class="empty">No drafts yet.</p>'));
       });
     }

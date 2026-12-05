@@ -10,7 +10,7 @@
     });
   }
   (window.supabase ? Promise.resolve() : load('/admin/supabase-2.118.0.js'))
-    .then(function () { return window.LMDrafts ? null : load('/drafts/drafts.js?v=2'); })
+    .then(function () { return window.LMDrafts ? null : load('/drafts/drafts.js?v=3'); })
     .then(function () { return window.LMDrafts.tiles(); })
     .catch(function () {});
 })();

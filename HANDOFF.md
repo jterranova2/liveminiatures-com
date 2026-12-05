@@ -80,6 +80,10 @@ These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AG
 - Justin's step (his accounts): verify the domain in Google Search Console (DNS TXT at the registrar) and Bing Webmaster Tools, then submit `sitemap.xml`.
 - Small follow-ups: `media/og-home.jpg` still shows the old subline "Real data, live wherever it can be."; remake it with `make_og.py` (shared drive, `liveminiatures/seo/`) if the hero line should match. Suggested to the justinterranova.com sessions: make justinterranova.com/ewr/ name liveminiatures.com/ewr/ as canonical so the two Newark pages don't compete.
 
+## Private drafts shelf (Dec 5)
+
+Justin asked to see every partly built map in one place, for him only. The shelf already existed (homepage greyed tiles and `/drafts/`, admin-only); on Dec 5 the missing builds were added to the private bucket and each card got a stage and progress line from the new `_status.json` (see AGENTS.md, "How a draft is added"). Nine drafts in all. The inventory, where each source lives, and card shots are on the shared drive in `/mnt/project-files/liveminiatures/drafts/`, not here (this repo is public). Justin has not signed in at `/admin/` yet, so he sees nothing until he does once with Google.
+
 ## Next, in order
 
 1. San José look check (Dec 5): passed. Live shots next to Newark on branch `swarm/sjc-check`; same engine, card and lighting.

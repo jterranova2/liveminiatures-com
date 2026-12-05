@@ -21,6 +21,8 @@ Static GitHub Pages site. No build step. Push to `main` and Pages deploys it.
 
 Sign in at `/admin/`, open Drafts, New draft. Give it a title, a short slug, a category and a one-line blurb, pick the build folder (it must hold `index.html`; use relative paths, Vite `base: './'`), pick a thumbnail, Save. It then shows as a greyed "Not public" tile on the homepage, for the admin only, and opens at `/drafts/<slug>/`.
 
+Progress lines: `_status.json` at the bucket root holds `{drafts: {<slug>: {stage, status, where}}}`. The shelf (homepage and `/drafts/`) shows each draft's stage and status from it, so all progress lines are updated by replacing that one file. Its name starts with `_`, so it is never listed as a draft. Keep it current when a draft moves.
+
 To make a draft public: copy its build into a root folder here, add the tile, Progress card and sitemap entry, push, then remove the draft in Admin > Drafts.
 
 ## Search and sharing (Dec 5)
