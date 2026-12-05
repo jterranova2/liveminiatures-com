@@ -14,7 +14,12 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 
 1. Port polish in its source build (Desktop Engine, harbor-v4): carry over the even corner fog from `port/assets/index-*.css`, nudge the camera east so the airfield strip leaves the bottom-left corner, larger and consistent ship tags, more variety in the yards.
 2. California grid (`/cali/`): stays off until it passes the side-by-side. Another thread owns it.
-3. Short live-data intro line on each map that really is live, with a risk check.
+3. Intro lines that say what is live: done Dec 5 for San Francisco and the Port (see below). Newark and San José run on justinterranova.com from their own source builds; their intro lines were left alone. If wanted, the Newark and San José sessions can add "with live flights, runways and weather from public feeds" in their source, after a risk check.
+
+## Local edits a source rebuild must carry over
+
+- `sf/index.html`: the OpenStreetMap credit lines, the desktop fog (`sf/assets/sf-Fg4wNt7q.js`), and the intro line under the title ("A personal project: a small model of San Francisco and the bay, lit by the real sun and the current weather."), hidden on preview links with `?time`, `?cloud` or `?wx`.
+- `port/index.html` and `port/assets/index-*.css`: the even corner fog, and the intro line "…with simulated ships and the latest weather and water levels." Never the word "live" on the Port (risk review, Dec 5).
 
 ## Where the homepage room script lives
 
