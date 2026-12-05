@@ -93,6 +93,14 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
   - "Ivory Cape" was a real reefer (Ivory Bay class); rename (e.g. "Ivory Marsh", no match found).
   - Picker disclaimer: use the About wording, "Simulated data only. Not affiliated with or endorsed by SC Ports, any terminal operator or any carrier."
   - Optional: the picker title "What data do you have? Pick what you would bring" could read as asking for a carrier's data; alternative "Choose data layers. Pick any, and the map lights up those layers." The "Why this exists" note is safe as written. Other 18 vessel names had no exact match. Hosts unchanged.
+- Dec 5 fifth pass (Claude, source commit fd39dc7 in harbor-v4): the fourth-pass re-review's five fixes and the risk recheck's items, in this build.
+  1. Desktop panel opens folded: tabs, the terminal picker and the first three numbers, with "Show all numbers" at the bottom (picking a ghost or a bay plan opens it). Every desktop camera pads 400 px on the right. Recon has its own framing: the berth plus every ghost marker at the terminal, gate cluster included.
+  2. Desktop Marine, Recon, Equipment, all layers and bay plan look from the water at the berth (inland runs up the screen), so hulls sit whole in front of the cranes with open water below. Crane rate chips show only when zoomed in or under the mouse pointer, and never with the Equipment layer on. Opening a bay plan flies to that ship (zoom at least 4x home) and the panel opens on the plan itself.
+  3. Intermodal: trucks at true scale (about 20 m) with gaps in the gate queue; the queue band is narrower. Leatherman phone frames the gate and its road (the rail ramp stays in the desktop frame).
+  4. Leatherman yard: stacks stay 45 m inside the terminal outline, so no stack overhangs the water. The bay plan panel opens at the plan. Crane bay ranges split the 20 bays evenly (6 cranes: 02-10 ... 66-78).
+  5. All-layers desktop: same sea-side camera, ships on screen; word tags keep 4 px apart; crane chips hidden with Equipment on; yard fill tiles at 26% instead of 42%. Phone Equipment: the cranes banner is off.
+  Risk items: "Silver Tern" is now "Silver Plover" (index.html Next arrival line too); "Ivory Cape" is now "Ivory Marsh". VesselFinder search: no vessel by either name. Picker title "Choose data layers" with "Pick any, and the map lights up those layers."; picker disclaimer now the About wording. recon.js unchanged; credit line and "Why this exists" unchanged.
+  Shots: review/charleston-*.png retaken (18, headless Chrome). Not re-reviewed yet.
 
 ## Local edits a source rebuild must carry over
 
