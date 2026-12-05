@@ -38,3 +38,9 @@ To make a draft public: copy its build into a root folder here, add the tile, Pr
 - The fog of war on /sf/ was tuned in the built file `sf/assets/sf-Fg4wNt7q.js` (the edge canvas, function `v` inside `re`): soft corner fog with long fades, warm near-black, edge middles mostly clear, phone off for now.
 - The SF source project does not have this tuning yet. Port it there before the next SF build, or the next push will undo it. The tuned function is easiest to copy from that file.
 - Phone fog is off on purpose: three reviews found every phone version no better than the plain page. Bring it back only when a fresh side-by-side with Newark says it's clearly better.
+
+## Visit counter and creator menu (Dec 5)
+
+- `t.js` must never send or store an IP address, a name or an email. Only city, region, country, network owner and the position rounded to 0.1° from the GeoJS lookup.
+- The creator menu never says it identifies a person. It names a network's owner, and only when that owner isn't an internet provider, phone network or cloud.
+- A change to what is counted also updates the privacy line on `/about/`.
