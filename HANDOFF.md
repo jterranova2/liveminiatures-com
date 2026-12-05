@@ -13,6 +13,10 @@ These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AG
 - San Francisco's homepage picture (`media/sf*.webp`, day, dusk, night): a closer angle with the Golden Gate, downtown and the Bay Bridge in frame (Dec 5). Camera for a reshoot: default view, `?time=HHMM&wx=clear`, right-drag up 160 px, zoom in twice, right-drag left 160 px, zoom in twice more, at 1200x900.
 - Before/after shots of the glass change: `/mnt/project-files/liveminiatures/home/glass-*` (on the project's shared drive, not in this repo).
 
+## Homepage headline (Dec 5)
+- Justin, Dec 5: "Real Places Built Small Live Data. So that it captures all the elements of it in one headline." The h1 now reads "Real places, built small." with "Live data." on its own line (`.h1c`), same size. Social titles unchanged.
+- Risk review (fresh reviewer): passed; "Live data" holds because the airports show live flights, San Francisco live light and weather, and the port live weather and water levels, while its ships stay labelled Simulated on the page.
+
 ## Homepage stand: layout 1 and the cool room (live Dec 5, main 52419ff)
 - Justin, Dec 5, after the sketch round: "I like the style of the table of the one we already have, and I like the angle of 1 ... I kind of like the background of B." He turned down every new table (reeded edge, marble, lacquer, glass), so the table itself is unchanged.
 - Phone (layout 1): the stand is smaller (`PHONE_EL` 36, `PHONE_FILL` .72, capped so about 60 px stay clear on each side for the arrows on narrow phones); the arrows sit 29 px in from the stage edges. No model peeks in any more: on the first phone visit in a session (`lm-tt-nudge`) the arrows glow once. Swipe, arrows, dots and tap-to-open work as before.
