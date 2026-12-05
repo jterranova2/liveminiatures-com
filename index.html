@@ -101,13 +101,15 @@
 </script>
 <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="assets/turntable-98346527.js">
+<link rel="modulepreload" href="assets/turntable-48ac3003.js">
 <link rel="modulepreload" href="assets/three-0.160.0.module.min.js">
 <script>
 // The stand needs WebGL and modules; without them the page shows the plain collection list instead.
 try { var c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl');
   if (g && 'noModule' in HTMLScriptElement.prototype) { document.documentElement.classList.add('tt-on'); var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
 } catch (e) {}
+// If the stand's script never started (it runs before the page's load event), show the plain list instead.
+addEventListener('load', function () { if (!window.lmTurn) document.documentElement.classList.remove('tt-on'); });
 </script>
 <style>
 /* Live Miniatures home: a dark showroom with one still pedestal table under a spotlight, one model on it
@@ -239,21 +241,24 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 @media (max-width:900px){.rack{grid-template-columns:minmax(0,1fr)}.tile{flex-direction:row}.shot{flex:0 0 42%;aspect-ratio:auto;min-height:150px;border-bottom:0;border-right:1px solid var(--edge)}.cap{justify-content:center}.cap>div{flex:none}}
 /* Phone and narrow windows: words, then the stand, then the model, then the list */
 @media (max-width:899px){
-  .hall,.tt-on .hall{display:block;min-height:0;padding:78px 0 8px}
+  .hall,.tt-on .hall{display:block;min-height:0;padding:74px 0 8px}
   .tt-hero,.tt-on .tt-info{padding-inline:clamp(16px,4.5vw,48px)}
   .tt-hero h1{font-size:clamp(34px,8.8vw,48px)}
   .tt-hero .h1b{margin-top:8px;font-size:clamp(20px,5.2vw,26px)}
   .tt-hero .by{margin-top:10px}
-  .tt-on .tt-stage{position:relative;inset:auto;height:min(94vw,470px);-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 88%,transparent)}
-  .tt-on .tt-arrows{display:none}
+  /* the stand takes the height left on the first screen (the script measures the words above and below it) */
+  .tt-on .tt-stage{position:relative;inset:auto;height:clamp(230px,calc(100vh - var(--tt-chrome,440px)),100vw);height:clamp(230px,calc(100svh - var(--tt-chrome,440px)),100vw);-webkit-mask-image:linear-gradient(transparent,#000 4%,#000 94%,transparent);mask-image:linear-gradient(transparent,#000 4%,#000 94%,transparent)}
+  .tt-arr{width:42px;height:42px;margin:-21px 0 0 -21px;font-size:21px;background:rgba(7,4,3,.66);border-color:rgba(210,172,104,.7)}
+  .tt-arrows.nudge .tt-arr{animation:tt-nudge 1.7s ease .1s}
+  @keyframes tt-nudge{40%{transform:scale(1.18);background:rgba(210,172,104,.3);box-shadow:0 0 18px rgba(210,172,104,.45)}}
   .tt-on .tt-info{margin:0;border:0;padding-top:2px;text-align:center;max-width:none}
   .tt-kind{justify-content:center}
   .tt-desc{margin-inline:auto}
   .tt-info h2{margin-top:10px}
-  .tt-desc{margin-top:8px;font-size:16px}
+  .tt-desc{margin-top:8px;font-size:16px;line-height:1.45;min-height:2.9em}
   .tt-go{margin-top:18px}
-  .tt-count{margin-top:14px;font-size:11.5px}
-  .tt-dots{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;margin-top:6px}
+  .tt-count{margin-top:12px;font-size:11.5px}
+  .tt-dots{display:flex;align-items:center;justify-content:center;gap:4px;min-height:40px;margin-top:2px}
   .tt-d{width:28px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
   .tt-d::after{content:"";width:8px;height:8px;border-radius:50%;background:#4a3a2e;transition:background .2s,transform .2s}
   .tt-d[aria-current=true]::after{background:var(--brass);transform:scale(1.25)}
@@ -347,7 +352,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   </section>
 </main>
 <script src="/sky.js"></script>
-<script type="module" src="assets/turntable-98346527.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
+<script type="module" src="assets/turntable-48ac3003.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">

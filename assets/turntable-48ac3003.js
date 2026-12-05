@@ -1,0 +1,429 @@
+/* Live Miniatures homepage: one model at a time on a round display stand, lit like a gallery piece.
+   The stand holds still at a set angle (only a slight lean toward the pointer on a computer). Click or tap the
+   model or its stand to open that map. The models come from the #collection tiles in the page (name, kind,
+   clock zone, badge, picture, words, link), so a new public tile shows up here with no change to this file.
+   Arrows, dots, the list and the left/right keys change the model. On a phone the stand and words are sized to fit
+   one screen, the model follows a sideways swipe and slides off as the next slides on, and on the first visit it
+   nudges aside once to show the next model waiting at the edge.
+   It draws only when something changes. If WebGL or this file fails, the page drops the `tt-on` class and
+   shows the plain collection list instead. */
+import * as THREE from './three-0.160.0.module.min.js';
+
+const root = document.documentElement;
+const off = () => root.classList.remove('tt-on');
+try { start(); } catch (e) { off(); }
+
+function start() {
+  const $ = id => document.getElementById(id);
+  const tiles = [...document.querySelectorAll('#collection a.tile[data-key]')];
+  if (!tiles.length) { off(); return; }
+  const M = tiles.map(t => {
+    const img = t.querySelector('img');
+    const badge = t.querySelector('.live');
+    const p = t.querySelector('.cap p');
+    const go = t.querySelector('.go');
+    return {
+      name: t.dataset.name, short: t.dataset.short || t.dataset.name, kind: t.dataset.kind, tz: t.dataset.tz || null,
+      badge: badge ? badge.textContent.trim() : '', sim: badge ? badge.classList.contains('sim') : false,
+      img: img.getAttribute('src'), thumb: img.currentSrc || img.getAttribute('src'),
+      w: +img.getAttribute('width') || 4, h: +img.getAttribute('height') || 3,
+      desc: p ? p.textContent.trim() : '', href: t.href, go: go ? go.textContent.trim() : 'Open'
+    };
+  });
+
+  const canvas = $('tt-c'), stage = $('tt-stage'), hall = $('hall'), info = $('tt-info');
+  const phoneQ = matchMedia('(max-width:899px)');
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: false, powerPreference: 'high-performance'});
+  } catch (e) { off(); return; }
+  let cur = 0;
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  $('tt-rail').innerHTML = M.map((m, i) => `<button type="button" class="tt-thumb" data-tt-i="${i}" aria-current="${i === 0}"><img src="${esc(m.thumb)}" alt="" width="168" height="105" decoding="async"><span>${esc(m.short)}</span></button>`).join('');
+  $('tt-dots').innerHTML = `<button type="button" class="tt-pn" data-tt-step="-1" aria-label="Previous model">‹</button>` +
+    M.map((m, i) => `<button type="button" class="tt-d" data-tt-i="${i}" aria-label="${esc(m.name)}" aria-current="${i === 0}"></button>`).join('') +
+    `<button type="button" class="tt-pn" data-tt-step="1" aria-label="Next model">›</button>`;
+
+  function clockText(m) {
+    if (!m.tz) return '';
+    try { return new Intl.DateTimeFormat('en-US', {timeZone: m.tz, hour: 'numeric', minute: '2-digit', timeZoneName: 'short'}).format(new Date()); } catch (e) { return ''; }
+  }
+  const hint = () => phoneQ.matches ? (coarse ? 'swipe for more · tap to open' : 'drag for more · click to open')
+    : (coarse ? 'tap the model to open it' : 'click the model to open it');
+  const countText = i => `${i + 1} / ${M.length} · ${hint()}`;
+  function fill(i) {
+    const m = M[i];
+    $('tt-kind').textContent = m.kind;
+    $('tt-badge').textContent = m.badge;
+    $('tt-badge').hidden = !m.badge;
+    $('tt-badge').classList.toggle('sim', m.sim);
+    $('tt-clock').textContent = clockText(m);
+    $('tt-name').textContent = m.name;
+    $('tt-desc').textContent = m.desc;
+    $('tt-go').href = m.href;
+    $('tt-go').firstChild.textContent = m.go + ' ';
+    $('tt-count').textContent = countText(i);
+    hall.querySelectorAll('[data-tt-i]').forEach(b => b.setAttribute('aria-current', String(+b.dataset.ttI === i)));
+  }
+  fill(0);
+  setInterval(() => { $('tt-clock').textContent = clockText(M[cur]); }, 30000);
+
+  /* renderer and room */
+  renderer.setPixelRatio(Math.min(devicePixelRatio, phoneQ.matches ? 2 : 1.75));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const BG = 0x070403;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(BG);
+  scene.fog = new THREE.FogExp2(BG, 0.07);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+
+  /* soft reflections: a dark room with one big warm softbox overhead and two dim ones at the sides */
+  {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const env = new THREE.Scene();
+    env.background = new THREE.Color(0x050302);
+    const box = (w, h, c, k, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide}));
+      m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+    };
+    box(5, 5, 0xffe4c2, 5, 0, 7, 1.5);
+    box(3, 4, 0xffd2a4, 1.2, -6, 2.5, 4);
+    box(2.5, 4, 0xffc18a, 1.4, 6, 3, -4);
+    scene.environment = pmrem.fromScene(env, 0.03).texture;
+    pmrem.dispose();
+  }
+
+  /* the lights: a gallery spot on the model, a low warm fill, a rim from behind */
+  scene.add(new THREE.HemisphereLight(0xffe9d2, 0x0e0704, 0.32));
+  const fillL = new THREE.DirectionalLight(0xffd9b4, 0.42); fillL.position.set(-4, 2.4, 6); scene.add(fillL);
+  const wash = new THREE.SpotLight(0xffd2a6, 22, 0, .45, 1, 2); wash.position.set(-1.6, 1.5, 5); wash.target.position.set(0, .45, 0); scene.add(wash, wash.target);
+  const rim = new THREE.DirectionalLight(0xffbe82, 0.9); rim.position.set(2.5, 4.5, -6); scene.add(rim);
+  const spot = new THREE.SpotLight(0xfff0dc, 120, 0, 0.36, 0.7, 2);
+  spot.position.set(0.3, 6.6, 1.4); spot.target.position.set(0, 0.95, 0);
+  spot.castShadow = true; spot.shadow.mapSize.set(phoneQ.matches ? 1024 : 2048, phoneQ.matches ? 1024 : 2048);
+  spot.shadow.bias = -0.0003; spot.shadow.normalBias = 0.01; spot.shadow.radius = 5;
+  scene.add(spot, spot.target);
+
+  /* procedural textures: walnut grain for the column, soft round pools of light */
+  function grain() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#5b321d'; g.fillRect(0, 0, 1024, 256);
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 260; i++) {
+      const x = rnd() * 1024, w = 1 + rnd() * 5, dark = rnd() < .6;
+      g.fillStyle = dark ? `rgba(28,12,5,${.08 + rnd() * .22})` : `rgba(170,110,70,${.05 + rnd() * .12})`;
+      g.beginPath(); g.moveTo(x, 0);
+      for (let y = 0; y <= 256; y += 16) g.lineTo(x + Math.sin(y * .02 + i) * 3, y);
+      g.lineTo(x + w, 256);
+      for (let y = 256; y >= 0; y -= 16) g.lineTo(x + w + Math.sin(y * .02 + i) * 3, y);
+      g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1);
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  function pool(inner, outer) {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    r.addColorStop(0, `rgba(255,255,255,${inner})`); r.addColorStop(.45, `rgba(255,255,255,${inner * .45})`); r.addColorStop(1, `rgba(255,255,255,${outer})`);
+    g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  }
+
+  /* the stand: a pedestal table. An ebony foot, a turned walnut column, and a round ebony top with a brass
+     edge and a dark velvet inset that the model sits on. */
+  const ebony = new THREE.MeshPhysicalMaterial({color: 0x1a0d07, roughness: .55, clearcoat: .25, clearcoatRoughness: .45, envMapIntensity: .35});
+  const walnut = new THREE.MeshPhysicalMaterial({map: grain(), color: 0xd29a70, roughness: .48, clearcoat: .45, clearcoatRoughness: .3, envMapIntensity: .5});
+  const brass = new THREE.MeshStandardMaterial({color: 0xc9a46a, roughness: .3, metalness: 1, envMapIntensity: 1.1});
+  const velvet = new THREE.MeshPhysicalMaterial({color: 0x120d0b, roughness: 1, sheen: 1, sheenRoughness: .6, sheenColor: new THREE.Color(0x4a3a30), envMapIntensity: .2});
+  const floorM = new THREE.MeshStandardMaterial({color: 0x120a07, roughness: .7, envMapIntensity: .2});
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), floorM);
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), new THREE.MeshBasicMaterial({map: pool(.5, 0), color: 0x2a160b, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false}));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = .003; scene.add(glow);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(22, 12), new THREE.MeshBasicMaterial({map: pool(.5, 0), color: 0x1e1008, transparent: true, depthWrite: false, fog: false}));
+  back.position.set(0, 2.6, -7); scene.add(back);
+
+  const standParts = [];
+  const add = (geo, mat, y, parent = scene) => { const o = new THREE.Mesh(geo, mat); o.position.y = y; o.castShadow = o.receiveShadow = true; parent.add(o); standParts.push(o); return o; };
+  const TOP = .9;
+  add(new THREE.CylinderGeometry(.86, .92, .07, 96), ebony, .035);
+  add(new THREE.TorusGeometry(.865, .012, 12, 128), brass, .07).rotation.x = Math.PI / 2;
+  /* the column's profile, bottom to top: a wide foot, a slim waist, a flared collar under the top */
+  const prof = [[.0, .07], [.6, .07], [.6, .1], [.5, .14], [.4, .22], [.33, .36], [.3, .5], [.31, .62], [.36, .72], [.46, .79], [.5, .815], [.0, .815]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  add(new THREE.LatheGeometry(prof, 96), walnut, 0);
+  add(new THREE.CylinderGeometry(1.24, 1.2, .07, 128), ebony, TOP - .05);
+  add(new THREE.TorusGeometry(1.24, .016, 12, 160), brass, TOP - .015).rotation.x = Math.PI / 2;
+  const holder = new THREE.Group(); holder.position.y = TOP; scene.add(holder);
+  add(new THREE.CylinderGeometry(1.16, 1.16, .012, 128), velvet, -.009, holder);
+
+  /* each model: a stone-gray base with its picture on top, drawn unlit so it keeps its own contrast */
+  const loader = new THREE.TextureLoader();
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const stone = new THREE.MeshStandardMaterial({color: 0x77726b, roughness: .75, envMapIntensity: .5});
+  const stoneTop = new THREE.MeshStandardMaterial({color: 0xbcb5a9, roughness: .65, envMapIntensity: .5});
+  let dirty = true;
+  const BASE_Y = -.003;
+  const blocks = M.map(m => {
+    const g = new THREE.Group();
+    const aspect = m.h / m.w, W = aspect < .62 ? 1.86 : 1.74, D = W * aspect;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(W + .06, .08, D + .06), [stone, stone, stoneTop, stone, stone, stone]);
+    base.position.y = .04; base.castShadow = base.receiveShadow = true; g.add(base);
+    const tex = loader.load(m.img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.needsUpdate = true; dirty = true; wake(); });
+    const topMat = new THREE.MeshBasicMaterial({map: tex, color: 0xffffff, toneMapped: false});
+    const top = new THREE.Mesh(new THREE.BoxGeometry(W, .014, D), [stone, stone, topMat, stone, stone, stone]);
+    top.position.y = .087; top.castShadow = top.receiveShadow = true; g.add(top);
+    g.position.y = BASE_Y; g.visible = false; holder.add(g);
+    return g;
+  });
+  blocks[0].visible = true;
+
+  /* the set angle: turned a little so the base shows depth, and the map still reads */
+  const ANGLE = -0.2;
+  holder.rotation.y = ANGLE;
+  const PHONE_EL = 46, PHONE_FILL = .96, OUT = 2.9;
+  /* slide a model sideways across the screen, whatever angle the stand is turned to */
+  function setX(o, d) {
+    const a = holder.rotation.y;
+    o.position.x = d * Math.cos(a); o.position.z = d * Math.sin(a); o.userData.x = d;
+  }
+  function endNudge() {
+    nudge = null;
+    blocks.forEach((o, j) => { if (j !== cur) { o.visible = false; setX(o, 0); } });
+    dirty = true; wake();
+  }
+
+  /* on a phone the stand gets whatever height is left on the first screen after the words above and below it */
+  const hero = hall.querySelector('.tt-hero');
+  function sizeStage() {
+    if (!phoneQ.matches) { hall.style.removeProperty('--tt-chrome'); return; }
+    const h = hall.getBoundingClientRect(), he = hero.getBoundingClientRect(), inf = info.getBoundingClientRect();
+    const chrome = Math.round(he.bottom - h.top + inf.height + 12);
+    if (Math.abs(chrome - (parseFloat(hall.style.getPropertyValue('--tt-chrome')) || 0)) > 1) hall.style.setProperty('--tt-chrome', chrome + 'px');
+  }
+  const sizer = new ResizeObserver(sizeStage); sizer.observe(hero); sizer.observe(info);
+  sizeStage();
+
+  /* framing: a phone looks down at the stand and fits it to the stage both ways; a computer centres it right of the words */
+  const rimPts = [];
+  for (let k = 0; k < 32; k++) {
+    const a = k / 32 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    rimPts.push([1.26 * c, TOP + .01, 1.26 * s], [1.26 * c, TOP - .09, 1.26 * s], [.92 * c, 0, .92 * s]);
+  }
+  function bbox() {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of rimPts) { const [x, y] = toScreen(p[0], p[1], p[2]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return {x0, x1, y0, y1};
+  }
+  let W = 1, H = 1, phone = phoneQ.matches, ppu = 100;
+  function frame() {
+    phone = phoneQ.matches;
+    sizeStage();
+    $('tt-count').textContent = countText(cur);
+    const r = stage.getBoundingClientRect();
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    camera.clearViewOffset();
+    if (phone) {
+      const el = PHONE_EL * Math.PI / 180;
+      camera.fov = 30; camera.position.set(0, .55 + 6 * Math.sin(el), 6 * Math.cos(el)); camera.lookAt(0, .55, 0);
+      camera.updateProjectionMatrix();
+      /* as big as the stage allows: fit the stand's width and height, then centre it */
+      let b = bbox();
+      const k = Math.max((b.x1 - b.x0) / (W * PHONE_FILL), (b.y1 - b.y0) / (H * .9));
+      camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * k) * 180 / Math.PI;
+      camera.updateProjectionMatrix();
+      b = bbox();
+      camera.setViewOffset(W, H, (b.x0 + b.x1) / 2 - W / 2, (b.y0 + b.y1) / 2 - H / 2, W, H);
+      camera.updateProjectionMatrix();
+      ppu = (b.x1 - b.x0) / 2.52;
+    } else {
+      camera.fov = 27; camera.position.set(0, 5.5, 6.7); camera.lookAt(0, .7, 0);
+      const infoRight = info.getBoundingClientRect().right - r.left;
+      const padR = parseFloat(getComputedStyle(hall).paddingRight) || 0;
+      const room = W - padR - infoRight;
+      camera.setViewOffset(W, H, -Math.max(0, infoRight + room / 2 - W / 2), -H * .03, W, H);
+      camera.updateProjectionMatrix();
+      const e = extent(), fit = room - 2 * 96;
+      if (fit > 120 && e.r - e.l > fit) camera.fov = Math.min(50, 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * (e.r - e.l) / fit) * 180 / Math.PI);
+    }
+    camera.updateProjectionMatrix();
+    placeArrows();
+    dirty = true; wake();
+  }
+  const v = new THREE.Vector3();
+  function toScreen(x, y, z) { v.set(x, y, z).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }
+  /* the stand's left and right edges on screen, and the height of its top */
+  function extent() {
+    const [a] = toScreen(-.92, .04, 0), [b] = toScreen(.92, .04, 0), [c, y] = toScreen(-1.26, TOP - .04, 0), [d] = toScreen(1.26, TOP - .04, 0);
+    return {l: Math.min(a, c), r: Math.max(b, d), y};
+  }
+  function placeArrows() {
+    const e = extent();
+    if (phone) {
+      /* on a phone the arrows sit on the stand's left and right edges */
+      const r = stage.getBoundingClientRect(), h = hall.getBoundingClientRect(), y = e.y + r.top - h.top;
+      $('tt-prev').style.left = (r.left - h.left + 26) + 'px'; $('tt-prev').style.top = y + 'px';
+      $('tt-next').style.left = (r.right - h.left - 26) + 'px'; $('tt-next').style.top = y + 'px';
+      return;
+    }
+    $('tt-prev').style.left = (e.l - 44) + 'px'; $('tt-prev').style.top = e.y + 'px';
+    $('tt-next').style.left = (e.r + 44) + 'px'; $('tt-next').style.top = e.y + 'px';
+  }
+  new ResizeObserver(frame).observe(stage);
+  phoneQ.addEventListener('change', frame);
+
+  /* switching models: the old one sinks into the stand, the new one rises */
+  let sw = null, nudge = null, drag = 0, dragTo = 0;
+  function go(i, dir) {
+    const n = M.length;
+    i = (i + n) % n;
+    if (i === cur && !sw) return;
+    if (!dir) dir = (i - cur + n) % n <= n / 2 ? 1 : -1;
+    if (nudge) endNudge();
+    sw = {from: cur, to: i, t: still ? .999 : 0, dir, slide: phone, x0: blocks[cur].userData.x || 0};
+    cur = i; fill(i); drag = dragTo = 0; wake();
+  }
+  $('tt-prev').onclick = () => go(cur - 1, -1);
+  $('tt-next').onclick = () => go(cur + 1, 1);
+  hall.addEventListener('click', e => {
+    const b = e.target.closest('[data-tt-i],[data-tt-step]');
+    if (!b) return;
+    if (b.dataset.ttStep) go(cur + +b.dataset.ttStep); else go(+b.dataset.ttI);
+  });
+  addEventListener('keydown', e => {
+    if (!inView || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (e.key === 'ArrowLeft') go(cur - 1);
+    if (e.key === 'ArrowRight') go(cur + 1);
+  });
+
+  /* pointing at the model: it lifts a touch and the pointer becomes a hand; a click or tap opens its map */
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function hit(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    return ray.intersectObjects([blocks[cur], ...standParts], true).length > 0;
+  }
+  let hover = false, lift = 0, lean = 0, leanTo = 0, down = null;
+  stage.addEventListener('pointermove', e => {
+    if (down && phone && !sw) {
+      /* the model follows a sideways swipe */
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      if (down.moved || (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy))) {
+        down.moved = true; dragTo = Math.max(-1.5, Math.min(1.5, dx / ppu)); wake();
+      }
+    }
+    if (e.pointerType === 'mouse') {
+      const h = !sw && hit(e);
+      if (h !== hover) { hover = h; stage.style.cursor = h ? 'pointer' : ''; $('tt-go').classList.toggle('hot', h); wake(); }
+      const r = stage.getBoundingClientRect();
+      leanTo = still ? 0 : ((e.clientX - r.left) / r.width - .5) * .12;
+      wake();
+    }
+  });
+  stage.addEventListener('pointerleave', () => { if (hover) { hover = false; stage.style.cursor = ''; $('tt-go').classList.remove('hot'); } leanTo = 0; wake(); });
+  stage.addEventListener('pointerdown', e => { if (nudge) endNudge(); down = {x: e.clientX, y: e.clientY, t: performance.now()}; });
+  stage.addEventListener('pointercancel', () => { down = null; dragTo = 0; wake(); });
+  stage.addEventListener('pointerup', e => {
+    if (!down) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = performance.now() - down.t;
+    down = null;
+    if (phone && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) { go(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); return; }
+    dragTo = 0; wake();
+    if (Math.hypot(dx, dy) < 10 && dt < 700 && !sw && hit(e)) location.assign(M[cur].href);
+  });
+
+  /* draw only while the stand is on screen, the tab is showing and something is moving */
+  let inView = true, raf = 0;
+  new IntersectionObserver(es => { inView = es[0].isIntersecting; if (inView) wake(); }, {rootMargin: '80px'}).observe(stage);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  function wake() { if (!raf && inView && !document.hidden) { clock.getDelta(); raf = requestAnimationFrame(tick); } }
+
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const clock = new THREE.Clock();
+  function tick() {
+    raf = 0;
+    const dt = Math.min(clock.getDelta(), .05);
+    let moving = false;
+    const k = Math.min(1, dt * 6);
+    const liftTo = hover && !sw ? .035 : 0;
+    if (Math.abs(liftTo - lift) > 1e-4) { lift += (liftTo - lift) * k; moving = true; } else lift = liftTo;
+    if (Math.abs(leanTo - lean) > 1e-4) { lean += (leanTo - lean) * Math.min(1, dt * 3); moving = true; } else lean = leanTo;
+    holder.rotation.y = ANGLE + lean;
+    if (sw && sw.slide) {
+      /* phone: the old model slides off one side as the next slides on from the other */
+      sw.t += dt / .55;
+      const t = Math.min(1, sw.t), q = ease(t), a = blocks[sw.from], b = blocks[sw.to];
+      blocks.forEach((o, j) => { if (j !== sw.from && j !== sw.to) { o.visible = false; setX(o, 0); } });
+      a.visible = b.visible = true; a.position.y = b.position.y = BASE_Y; a.scale.setScalar(1); b.scale.setScalar(1);
+      setX(a, sw.x0 + (-sw.dir * OUT - sw.x0) * q); setX(b, (sw.dir * OUT + sw.x0) * (1 - q));
+      if (t >= 1) { blocks.forEach((o, j) => { o.visible = j === sw.to; setX(o, 0); }); sw = null; }
+      moving = true;
+    } else if (sw) {
+      sw.t += dt / .8;
+      const t = Math.min(1, sw.t);
+      blocks.forEach(o => setX(o, 0));
+      if (t < .45) {
+        const q = ease(t / .45), b = blocks[sw.from];
+        b.position.y = BASE_Y - .14 * q; b.scale.setScalar(1 - .08 * q);
+      } else {
+        blocks.forEach((b, j) => { b.visible = j === sw.to; });
+        const q = ease((t - .45) / .55), b = blocks[sw.to];
+        b.position.y = BASE_Y - .14 * (1 - q); b.scale.setScalar(.92 + .08 * q);
+      }
+      if (t >= 1) { blocks.forEach((b, j) => { b.visible = j === sw.to; b.position.y = BASE_Y; b.scale.setScalar(1); }); sw = null; }
+      moving = true;
+    } else {
+      const b = blocks[cur];
+      b.position.y = BASE_Y + lift;
+      if (Math.abs(dragTo - drag) > 1e-3) { drag += (dragTo - drag) * Math.min(1, dt * (down ? 28 : 9)); moving = true; } else drag = dragTo;
+      let x = drag;
+      if (nudge) {
+        /* first visit on a phone: the model steps aside and the next one peeks in from the right edge */
+        nudge.t += dt / 1.7;
+        const t = Math.min(1, nudge.t), n = Math.sin(Math.PI * t) ** 2, nb = blocks[(cur + 1) % M.length];
+        x -= .3 * n; nb.visible = true; nb.position.y = BASE_Y; setX(nb, OUT - 1 * n);
+        moving = true;
+        if (t >= 1) endNudge();
+      }
+      if (!nudge) {
+        /* while swiping, the neighbouring model follows in from the edge it will come from */
+        const side = drag < -.02 ? 1 : drag > .02 ? -1 : 0;
+        blocks.forEach((o, j) => {
+          const on = side !== 0 && j === (cur + side + M.length) % M.length && j !== cur;
+          if (on) { o.visible = true; o.position.y = BASE_Y; setX(o, side * OUT + drag); }
+          else if (j !== cur && o.visible) { o.visible = false; setX(o, 0); }
+        });
+      }
+      setX(b, x);
+    }
+    if (moving) dirty = true;
+    if (dirty) { renderer.render(scene, camera); dirty = false; }
+    if (moving && inView && !document.hidden) raf = requestAnimationFrame(tick);
+  }
+  frame();
+  canvas.classList.add('on');
+  wake();
+  if (phone && !still && M.length > 1) {
+    let seen = false;
+    try { seen = sessionStorage.getItem('lm-tt-nudge') === '1'; sessionStorage.setItem('lm-tt-nudge', '1'); } catch (e) {}
+    if (!seen) setTimeout(() => {
+      if (sw || down || cur !== 0 || !inView) return;
+      nudge = {t: 0}; document.querySelector('.tt-arrows').classList.add('nudge'); wake();
+    }, 1400);
+  }
+  window.lmTurn = {go, get cur() { return cur; }};
+}

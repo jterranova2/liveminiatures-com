@@ -11,6 +11,15 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 - San Francisco's homepage picture (`media/sf*.webp`, day, dusk, night): a closer angle with the Golden Gate, downtown and the Bay Bridge in frame (Dec 5). Camera for a reshoot: default view, `?time=HHMM&wx=clear`, right-drag up 160 px, zoom in twice, right-drag left 160 px, zoom in twice more, at 1200x900.
 - Before/after shots of the glass change: `/mnt/project-files/liveminiatures/home/glass-*` (on the project's shared drive, not in this repo).
 
+## Homepage phone pass 3 (Dec 5)
+
+- Justin, Dec 5: "doesn't look good on phone ... It doesn't seem like it's sized accordingly and also it's not clear that you can swipe to the left or right on the table to move to the next map ... it just needs to fit better onto a phone screen."
+- Fit: under 900 px the stand gets the height left on the first screen. The script measures the words above and below it into `--tt-chrome` on `#hall`, and CSS sets the stage to `clamp(230px, 100svh - var(--tt-chrome), 100vw)`. The camera (46 degrees down, `PHONE_EL`) then fits the whole stand to the stage both ways and centres it. Descriptions keep two lines of room, so the stand doesn't jump between models.
+- Swipe cues: brass arrows sit on the stand's left and right edges; the model follows your finger and the neighbour slides in from that edge; a swipe, the arrows or the dots slide the old model off one side and the next on from the other. On the first phone visit in a session (`sessionStorage` key `lm-tt-nudge`), the model steps aside once and the next one peeks in from the right while the arrows pulse. Hint line on phones: "swipe for more · tap to open".
+- Safety net: the head script now drops `tt-on` at the page's load event if `window.lmTurn` never appeared (a script that fails to parse doesn't fire `onerror`).
+- Script: `assets/turntable-48ac3003.js`. Rollback: point both references in `index.html` back to `assets/turntable-98346527.js` (pass 2, kept) and restore the CSS from `git show 1941ad2:index.html`.
+- Checked before the push at 390x844, 430x905, 390x664 (Safari with toolbars) and 375x560, plus 1280x800 desktop unchanged; swipe, tap-to-open and the broken-script fallback all tested. Risk review (fresh reviewer): passed.
+
 ## Homepage turntable pass 2 (live Dec 5, main 1941ad2)
 
 - Justin, Dec 5 (voice): "I don't think the table should be spinning per se ... you should be able to click on the table or the link to go into the map deeper ... the table could look better, the lighting could look better ... it could be better optimized on phone."
