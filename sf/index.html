@@ -116,6 +116,11 @@
     <script type="module" crossorigin src="./assets/sf-Fg4wNt7q.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/scene-fjDkTzwT.js">
     <link rel="stylesheet" crossorigin href="./assets/scene-CUqk97n4.css">
+    <style>
+      /* Intro line: says what is live. Hidden in preview links (?time, ?cloud, ?wx), where the sky is fixed. */
+      .caption .intro{font:500 12.5px/1.4 var(--sans);color:var(--card-2);margin:8px 0 0}
+      .caption .intro[hidden]{display:none}
+    </style>
     <style>body.exhibit .caption,body.exhibit #home,body.exhibit #gesture{box-shadow:0 0 0 1px #ffffff47,0 10px 32px #00000059}</style>
   <script src="/t.js" defer></script>
 </head>
@@ -133,6 +138,8 @@
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
       </header>
+      <p class="intro" id="intro">A personal project: a small model of San Francisco and the bay, lit by the real sun and the current weather.</p>
+      <script>if (/[?&](time|cloud|wx)=/.test(location.search)) document.getElementById('intro').hidden = true;</script>
       <p class="summary" id="summary" role="status">&nbsp;</p>
       <p class="wxnote" id="wxnote" hidden></p>
       <p class="disclose">Illustrative model · heights exaggerated · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">© OpenStreetMap</a></p>
