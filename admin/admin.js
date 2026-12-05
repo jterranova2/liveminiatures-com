@@ -109,7 +109,13 @@
     var k = (site || 'liveminiatures.com') + ' ' + (path || '/');
     return MAPS[k] || (site === 'justinterranova.com' ? 'justinterranova.com' : '') + (path || '/');
   }
+  // A path comes from visitors, so it becomes a link only when it is a plain path on the site (never javascript: or //elsewhere).
+  function safePath(p) { return /^\/(?![\/\\])[A-Za-z0-9\/._~%-]{0,119}$/.test(String(p || '/')); }
   function mapUrl(site, path) { return (site === 'justinterranova.com' ? 'https://www.justinterranova.com' : '') + (path || '/'); }
+  function mapLink(site, path) {
+    var name = esc(mapName(site, path));
+    return safePath(path || '/') ? '<a href="' + esc(mapUrl(site, path)) + '" target="_blank" rel="noopener">' + name + '</a>' : name;
+  }
 
   // Who owns the visitor's network. Only a network's owner is known, never the person.
   var NETS = {
@@ -233,18 +239,18 @@
       '<div class="panel"><h2>Companies and schools</h2>' + (orgs.length ? '<ul class="orgs">' + orgs.slice(0, 12).map(function (n) {
         var k = netKind(n.org, n.asn), maps = (n.pages || []).map(function (p) { return mapName(p.site, p.path); });
         return '<li><span class="ico k-' + k + '">' + icon(k) + '</span><div class="grow"><b>' + esc(netName(n.org, n.asn)) + '</b>' +
-          '<span class="m">' + esc((n.cities || []).slice(0, 3).join(', ')) + ' · ' + fmt(n.visitors) + (n.visitors === 1 ? ' person' : ' people') +
+          '<span class="m">' + esc((n.cities || []).slice(0, 3).join(', ')) + ' · ' + fmt(n.visitors) + (n.visitors === 1 ? ' visitor' : ' visitors') +
           ', ' + fmt(n.visits) + (n.visits === 1 ? ' visit' : ' visits') + '</span><span class="m">Looked at ' + esc(maps.slice(0, 4).join(', ')) +
           (maps.length > 4 ? ' and more' : '') + '</span></div><time>' + esc(ago(n.last)) + '</time></li>';
       }).join('') + '</ul>' : '<p class="empty">None yet. Most people browse from home Wi-Fi or a phone, which shows only a city.</p>') +
-      '<p class="note">A company or school shows up when someone visits from its own network, usually at the office or on campus. It names the network, never the person.</p></div></div>';
+      '<p class="note">A company or school shows up when someone visits from its own network, usually at the office or on campus. It names the network, never the person, and a visitor counts once per browser. Network names come from public records and could in theory be faked.</p></div></div>';
 
     // Map and places
     html += '<div class="panel mapbox"><div class="maphead"><h2>Where they are</h2><div class="chips" role="group" aria-label="Map area">' +
       '<button type="button" class="chip' + (state.mapView === 'world' ? ' on' : '') + '" data-m="world">World</button>' +
       '<button type="button" class="chip' + (state.mapView === 'us' ? ' on' : '') + '" data-m="us">US</button></div></div>' +
       '<div id="dotmap">' + dotMap(t.dots || [], state.mapView) + '</div>' +
-      '<p class="note">' + fmt(tot.located) + ' of ' + fmt(tot.visitors) + ' visitors have a place. Places are the city of the visitor’s internet connection, so a phone can show a nearby city.</p></div>';
+      '<p class="note">' + fmt(tot.located) + ' of ' + fmt(tot.visitors) + ' visitors have a place. Places are the city of the visitor’s internet connection, and can be 50 km or more off, especially on phones.</p></div>';
 
     var kinds = {}, kindOrder = ['org', 'school', 'isp', 'mobile', 'cloud'];
     nets.forEach(function (n) { var k = netKind(n.org, n.asn); kinds[k] = (kinds[k] || 0) + (n.visitors || 0); });
@@ -264,7 +270,7 @@
     gorder.sort(function (a, b) { return groups[b] - groups[a]; });
     html += '<div class="grid two">' +
       table('Maps and pages', ['Page', 'Visitors', 'Typical time'], (t.pages || []).map(function (p) {
-        return ['<a href="' + esc(mapUrl(p.site, p.path)) + '" target="_blank" rel="noopener">' + esc(mapName(p.site, p.path)) + '</a>', fmt(p.visitors), secs(p.median_s)];
+        return [mapLink(p.site, p.path), fmt(p.visitors), secs(p.median_s)];
       }), (t.pages || []).map(function (p) { return p.visitors; })) +
       table('Where they came from', ['Source', 'Visitors'], gorder.map(function (g) {
         return [g === 'Direct' ? 'Direct <span class="muted">(typed, bookmarked or opened from an app)</span>' : esc(g), fmt(groups[g])];
@@ -286,7 +292,7 @@
     html += '<p class="note">Tip: when you share a link, add <code>?utm_source=linkedin</code> (or the name of the place you post it). LinkedIn’s phone app often hides where a visit came from, and the tag keeps it.</p>' +
       '<p class="note">Counting started ' + (tot.first_seen ? esc(when(tot.first_seen)) : 'with this panel') + '. Each browser gets a random ID, with no cookies, names or emails. ' +
       'Place and network come from a free lookup of the visitor’s connection that runs in their browser; the IP address itself is never saved. ' +
-      'Robots, browsers that ask not to be tracked, and your own browsers (see Site) are left out.</p>';
+      'Robots, browsers that send Global Privacy Control, and your own browsers (see Site) are left out. Browsers that send Do Not Track, or that are set to a European time zone, are counted without a place.</p>';
     return html;
   }
 
@@ -294,7 +300,7 @@
     if (!recent.length) return '<li class="empty">No visits in this range yet.</li>';
     return recent.slice(0, all ? recent.length : 10).map(function (v) {
       var k = netKind(v.org, v.asn), place = placeOf(v), name = netName(v.org, v.asn);
-      var who = k === 'org' || k === 'school' ? 'Someone at ' + name : place ? 'Someone in ' + place : 'A visitor';
+      var who = k === 'org' || k === 'school' ? 'Someone on the ' + name + ' network' : place ? 'Someone in ' + place : 'A visitor';
       var meta = [];
       if ((k === 'org' || k === 'school') && place) meta.push(place);
       if (k === 'isp') meta.push(name + ' · home or office internet');
@@ -306,7 +312,7 @@
       var seen = {}, maps = [];
       (v.pages || []).forEach(function (p) {
         var key = p.site + p.path; if (seen[key]) return; seen[key] = 1;
-        maps.push('<a href="' + esc(mapUrl(p.site, p.path)) + '" target="_blank" rel="noopener">' + esc(mapName(p.site, p.path)) + '</a>');
+        maps.push(mapLink(p.site, p.path));
       });
       return '<li><span class="ico k-' + k + '">' + icon(k) + '</span><div class="grow"><span><b>' + esc(who) + '</b>' +
         (v.returning ? ' <span class="back">Came back</span>' : '') + '</span><span class="m">' + esc(meta.join(' · ')) + '</span>' +
@@ -383,14 +389,14 @@
         '<tr><td>Active this month</td><td class="r">' + fmt(t.active && t.active.month) + '</td></tr>' +
         '<tr><td>Visitors since counting began</td><td class="r">' + fmt(tot.all_time) + '</td></tr></tbody></table></div></div>';
       html += '<p class="note">Counting started ' + (tot.first_seen ? esc(when(tot.first_seen)) : 'with this panel') +
-        '. Visits are counted anonymously (a random ID per browser, no cookies, names or IP addresses). Robots, browsers that ask not to be tracked, and your own signed-in browsers are left out.</p>';
+        '. Visits are counted with a random ID per browser (no cookies, names or IP addresses). Robots, browsers that send Global Privacy Control, and your own signed-in browsers are left out.</p>';
       box.innerHTML = html;
     });
   }
   function kpi(n, l) { return '<div class="panel kpi"><div class="n">' + n + '</div><div class="l">' + esc(l) + '</div></div>'; }
   function pageLink(p) {
     var path = String(p || '/');
-    return '<a href="' + esc(path) + '" target="_blank" rel="noopener">' + esc(path) + '</a>';
+    return safePath(path) ? '<a href="' + esc(path) + '" target="_blank" rel="noopener">' + esc(path) + '</a>' : esc(path);
   }
   function table(title, heads, rows, weights) {
     var max = Math.max.apply(null, (weights || [1]).concat([1]));

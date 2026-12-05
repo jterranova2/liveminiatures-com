@@ -6,7 +6,7 @@
    Approximate place: once per browser tab session, the browser asks GeoJS (get.geojs.io, free IP lookup on MaxMind
    GeoLite data) for the city and the network owner (an internet provider, company or school) of its connection. Only
    those, plus the city's position rounded to about 10 km, are kept; GeoJS's answer also holds the IP, which is dropped
-   at once. Skipped for browsers that send Do Not Track.
+   at once. Skipped for browsers that send Do Not Track or are set to a European time zone (counted, without a place).
    Off for robots, for browsers that send Global Privacy Control, for the admin's own browsers (the admin page sets
    'lm-count' = 'off'; add ?lm-count=off to a page address to switch a browser off), and on any other site. */
 (function () {
@@ -48,7 +48,7 @@
     set('lm-first', JSON.stringify(first));
   }
   var dev = innerWidth < 700 ? 'phone' : innerWidth < 1100 && matchMedia('(pointer: coarse)').matches ? 'tablet' : 'desktop';
-  var path = (location.pathname || '/').replace(/index\.html$/, '').slice(0, 120);
+  var path = ('/' + (location.pathname || '/').replace(/index\.html$/, '').replace(/[^A-Za-z0-9\/._~%-]/g, '').replace(/^\/+/, '')).slice(0, 120);
   // If the database hasn't had the place columns added yet (lm_creator.sql), it refuses the row; send it again without them.
   var NEW = ['site', 'city', 'region', 'country', 'cc', 'org', 'asn', 'lat', 'lon'];
   function send(rows, again) {
@@ -83,6 +83,8 @@
     try { cached = JSON.parse(get('lm-geo', sessionStorage) || 'null'); } catch (e) {}
     if (cached) return Promise.resolve(cached);
     if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || !window.fetch) return Promise.resolve(null);
+    // No place lookup for browsers set to a European time zone (EU and UK rules ask for consent first); still counted.
+    try { if (/^Europe\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) return Promise.resolve(null); } catch (e) {}
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 2500);
     return fetch(GEO, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
