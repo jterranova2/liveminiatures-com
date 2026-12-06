@@ -351,3 +351,11 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
 - Rain (Justin Dec 6: "too intense... make it fine and delicate, but fuller than a drizzle"; the weather stays tasteful and subtle): 2200 drops (1100 on phones), streaks .014 long (were .042), falling about 0.6 units/s at slightly different speeds (was 1.5), additive at opacity .17 to .32 (was .5 to .9), less wind slant.
 - Cloud shadows fade out with the sun (`uShK = 1 - lampsOn`), so at night there are none.
 - Rollback: point `index.html` at `turntable-1fcfb1eb.js` (dome, sprite clouds).
+
+## Maps: zoom buttons and the menu card open on arrival (live Dec 6)
+- Justin: zoom in and out buttons on all the maps, and the menu card expanded by default so people know it is there ("just be there by default for now"; no auto-collapse).
+- One shared script, `/map-ui.js`, loaded by `/sf/` and `/port/` here and by justinterranova.com `/ewr/` and `/sjc/` (from `https://liveminiatures.com/map-ui.js`, like `t.js`). No map was rebuilt.
+  - Zoom: a +/- pair stacked just above the map's own corner button (Full screen on Newark and San Jose, Reset view on SF, the compass on the Port's phone view where Full screen is hidden), copying that button's colour and shadow. A press sends 10 small wheel steps (deltaY 40) over 10 frames to the element under the map's centre, so it glides and keeps each map's own zoom limits. SF listens on `#stage`, not the canvas, which is why it dispatches at the element under the centre and lets it bubble.
+  - Card: clicks the map's own `#bar` if it is folded (Newark and San Jose phones, the Port everywhere), retrying for about 6 s while the app starts; stops as soon as the visitor touches or types. SF's card is always shown.
+- Still to do: the board edge instead of fog on Newark (and every map), item 5 of "Decided, not built". Newark's source (Peaxy-EWR) has unshipped work on main (night lighting pass, framing B), so the edge needs a branch from the live build.
+- Local note: the Port renders black when served from a plain local server (also without this script); check it on the live site.
