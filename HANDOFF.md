@@ -257,4 +257,12 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
 
 - Justin: people will judge the day and night cycle and the weather. If it's night there, the model is night; if it's raining, show rain and a cloud over it; choppy water moves; SF fog gets a fog layer. "Just be real."
 - Decided: the table models match the real conditions at each place exactly, as far as the data allows. No day-only toggle.
+- Justin (voice, Dec 6): both layers show it, the homepage model and the map you open. Reality comes first, even if rain, cloud or fog makes the map harder to see.
+- Plan, in order, each shipped on its own after review: (1) day, dusk and night from the real sun, with night lights; (2) rain or snow with a cloud over the model, wet look; (3) drifting cloud shadows and flat light when overcast; (4) water that roughens with the wind; (5) fog when visibility is low (SF first). Data: Open-Meteo current conditions (free, no key, all four places in one request). A small line says what is shown ("Night · light rain · 49°F"); if the lookup fails, only the real day or night is shown.
 - Inside each map, make clear what is live: one "Live now" panel listing only what is real at that moment (flights, weather, sun), with anything simulated (the Port's ships) labelled Simulated. To be discussed with Justin before building.
+
+## Map pages: one top bar on every map (live Dec 6)
+
+- Justin (voice, Dec 6): Newark has a top bar back to the homepage and other maps don't; make it consistent across the site.
+- San Francisco and the Port now carry Newark's bar (`.lm-bar` in each page's own `<style>`, fixed, 40 px, z-index 60): home link, place name, Full screen (only where the browser allows it). The home line left their title cards. Cards and top notices sit below the bar (`body .caption`, `body #side`, `body #alert`).
+- Shots in `review/bar/` (not in the repo).

@@ -43,15 +43,32 @@
 #card .lm-home{color:#9a6f2a;margin:12px 16px 0;min-height:22px}
 #card .lm-home+header{padding-top:4px}
 #card .lm-home i{box-shadow:none}
+
+/* the site bar, as on Newark and San José: the way home on the left, the place in the middle, full screen on the right (Justin, Dec 6: the same bar on every map) */
+@font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+.lm-bar{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;height:40px;box-sizing:border-box;margin:0;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));background:#0a0c0d;border-bottom:1px solid #1f2629;color:#eef2f1;font:500 13px/1 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.lm-bar a.lm-home{flex:none;white-space:nowrap;min-height:40px;margin:0;font-size:11px;color:#c79a4f}
+.lm-bar a.lm-home i{box-shadow:0 0 8px rgba(214,170,98,.55)}
+.lm-bar-t{margin:0;min-width:0;color:#7f8b88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-fs{flex:none;min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.lm-fs:focus-visible{outline:2px solid #8ff5cf;outline-offset:2px;border-radius:4px}
+@media (max-width:420px){.lm-bar a.lm-home span{display:none}}
+body #side{top:max(52px,env(safe-area-inset-top))}
+body #alert{top:max(52px,env(safe-area-inset-top))}
+@media (max-width:640px){body #alert{top:auto}}
+body #card{max-height:calc(100svh - 110px)}
+/* full screen lives in the bar now, as on the other maps */
+body #full{display:none}
 </style>
 </head>
 <body>
+<nav class="lm-bar" aria-label="Site"><a class="lm-home" href="/" title="Back to all the miniatures"><i aria-hidden="true"></i>Live Miniatures<span>All maps</span></a><p class="lm-bar-t">New York Harbor · Port Newark</p><button class="lm-fs" type="button" hidden>Full screen</button></nav>
+<script>(function(){var b=document.querySelector(".lm-fs"),d=document;if(!b||!d.fullscreenEnabled)return;b.hidden=false;b.onclick=function(){d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen().catch(function(){})};d.addEventListener("fullscreenchange",function(){b.textContent=d.fullscreenElement?"Exit full screen":"Full screen"})})()</script>
   <canvas id="scene" role="application" aria-label="Map of Port Newark and Elizabeth. Drag to move, scroll or pinch to zoom. On a keyboard, arrow keys move it and plus and minus zoom."></canvas>
   <div id="vignette" aria-hidden="true"></div>
   <div id="labels" aria-hidden="true"></div>
   <div id="side">
     <main id="card" class="sheet fold">
-      <a class="lm-home" href="/" title="Back to all the miniatures"><i aria-hidden="true"></i>Live Miniatures<span>All maps</span></a>
       <header><button id="back" type="button" aria-label="Back">‹</button><h1>Port Newark and Elizabeth Miniature</h1><button id="bar" type="button" aria-expanded="false" aria-controls="ops menu" aria-label="Menu"><span class="live" data-state="backup">Simulated ship traffic · not live positions</span><span class="rw">Reading the weather…</span><i aria-hidden="true"></i></button></header>
       <p id="intro">A personal project: a small paper model of Port Newark and Elizabeth, with simulated ships and the latest weather and water levels. Drag, pinch or scroll to explore.</p>
       <button id="ops" type="button"><b>Weather and water</b> <span>Reading the weather…</span></button>

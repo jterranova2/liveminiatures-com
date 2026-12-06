@@ -146,13 +146,26 @@
 .lm-home:hover span{opacity:1}.lm-home:hover span::before{transform:translateX(-3px)}
 .lm-home:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
 .caption .lm-home{margin:0 0 9px;min-height:24px}
+
+/* the site bar, as on Newark and San José: the way home on the left, the place in the middle, full screen on the right (Justin, Dec 6: the same bar on every map) */
+@font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+.lm-bar{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;height:40px;box-sizing:border-box;margin:0;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));background:#0a0c0d;border-bottom:1px solid #1f2629;color:#eef2f1;font:500 13px/1 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.lm-bar a.lm-home{flex:none;white-space:nowrap;min-height:40px;margin:0;font-size:11px;color:#c79a4f}
+.lm-bar a.lm-home i{box-shadow:0 0 8px rgba(214,170,98,.55)}
+.lm-bar-t{margin:0;min-width:0;color:#7f8b88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-fs{flex:none;min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.lm-fs:focus-visible{outline:2px solid #8ff5cf;outline-offset:2px;border-radius:4px}
+@media (max-width:420px){.lm-bar a.lm-home span{display:none}}
+body .caption{top:56px}
+@media (max-width:640px){body .caption{top:calc(50px + env(safe-area-inset-top))}}
 </style>
 </head>
   <body class="exhibit">
+<nav class="lm-bar" aria-label="Site"><a class="lm-home" href="/" title="Back to all the miniatures"><i aria-hidden="true"></i>Live Miniatures<span>All maps</span></a><p class="lm-bar-t">San Francisco</p><button class="lm-fs" type="button" hidden>Full screen</button></nav>
+<script>(function(){var b=document.querySelector(".lm-fs"),d=document;if(!b||!d.fullscreenEnabled)return;b.hidden=false;b.onclick=function(){d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen().catch(function(){})};d.addEventListener("fullscreenchange",function(){b.textContent=d.fullscreenElement?"Exit full screen":"Full screen"})})()</script>
     <div id="stage"></div>
 
     <aside class="caption folded" id="caption" aria-label="About this view">
-      <a class="lm-home" href="/" title="Back to all the miniatures"><i aria-hidden="true"></i>Live Miniatures<span>All maps</span></a>
       <header class="bar">
         <div class="titles">
           <h1>San Francisco</h1>
