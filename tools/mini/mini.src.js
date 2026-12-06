@@ -613,7 +613,7 @@ void main() {
     const OP1 = 1 - Math.pow(1 - .82, 1 / CL);   /* one layer's share, so the thickest cloud is about 80% opaque */
     let cloudK = 0;   /* how dark the clouds are, 0 fair to 1 storm */
     /* rain: short streaks from the cloud's base to the ground under each one, slanted by the wind */
-    const NR = o.lite ? 500 : 1000, RP = new Float32Array(NR * 6), drops = [];
+    const NR = o.lite ? 1100 : 2200, RP = new Float32Array(NR * 6), drops = [];
     for (let i = 0; i < NR; i++) { const a = rnd() * 6.283, r = CR * 1.1 * Math.sqrt(rnd()), x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r; drops.push([x, z, rnd(), Math.max(height(x, z), WL)]); }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(RP, 3));
     const rainM = new THREE.LineBasicMaterial({ color: 0xc9d6ea, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: clip });
@@ -664,7 +664,7 @@ void main() {
         /* fair clouds near white, rain clouds slate; they take the light's colour (warm at dusk, dim at night) */
         cloudU.uK.value = cloudK; cloudU.uL.value.copy(LC).lerp(WHITE, .3);
         cloudU.uOp.value = cloud.visible ? OP1 * (1 + .15 * cloudK) : 0;
-        rainM.color.setRGB(.5, .55, .62).multiply(LC.lerp(WHITE, .3)); rainM.opacity = .5 + .4 * st.rain;
+        rainM.color.setRGB(.5, .55, .62).multiply(LC.lerp(WHITE, .3)); rainM.opacity = .17 + .15 * st.rain;
         snowM.color.setRGB(.96, .97, .99).multiply(LC); snowM.opacity = .9;
         for (const f of fogs) { f.material.color.setRGB(.86, .88, .91).multiply(LC); f.material.opacity = st.fog * f.userData.k * (1.2 - lampsOn * .3); }
       },
@@ -679,11 +679,11 @@ void main() {
           cloudU.uT.value = t; cloudU.uOff.value.x -= (st.dx || 1) * sp; cloudU.uOff.value.y += (st.dz || 0) * sp;
         }
         if (rain.visible) {
-          const base = CY - .02, sl = Math.min(.5, st.wind * .04), L = .042;
+          const base = CY - .02, sl = Math.min(.35, st.wind * .03), L = .014;   /* fine, short streaks (Justin Dec 6: delicate, not a rush) */
           const nOn = Math.round(NR * st.rain);
           for (let i = 0; i < nOn; i++) {
             const q = drops[i], span = base - q[3];
-            q[2] = (q[2] + dt * 1.5 / span) % 1;
+            q[2] = (q[2] + dt * (.62 + (i % 7) * .03) / span) % 1;
             const y = base - q[2] * span, back = (1 - q[2]) * span * sl;
             const x = q[0] - st.dx * back, z = q[1] - st.dz * back;
             RP[i * 6] = x; RP[i * 6 + 1] = y; RP[i * 6 + 2] = z; RP[i * 6 + 3] = x - st.dx * L * sl; RP[i * 6 + 4] = y + L; RP[i * 6 + 5] = z - st.dz * L * sl;
