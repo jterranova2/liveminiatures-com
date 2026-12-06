@@ -17,18 +17,19 @@ A cleared chat should be able to pick up from this section alone. Details for ea
   - Each model shows the weather at its place now (Open-Meteo): cloud shadows, flat grey light, wind on the water, rain or snow from a low cloud, fog. See "Homepage models: live weather" below.
   - The model's edge always reads on the table (board in room light, thin lip on all four sides), and the dissolve between models is smoother and takes the weather with it. See "Homepage: model edge, smoother dissolve, San Jose" below.
   - Homepage spells it "San Jose" (no accent), everywhere on the page.
+  - A glass dome over the stand, and new see-through cumulus clouds. See "Homepage: glass dome and prettier clouds" below.
 - Map pages: all four (Newark, San José, San Francisco, the Port) share one 40 px top bar with the way home and Full screen (910c960).
 
 **Source and local-only work**
-- The turntable source (`tools/mini/turntable.src.js`, `mini.src.js`, `build.py`) is tracked on main, as released (dome preview stripped). The working copy with the dome preview is in the local checkout `C:/Users/jterr/Projects/liveminiatures-com/tools/mini/`. Build with `python -I tools/mini/build.py`; it deletes old hashed scripts, so restore the previous `turntable-*.js` from git before committing (kept for rollback).
-- Glass dome preview behind `?dome=1` (local copy only; Justin, Dec 6: carry on with it). Strip the `PREVIEW (?dome=1` block and the `if (dome)` line in `tick` before building a release until Justin approves it. Its own preview rain is gone (the models carry the real weather now); its crown light and the room's spot follow the model's weather (`mm.wx`), easing across a model change. Shots in `review/dome/`; no new dome shots yet (the preview pane couldn't draw while this session's window was closed).
+- The turntable source (`tools/mini/turntable.src.js`, `mini.src.js`, `build.py`) is tracked on main, as released. The local checkout `C:/Users/jterr/Projects/liveminiatures-com/tools/mini/` matches it (line endings aside). Build with `python -I tools/mini/build.py`; it deletes old hashed scripts, so restore the previous `turntable-*.js` from git before committing (kept for rollback).
+- Glass dome: live Dec 6 (Justin: "why didn't you push it?"). `?dome=0` turns it off for a side-by-side.
 - The local checkout is on branch `cali/restore-c8ea625`; never push from it. Releases go through a clean worktree at origin/main, adding explicit paths.
 
 **Decided, not built (Justin, Dec 6)**
 1. Real conditions everywhere, on the homepage model and inside each map, even if it makes the map harder to see.
    - Done Dec 6: weather on the homepage models (live).
    - Next: day and night inside the Port map, which is still always daytime; then weather inside the maps.
-2. The glass dome: subtle, never blocking the model. Light, contrast and background are tuned per weather. Clicking in passes through the glass.
+2. The glass dome (live Dec 6): subtle, never blocking the model. Light, contrast and background are tuned per weather. Clicking in passes through the glass.
 3. Make live things stand out (proposal sent, no pick yet):
    - Only the runways in use stay brightly lit, from ATIS.
    - Scenery lights dim.
@@ -337,3 +338,9 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
   - Checking hook: `lmTurn.hold = 0..1` freezes a desktop change at that point (`null` to let go). Shots: `review/edge-dissolve/edge.png`, `dissolve.png` (local, not in the repo).
 - Justin, Dec 6: "San Jose", not "San José", on the homepage: tile name, rail, words, search and share text, JSON-LD. The map page `/sjc/` and other pages were not touched.
 - Rollback: point both references in `index.html` back to `assets/turntable-316ea0e9.js` (kept); the spelling is plain text in `index.html`.
+
+## Homepage: glass dome and prettier clouds (live Dec 6)
+- The glass dome is on by default (`?dome=0` turns it off). It only adds light: a rim, one window streak, a crown glow by day. Under cloud, rain, snow, fog or storms the crown dims and the room's spot softens, easing across a model change. Diving into a map, the glass fades.
+- Clouds (Justin Dec 6: "can't be too opaque and they have to be very pretty"): the dark ring of radial puffs is gone. There are now up to five small cumulus clusters, drawn once into four canvas textures: billowy noise edges, bright tops, a flat base with a slightly blue shade underneath. Opacity is about .55. Fair-weather clouds appear from about 20% cover and get more numerous with cover. Under rain or snow all five gather and turn slate. They drift with the wind and bob slowly. Code: `puff()` and `clusters` in `tools/mini/mini.src.js`.
+- Checked locally: `?wx=cloudy|rain|storm|snow|fog`, on the dome, no new console errors.
+- Rollback: point `index.html` at `turntable-513cf82d.js` (no dome, old clouds).

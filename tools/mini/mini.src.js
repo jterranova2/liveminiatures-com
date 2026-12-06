@@ -549,21 +549,57 @@ export function buildMini(d, tex, o) {
       m.rotation.x = -Math.PI / 2; m.position.y = TOP + y; m.renderOrder = 3; m.visible = false; m.userData.k = k; g.add(m); return m;
     });
 
-    /* the rain cloud: soft grey puffs in a loose ring over the model, low enough to read as weather, not a ceiling */
+    /* the clouds: a few small cumulus over the model, drawn as soft billowy puffs that are bright on top and grey
+       underneath with a flat base, and always see-through (Justin Dec 6: not too opaque, and pretty). Fair-weather
+       clouds come with broken cover; under rain or snow all of them gather and go darker. */
+    const puff = seed => {
+      const N = 128, cv = document.createElement('canvas'); cv.width = cv.height = N;
+      let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const G = 16, H = new Float32Array(G * G); for (let i = 0; i < H.length; i++) H[i] = r();
+      const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        const h = (a, b) => H[((b & 15) * G) + (a & 15)]; const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+        return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; };
+      const fb = (x, y) => .55 * vn(x, y) + .28 * vn(x * 2.1, y * 2.1) + .17 * vn(x * 4.3, y * 4.3);
+      /* lobes: a wide base row and a few rounder domes stacked above it */
+      const lobes = [];
+      for (let i = 0; i < 4; i++) lobes.push([.24 + i * .17 + (r() - .5) * .06, .6 + (r() - .5) * .04, .15 + r() * .04]);
+      for (let i = 0; i < 3; i++) lobes.push([.32 + i * .17 + (r() - .5) * .08, .46 - r() * .08, .14 + r() * .06]);
+      lobes.push([.42 + r() * .16, .34 - r() * .06, .12 + r() * .05]);
+      const x = cv.getContext('2d'), im = x.createImageData(N, N), sst = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+      for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+        const u = px / N, v = py / N; let dn = 0, hi = 0;
+        for (const [lx, ly, lr] of lobes) { const q = 1 - ((u - lx) ** 2 + (v - ly) ** 2) / (lr * lr); if (q > 0) { dn += q * q; hi = Math.max(hi, q * sst(.75, .1, (v - ly) / lr + .75)); } }
+        const n = fb(u * 7 + seed, v * 7);
+        const a = sst(.04, .9, dn + (n - .5) * .5) * sst(.77, .64, v) * (.82 + .18 * n);   /* wispy edges, flat base */
+        const lum = .6 + .3 * sst(.74, .32, v) + .16 * hi + .06 * (n - .5);   /* lit from above, grey underneath */
+        const k = (py * N + px) * 4, L = Math.round(255 * Math.min(1, lum));
+        im.data[k] = im.data[k + 1] = L; im.data[k + 2] = Math.min(255, Math.round(L * 1.02 + 6));   /* the shade is a touch blue, the way a cloud's underside is */ im.data[k + 3] = Math.round(255 * a);
+      }
+      x.putImageData(im, 0, 0);
+      const t = new THREE.CanvasTexture(cv); return t;
+    };
+    /* a plain soft dot, for snowflakes */
     const pc = document.createElement('canvas'); pc.width = pc.height = 64;
     { const x = pc.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
       gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
-    const puffT = new THREE.CanvasTexture(pc), CR = Math.min(W, D) * .36, CY = TOP + .3;
+    const puffT = new THREE.CanvasTexture(pc);
+    const CR = Math.min(W, D) * .36, CY = TOP + .3;
     const cloud = new THREE.Group(); cloud.position.y = CY; cloud.visible = false; g.add(cloud);
-    /* two tones: a dark, flat base the rain falls from, and lighter, smaller tops so it has some body */
-    const cloudM = new THREE.SpriteMaterial({ map: puffT, color: 0x30353c, transparent: true, opacity: 0, depthWrite: false, clippingPlanes: clip, fog: false });
-    const cloudTopM = new THREE.SpriteMaterial({ map: puffT, color: 0x5a616b, transparent: true, opacity: 0, depthWrite: false, clippingPlanes: clip, fog: false });
-    for (let i = 0; i < 70; i++) {
-      const top = i >= 46, k = top ? i - 46 : i, n = top ? 24 : 46, sp = new THREE.Sprite(top ? cloudTopM : cloudM), a = k * 2.39996, r = CR * (top ? .7 : 1) * Math.sqrt((k + .5) / n);
-      const s = CR * (top ? .5 : .62) * (.8 + ((i * 7) % 5) * .1);
-      sp.position.set(Math.cos(a) * r * 1.3, top ? .035 + (1 - r / CR) * .03 : ((i * 3) % 4) * .006, Math.sin(a) * r * .9);
-      sp.scale.set(s * 1.5, s * .62, 1); sp.renderOrder = top ? 5 : 4; cloud.add(sp);
+    const cloudMs = [];
+    for (let v = 0; v < 4; v++) cloudMs.push(new THREE.SpriteMaterial({ map: puff(101 + v * 977), transparent: true, opacity: 0, depthWrite: false, clippingPlanes: clip, fog: false }));
+    const clusters = [], NC = 5;
+    for (let c = 0; c < NC; c++) {
+      const grp = new THREE.Group(), a = c * 2.39996 + .6, rr = CR * (c === 0 ? .15 : .55 + (c % 2) * .3);
+      grp.position.set(Math.cos(a) * rr * 1.25, (c % 3) * .025, Math.sin(a) * rr * .9); grp.userData.ph = c * 1.7;
+      const n = 3 + (c % 2), sz = CR * (.62 + (c % 3) * .1);
+      for (let i = 0; i < n; i++) {
+        const sp = new THREE.Sprite(cloudMs[(c + i) % 4]), sc = sz * (1 - i * .12);
+        sp.position.set((i - (n - 1) / 2) * sz * .42 + ((c * 5 + i * 3) % 7 - 3) * sz * .02, i % 2 ? .03 : 0, ((i * 7 + c) % 5 - 2) * sz * .08);
+        sp.scale.set(sc, sc, 1); sp.renderOrder = 4 + (i % 2); grp.add(sp);
+      }
+      cloud.add(grp); clusters.push(grp);
     }
+    let cloudK = 0; const CSLATE = new THREE.Color(.36, .39, .44);   /* how dark the clouds are, 0 fair to 1 storm */
     /* rain: short streaks from the cloud's base to the ground under each one, slanted by the wind */
     const NR = o.lite ? 500 : 1000, RP = new Float32Array(NR * 6), drops = [];
     for (let i = 0; i < NR; i++) { const a = rnd() * 6.283, r = CR * 1.1 * Math.sqrt(rnd()), x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r; drops.push([x, z, rnd(), Math.max(height(x, z), WL)]); }
@@ -599,7 +635,10 @@ export function buildMini(d, tex, o) {
         /* the water: from glassy to choppy at about 12 m/s */
         const k = Math.min(1, st.wind / 12);
         wm.normalScale.set(.04 + k * .9, .04 + k * .9); wm.roughness = wm0.r + k * .3; wm.clearcoatRoughness = wm0.cr + k * .35;
-        cloud.visible = st.rain > 0 || st.snow > 0; rain.visible = st.rain > 0; snow.visible = st.snow > 0;
+        const wt = Math.max(st.rain, st.snow), nOn = wt > 0 ? NC : Math.round(NC * ease((st.cover - .2) / .7));
+        clusters.forEach((c, i) => { c.visible = i < nOn; });
+        cloudK = Math.min(1, wt * 1.2 + st.storm * .5 + ease((st.cover - .6) / .4) * .3);
+        cloud.visible = nOn > 0; rain.visible = st.rain > 0; snow.visible = st.snow > 0;
         rg.setDrawRange(0, Math.round(NR * st.rain) * 2); sg2.setDrawRange(0, Math.round(NS * st.snow));
         for (const f of fogs) f.visible = st.fog > .02;
         relight();
@@ -610,8 +649,11 @@ export function buildMini(d, tex, o) {
         LC.copy(T).lerp(WHITE, .12 + lampsOn * .1);
         /* clouds cast shadows only while the sun is up */
         csU.uCsK.value = (st.csK || 0) * (1 - lampsOn);
-        cloudM.color.setRGB(.085, .095, .11).multiplyScalar(1 - .4 * st.storm).multiply(LC); cloudM.opacity = cloud.visible ? .72 : 0;
-        cloudTopM.color.setRGB(.2, .215, .24).multiplyScalar(1 - .45 * st.storm).multiply(LC); cloudTopM.opacity = cloud.visible ? .55 : 0;
+        /* fair clouds near white, rain clouds slate; they take the light's colour (warm at dusk, dim at night) */
+        for (const m of cloudMs) {
+          m.color.setRGB(1.12, 1.12, 1.12).lerp(CSLATE, cloudK).multiply(LC.clone().lerp(WHITE, .4));
+          m.opacity = cloud.visible ? .55 + .1 * cloudK : 0;
+        }
         rainM.color.setRGB(.5, .55, .62).multiply(LC.lerp(WHITE, .3)); rainM.opacity = .5 + .4 * st.rain;
         snowM.color.setRGB(.96, .97, .99).multiply(LC); snowM.opacity = .9;
         for (const f of fogs) { f.material.color.setRGB(.86, .88, .91).multiply(LC); f.material.opacity = st.fog * f.userData.k * (1.2 - lampsOn * .3); }
@@ -622,7 +664,10 @@ export function buildMini(d, tex, o) {
         csU.uCsO.value.set(-st.dx * drift * t, -st.dz * drift * t);
         if (st.wind > 0) { wn.offset.x = st.dx * t * (.01 + st.wind * .003); wn.offset.y = -st.dz * t * (.01 + st.wind * .003); }
         for (let n = 0; n < fogs.length; n++) { const m = fogs[n].material.alphaMap; m.offset.set(st.dx * t * (.003 + n * .002), -st.dz * t * (.003 + n * .002)); }
-        if (cloud.visible) cloud.rotation.y += dt * .02;
+        if (cloud.visible) {
+          cloud.rotation.y += dt * (.012 + st.wind * .001);
+          for (const c of clusters) if (c.visible) c.position.y = (clusters.indexOf(c) % 3) * .025 + Math.sin(t * .25 + c.userData.ph) * .006;
+        }
         if (rain.visible) {
           const base = CY - .02, sl = Math.min(.5, st.wind * .04), L = .042;
           const nOn = Math.round(NR * st.rain);

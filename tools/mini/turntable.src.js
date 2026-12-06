@@ -244,6 +244,43 @@ function start() {
   const holder = new THREE.Group(); holder.position.y = TOP; scene.add(holder);
   add(new THREE.CylinderGeometry(1.16, 1.16, .012, 128), velvet, -.009, holder);
 
+  /* The glass dome (Justin Dec 6; live Dec 6, ?dome=0 turns it off): a glass dome over the stand. The glass only adds light (a thin rim where it
+     turns away, one soft window streak, a glow at the crown by day), so it never greys or hazes the model under it.
+     By day the light seems to come from the crown; at night the crown goes dark and the model's own lights carry it.
+     The weather is the model's own (rain, snow, fog, cloud shadows); the glass follows it: under cloud the crown
+     dims and the room's spot softens, so the light inside goes flat the way it does outside. Diving into a map,
+     the glass fades away. */
+  const dome = new URLSearchParams(location.search).get('dome') !== '0' ? (() => {
+    const R = 1.17, H = .66, y0 = TOP - .004;
+    const grp = new THREE.Group(); grp.position.y = y0; scene.add(grp);
+    const geo = new THREE.SphereGeometry(1, 96, 48, 0, Math.PI * 2, 0, Math.PI / 2); geo.scale(R, H, R);
+    const U = {uOp: {value: 1}, uDay: {value: 1}};
+    const glass = new THREE.Mesh(geo, new THREE.ShaderMaterial({uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
+      vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vP = position; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }',
+      fragmentShader: 'uniform float uOp, uDay; varying vec3 vN; varying vec3 vV; varying vec3 vP;\n' +
+        'void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); float h = vP.y / ' + H.toFixed(3) + ';\n' +
+        ' float f = pow(1.0 - abs(dot(n, normalize(vV))), 3.0) * (gl_FrontFacing ? 1.0 : .45);\n' +
+        ' float a = atan(vP.z, vP.x); float s = smoothstep(.09, .0, abs(a - 2.25)) * smoothstep(.12, .5, h) * smoothstep(.95, .7, h);\n' +
+        ' float crown = smoothstep(.72, 1.0, h) * uDay;\n' +
+        ' vec3 c = vec3(.82, .88, 1.0) * (f * .5 + s * .16) + vec3(1.0, .95, .85) * crown * .16;\n' +
+        ' gl_FragColor = vec4(c * uOp, 1.0); }'}));
+    glass.renderOrder = 5; glass.raycast = () => {}; grp.add(glass);
+    const foot = new THREE.Mesh(new THREE.TorusGeometry(R, .011, 10, 160), brass); foot.rotation.x = Math.PI / 2; foot.position.y = .006; foot.raycast = () => {}; grp.add(foot);
+    /* the crown's light: a soft spot pointing down from the top of the glass */
+    const crown = new THREE.SpotLight(0xfff1dc, 0, 0, .95, .9, 2); crown.position.set(0, y0 + H - .03, 0); crown.target.position.set(0, y0, 0); scene.add(crown, crown.target);
+    const spot0 = spot.intensity, ease01 = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+    let wet = 1;
+    return {
+      /* alt: the sun's height at the model on the stand; w: its weather ({cover, rain, snow, fog, storm}, 0 to 1) */
+      step(dt, alt, fade, w) {
+        const day = ease01((alt + 3) / 9);
+        const to = w ? 1 - .4 * ease01((w.cover - .3) / .7) - .2 * Math.max(w.rain, w.snow) - .15 * w.fog - .15 * w.storm : 1;
+        wet += (to - wet) * Math.min(1, dt * 2);   /* eases across a model change instead of jumping */
+        U.uDay.value = day * wet; U.uOp.value = fade;
+        crown.intensity = 2.2 * day * wet * fade; spot.intensity = spot0 * (1 - .35 * day * fade) * (.75 + .25 * wet);
+      }
+    };
+  })() : null;
 
   /* atmosphere: a soft beam from the spot (drawn only behind the stand so the map stays sharp), dust in the beam,
      and slow smoke (below). */
@@ -714,6 +751,7 @@ void main() {
   function tick() {
     raf = 0;
     const dt = Math.min(clock.getDelta(), .05);
+    if (dome) { const mm = minis[cur], ok = mm && mm !== 'loading', fade = dive ? 1 - Math.min(1, Math.max(0, (dive.t - .2) / .5)) : 1; dome.step(dt, ok && mm.origin ? sunAt(mm.origin) : 30, fade, ok ? mm.wx : null); }
     let moving = false;
     const k = Math.min(1, dt * 6);
     if (sw && tipMode) tipOff();
