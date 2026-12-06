@@ -115,3 +115,63 @@ Justin asked for a private "creator menu" to see traffic and who visits from whe
 - Never claim to name a person. A company shows only when someone browses from that company's own network.
 - Risk review (fresh reviewer, Dec 5) passed after fixes: admin links only for safe paths and the insert policy rejects odd paths; About line says GeoJS sees the visitor's connection; Newark page footer links to that About line; feed says "Someone on the X network"; notes say counts are per browser, places can be 50 km off and network names can be faked. Not built: auto-delete of old rows (pg_cron) — an option if Justin wants a retention limit.
 - Sample-data screenshots: `/mnt/project-files/liveminiatures/creator-menu/`.
+
+## California grid (`/cali/`): desktop catch-up, Dec 5
+
+Written from JTDesktop on Dec 5 to catch the local California-grid lane up. Nothing was pushed or deployed.
+
+- **Where the code is:** this repo, `C:\Users\jterr\Projects\liveminiatures-com`. It was cloned fresh on Dec 5; until then no copy existed on the desktop. The statewide map was one self-contained page, `cali/index.html`, about 1,130 lines with everything inline. It last existed at `c8ea625` (Dec 4, 17:34 UTC). Get it back with `git show c8ea625:cali/index.html`. It was added in `3c5de82` (Dec 4, 10:53 UTC) and replaced the earlier Bay Area replay build (`4ea75c5`, `ca06269`).
+- **What's live:** no `/cali/`. The site is up: homepage, `/ewr/` and `/about/` return 200. The homepage turntable shows Newark, San Francisco, San José and the Port.
+- **Why it's down:** `https://liveminiatures.com/cali/` is a GitHub Pages 404 on purpose. Commit `f744e81` (Dec 4, 17:53 UTC) took it off "until it reaches Newark's level". It removed the folder, the homepage tile, the Progress card, the sitemap entry and the admin shortcut in one commit, as AGENTS.md requires. It is not a crash or an outage.
+- **Not checked:**
+  - Whether the grid was saved to the private drafts bucket (`lm-drafts`). The inventory is on the shared drive, which the desktop can't reach.
+  - Whether the `c8ea625` page still runs.
+- **Old local lane:** `C:\Users\jterr\Projects\california-grid-miniature` (branch `polish/detail-cards`, `888ae94`, no remote). It is only the Bay Area board and is behind this version. Keep it for its CAISO proxy (`server/caiso.mjs`) and the Bay Area pieces. It is not the statewide map.
+
+### Next steps
+1. Justin decides whether the grid comes back. AGENTS.md says it needs a fresh reviewer's side-by-side with Newark (390 and 1440 wide) first. Until then it stays off, or becomes an admin draft.
+2. If it comes back, restore `cali/index.html` from `c8ea625` on a branch. Add "Created by Justin Terranova" to its title card (required for every map since Dec 5). Shoot day, dusk and night pictures. Run the side-by-side. Re-add the tile, Progress card, sitemap entry and admin shortcut in one commit.
+3. Gaps a reviewer is likely to flag against Newark: polish, motion and phone framing. The removal commit doesn't list them, so ask the reviewer.
+- **Restored for review (Dec 5, desktop):** local branch `cali/restore-c8ea625` (commit `f8a7a1e`) puts `cali/index.html` back from `c8ea625`. Nothing else changed: no tile, sitemap entry, Progress card or shortcut. It is not pushed, so it stays off the site. Served locally at http://localhost:5192/cali/ (`python -m http.server 5192 --directory .`), it loads and replays with no console errors. It has a 3D canvas, the "Created by Justin Terranova" line, three replay days (Sept 6, 2022 heat wave; Feb 5, 2024 atmospheric river; Dec 1, 2026) and several views (Supply, Demand, Flow and more). The only outside request is Google Fonts. The side-by-side with Newark has not been run.
+
+## Engine / data design round 1 (sketches only, Dec 5)
+- Justin, Dec 5: push the data and analytics side and frame the site as software, an engine any data feed can plug into. Crude sketches first; he picks or mixes, then each round adds detail. No build yet.
+- Sketches (phone 390 wide, wireframes): `review/engine-sketches/` holds `a-data-strip.svg` (live data strip under each map card), `b-engine-section.svg` (homepage "Engine" section: feeds in, live miniature plus indicator layer out), `c-data-plugged-in.svg` (per-map "Data plugged in" spec sheet as a bottom sheet). Open `index.html` there to see all three side by side. Not committed, not linked, not deployed.
+- Copy rules held: "Live" only on Newark; the Port is tagged Simulated; grid, sensors and business systems are drawn dashed as open inputs, not running feeds; no services or contact wording; "Created by Justin Terranova" kept.
+- Open question for the next round: the homepage already badges San Francisco and San José "Live". Decide whether the engine copy also says Live for them (SJC flights, SF light and weather) or only for Newark, as this round's brief asked.
+- Numbers (`##`) and cadences (`__`) are placeholders. Fill them from each real feed before anything is built.
+- Round 1b (Dec 5, Justin): three data states, each with one mark used on every number, layer and feed in all three sketches, plus a legend at the foot of each:
+  - Live: green `#1a8f5a`, filled badge, ● glyph, solid line. A real feed right now.
+  - Recorded: blue `#2f6fd0`, outlined badge, ◷ glyph, dashed line (6 3). Real data replayed from a past window (last 24 h in the sketches).
+  - Sample: amber `#b26b00`, outlined badge, ◇ glyph, dotted line (1.5 2.5). Made-up data.
+  - Inputs that aren't connected are gray hairlines marked "— not connected", so they are never confused with a state.
+  - In the sketches the Port's ships are Sample. The live site still says "Simulated"; pick one word before anything is built. Newark's "last 24 h" recorded numbers and AirTrain as Sample are illustrations: check what data actually exists before building.
+  - Generator script (scratch, not in repo): the SVGs were written by a small Python script; edit the SVGs directly from here on.
+- Round 2 (Dec 5, Justin): A plus C, B dropped (`b-engine-section.svg` deleted). Files in `review/engine-sketches/`: `a-data-strip.svg` (all four map cards), `c-ewr.svg`, `c-sjc.svg`, `c-sf.svg`, `c-port.svg` (one "Data plugged in" sheet per map), `index.html` to see them side by side. A fourth neutral mark, gray ▢ BASE, covers fixed map geometry that isn't a feed.
+- Feed check (read from the built code, Dec 5):
+  - Newark: Live. ADS-B flights (flyitalyadsb), NWS KEWR weather (15 min), ATIS (atis.info) and FAA delay status. The AirTrain is modeled, so it is Sample.
+  - San José: Live. ADS-B flights from adsb.lol, with a slower backup feed and a "Last known" state when the signal drops (`justinterranova-com/sjc`).
+  - San Francisco: Live weather only. Open-Meteo current weather every 15 min (`sf-e18b1355.js`, `ae=9e5`); light follows the clock; no moving data (no flights, transit or traffic). The SF scene still carries a "recorded days" grid-mix loader (`./data/days/`) left over from the grid; `sf/` has no such data, so it does nothing.
+  - Port: ships Sample (a model, no AIS). Water level from the NOAA tide gauge and NWS weather are Live.
+  - Recorded: no map has any recorded data today. It appears only in the legend and as "◷ flights / ships, last 24 h · not connected" options.
+  - Cadences marked `__` were not confirmed (flight poll rates, tide and port weather intervals). Read them from the code before building.
+- The homepage tile line for San Francisco ("Live" badge) holds for weather and light, but the sketch spells out "no moving data" so nobody expects traffic.
+- Round 3 (Dec 5, Justin: "GO" on Claude's pick): keep the gray ▢ BASE mark; take A and C up one step for Newark only, in the site's own look (dark, Cormorant and Geist Mono, brass button). Files: `review/engine-sketches/r3-card.html` / `.png` (homepage card with data strip), `r3-sheet.html` / `.png` (Data plugged in sheet), shared `r3-style.css`. Earlier rounds' SVGs and PNGs are kept beside them.
+- State colors on the dark theme: Live `#9fe3c0` (the site's existing `--live`), Recorded `#8fb6ff` dashed, Sample `#f2a65a` dotted, Base `#7d6f62` hairline.
+- Newark's real feeds (from its own source list in `justinterranova-com/ewr/assets/index-Bp7VVbIa.js`, `se(...)` entries): Planes (FlyItalyADSB), AirTrain shuttle buses (Port Authority via Passio, polled every 5 s), Weather (NWS KEWR) and ATIS (atis.info), both hidden when over 100 min old (`rv=6e6`), and FAA delays (NAS Status). AirTrain trains are "estimated, from published frequency, not tracked" (every 3–5 min), so they are Sample. The flight poll rate and the FAA delays rate are not confirmed; the flight call goes through a path not visible in that bundle.
+- Newark already has a per-feed source list with a health field (`se(name,{source,url,kind,health,note})`). A real build of C could read it directly instead of hard-coding rows.
+- Sample is now worded "not real positions (model or timetable)" so it covers the AirTrain timetable estimate honestly.
+- Round 3 rollout (Dec 5, Justin: "Yes, roll out"): `r3-cards.html` / `.png` (all four homepage cards with data strips) and `r3-sheet-sjc`, `r3-sheet-sf`, `r3-sheet-port` (`.html` / `.png`). Newark's sheet stays `r3-sheet.html`.
+  - San José: Planes (FlyItalyADSB, with a slower backup feed and a "Last known" state), Weather (NWS KSJC), ATIS, FAA delays, all Live; runways (FAA NASR) and buildings (OSM) are Base. Source list: `r(...)` entries in `justinterranova-com/sjc/assets/index-C86WEQx9.js`.
+  - San Francisco: Weather (Open-Meteo, every 15 min) and sun and light (from the clock), both Live; blocks and roads (OSM) are Base. Nothing moves.
+  - Port: Ships are Sample (built-in model, no AIS). Live: NOAA water level and tide predictions (gauge 8518750, The Battery), NOAA wind (8530973, Robbins Reef), NWS KEWR weather, all refreshed every 10 min (`setInterval(...,6e5)` in `port/assets/index-bc785a8c.js`).
+  - Still not confirmed: the plane poll rate and the FAA delays rate at both airports.
+
+## Homepage turntable: slow spin, smoke and lighting (live Dec 5, late)
+- Justin, Dec 5: "maybe the turntable should spin slowly, and maybe the lighting should be better ... the smoke behind it is pretty bad. Like, I like the smoke, but ... the smoke effect and the lighting need to be better."
+- New script `assets/turntable-427078fc.js` (from `turntable-09af862b.js`, kept for rollback); `index.html` points at it in both places. Justin: "Ship it". Pushed to main straight from a clean worktree, without the cali restore branch.
+- Spin: about one turn every 90 s, eased; pauses under the pointer, during swipes and model changes; off for reduced motion. Idle drawing (spin and smoke) is capped at 30 fps and still stops when the stand is off screen or the tab is hidden.
+- What made the old look bad (measured by hiding parts and reading pixels): the gray wash on the right and the gray blob left of the stand were the glossy floor (roughness .32) mirroring the rim lights, not the haze. The floor is now matte (.85).
+- Smoke: the 16 still billboard puffs are gone. Now 3 upright layers (2 on phones) behind the stand, turned to face the camera, drawing slow domain-warped noise that rises and curls; brightest just behind the stand, fading at the left (the words), the floor and the canvas top.
+- Lighting: a cool rim spot from back-left outlines the stand, the warm front key is stronger, ambient is lower, the floor pool is tighter and warmer, a soft halo sits behind the stand, the spot's edge is softer, and the old beam cone is dimmed (k .5 to .2).
+- Checked locally at 1440x900 and 375x812 (no console errors; swipe and model change work). Before/after shots: `review/homepage-smoke/` (not committed). Not yet scored side by side by a fresh reviewer.
