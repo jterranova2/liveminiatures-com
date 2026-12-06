@@ -3,8 +3,8 @@
    change, and holds still for reduced motion). Click or tap the
    model or its stand to open that map. The models come from the #collection tiles in the page (name, kind,
    clock zone, badge, picture, words, link), so a new public tile shows up here with no change to this file.
-   Arrows, dots, the list and the left/right keys change the model: on a computer it sinks into the table and the
-   next rises out of it. On a phone the stand and words are sized to fit
+   Arrows, dots, the list and the left/right keys change the model: on a computer it dissolves from the top down
+   and the next forms from the bottom up. On a phone the stand and words are sized to fit
    one screen with room for the arrows at its sides, the model follows a sideways swipe and slides off as the next
    slides on, and on the first visit the arrows glow once. The room is a cool gray-blue: a soft beam of light from
    the spot, dust in the beam, and slow wisps of smoke that glow where they cross the beam and fade into the dark.
@@ -80,7 +80,7 @@ function start() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, phoneQ.matches ? 2 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.localClippingEnabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -110,16 +110,18 @@ function start() {
     pmrem.dispose();
   }
 
-  /* the lights: a gallery spot on the model, a low warm fill, a rim from behind */
-  scene.add(new THREE.HemisphereLight(0xffe9d2, 0x0e0704, 0.24));
-  const fillL = new THREE.DirectionalLight(0xffd9b4, 0.34); fillL.position.set(-4, 2.4, 6); scene.add(fillL);
+  /* the lights: a gallery spot on the model, a low warm fill, a rim from behind. Mood light (Justin, Dec 6: the
+     models looked washed out): the fill is low and the spot is a tighter pool raking in from the front left, so the
+     model is brightest in the middle, falls off toward the rim, and its buildings throw real shadows. */
+  scene.add(new THREE.HemisphereLight(0xffe9d2, 0x0e0704, 0.11));
+  const fillL = new THREE.DirectionalLight(0xffd9b4, 0.16); fillL.position.set(-4, 2.4, 6); scene.add(fillL);
   /* a low warm key on the front of the table, so the walnut and the brass edge catch light */
   const wash = new THREE.SpotLight(0xffcf9c, 34, 0, .42, .9, 2); wash.position.set(-1.2, 1.9, 5.2); wash.target.position.set(0, .55, 0); scene.add(wash, wash.target);
   const rim = new THREE.DirectionalLight(0xffbe82, 0.9); rim.position.set(2.5, 4.5, -6); scene.add(rim);
   /* a cool rim from behind on the other side: it outlines the stand against the room */
   const rimC = new THREE.SpotLight(0xa9bfe6, 40, 0, .24, 1, 2); rimC.position.set(-3.4, 3.2, -4.6); rimC.target.position.set(0, .7, 0); scene.add(rimC, rimC.target);
-  const spot = new THREE.SpotLight(0xfff0dc, 120, 0, 0.36, 0.95, 2);
-  spot.position.set(0.3, 6.6, 1.4); spot.target.position.set(0, 0.95, 0);
+  const spot = new THREE.SpotLight(0xfff0dc, 150, 0, 0.18, 0.85, 2);
+  spot.position.set(-1.5, 6.2, 2.3); spot.target.position.set(0, 0.95, 0);
   spot.castShadow = true; spot.shadow.mapSize.set(phoneQ.matches ? 1024 : 2048, phoneQ.matches ? 1024 : 2048);
   spot.shadow.bias = -0.0003; spot.shadow.normalBias = 0.01; spot.shadow.radius = 5;
   scene.add(spot, spot.target);
@@ -323,12 +325,21 @@ void main() {
   const loader = new THREE.TextureLoader();
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   /* everything on a model is cut off at the velvet, so a model sinks into the table instead of poking through it */
-  const CLIP = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(.9 - .004))];
+  /* and a second cut, kept far overhead except while models change: it sweeps down through the old model and back
+     up through the next (Justin, Dec 6: it melts away from the top down and forms again from the bottom up). Its edge
+     runs out like sand (Justin, Dec 6), not a clean slice or blocky pixels: within a band under the cut each fine grain
+     drops out at its own height, the grains a little clumped, so the model thins out and is gone. */
+  const TOP_Y = .9 - .004, OPEN = 100, GRAIN = .11;
+  const CLIP = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP_Y), new THREE.Plane(new THREE.Vector3(0, -1, 0), OPEN)];
+  THREE.ShaderChunk.clipping_planes_fragment = THREE.ShaderChunk.clipping_planes_fragment
+    .replace('vec4 plane;', 'vec4 plane; float lmGrain = .62 * fract( sin( dot( floor( gl_FragCoord.xy ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) + .38 * fract( sin( dot( floor( gl_FragCoord.xy * .2 ), vec2( 39.3468, 11.135 ) ) ) * 24634.6345 );')
+    .replace('if ( dot( vClipPosition, plane.xyz ) > plane.w ) discard;',
+      'if ( dot( vClipPosition, plane.xyz ) > plane.w - ( UNROLLED_LOOP_INDEX == 1 ? ' + GRAIN.toFixed(3) + ' * lmGrain : 0.0 ) ) discard;');
   const stone = new THREE.MeshStandardMaterial({color: 0x77726b, roughness: .75, envMapIntensity: .5, clippingPlanes: CLIP, clipShadows: true});
   const stoneTop = new THREE.MeshStandardMaterial({color: 0xbcb5a9, roughness: .65, envMapIntensity: .5, clippingPlanes: CLIP, clipShadows: true});
   const reveal = new THREE.MeshStandardMaterial({color: 0x1b1916, roughness: .8, envMapIntensity: .3, clippingPlanes: CLIP, clipShadows: true});
   let dirty = true;
-  const BASE_Y = -.003, SINK = .24;
+  const BASE_Y = -.003;
   /* the glow a model gets when it is pointed at: soft warm light on the velvet hugging its edges, kept inside
      the velvet's circle so none of it spills past the table */
   function auraFor(W, D) {
@@ -347,7 +358,7 @@ void main() {
   function shine(b, v) {
     const a = b.userData.aura; if (a) { a.visible = v > .005; a.material.opacity = v * .7; }
     for (const [mat, key, base] of b.userData.lit || []) {
-      if (key === 'color') mat.color.setScalar(base * (1 + v * .1)); else mat[key] = base * (1 + v * .9);
+      if (key === 'color') mat.color.setScalar(base * (1 + v * .1)); else mat[key] = base + v * .14;
     }
   }
   const blocks = M.map(m => {
@@ -388,6 +399,7 @@ void main() {
       { const b = blocks[i]; b.remove(b.userData.aura); b.userData.aura = auraFor(W, W * d.aspect); b.add(b.userData.aura);
         const lits = []; mm.group.traverse(o => { const ms = [].concat(o.material || []); for (const q of ms) if (q.emissiveMap && !lits.some(l => l[0] === q)) lits.push([q, 'emissiveIntensity', q.emissiveIntensity]); });
         b.userData.lit = lits; }
+      mm.group.traverse(o => { for (const q of [].concat(o.material || [])) if (q.clippingPlanes === CLIP) { q.clipShadows = true; if (q.envMapIntensity != null) q.envMapIntensity *= .45; } });
       blocks[i].add(mm.group); minis[i] = mm; dirty = true; wake();
     } catch (e) { minis[i] = null; }
   }
@@ -404,16 +416,6 @@ void main() {
   { const uv = ring.geometry.attributes.uv, pos = ring.geometry.attributes.position;
     for (let i = 0; i < uv.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)); uv.setXY(i, (r - .55) / .55, .5); } }
   ring.rotation.x = -Math.PI / 2; ring.position.y = .004; ring.visible = false; holder.add(ring);
-  /* the lift's hatch: a dark opening with a thin brass rim, sized to the bigger of the two models at each change */
-  const hatchC = document.createElement('canvas'); hatchC.width = hatchC.height = 256;
-  /* a shaft, not a hole: dark brown, the far wall catching light, the side walls softer, the near wall in shadow */
-  { const g = hatchC.getContext('2d'); g.fillStyle = '#0c0705'; g.fillRect(0, 0, 256, 256);
-    const far = g.createLinearGradient(0, 0, 0, 256); far.addColorStop(0, 'rgba(120,84,52,.75)'); far.addColorStop(.3, 'rgba(60,40,26,.25)'); far.addColorStop(.6, 'rgba(0,0,0,0)'); g.fillStyle = far; g.fillRect(0, 0, 256, 256);
-    for (const [x0, x1] of [[0, 40], [256, 216]]) { const w = g.createLinearGradient(x0, 0, x1, 0); w.addColorStop(0, 'rgba(70,48,30,.45)'); w.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = w; g.fillRect(0, 0, 256, 256); }
-    const near = g.createLinearGradient(0, 256, 0, 200); near.addColorStop(0, 'rgba(0,0,0,.7)'); near.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = near; g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = 'rgba(201,164,106,.85)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 253, 253); }
-  const hatch = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(hatchC), transparent: true, opacity: 0, depthWrite: false}));
-  hatch.material.map.colorSpace = THREE.SRGBColorSpace; hatch.rotation.x = -Math.PI / 2; hatch.position.y = .0012; hatch.visible = false; hatch.raycast = () => {}; holder.add(hatch);
 
   /* the set angle: turned a little so the base shows depth, and the map still reads */
   const ANGLE = -0.2;
@@ -506,13 +508,21 @@ void main() {
   new ResizeObserver(frame).observe(stage);
   phoneQ.addEventListener('change', frame);
 
-  /* switching models: the old one sinks into the stand, the new one rises */
+  /* switching models: on a computer the old one dissolves and the new one forms; on a phone they slide */
   let sw = null, drag = 0, dragTo = 0;
+  const topOf = j => Math.min(TOP_Y + .4, new THREE.Box3().setFromObject(blocks[j]).max.y) + GRAIN + .005;
   function go(i, dir) {
     const n = M.length;
     i = (i + n) % n;
     if (i === cur && !sw) return;
     if (!dir) dir = (i - cur + n) % n <= n / 2 ? 1 : -1;
+    /* asked again mid-change: carry on from where the cut is, with no jump */
+    if (sw && !sw.slide && !phone && !still && sw.tops) {
+      if (sw.t < .5) { sw.to = i; sw.tops[1] = topOf(i); }
+      else { const c = CLIP[1].constant, a = topOf(sw.to);
+        sw.from = sw.to; sw.to = i; sw.tops = [a, topOf(i)]; sw.t = .44 * Math.min(1, Math.max(0, (a - c) / (a - TOP_Y))); }
+      cur = i; fill(i); wake(); return;
+    }
     sw = {from: cur, to: i, t: still ? .999 : 0, dir, slide: phone, x0: blocks[cur].userData.x || 0};
     cur = i; fill(i); drag = dragTo = 0; wake();
   }
@@ -631,25 +641,17 @@ void main() {
       if (t >= 1) { blocks.forEach((o, j) => { o.visible = j === sw.to; setX(o, 0); }); sw = null; }
       moving = true;
     } else if (sw) {
-      /* computer: a lift under the table (Justin, Dec 6: "mechanical", not a digital effect). A dark hatch opens where
-         the model stands; the model drops straight down, falling faster as it goes; a beat with the shaft empty; the
-         next one rides up, slows to a stop with a small clunk, and the hatch closes. No twist, no glow. */
-      sw.t += dt / 1.3;
+      /* computer: the model dissolves from the top down into nothing, the table stands empty a beat, and the next one
+         forms from the bottom up (Justin, Dec 6, in place of the lift). The cut runs from just over a model's top down
+         to the velvet, eased at both ends, so each map takes the same time however tall it is. */
+      sw.t += dt / 1.5;
       const t = Math.min(1, sw.t), seg = (a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
-      blocks.forEach(o => { setX(o, 0); o.rotation.y = 0; });
-      if (!sw.hw) { const f = j => { const a = blocks[j].userData.aura; return a ? [a.geometry.parameters.width - .6, a.geometry.parameters.height - .6] : [1.8, 1.2]; };
-        const A = f(sw.from), B = f(sw.to); sw.hw = [Math.max(A[0], B[0]) + .03, Math.max(A[1], B[1]) + .03]; hatch.scale.set(sw.hw[0], sw.hw[1], 1); }
-      hatch.visible = true; hatch.material.opacity = seg(0, .07) * (1 - seg(.9, 1));
-      if (t < .36) {
-        const q = seg(.04, .32), b = blocks[sw.from];
-        blocks.forEach((o, j) => { o.visible = j === sw.from; });
-        b.position.y = BASE_Y - SINK * q * q;
-      } else {
-        blocks.forEach((o, j) => { o.visible = j === sw.to && t >= .42; });
-        const q = seg(.42, .86), b = blocks[sw.to], k = seg(.86, .95);
-        b.position.y = BASE_Y - SINK * Math.pow(1 - q, 3) - .004 * Math.sin(Math.PI * k);
-      }
-      if (t >= 1) { blocks.forEach((b, j) => { b.visible = j === sw.to; b.position.y = BASE_Y; b.rotation.y = 0; b.scale.setScalar(1); }); hatch.visible = false; ring.visible = false; sw = null; }
+      blocks.forEach(o => { setX(o, 0); o.rotation.y = 0; o.position.y = BASE_Y; });
+      if (!sw.tops) sw.tops = [topOf(sw.from), topOf(sw.to)];
+      const out = t < .5, q = out ? ease(seg(0, .44)) : ease(seg(.54, 1));
+      blocks.forEach((o, j) => { o.visible = j === (out ? sw.from : sw.to); });
+      CLIP[1].constant = out ? sw.tops[0] + (TOP_Y - sw.tops[0]) * q : TOP_Y + (sw.tops[1] - TOP_Y) * q;
+      if (t >= 1) { blocks.forEach((b, j) => { b.visible = j === sw.to; b.position.y = BASE_Y; b.rotation.y = 0; b.scale.setScalar(1); }); CLIP[1].constant = OPEN; ring.visible = false; sw = null; }
       moving = true;
     } else {
       const b = blocks[cur];

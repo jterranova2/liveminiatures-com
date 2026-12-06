@@ -105,11 +105,11 @@ export function buildMini(d, tex, o) {
   const geo = new THREE.PlaneGeometry(W, D, gw - 1, gh - 1); geo.rotateX(-Math.PI / 2);
   { const p = geo.attributes.position; for (let k = 0; k < p.count; k++) { const i = k % gw, j = Math.floor(k / gw); p.setY(k, hAt(i, j)); } geo.computeVertexNormals(); }
   tex.colorSpace = THREE.SRGBColorSpace;
-  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .92, metalness: 0, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .16, envMapIntensity: .25, clippingPlanes: clip }));
+  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .82, metalness: 0, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .05, envMapIntensity: .2, clippingPlanes: clip }));
   ground.receiveShadow = true; g.add(ground);
 
   /* water: a glossy sheet just above the sunken bed, so channels read as water with depth and banks */
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshPhysicalMaterial({ color: 0x3c9db6, roughness: .14, metalness: 0, transparent: true, opacity: .62, envMapIntensity: .9, clearcoat: .6, clearcoatRoughness: .1, clippingPlanes: clip, depthWrite: false }));
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshPhysicalMaterial({ color: 0x2f879f, roughness: .14, metalness: 0, transparent: true, opacity: .62, envMapIntensity: .9, clearcoat: .6, clearcoatRoughness: .1, clippingPlanes: clip, depthWrite: false }));
   water.rotation.x = -Math.PI / 2; water.position.y = WL; water.receiveShadow = true; water.renderOrder = 1; g.add(water);
 
   /* a thin board under the map: a slim edge in the map's own ground colour all round (no cut earth: it is the map,
