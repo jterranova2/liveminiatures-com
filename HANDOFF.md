@@ -4,7 +4,7 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 
 These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AGENTS.md and README.md from the GitHub Pages build (they were public at /HANDOFF.html etc. until Dec 5).
 
-## Start here (Dec 6, late; main with the model weather and later)
+## Start here (Dec 6, late; main with the model edge and smoother dissolve, and later)
 
 A cleared chat should be able to pick up from this section alone. Details for each item are in the dated sections further down.
 
@@ -15,11 +15,13 @@ A cleared chat should be able to pick up from this section alone. Details for ea
   - Each model is lit by the real sun at its place: day, dusk, and night with its lights on (d70c565).
   - Hold-drag spins a model; clicking dives into its map at that heading (`#tt=`), and SF and the Port open from it (0f8bb58).
   - Each model shows the weather at its place now (Open-Meteo): cloud shadows, flat grey light, wind on the water, rain or snow from a low cloud, fog. See "Homepage models: live weather" below.
+  - The model's edge always reads on the table (board in room light, thin lip on all four sides), and the dissolve between models is smoother and takes the weather with it. See "Homepage: model edge, smoother dissolve, San Jose" below.
+  - Homepage spells it "San Jose" (no accent), everywhere on the page.
 - Map pages: all four (Newark, San José, San Francisco, the Port) share one 40 px top bar with the way home and Full screen (910c960).
 
 **Source and local-only work**
 - The turntable source (`tools/mini/turntable.src.js`, `mini.src.js`, `build.py`) is tracked on main, as released (dome preview stripped). The working copy with the dome preview is in the local checkout `C:/Users/jterr/Projects/liveminiatures-com/tools/mini/`. Build with `python -I tools/mini/build.py`; it deletes old hashed scripts, so restore the previous `turntable-*.js` from git before committing (kept for rollback).
-- Glass dome preview behind `?dome=1` (local copy only). Strip the `PREVIEW (?dome=1` block and the `if (dome)` line in `tick` before building a release until Justin approves it. Shots in `review/dome/`.
+- Glass dome preview behind `?dome=1` (local copy only; Justin, Dec 6: carry on with it). Strip the `PREVIEW (?dome=1` block and the `if (dome)` line in `tick` before building a release until Justin approves it. Its own preview rain is gone (the models carry the real weather now); its crown light and the room's spot follow the model's weather (`mm.wx`), easing across a model change. Shots in `review/dome/`; no new dome shots yet (the preview pane couldn't draw while this session's window was closed).
 - The local checkout is on branch `cali/restore-c8ea625`; never push from it. Releases go through a clean worktree at origin/main, adding explicit paths.
 
 **Decided, not built (Justin, Dec 6)**
@@ -324,3 +326,14 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
 - Checking: `?wx=clear|cloudy|overcast|wind|rain|storm|snow|fog` holds every model in that weather; combine with `?sun=` and `?tt=`.
 - Weakest look: snow (small flakes at table scale). With reduced motion the rain and fog hold still.
 - Rollback: point both references in `index.html` back to `assets/turntable-02fa3798.js` (kept).
+
+## Homepage: model edge, smoother dissolve, San Jose (live Dec 6)
+
+- Justin, Dec 6: "In live mode, you should still see the edge of the miniature on the table." At night (and in dark weather) the board took the place's night tint, so its outline vanished into the dark leather top. Now the board's sides and the water's side faces are room-lit (`userData.room`, skipped by the sky and weather tint): the board is an object on the table, only the map surface takes the place's light. Plus a thin lip (`LW` .0055, cream, a little self-lit) along the top of all four edges, over land or water, so the back and side edges read too. By day it is a quiet frame.
+- Justin, Dec 6: the dissolve "isn't smooth enough ... the pace is roughly right". Pace unchanged (1.8 s). What changed:
+  - The sand came from screen pixels plus a per-pixel speckle, so it shimmered and stepped while the model stayed put. It is now soft 3D value noise at three sizes on the fragment's view-space position (`lmSand` in `clipping_planes_pars_fragment`), fixed to the model (stand and camera hold still while models change). Band `GRAIN` .14 to .18.
+  - Sine ease each way instead of the cubic one, which lurched in the middle.
+  - The cut starts just above what is visible (`topOf` walks visible objects only; it used to count a clear model's hidden rain cloud and the night lights by day, so it swept empty air first). A rain cloud and its rain are cut with the model, from the top, and form with the next one from the table up. Phones still slide; the weather slides with its model.
+  - Checking hook: `lmTurn.hold = 0..1` freezes a desktop change at that point (`null` to let go). Shots: `review/edge-dissolve/edge.png`, `dissolve.png` (local, not in the repo).
+- Justin, Dec 6: "San Jose", not "San José", on the homepage: tile name, rail, words, search and share text, JSON-LD. The map page `/sjc/` and other pages were not touched.
+- Rollback: point both references in `index.html` back to `assets/turntable-316ea0e9.js` (kept); the spelling is plain text in `index.html`.

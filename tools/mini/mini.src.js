@@ -114,7 +114,7 @@ export function buildMini(d, tex, o) {
 
   /* a thin board under the map: a slim edge in the map's own ground colour all round (no cut earth: it is the map,
      not a slice of ground), and the water's own edge where a channel meets the side */
-  const side = [], uv = [], wside = [];
+  const side = [], uv = [], wside = [], lip = [], LW = .0055;
   const edge = (ax, az, bx, bz, n, nx, nz) => {
     for (let k = 0; k < n; k++) {
       const t0 = k / n, t1 = (k + 1) / n;
@@ -125,6 +125,9 @@ export function buildMini(d, tex, o) {
       uv.push(t0 * 6, 0, t1 * 6, 0, t1 * 6, v(y1), t0 * 6, 0, t1 * 6, v(y1), t0 * 6, v(y0));
       const w0 = Math.max(y0, WL), w1 = Math.max(y1, WL);
       if (w0 > y0 + 1e-4 || w1 > y1 + 1e-4) wside.push(x0, y0, z0, x1, y1, z1, x1, w1, z1, x0, y0, z0, x1, w1, z1, x0, w0, z0);
+      /* the lip: a thin band along the top of the board, over land or water, just inside the edge */
+      const l0 = w0 + .0012, l1 = w1 + .0012, ix = -nx * LW, iz = -nz * LW;
+      lip.push(x0, l0, z0, x1, l1, z1, x1 + ix, l1, z1 + iz, x0, l0, z0, x1 + ix, l1, z1 + iz, x0 + ix, l0, z0 + iz);
     }
   };
   const hw = W / 2, hd = D / 2;
@@ -134,11 +137,18 @@ export function buildMini(d, tex, o) {
   edge(-hw, -hd, -hw, hd, gh * 2, -1, 0);   // west
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.Float32BufferAttribute(side, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sg.computeVertexNormals();
+  /* the board is an object on the table, lit by the room, not by the place: it keeps its colour at night and in any
+     weather, so the model's edge always reads on the dark table (Justin, Dec 6) */
   const sides = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xcdbf9f, roughness: .9, envMapIntensity: .25, clippingPlanes: clip }));
+  sides.material.userData.room = true;
   sides.castShadow = sides.receiveShadow = true; g.add(sides);
+  { const lg2 = new THREE.BufferGeometry(); lg2.setAttribute('position', new THREE.Float32BufferAttribute(lip, 3)); lg2.computeVertexNormals();
+    const lm = new THREE.MeshStandardMaterial({ color: 0xd9cbab, emissive: 0x3a3226, roughness: .7, envMapIntensity: .3, side: THREE.DoubleSide, clippingPlanes: clip });
+    lm.userData.room = true; const l = new THREE.Mesh(lg2, lm); l.receiveShadow = true; l.renderOrder = 2; g.add(l); }
   if (wside.length) {
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wside, 3)); wg.computeVertexNormals();
-    g.add(new THREE.Mesh(wg, new THREE.MeshPhysicalMaterial({ color: 0x1f6f86, roughness: .1, transparent: true, opacity: .72, clearcoat: 1, envMapIntensity: .8, clippingPlanes: clip, side: THREE.DoubleSide })));
+    const ws = new THREE.Mesh(wg, new THREE.MeshPhysicalMaterial({ color: 0x1f6f86, roughness: .1, transparent: true, opacity: .72, clearcoat: 1, envMapIntensity: .8, clippingPlanes: clip, side: THREE.DoubleSide }));
+    ws.material.userData.room = true; g.add(ws);
   }
 
   /* buildings: real footprints, walls a shade darker than roofs, all in one mesh */
@@ -407,7 +417,7 @@ export function buildMini(d, tex, o) {
      the city's blocks, bridge decks, the yards and the crane tops. Planes keep a little light of their own at night,
      as real ones do, so they still read. */
   const tints = [];
-  g.traverse(o => { for (const q of [].concat(o.material || [])) if (q.color && !tints.some(t => t[0] === q)) tints.push([q, q.color.clone(), q.emissive ? q.emissive.clone() : null]); });
+  g.traverse(o => { for (const q of [].concat(o.material || [])) if (q.color && !q.userData.room && !tints.some(t => t[0] === q)) tints.push([q, q.color.clone(), q.emissive ? q.emissive.clone() : null]); });
   const LP = [], LC = [];
   const lampC = { white: new THREE.Color(0xfff1d6), warm: new THREE.Color(0xffc478), sodium: new THREE.Color(0xff9a40), blue: new THREE.Color(0x7ea6ff), red: new THREE.Color(0xff4632), cool: new THREE.Color(0xe8f0ff) };
   const lamp = (x, y, z, c, k = 1) => { if (!inside(x, z, .004)) return; LP.push(x, y, z); LC.push(c.r * k, c.g * k, c.b * k); };
@@ -635,7 +645,8 @@ export function buildMini(d, tex, o) {
           sg2.attributes.position.needsUpdate = true;
         }
       },
-      get on() { return st.cover > 0 || st.wind > 0 || st.fog > 0 || st.rain > 0 || st.snow > 0; }
+      get on() { return st.cover > 0 || st.wind > 0 || st.fog > 0 || st.rain > 0 || st.snow > 0; },
+      state: st
     };
   })();
 
@@ -645,6 +656,8 @@ export function buildMini(d, tex, o) {
     sky,
     /* w: {code, cover, wind, dir, vis, rain, showers, snowfall}, as Open-Meteo's current conditions name them */
     weather: w => wx.set(w),
+    /* the weather now on the model: {cover, wind, rain, snow, fog, storm}, 0 to 1 (wind in m/s) */
+    wx: wx.state,
     origin: d.origin,
     /* the middle of the model, where its weather is asked for (a bake's origin can sit well off the map: SF's is 20 km east) */
     centre: (() => { const [x0, y0, x1, y1] = d.box; return { lat: d.origin.lat + (y0 + y1) / 2 / 110574, lon: d.origin.lon + (x0 + x1) / 2 / (111320 * Math.cos(d.origin.lat * Math.PI / 180)) }; })(),

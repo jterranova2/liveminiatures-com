@@ -330,14 +330,20 @@ void main() {
      up through the next (Justin, Dec 6: it melts away from the top down and forms again from the bottom up). Its edge
      runs out like sand (Justin, Dec 6), not a clean slice or blocky pixels: within a band under the cut each fine grain
      drops out at its own height, the grains a little clumped, so the model thins out and is gone. */
-  const TOP_Y = .9 - .004, OPEN = 100, GRAIN = .14;
+  const TOP_Y = .9 - .004, OPEN = 100, GRAIN = .18;
   const CLIP = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP_Y), new THREE.Plane(new THREE.Vector3(0, -1, 0), OPEN)];
+  /* the sand (Justin, Dec 6: smoother): soft 3D noise at three sizes, fixed to the model (its view-space position;
+     the stand and camera hold still while models change), so each grain keeps its place as the cut passes. The old
+     grain was per screen pixel, so it shimmered and stepped. Clumps about 3 cm on the model, finer sand round them. */
+  THREE.ShaderChunk.clipping_planes_pars_fragment = THREE.ShaderChunk.clipping_planes_pars_fragment
+    .replace('varying vec3 vClipPosition;', 'varying vec3 vClipPosition;\n'
+      + '\tfloat lmH3( vec3 p ) { return fract( sin( dot( p, vec3( 127.1, 311.7, 74.7 ) ) ) * 43758.5453 ); }\n'
+      + '\tfloat lmN3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );\n'
+      + '\t\treturn mix( mix( mix( lmH3( i ), lmH3( i + vec3( 1., 0., 0. ) ), f.x ), mix( lmH3( i + vec3( 0., 1., 0. ) ), lmH3( i + vec3( 1., 1., 0. ) ), f.x ), f.y ),\n'
+      + '\t\t\tmix( mix( lmH3( i + vec3( 0., 0., 1. ) ), lmH3( i + vec3( 1., 0., 1. ) ), f.x ), mix( lmH3( i + vec3( 0., 1., 1. ) ), lmH3( i + vec3( 1., 1., 1. ) ), f.x ), f.y ), f.z ); }\n'
+      + '\tfloat lmSand( vec3 p ) { float g = .58 * lmN3( p * 30. ) + .3 * lmN3( p * 78. + 7.3 ) + .12 * lmN3( p * 190. + 3.1 ); return clamp( ( g - .2 ) / .6, 0., 1. ); }');
   THREE.ShaderChunk.clipping_planes_fragment = THREE.ShaderChunk.clipping_planes_fragment
-    /* fine grains (40%) over soft drifts (60%): smooth noise, so the edge breaks into rounded clumps, not squares */
-    .replace('vec4 plane;', 'vec4 plane; vec2 lmP = gl_FragCoord.xy / 9.0, lmI = floor( lmP ), lmF = fract( lmP ); lmF = lmF * lmF * ( 3.0 - 2.0 * lmF );'
-      + ' float lmA = fract( sin( dot( lmI, vec2( 39.3468, 11.135 ) ) ) * 24634.6345 ), lmB = fract( sin( dot( lmI + vec2( 1.0, 0.0 ), vec2( 39.3468, 11.135 ) ) ) * 24634.6345 ),'
-      + ' lmC = fract( sin( dot( lmI + vec2( 0.0, 1.0 ), vec2( 39.3468, 11.135 ) ) ) * 24634.6345 ), lmD = fract( sin( dot( lmI + vec2( 1.0 ), vec2( 39.3468, 11.135 ) ) ) * 24634.6345 );'
-      + ' float lmGrain = .4 * fract( sin( dot( floor( gl_FragCoord.xy ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) + .6 * mix( mix( lmA, lmB, lmF.x ), mix( lmC, lmD, lmF.x ), lmF.y );')
+    .replace('vec4 plane;', 'vec4 plane; float lmGrain = lmSand( vClipPosition );')
     .replace('if ( dot( vClipPosition, plane.xyz ) > plane.w ) discard;',
       'if ( dot( vClipPosition, plane.xyz ) > plane.w - ( UNROLLED_LOOP_INDEX == 1 ? ' + GRAIN.toFixed(3) + ' * lmGrain : 0.0 ) ) discard;');
   const stone = new THREE.MeshStandardMaterial({color: 0x77726b, roughness: .75, envMapIntensity: .5, clippingPlanes: CLIP, clipShadows: true});
@@ -554,7 +560,19 @@ void main() {
 
   /* switching models: on a computer the old one dissolves and the new one forms; on a phone they slide */
   let sw = null, drag = 0, dragTo = 0;
-  const topOf = j => Math.min(TOP_Y + .4, new THREE.Box3().setFromObject(blocks[j]).max.y) + GRAIN + .005;
+  /* where the cut starts: just over the highest thing showing on a model, its weather included (a rain cloud), but
+     not what is hidden (a clear model's cloud, the night lights by day), so the sweep spends no time in empty air */
+  const topBox = new THREE.Box3(), oneBox = new THREE.Box3();
+  const topOf = j => {
+    topBox.makeEmpty(); blocks[j].updateMatrixWorld(true);
+    (function walk(o) { for (const c of o.children) { if (!c.visible) continue;
+      if (c.isSprite) { oneBox.setFromCenterAndSize(c.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(0, Math.abs(c.scale.y) * .5, 0)); topBox.union(oneBox); }
+      else if ((c.isMesh || c.isPoints) && c.geometry && c.frustumCulled !== false) {
+        const bb = c.isInstancedMesh ? (c.boundingBox || (c.computeBoundingBox(), c.boundingBox)) : (c.geometry.boundingBox || (c.geometry.computeBoundingBox(), c.geometry.boundingBox));
+        topBox.union(oneBox.copy(bb).applyMatrix4(c.matrixWorld)); }
+      walk(c); } })(blocks[j]);
+    return Math.min(TOP_Y + .45, topBox.isEmpty() ? TOP_Y + .2 : topBox.max.y) + GRAIN + .005;
+  };
   function go(i, dir) {
     const n = M.length;
     i = (i + n) % n;
@@ -725,11 +743,13 @@ void main() {
       /* computer: the model dissolves from the top down into nothing, the table stands empty a beat, and the next one
          forms from the bottom up (Justin, Dec 6, in place of the lift). The cut runs from just over a model's top down
          to the velvet, eased at both ends, so each map takes the same time however tall it is. */
-      sw.t += dt / 1.8;
+      /* lmTurn.hold = 0..1 freezes a change at that point, for checking it frame by frame */
+      const hold = window.lmTurn && window.lmTurn.hold; if (typeof hold === 'number') sw.t = hold; else sw.t += dt / 1.8;
       const t = Math.min(1, sw.t), seg = (a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
       blocks.forEach(o => { setX(o, 0); o.rotation.y = 0; o.position.y = BASE_Y; });
       if (!sw.tops) sw.tops = [topOf(sw.from), topOf(sw.to)];
-      const out = t < .5, q = out ? ease(seg(0, .47)) : ease(seg(.53, 1));
+      /* a gentle sine ease each way (the cubic one lurched in the middle) */
+      const soft = v => .5 - .5 * Math.cos(Math.PI * v), out = t < .5, q = out ? soft(seg(0, .47)) : soft(seg(.53, 1));
       blocks.forEach((o, j) => { o.visible = j === (out ? sw.from : sw.to); });
       CLIP[1].constant = out ? sw.tops[0] + (TOP_Y - sw.tops[0]) * q : TOP_Y + (sw.tops[1] - TOP_Y) * q;
       if (t >= 1) { blocks.forEach((b, j) => { b.visible = j === sw.to; b.position.y = BASE_Y; b.rotation.y = 0; b.scale.setScalar(1); }); CLIP[1].constant = OPEN; ring.visible = false; sw = null; }
@@ -778,5 +798,5 @@ void main() {
   }
   /* ?tt=<n> opens on another model (for screenshots) */
   { const n = +new URLSearchParams(location.search).get('tt'); if (n > 0 && n < M.length) { go(n, 1); sw.t = .999; loadMini(n); } }
-  window.lmTurn = {go, get cur() { return cur; }, minis, blocks};
+  window.lmTurn = {go, get cur() { return cur; }, minis, blocks, hold: null};
 }
