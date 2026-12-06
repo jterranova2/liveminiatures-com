@@ -22,6 +22,13 @@ Static GitHub Pages site. No build step. Push to `main` and Pages deploys it.
 - Do not leave a build sitting in a preview branch, a worktree or a chat. Pick one of the two above.
 - Pulling a page from the public site: delete its folder, tile, Progress card, sitemap entry and admin shortcut in one commit. If it is still worth keeping, add it as a draft.
 
+## Working rules: spend fewer tokens (Justin, Dec 6, "Yes, make those changes")
+
+- Risk review before going public only for changes to words, numbers, names or images of real work. Pure layout, motion and styling (the swoop, moving the index, a dissolve) skip it.
+- The fresh design review (side by side with Newark) only for a new map or a big redesign, as the standing rule above says; not for every visual build.
+- A blank headless screenshot gets one retry. After that use the real browser pane.
+- Long chats cost the most: when a chat gets long, write HANDOFF.md fully (its "Start here" section) so a cleared chat can pick up from it, then clear.
+
 ## How a draft is added
 
 Sign in at `/admin/`, open Drafts, New draft. Give it a title, a short slug, a category and a one-line blurb, pick the build folder (it must hold `index.html`; use relative paths, Vite `base: './'`), pick a thumbnail, Save. It then shows as a greyed "Not public" tile on the homepage, for the admin only, and opens at `/drafts/<slug>/`.

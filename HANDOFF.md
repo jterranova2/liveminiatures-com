@@ -4,6 +4,45 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 
 These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AGENTS.md and README.md from the GitHub Pages build (they were public at /HANDOFF.html etc. until Dec 5).
 
+## Start here (Dec 6, late; main d70c565 and later)
+
+A cleared chat should be able to pick up from this section alone. Details for each item are in the dated sections further down.
+
+**Live now**
+- Homepage turntable:
+  - One model at a time, models changing with a sand dissolve.
+  - On desktop, a numbered collection index sits to the right of the table at 1200 px and wider.
+  - Each model is lit by the real sun at its place: day, dusk, and night with its lights on (d70c565).
+  - Hold-drag spins a model; clicking dives into its map at that heading (`#tt=`), and SF and the Port open from it (0f8bb58).
+- Map pages: all four (Newark, San José, San Francisco, the Port) share one 40 px top bar with the way home and Full screen (910c960).
+
+**Local only (not in the repo; source in `C:/Users/jterr/Projects/liveminiatures-com/tools/mini/`)**
+- The turntable source (`turntable.src.js`, `mini.src.js`, `build.py`) lives only in that local checkout's untracked `tools/` folder. Build with `python -I tools/mini/build.py`.
+- Glass dome preview behind `?dome=1` (`?wx=rain` adds a cloud and rain inside). Strip the `PREVIEW (?dome=1` block before building a release until Justin approves it. Shots in `review/dome/`.
+- The local checkout is on branch `cali/restore-c8ea625`; never push from it. Releases go through a clean worktree at origin/main, adding explicit paths.
+
+**Decided, not built (Justin, Dec 6)**
+1. Real conditions everywhere, on the homepage model and inside each map, even if it makes the map harder to see.
+   - Next: weather on the models (rain or snow with a cloud, cloud shadows and flat light, water that roughens with the wind, fog where visibility is low), from Open-Meteo current conditions.
+   - Then day and night inside the Port map, which is still always daytime.
+2. The glass dome: subtle, never blocking the model. Light, contrast and background are tuned per weather. Clicking in passes through the glass.
+3. Make live things stand out (proposal sent, no pick yet):
+   - Only the runways in use stay brightly lit, from ATIS.
+   - Scenery lights dim.
+   - Live planes get the only cool white light, with a ground glow and a short trail.
+   - Mint green marks live things only.
+4. Smaller menu card on every map (two-across buttons, rows of about 30 px, intro inside "About"). Quieter tags: plane tags about 20% smaller with a see-through background, and terminal letters as thin rings.
+5. Show the model's edge instead of fog on every map: a clean board edge on the dark room, with the camera stopped at the edge.
+6. Newark and San José are built in `Projects/Peaxy-EWR` and `Projects/Tiny-SJC` and deployed through `Projects/justinterranova-com`. Changes to their cards, tags, lights or edge happen there.
+
+**Asked, waiting on proposals**
+- Things that could be connected to data, not live yet, should look like they could be "plugged in". Justin wants proposals.
+- A better headline than "Real places, built small. Live data." Proposed: "Real places, built small and running live." (pick), "The world in miniature, live.", "Small models of real places, live as they are now.", "Real places, in miniature, as they are right now." No choice yet.
+
+**Parked**
+- SF street-work layer (`tools/sfwork/work.src.js`, untested). DataSF feeds are listed in the session notes.
+- The relay `tiny-ewr-relay` still needs liveminiatures.com in `ALLOW_ORIGIN`, set by its owner.
+
 ## Live now (Dec 5, 2026, main b2a00e5 and later)
 
 - Homepage: the turntable since Dec 5 (main f203cc2, Justin's pick; pass 2 main 1941ad2): one model at a time on a still pedestal table under a spotlight; click or tap the model to open its map. Newark, San Francisco, San José and the Port. The earlier room of four tables is kept at `/room/` as a fallback (see below).
