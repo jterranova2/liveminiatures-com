@@ -59,17 +59,20 @@
     new ResizeObserver(place).observe(anchor); setInterval(place, 1500);
   }
 
-  /* the app may still be setting itself up and fold the card again, so keep checking for a few seconds; once the
-     visitor touches the card or the map, leave it as they have it */
+  /* the airport maps fold their card on their own a few seconds in (on phones), so watch it and open it again
+     whenever the app folds it; once the visitor touches or types anywhere, leave it as they have it */
   function openCard() {
-    let n = 0, hands = false;
-    addEventListener('pointerdown', () => { hands = true; }, {capture: true, once: true});
-    addEventListener('keydown', () => { hands = true; }, {capture: true, once: true});
-    (function check() {
+    let hands = false, mo = null;
+    const stop = () => { hands = true; if (mo) mo.disconnect(); };
+    addEventListener('pointerdown', stop, {capture: true, once: true});
+    addEventListener('keydown', stop, {capture: true, once: true});
+    addEventListener('wheel', e => { if (e.isTrusted) stop(); }, {capture: true, passive: true});
+    const open = () => { const bar = $('bar'); if (!hands && bar && bar.getAttribute('aria-expanded') === 'false') bar.click(); };
+    let n = 0;
+    (function first() {
       const bar = $('bar');
-      if (hands) return;
-      if (bar && bar.getAttribute('aria-expanded') === 'false') bar.click();
-      if (++n < 16) setTimeout(check, 400);
+      if (bar) { open(); mo = new MutationObserver(() => setTimeout(open, 0)); mo.observe(bar, {attributes: true, attributeFilter: ['aria-expanded']}); return; }
+      if (++n < 40) setTimeout(first, 250);
     })();
   }
 
