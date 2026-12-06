@@ -56,8 +56,8 @@ function start() {
     if (!m.tz) return '';
     try { return new Intl.DateTimeFormat('en-US', {timeZone: m.tz, hour: 'numeric', minute: '2-digit', timeZoneName: 'short'}).format(new Date()); } catch (e) { return ''; }
   }
-  const hint = () => phoneQ.matches ? (coarse ? 'swipe for more · tap to open' : 'drag for more · click to open')
-    : (coarse ? 'tap the model to open it' : 'click the model to open it');
+  const hint = () => phoneQ.matches ? (coarse ? 'swipe for more · tap to step inside' : 'drag for more · click to step inside')
+    : (coarse ? 'tap the model to step inside' : 'click the model to step inside');
   const countText = i => `${i + 1} / ${M.length} · ${hint()}`;
   function fill(i) {
     const m = M[i];
@@ -185,7 +185,34 @@ function start() {
   const walnut = new THREE.MeshPhysicalMaterial({...waW, color: 0xffffff, roughness: .45, normalScale: new THREE.Vector2(.4, .4),
     clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: .5});
   const brass = new THREE.MeshStandardMaterial({color: 0xc9a46a, roughness: .3, metalness: 1, envMapIntensity: 1.1});
-  const velvet = new THREE.MeshPhysicalMaterial({color: 0x120d0b, roughness: 1, sheen: 1, sheenRoughness: .6, sheenColor: new THREE.Color(0x4a3a30), envMapIntensity: .2});
+  /* the top the model sits on: dark oxblood leather, like an old writing desk. Satin, not glossy (a mirror finish
+     would throw glare across the model, which is why museum model tables are matte), with a fine grain, a darker
+     edge, and a thin gold-tooled line just inside the brass rim. Drawn on the disc's own UVs (centre at .5, .5). */
+  const leather = (() => {
+    const N = Math.round(1024 * WQ), c = document.createElement('canvas'); c.width = c.height = N;
+    const x = c.getContext('2d'), h = N / 2;
+    const gr = x.createRadialGradient(h, h, 0, h, h, h);
+    gr.addColorStop(0, '#2a1410'); gr.addColorStop(.7, '#22100c'); gr.addColorStop(1, '#140907');
+    x.fillStyle = gr; x.fillRect(0, 0, N, N);
+    /* the grain: many small soft flecks, a little lighter and darker */
+    const b = document.createElement('canvas'); b.width = b.height = N; const y = b.getContext('2d');
+    y.fillStyle = '#808080'; y.fillRect(0, 0, N, N);
+    let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < N * N / 9; i++) {
+      const px = r() * N, py = r() * N, v = r(), sz = 1 + r() * 2.2;
+      y.fillStyle = v < .5 ? 'rgba(0,0,0,.22)' : 'rgba(255,255,255,.16)'; y.fillRect(px, py, sz, sz);
+      if (i % 4 === 0) { x.fillStyle = v < .5 ? 'rgba(0,0,0,.08)' : 'rgba(120,60,40,.06)'; x.fillRect(px, py, sz, sz); }
+    }
+    /* the tooled border: a fine gold line with a hairline inside it */
+    x.strokeStyle = 'rgba(196,152,90,.8)'; x.lineWidth = N * .0032; x.beginPath(); x.arc(h, h, h * .955, 0, Math.PI * 2); x.stroke();
+    x.strokeStyle = 'rgba(196,152,90,.45)'; x.lineWidth = N * .0014; x.beginPath(); x.arc(h, h, h * .935, 0, Math.PI * 2); x.stroke();
+    y.strokeStyle = '#000'; y.lineWidth = N * .004; y.beginPath(); y.arc(h, h, h * .955, 0, Math.PI * 2); y.stroke();
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const bump = new THREE.CanvasTexture(b);
+    return new THREE.MeshPhysicalMaterial({map, bumpMap: bump, bumpScale: .8, roughness: .58, clearcoat: .3, clearcoatRoughness: .42,
+      sheen: .4, sheenRoughness: .5, sheenColor: new THREE.Color(0x5a3426), envMapIntensity: .45});
+  })();
+  const velvet = leather;
   /* a matte floor: a glossy one mirrored the rim lights as wide gray patches beside the stand */
   const floorM = new THREE.MeshStandardMaterial({color: 0x0e0b09, roughness: .85, envMapIntensity: .25});
   /* the table keeps its warm lights, but the floor reads cool: its light is turned gray-blue before the fog */
@@ -302,6 +329,27 @@ void main() {
   const reveal = new THREE.MeshStandardMaterial({color: 0x1b1916, roughness: .8, envMapIntensity: .3, clippingPlanes: CLIP, clipShadows: true});
   let dirty = true;
   const BASE_Y = -.003, SINK = .24;
+  /* the glow a model gets when it is pointed at: soft warm light on the velvet hugging its edges, kept inside
+     the velvet's circle so none of it spills past the table */
+  function auraFor(W, D) {
+    const P = .3, cw = 512, k = cw / (W + 2 * P), ch = Math.round((D + 2 * P) * k);
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const x = c.getContext('2d');
+    x.beginPath(); x.arc(cw / 2, ch / 2, 1.15 * k, 0, Math.PI * 2); x.clip();
+    x.shadowColor = '#fff'; x.shadowBlur = P * k * .5; x.fillStyle = '#fff';
+    x.beginPath(); x.roundRect ? x.roundRect(P * k, P * k, W * k, D * k, .025 * k) : x.rect(P * k, P * k, W * k, D * k); x.fill(); x.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W + 2 * P, D + 2 * P), new THREE.MeshBasicMaterial({map: t, color: 0xffc57a, transparent: true,
+      opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false}));
+    m.rotation.x = -Math.PI / 2; m.position.y = .0015; m.visible = false; m.raycast = () => {}; return m;
+  }
+  /* light a model up by v (0 to 1): the aura on the velvet, and its own colors a touch brighter */
+  function shine(b, v) {
+    const a = b.userData.aura; if (a) { a.visible = v > .005; a.material.opacity = v * .7; }
+    for (const [mat, key, base] of b.userData.lit || []) {
+      if (key === 'color') mat.color.setScalar(base * (1 + v * .1)); else mat[key] = base * (1 + v * .9);
+    }
+  }
   const blocks = M.map(m => {
     const g = new THREE.Group();
     const aspect = m.h / m.w, W = aspect < .62 ? 1.86 : 1.74, D = W * aspect;
@@ -320,6 +368,8 @@ void main() {
     top.position.y = .144; top.castShadow = top.receiveShadow = true; g.add(top);
     g.position.y = BASE_Y; g.visible = false; holder.add(g);
     g.userData.flat = [base, gap, top];
+    g.userData.aura = auraFor(W + .07, D + .07); g.add(g.userData.aura);
+    g.userData.lit = [[topMat, 'color', 1]];
     return g;
   });
   blocks[0].visible = true;
@@ -335,6 +385,9 @@ void main() {
       const W = Math.min(d.aspect < .62 ? 1.86 : 1.74, 2.22 / Math.hypot(1, d.aspect)); /* the corners stay on the velvet */
       const mm = buildMini(d, tex, {W, top: .056, base: .026, clip: CLIP, live: m.live, lite: phoneQ.matches});
       blocks[i].userData.flat.forEach(o => { o.visible = false; });
+      { const b = blocks[i]; b.remove(b.userData.aura); b.userData.aura = auraFor(W, W * d.aspect); b.add(b.userData.aura);
+        const lits = []; mm.group.traverse(o => { const ms = [].concat(o.material || []); for (const q of ms) if (q.emissiveMap && !lits.some(l => l[0] === q)) lits.push([q, 'emissiveIntensity', q.emissiveIntensity]); });
+        b.userData.lit = lits; }
       blocks[i].add(mm.group); minis[i] = mm; dirty = true; wake();
     } catch (e) { minis[i] = null; }
   }
@@ -475,7 +528,26 @@ void main() {
     ray.setFromCamera(ndc, camera);
     return ray.intersectObjects([blocks[cur], ...standParts], true).length > 0;
   }
-  let hover = false, lift = 0, lean = 0, leanTo = 0, down = null;
+  let hover = false, lift = 0, lean = 0, leanTo = 0, down = null, lit = 0;
+  /* a small tag says what a click does: it follows the pointer over the model, and once per visit, before anyone
+     points at it, it shows over the model by itself while the model lifts a touch and a ring of light glows under it */
+  const tip = document.createElement('div'); tip.className = 'tt-tip'; tip.setAttribute('aria-hidden', 'true');
+  tip.innerHTML = '<span></span><b>→</b>'; stage.appendChild(tip);
+  let tipMode = '', invite = false, invited = false;
+  try { invited = sessionStorage.getItem('lm-tt-invite') === '1'; } catch (e) {}
+  const tipOff = () => { tip.classList.remove('show', 'invite'); if (tipMode === 'invite' && !hover) $('tt-go').classList.remove('hot'); tipMode = ''; invite = false; wake(); };
+  function inviteNow() {
+    if (invited || hover || sw || down || !inView || document.hidden) return;
+    invited = true; try { sessionStorage.setItem('lm-tt-invite', '1'); } catch (e) {}
+    const v = new THREE.Vector3(); blocks[cur].getWorldPosition(v); v.y += .06; v.project(camera);
+    const r = canvas.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    const x = (v.x + 1) / 2 * r.width + r.left - st.left, y = (1 - v.y) / 2 * r.height + r.top - st.top;
+    tip.firstChild.textContent = coarse ? 'Tap the model to step inside' : 'Click the model to step inside';
+    tip.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+    tip.classList.add('show', 'invite'); tipMode = 'invite'; invite = true; $('tt-go').classList.add('hot'); wake();
+    setTimeout(() => { if (tipMode === 'invite') tipOff(); }, 5200);
+  }
+  setTimeout(inviteNow, phone ? 3600 : 2600);
   /* the slow turn: once about every 90 s, eased to a stop and back */
   const SPIN = still ? 0 : Math.PI * 2 / 90;
   let spin = 0, spinV = SPIN, idleAcc = 0;
@@ -489,14 +561,19 @@ void main() {
     }
     if (e.pointerType === 'mouse') {
       const h = !sw && hit(e);
-      if (h !== hover) { hover = h; stage.style.cursor = h ? 'pointer' : ''; $('tt-go').classList.toggle('hot', h); wake(); }
+      if (h !== hover) {
+        hover = h; stage.style.cursor = h ? 'pointer' : ''; $('tt-go').classList.toggle('hot', h); wake();
+        if (h) { invited = true; invite = false; tip.classList.remove('invite'); tip.firstChild.textContent = 'Step inside'; tip.classList.add('show'); tipMode = 'hover'; }
+        else if (tipMode === 'hover') tipOff();
+      }
+      if (h) { const st = stage.getBoundingClientRect(); tip.style.transform = `translate(${e.clientX - st.left + 16}px,${e.clientY - st.top + 18}px)`; }
       const r = stage.getBoundingClientRect();
       leanTo = still ? 0 : ((e.clientX - r.left) / r.width - .5) * .12;
       wake();
     }
   });
-  stage.addEventListener('pointerleave', () => { if (hover) { hover = false; stage.style.cursor = ''; $('tt-go').classList.remove('hot'); } leanTo = 0; wake(); });
-  stage.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY, t: performance.now()}; });
+  stage.addEventListener('pointerleave', () => { if (tipMode === 'hover') tipOff(); if (hover) { hover = false; stage.style.cursor = ''; $('tt-go').classList.remove('hot'); } leanTo = 0; wake(); });
+  stage.addEventListener('pointerdown', e => { if (tipMode === 'invite') tipOff(); down = {x: e.clientX, y: e.clientY, t: performance.now()}; });
   stage.addEventListener('pointercancel', () => { down = null; dragTo = 0; wake(); });
   stage.addEventListener('pointerup', e => {
     if (!down) return;
@@ -520,7 +597,12 @@ void main() {
     const dt = Math.min(clock.getDelta(), .05);
     let moving = false;
     const k = Math.min(1, dt * 6);
-    const liftTo = hover && !sw ? .035 : 0;
+    if (sw && tipMode) tipOff();
+    /* pointed at (or inviting a click), the model doesn't move: it glows, like a lit button */
+    const liftTo = 0;
+    const litTo = (hover || invite) && !sw ? 1 : 0;
+    if (Math.abs(litTo - lit) > 1e-3) { lit += (litTo - lit) * Math.min(1, dt * 4); moving = true; } else lit = litTo;
+    if (sw) { lit = 0; blocks.forEach(o => shine(o, 0)); } else shine(blocks[cur], lit);
     if (Math.abs(liftTo - lift) > 1e-4) { lift += (liftTo - lift) * k; moving = true; } else lift = liftTo;
     if (Math.abs(leanTo - lean) > 1e-4) { lean += (leanTo - lean) * Math.min(1, dt * 3); moving = true; } else lean = leanTo;
     const turning = SPIN && !hover && !sw && !down && Math.abs(drag) < 1e-3;

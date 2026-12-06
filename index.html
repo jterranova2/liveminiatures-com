@@ -101,7 +101,7 @@
 </script>
 <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="assets/turntable-d3eef575.js">
+<link rel="modulepreload" href="assets/turntable-b9d177ab.js">
 <link rel="modulepreload" href="assets/three-0.160.0.module.min.js">
 <script>
 // The stand needs WebGL and modules; without them the page shows the plain collection list instead.
@@ -185,6 +185,14 @@ a{color:inherit}
 .tt-thumb[aria-current=true]{color:var(--ink)}
 .tt-thumb[aria-current=true] img{opacity:1;filter:none;border-color:var(--brass);box-shadow:0 0 0 1px var(--brass),0 8px 24px rgba(210,172,104,.18);transform:translateY(-3px)}
 .tt-dots{display:none}
+/* the tag that says what a click on the model does (made by the stand script) */
+.tt-tip{position:absolute;left:0;top:0;z-index:3;pointer-events:none;display:inline-flex;align-items:center;gap:9px;padding:9px 15px;border:1px solid rgba(210,172,104,.55);border-radius:99px;background:rgba(10,7,5,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--ink);font:500 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .3s ease}
+.tt-tip b{color:var(--brass);font-weight:500}
+.tt-tip.show{opacity:1}
+.tt-tip.invite{animation:tt-breathe 2.6s ease-in-out infinite}
+@keyframes tt-breathe{50%{box-shadow:0 0 24px rgba(210,172,104,.38);border-color:rgba(210,172,104,.85)}}
+/* the strip of other models says what it is */
+.tt-on .tt-rail::before{content:"More miniatures";flex-basis:100%;text-align:center;margin-bottom:2px;font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .tt-on #collection{display:none}
 
 /* Collection list */
@@ -268,6 +276,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   .tt-thumb{flex-direction:row;width:auto;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px;text-align:left}
   .tt-thumb img{width:96px;flex:none;transform:none!important}
   .tt-thumb[aria-current=true]{display:none}
+  .tt-on .tt-rail::before{text-align:left;padding:6px 0 10px;margin:0;border-bottom:1px solid var(--line)}
 }
 @media (max-width:640px){
   .bench{grid-template-columns:minmax(0,1fr)}
@@ -277,6 +286,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   .thumb{width:112px}
 }
 @media (max-width:420px){.bar nav{gap:18px}.brand{font-size:13px;letter-spacing:.12em}}
+@media (prefers-reduced-motion:reduce){.tt-tip.invite{animation:none}}
 @media (prefers-reduced-motion:reduce){.tt-stage canvas,.tt-thumb img,.tile,.go,.go::after{transition:none}.tile:hover{transform:none}}
 </style>
 <script src="/t.js" defer></script>
@@ -353,7 +363,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   </section>
 </main>
 <script src="/sky.js"></script>
-<script type="module" src="assets/turntable-d3eef575.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
+<script type="module" src="assets/turntable-b9d177ab.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">

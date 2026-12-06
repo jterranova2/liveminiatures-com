@@ -199,3 +199,12 @@ Each model on the turntable is now a small 3D version of its map, not a flat pic
 - Also in this build: the smoke is spread wider and more evenly.
 - Shots were kept locally in `review/mini/` (not in the repo).
 - Still to do: table lighting and reflections; night versions of the models (they're always daylit now, while the tiles follow the local time).
+
+## Homepage: click cues and leather top (live Dec 6)
+
+Justin asked for it to be more obvious that the model is clickable and that the strip below holds more maps; he found the hover lift glitchy underneath and asked for a glow instead, and called the table's inner top basic.
+- Hover: no lift. A warm halo on the table hugs the model's edges (kept inside the table's circle), the map's colors brighten a touch, and the Open button lights. A small "Step inside →" tag follows the pointer.
+- First visit (once per browser session, 2.6 s in, 3.6 s on phones; skipped if the pointer is already on it): the same glow and lit button, with a tag over the model, "Click the model to step inside" ("Tap..." on touch), for about 5 s or until the first touch. It breathes gently; reduced motion keeps it still.
+- The strip below is labelled "More miniatures"; the count line says "step inside".
+- Table top: the flat brown velvet is now oxblood leather, satin with a fine grain, a darker edge and a gold-tooled double line inside the brass rim. Not glossy on purpose: a mirror top would throw glare across the model.
+- Source in `tools/mini/turntable.src.js` (`auraFor`, `shine`, `inviteNow`, `leather`); styles `.tt-tip` and `.tt-rail::before` in `index.html`. Shots in `review/cues/` (not in the repo).
