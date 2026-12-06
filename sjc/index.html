@@ -120,11 +120,20 @@ iframe{display:block;width:100%;height:calc(100vh - 84px);height:calc(100dvh - 8
 .info a:hover{text-decoration-color:currentColor}
 .info .by{margin-top:28px;color:#8b9693;font-size:14.5px}
 .info .more{margin-top:10px;font-size:14.5px}
+/* the way home, as on every map: brass mark, the site name, All maps */
+.lm-home{display:inline-flex;align-items:center;gap:8px;width:max-content;font:500 10.5px/1 ui-monospace,"Geist Mono",SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:#c79a4f;-webkit-tap-highlight-color:transparent}
+.lm-home i{width:7px;height:7px;flex:none;background:currentColor;transform:rotate(45deg);box-shadow:0 0 8px rgba(214,170,98,.55)}
+.lm-home span{display:inline-flex;align-items:center;gap:5px;padding-left:9px;border-left:1px solid currentColor;opacity:.75;letter-spacing:.1em}
+.lm-home span::before{content:"←";letter-spacing:0;transition:transform .2s}
+.lm-home:hover span{opacity:1}.lm-home:hover span::before{transform:translateX(-3px)}
+.lm-home:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+.bar a.lm-home{min-height:40px;font-size:11px;color:#c79a4f}
+@media (max-width:420px){.bar a.lm-home span{display:none}}
 </style>
 <script src="/t.js" defer></script>
 </head>
 <body>
-<nav class="bar" aria-label="Site"><a href="../">← Live Miniatures</a><h1>San José · SJC</h1><a href="https://www.justinterranova.com/sjc/" target="_top">Full screen</a></nav>
+<nav class="bar" aria-label="Site"><a class="lm-home" href="../" title="Back to all the miniatures"><i aria-hidden="true"></i>Live Miniatures<span>All maps</span></a><h1>San José · SJC</h1><a href="https://www.justinterranova.com/sjc/" target="_top">Full screen</a></nav>
 <iframe src="https://www.justinterranova.com/sjc/" title="San José airport live miniature" allow="fullscreen" allowfullscreen></iframe>
 <div class="strip"><span>Real flights from public ADS-B data · Created by Justin Terranova</span><a href="#about">About this model ↓</a></div>
 <main class="info" id="about">

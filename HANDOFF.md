@@ -212,3 +212,16 @@ Justin asked for it to be more obvious that the model is clickable and that the 
 ## San Francisco: fog removed (live Dec 6)
 
 Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The edge canvas on `/sf/` now draws nothing: no gray weather band, no dark corners. Built file `sf/assets/sf-ffff032e.js`; rollback is pointing `sf/index.html` back at `sf-e18b1355.js`. Port it into the SF source before the next SF build (see AGENTS.md, "San Francisco edge fog: OFF").
+
+## Map pages: the way home, and SF's calmer opening (live Dec 6)
+
+- Justin, Dec 6: "when you're in a map, there's no easy way to get back to the home screen... It's kind of detethered." Each map now shows a brass "◆ Live Miniatures | ← All maps" line linking home: first line of the title card on San Francisco and the Port, left end of the top bar on Newark and San José (on phones under 420 px wide the bar drops "All maps").
+- Justin, Dec 6: the SF opening zoom felt "kind of weird". The old move started zoomed out past the map's limits, so the edge guard pushed back every frame while the intro pulled forward (a wobble), and with the fog gone it would show where the data ends; it also tilted, turned and overshot at once, drawn at 31 fps. Now: one glide (about 2.1 s, ease-out) from a slightly more top-down, slightly turned view into the home view, same zoom, no overshoot, full frame rate while it runs. Built file `sf/assets/sf-fedf5b4e.js` (`lmIntro`; rollback `sf-ffff032e.js`). Port it to the SF source with the fog change.
+- Shots in `review/home-line/` (not in the repo).
+
+## Homepage: mechanical model change and a clearer subheadline (live Dec 6)
+
+- Justin (voice, Dec 6): "One model on the stand at a time" is a weird statement; and the change between models should look mechanical, like the map dropped by a quick elevator and the next one brought in, not a digital effect.
+- Subheadline now: "Built from real map data, with live weather, sunlight and flights." (true across the four: flights and weather at Newark and San José, sun and weather in SF, weather at the Port).
+- Computer swap (`tools/mini/turntable.src.js`, the `sw` branch in `tick`, and `hatch`): 1.3 s. A hatch sized to the bigger of the two models opens (dark brown shaft, lit far wall, brass rim); the model drops with gravity's acceleration (0.36 s); the shaft stands empty about 0.13 s; the next rides up and slows to a stop (0.57 s), dips 4 mm and back (the clunk); the hatch closes. The old twist, ring of light and overshoot are gone. Phones keep the sideways slide.
+- Checked by stepping the animation frame by frame in the browser (frames in `review/elevator/`, not in the repo); the real-time feel still wants a look on a real screen.

@@ -32,6 +32,18 @@
   <script src="/t.js" defer></script>
   <script type="module" crossorigin src="./assets/index-bc785a8c.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-DRrNz7XE.css">
+<style>
+/* the way home: a brass line naming the collection, first thing in the card (Justin, Dec 6: maps felt untethered) */
+.lm-home{display:inline-flex;align-items:center;gap:8px;width:max-content;font:500 10.5px/1 ui-monospace,"Geist Mono",SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:#c79a4f;-webkit-tap-highlight-color:transparent}
+.lm-home i{width:7px;height:7px;flex:none;background:currentColor;transform:rotate(45deg);box-shadow:0 0 8px rgba(214,170,98,.55)}
+.lm-home span{display:inline-flex;align-items:center;gap:5px;padding-left:9px;border-left:1px solid currentColor;opacity:.75;letter-spacing:.1em}
+.lm-home span::before{content:"←";letter-spacing:0;transition:transform .2s}
+.lm-home:hover span{opacity:1}.lm-home:hover span::before{transform:translateX(-3px)}
+.lm-home:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+#card .lm-home{color:#9a6f2a;margin:12px 16px 0;min-height:22px}
+#card .lm-home+header{padding-top:4px}
+#card .lm-home i{box-shadow:none}
+</style>
 </head>
 <body>
   <canvas id="scene" role="application" aria-label="Map of Port Newark and Elizabeth. Drag to move, scroll or pinch to zoom. On a keyboard, arrow keys move it and plus and minus zoom."></canvas>
@@ -39,6 +51,7 @@
   <div id="labels" aria-hidden="true"></div>
   <div id="side">
     <main id="card" class="sheet fold">
+      <a class="lm-home" href="/" title="Back to all the miniatures"><i aria-hidden="true"></i>Live Miniatures<span>All maps</span></a>
       <header><button id="back" type="button" aria-label="Back">‹</button><h1>Port Newark and Elizabeth Miniature</h1><button id="bar" type="button" aria-expanded="false" aria-controls="ops menu" aria-label="Menu"><span class="live" data-state="backup">Simulated ship traffic · not live positions</span><span class="rw">Reading the weather…</span><i aria-hidden="true"></i></button></header>
       <p id="intro">A personal project: a small paper model of Port Newark and Elizabeth, with simulated ships and the latest weather and water levels. Drag, pinch or scroll to explore.</p>
       <button id="ops" type="button"><b>Weather and water</b> <span>Reading the weather…</span></button>

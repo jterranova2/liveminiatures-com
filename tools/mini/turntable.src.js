@@ -404,6 +404,16 @@ void main() {
   { const uv = ring.geometry.attributes.uv, pos = ring.geometry.attributes.position;
     for (let i = 0; i < uv.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)); uv.setXY(i, (r - .55) / .55, .5); } }
   ring.rotation.x = -Math.PI / 2; ring.position.y = .004; ring.visible = false; holder.add(ring);
+  /* the lift's hatch: a dark opening with a thin brass rim, sized to the bigger of the two models at each change */
+  const hatchC = document.createElement('canvas'); hatchC.width = hatchC.height = 256;
+  /* a shaft, not a hole: dark brown, the far wall catching light, the side walls softer, the near wall in shadow */
+  { const g = hatchC.getContext('2d'); g.fillStyle = '#0c0705'; g.fillRect(0, 0, 256, 256);
+    const far = g.createLinearGradient(0, 0, 0, 256); far.addColorStop(0, 'rgba(120,84,52,.75)'); far.addColorStop(.3, 'rgba(60,40,26,.25)'); far.addColorStop(.6, 'rgba(0,0,0,0)'); g.fillStyle = far; g.fillRect(0, 0, 256, 256);
+    for (const [x0, x1] of [[0, 40], [256, 216]]) { const w = g.createLinearGradient(x0, 0, x1, 0); w.addColorStop(0, 'rgba(70,48,30,.45)'); w.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = w; g.fillRect(0, 0, 256, 256); }
+    const near = g.createLinearGradient(0, 256, 0, 200); near.addColorStop(0, 'rgba(0,0,0,.7)'); near.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = near; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = 'rgba(201,164,106,.85)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 253, 253); }
+  const hatch = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(hatchC), transparent: true, opacity: 0, depthWrite: false}));
+  hatch.material.map.colorSpace = THREE.SRGBColorSpace; hatch.rotation.x = -Math.PI / 2; hatch.position.y = .0012; hatch.visible = false; hatch.raycast = () => {}; holder.add(hatch);
 
   /* the set angle: turned a little so the base shows depth, and the map still reads */
   const ANGLE = -0.2;
@@ -621,23 +631,25 @@ void main() {
       if (t >= 1) { blocks.forEach((o, j) => { o.visible = j === sw.to; setX(o, 0); }); sw = null; }
       moving = true;
     } else if (sw) {
-      /* computer: the model twists a little and sinks into the table; a ring of light opens on the velvet;
-         the next one rises out of it, untwists and settles with the smallest overshoot */
-      sw.t += dt / 1.15;
-      const t = Math.min(1, sw.t), HALF = .42, TW = .38 * sw.dir;
-      blocks.forEach(o => setX(o, 0));
-      if (t < HALF) {
-        const q = t / HALF, e = q * q * q, b = blocks[sw.from];
-        b.position.y = BASE_Y - SINK * e; b.rotation.y = TW * e;
+      /* computer: a lift under the table (Justin, Dec 6: "mechanical", not a digital effect). A dark hatch opens where
+         the model stands; the model drops straight down, falling faster as it goes; a beat with the shaft empty; the
+         next one rides up, slows to a stop with a small clunk, and the hatch closes. No twist, no glow. */
+      sw.t += dt / 1.3;
+      const t = Math.min(1, sw.t), seg = (a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+      blocks.forEach(o => { setX(o, 0); o.rotation.y = 0; });
+      if (!sw.hw) { const f = j => { const a = blocks[j].userData.aura; return a ? [a.geometry.parameters.width - .6, a.geometry.parameters.height - .6] : [1.8, 1.2]; };
+        const A = f(sw.from), B = f(sw.to); sw.hw = [Math.max(A[0], B[0]) + .03, Math.max(A[1], B[1]) + .03]; hatch.scale.set(sw.hw[0], sw.hw[1], 1); }
+      hatch.visible = true; hatch.material.opacity = seg(0, .07) * (1 - seg(.9, 1));
+      if (t < .36) {
+        const q = seg(.04, .32), b = blocks[sw.from];
+        blocks.forEach((o, j) => { o.visible = j === sw.from; });
+        b.position.y = BASE_Y - SINK * q * q;
       } else {
-        blocks.forEach((b, j) => { b.visible = j === sw.to; });
-        const q = (t - HALF) / (1 - HALF), c1 = 1.4, c3 = c1 + 1, back = 1 + c3 * Math.pow(q - 1, 3) + c1 * Math.pow(q - 1, 2), b = blocks[sw.to];
-        b.position.y = BASE_Y - SINK * (1 - back); b.rotation.y = -TW * (1 - ease(q));
+        blocks.forEach((o, j) => { o.visible = j === sw.to && t >= .42; });
+        const q = seg(.42, .86), b = blocks[sw.to], k = seg(.86, .95);
+        b.position.y = BASE_Y - SINK * Math.pow(1 - q, 3) - .004 * Math.sin(Math.PI * k);
       }
-      const rq = (t - HALF + .1) / .55;
-      ring.visible = rq > 0 && rq < 1;
-      if (ring.visible) { ring.scale.setScalar(.78 + .3 * ease(rq)); ring.material.opacity = Math.sin(Math.PI * rq) * .55; }
-      if (t >= 1) { blocks.forEach((b, j) => { b.visible = j === sw.to; b.position.y = BASE_Y; b.rotation.y = 0; b.scale.setScalar(1); }); ring.visible = false; sw = null; }
+      if (t >= 1) { blocks.forEach((b, j) => { b.visible = j === sw.to; b.position.y = BASE_Y; b.rotation.y = 0; b.scale.setScalar(1); }); hatch.visible = false; ring.visible = false; sw = null; }
       moving = true;
     } else {
       const b = blocks[cur];

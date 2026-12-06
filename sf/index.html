@@ -127,7 +127,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-    <script type="module" crossorigin src="./assets/sf-ffff032e.js"></script>
+    <script type="module" crossorigin src="./assets/sf-fedf5b4e.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/scene-4bd44035.js">
     <link rel="stylesheet" crossorigin href="./assets/scene-CUqk97n4.css">
     <style>
@@ -137,11 +137,22 @@
     </style>
     <style>body.exhibit .caption,body.exhibit #home,body.exhibit #gesture{box-shadow:0 0 0 1px #ffffff47,0 10px 32px #00000059}</style>
   <script src="/t.js" defer></script>
+<style>
+/* the way home: a brass line naming the collection, first thing in the card (Justin, Dec 6: maps felt untethered) */
+.lm-home{display:inline-flex;align-items:center;gap:8px;width:max-content;font:500 10.5px/1 ui-monospace,"Geist Mono",SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:#c79a4f;-webkit-tap-highlight-color:transparent}
+.lm-home i{width:7px;height:7px;flex:none;background:currentColor;transform:rotate(45deg);box-shadow:0 0 8px rgba(214,170,98,.55)}
+.lm-home span{display:inline-flex;align-items:center;gap:5px;padding-left:9px;border-left:1px solid currentColor;opacity:.75;letter-spacing:.1em}
+.lm-home span::before{content:"←";letter-spacing:0;transition:transform .2s}
+.lm-home:hover span{opacity:1}.lm-home:hover span::before{transform:translateX(-3px)}
+.lm-home:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+.caption .lm-home{margin:0 0 9px;min-height:24px}
+</style>
 </head>
   <body class="exhibit">
     <div id="stage"></div>
 
     <aside class="caption folded" id="caption" aria-label="About this view">
+      <a class="lm-home" href="/" title="Back to all the miniatures"><i aria-hidden="true"></i>Live Miniatures<span>All maps</span></a>
       <header class="bar">
         <div class="titles">
           <h1>San Francisco</h1>
