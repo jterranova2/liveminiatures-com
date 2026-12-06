@@ -271,6 +271,7 @@ function start() {
     const spot0 = spot.intensity, ease01 = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
     let wet = 1;
     return {
+      R, H, y0,
       /* alt: the sun's height at the model on the stand; w: its weather ({cover, rain, snow, fog, storm}, 0 to 1) */
       step(dt, alt, fade, w) {
         const day = ease01((alt + 3) / 9);
@@ -529,7 +530,10 @@ void main() {
   for (let k = 0; k < 32; k++) {
     const a = k / 32 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
     rimPts.push([1.26 * c, TOP + .01, 1.26 * s], [1.26 * c, TOP - .09, 1.26 * s], [.92 * c, 0, .92 * s]);
+    /* the glass dome too, so its crown is never cut off under the words on a phone (Dec 6, iPhone) */
+    if (dome) for (const f of [.35, .7, .9, 1]) { const q = Math.sqrt(1 - f * f) * dome.R; rimPts.push([q * c, dome.y0 + dome.H * f, q * s]); }
   }
+  if (dome) rimPts.push([0, dome.y0 + dome.H, 0]);
   function bbox() {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const p of rimPts) { const [x, y] = toScreen(p[0], p[1], p[2]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

@@ -359,3 +359,8 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
   - Card: clicks the map's own `#bar` if it is folded (Newark and San Jose phones, the Port everywhere). The airport apps fold their card on their own about 6 s in on phones, so a MutationObserver on `#bar`'s `aria-expanded` opens it again each time, until the visitor first touches, types or scrolls; after that it is theirs. SF's card is always shown.
 - Still to do: the board edge instead of fog on Newark (and every map), item 5 of "Decided, not built". Newark's source (Peaxy-EWR) has unshipped work on main (night lighting pass, framing B), so the edge needs a branch from the live build.
 - Local note: the Port renders black when served from a plain local server (also without this script); check it on the live site.
+
+## Homepage: the whole dome fits on phones (live Dec 6)
+- Justin: on iPhone the top of the glass dome was cut off right under "Created by Justin Terranova". The phone framing fits the camera to `rimPts` (table rim and pedestal foot) and never counted the dome, added later, which rises .66 above the table. Now the dome's outline (four rings up to its crown) is in `rimPts`, so the phone view fits dome, table and pedestal.
+- Checked headless (Chrome via Peaxy-EWR's puppeteer-core, `?sun=40&tt=0..3`) at 390x664 (iPhone in Safari), 390x844, 375x553 (SE) and 430x739 (Pro Max): all four models whole, with margin. Desktop 1440x900 and 1280x720 look the same as before (the desktop fit is set by width there). Sheets in the local `review/phone-dome/` (not in git).
+- The in-app browser pane draws WebGL black at emulated phone sizes and after many contexts; use headless shots instead.
