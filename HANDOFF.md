@@ -17,7 +17,7 @@ A cleared chat should be able to pick up from this section alone. Details for ea
   - Each model shows the weather at its place now (Open-Meteo): cloud shadows, flat grey light, wind on the water, rain or snow from a low cloud, fog. See "Homepage models: live weather" below.
   - The model's edge always reads on the table (board in room light, thin lip on all four sides), and the dissolve between models is smoother and takes the weather with it. See "Homepage: model edge, smoother dissolve, San Jose" below.
   - Homepage spells it "San Jose" (no accent), everywhere on the page.
-  - A glass dome over the stand, and new see-through cumulus clouds. See "Homepage: glass dome and prettier clouds" below.
+  - A glass dome over the stand, and wispy layered clouds with their own shadows; the stand fades in only once the first model is ready. See "Homepage: glass dome and prettier clouds" and "Homepage: wispy clouds, clean first load" below.
 - Map pages: all four (Newark, San José, San Francisco, the Port) share one 40 px top bar with the way home and Full screen (910c960).
 
 **Source and local-only work**
@@ -344,3 +344,8 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
 - Clouds (Justin Dec 6: "can't be too opaque and they have to be very pretty"): the dark ring of radial puffs is gone. There are now up to five small cumulus clusters, drawn once into four canvas textures: billowy noise edges, bright tops, a flat base with a slightly blue shade underneath. Opacity is about .55. Fair-weather clouds appear from about 20% cover and get more numerous with cover. Under rain or snow all five gather and turn slate. They drift with the wind and bob slowly. Code: `puff()` and `clusters` in `tools/mini/mini.src.js`.
 - Checked locally: `?wx=cloudy|rain|storm|snow|fog`, on the dome, no new console errors.
 - Rollback: point `index.html` at `turntable-513cf82d.js` (no dome, old clouds).
+
+## Homepage: wispy clouds, clean first load (live Dec 6)
+- Justin: the cumulus sprites looked "too cartoonish", not "realistic and wispy enough". They are replaced by a stack of thin flat layers (9, or 6 on phones) over the board, all reading one domain-warped noise field that churns slowly and rides the wind. Layers above and below the middle need denser cloud to show (rounded tops, flat base); edges tear into wisps and catch the light, thick low parts are greyer, and they fade toward the board's edges. The thickest cloud is about 80% opaque. Each cloud casts its own shadow: the middle layer's shape laid dark on the ground. The old noise shadows on the ground are off while clouds show. Code: `CLOUD_FS` and `cloudU` in `tools/mini/mini.src.js`. Cover above 15% shows clouds; rain or snow forces a fuller, darker deck.
+- First load (Justin: "dif map loads before newark for a split second"): the canvas used to fade in at once, showing the flat placeholder picture (the tile's screenshot) until the 3D model replaced it, and the weather landed a beat later. Now the model waits up to 1.5 s for its weather before going on the stand, and the canvas fades in only when the first model is ready (6 s fallback to the picture). `?tt=<n>` loads that model first.
+- Rollback: point `index.html` at `turntable-1fcfb1eb.js` (dome, sprite clouds).

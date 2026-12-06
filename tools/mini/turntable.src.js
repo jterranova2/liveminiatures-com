@@ -481,10 +481,15 @@ void main() {
         const lits = []; mm.group.traverse(o => { const ms = [].concat(o.material || []); for (const q of ms) if (q.emissiveMap && !lits.some(l => l[0] === q)) lits.push([q, 'emissiveIntensity', q.emissiveIntensity]); });
         b.userData.lit = lits; }
       mm.group.traverse(o => { for (const q of [].concat(o.material || [])) if (q.clippingPlanes === CLIP) { q.clipShadows = true; if (q.envMapIntensity != null) q.envMapIntensity *= .45; } });
-      blocks[i].add(mm.group); minis[i] = mm; dirty = true; wake(); weatherFor(mm);
+      /* wait briefly for the weather, so the model arrives with its clouds and light instead of changing a beat later */
+      await Promise.race([weatherFor(mm), new Promise(r => setTimeout(r, 1500))]);
+      blocks[i].add(mm.group); minis[i] = mm; dirty = true; wake();
     } catch (e) { minis[i] = null; }
   }
-  loadMini(0).then(() => { const rest = M.map((_, i) => i).slice(1); (function nx() { const i = rest.shift(); if (i != null) setTimeout(() => loadMini(i).then(nx), 200); })(); });
+  /* the model the page opens on loads first (?tt=<n> opens on another one), then the rest one by one */
+  const T0 = (n => n > 0 && n < M.length ? n : 0)(+new URLSearchParams(location.search).get('tt') || 0);
+  const first = loadMini(T0);
+  first.then(() => { const rest = M.map((_, i) => i).filter(i => i !== T0); (function nx() { const i = rest.shift(); if (i != null) setTimeout(() => loadMini(i).then(nx), 200); })(); });
   /* a soft ring of light that opens on the velvet as one model goes down and the next comes up */
   const ringC = document.createElement('canvas'); ringC.width = 256; ringC.height = 8;
   { const g = ringC.getContext('2d'), gr = g.createLinearGradient(0, 0, 256, 0);
@@ -823,8 +828,14 @@ void main() {
     if (dirty || (!still && idleAcc >= 1 / 30)) { idleAcc = 0; placeSmoke(); renderer.render(scene, camera); dirty = false; }
     if ((moving || !still) && inView && !document.hidden) raf = requestAnimationFrame(tick);
   }
+  /* the stand fades in once, when the first model is on it with its weather, so a visitor never sees the flat
+     placeholder picture swap for the model (Justin Dec 6: another map seemed to load before Newark). If the model
+     is slow, the picture shows after 6 s and the model takes its place when it comes. */
   frame();
-  canvas.classList.add('on');
+  Promise.race([first, new Promise(r => setTimeout(r, 6000))]).then(() => {
+    dirty = true; wake();
+    requestAnimationFrame(() => requestAnimationFrame(() => canvas.classList.add('on')));
+  });
   wake();
   if (phone && !still && M.length > 1) {
     let seen = false;
