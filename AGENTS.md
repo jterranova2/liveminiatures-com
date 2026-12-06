@@ -41,7 +41,14 @@ To make a draft public: copy its build into a root folder here, add the tile, Pr
 - Keep `/t.js` (visit counter) on every public page, and `/drafts/tiles.js` on the homepage.
 - `/admin/` and `/drafts/` stay `noindex` and out of `sitemap.xml`; `robots.txt` disallows both.
 
-## San Francisco edge fog (Dec 4)
+## San Francisco edge fog: OFF (Dec 6, Justin)
+- Justin called the fog around the SF map "horrific" (Dec 6): the gray weather band across the map and the warm dark corners are both gone, on desktop and phone. Do not bring either back.
+- Done in the built file: `sf/assets/sf-ffff032e.js` (from `sf-e18b1355.js`, kept for rollback). In the edge canvas (`function re`), `draw` only clears the canvas, `blackAt` returns 0 and `moving` is false.
+- The SF source does not have this change. Port it there (drop the edge canvas, or have it draw nothing) before the next SF build, or the next push brings the fog back.
+- Still on: the shader fade that darkens land past the map's edge (scene config `fog`/`haze`). It hides where the cropped data ends and is not the fog Justin meant.
+- The Dec 4 note below is history: it describes the fog that is now off.
+
+## San Francisco edge fog (Dec 4, superseded Dec 6: now off)
 - The fog of war on /sf/ was tuned in the built file `sf/assets/sf-Fg4wNt7q.js` (carried into `sf-6f73d188.js` on Dec 5) (the edge canvas, function `v` inside `re`): soft corner fog with long fades, warm near-black, edge middles mostly clear, phone off for now.
 - The SF source project does not have this tuning yet. Port it there before the next SF build, or the next push will undo it. The tuned function is easiest to copy from that file.
 - Phone fog is off on purpose: three reviews found every phone version no better than the plain page. Bring it back only when a fresh side-by-side with Newark says it's clearly better.

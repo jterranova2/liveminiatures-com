@@ -208,3 +208,7 @@ Justin asked for it to be more obvious that the model is clickable and that the 
 - The strip below is labelled "More miniatures"; the count line says "step inside".
 - Table top: the flat brown velvet is now oxblood leather, satin with a fine grain, a darker edge and a gold-tooled double line inside the brass rim. Not glossy on purpose: a mirror top would throw glare across the model.
 - Source in `tools/mini/turntable.src.js` (`auraFor`, `shine`, `inviteNow`, `leather`); styles `.tt-tip` and `.tt-rail::before` in `index.html`. Shots in `review/cues/` (not in the repo).
+
+## San Francisco: fog removed (live Dec 6)
+
+Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The edge canvas on `/sf/` now draws nothing: no gray weather band, no dark corners. Built file `sf/assets/sf-ffff032e.js`; rollback is pointing `sf/index.html` back at `sf-e18b1355.js`. Port it into the SF source before the next SF build (see AGENTS.md, "San Francisco edge fog: OFF").
