@@ -238,3 +238,9 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
 - The stand now scales both ways to fill the room right of the words: width up to 95% of the space between the arrows, height up to 72% of the screen (`frame()` in `tools/mini/turntable.src.js`).
 - Screens 860 px tall or less tighten the headline, info and list so the whole index fits on the first screen.
 - File: `assets/turntable-ad5eb56a.js` (`turntable-5b3ded8f.js` kept for rollback).
+
+## Homepage: collection index to the right of the table (live Dec 6)
+- Justin, Dec 6: the index belonged to the right of the table, using a wide screen's room, with only the About section below. From 1200 px wide the hall is three columns (words, table, index; `@media (min-width:1200px)` in `index.html`) and the header and hall widen to 1480 px. 900 to 1199 px keeps the index under the words; phones are unchanged.
+- `frame()` in `tools/mini/turntable.src.js` centres the table between the words and the index when the index is on the right (falls back to the old room when it isn't).
+- Fresh-context risk review: SHIP (the breakpoint went from 1100 to 1200 px on its note that the right arrow touched the index at 1100). Shots: `review/index-right/` (local, not in the repo).
+- File: `assets/turntable-788c7062.js` (`turntable-ad5eb56a.js` kept for rollback).

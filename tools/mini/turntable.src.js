@@ -476,7 +476,10 @@ void main() {
       camera.fov = 27; camera.position.set(0, 5.5, 6.7); camera.lookAt(0, .7, 0);
       const infoRight = info.getBoundingClientRect().right - r.left;
       const padR = parseFloat(getComputedStyle(hall).paddingRight) || 0;
-      const room = W - padR - infoRight;
+      /* on a wide screen the index stands right of the table: the table centres between the words and the index */
+      const rail = $('tt-rail').getBoundingClientRect(), railL = rail.left - r.left;
+      const right = rail.width && railL > infoRight + 200 ? railL - 16 : W - padR;
+      const room = right - infoRight;
       camera.setViewOffset(W, H, -Math.max(0, infoRight + room / 2 - W / 2), -H * .03, W, H);
       camera.updateProjectionMatrix();
       /* the stand fills the room right of the words (no strip under it any more): as wide as the room allows with
