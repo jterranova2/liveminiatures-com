@@ -101,7 +101,7 @@
 </script>
 <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="assets/turntable-788c7062.js">
+<link rel="modulepreload" href="assets/turntable-3218b259.js">
 <link rel="modulepreload" href="assets/three-0.160.0.module.min.js">
 <script>
 // The stand needs WebGL and modules; without them the page shows the plain collection list instead.
@@ -215,6 +215,8 @@ a{color:inherit}
 .tt-tip{position:absolute;left:0;top:0;z-index:3;pointer-events:none;display:inline-flex;align-items:center;gap:9px;padding:9px 15px;border:1px solid rgba(210,172,104,.55);border-radius:99px;background:rgba(10,7,5,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--ink);font:500 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .3s ease}
 .tt-tip b{color:var(--brass);font-weight:500}
 .tt-tip.show{opacity:1}
+/* the swoop into a map: the room fades to dark as the camera dives into the model (made by the stand script) */
+.tt-veil{position:fixed;inset:0;z-index:50;background:#050506;opacity:0;visibility:hidden;pointer-events:none}
 .tt-tip.invite{animation:tt-breathe 2.6s ease-in-out infinite}
 @keyframes tt-breathe{50%{box-shadow:0 0 24px rgba(210,172,104,.38);border-color:rgba(210,172,104,.85)}}
 .tt-on #collection{display:none}
@@ -388,7 +390,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   </section>
 </main>
 <script src="/sky.js"></script>
-<script type="module" src="assets/turntable-788c7062.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
+<script type="module" src="assets/turntable-3218b259.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">

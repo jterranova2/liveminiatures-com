@@ -244,3 +244,17 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
 - `frame()` in `tools/mini/turntable.src.js` centres the table between the words and the index when the index is on the right (falls back to the old room when it isn't).
 - Fresh-context risk review: SHIP (the breakpoint went from 1100 to 1200 px on its note that the right arrow touched the index at 1100). Shots: `review/index-right/` (local, not in the repo).
 - File: `assets/turntable-788c7062.js` (`turntable-ad5eb56a.js` kept for rollback).
+
+## Homepage swoop: grab to spin, click to dive into the map (live Dec 6)
+
+- Justin, Dec 6: hold the left mouse button on the model to spin it, it stops where he leaves it, and clicking zooms straight into that map from that angle.
+- Homepage `assets/turntable-3218b259.js` (source `tools/mini/turntable.src.js` in the build workspace): a drag on the model turns it with a little inertia and parks the auto spin. A plain click on the model or `.tt-go` runs a 0.9 s camera dive with a dark `.tt-veil`, then opens `<map>/#tt=<az>,<pol>`. Reduced motion opens it at once, and `pageshow` resets the veil.
+- San Francisco `sf/assets/sf-ffa1258b.js` (from `sf-fedf5b4e.js`; rollback is pointing `sf/index.html` back) and the Port `port/assets/index-e28d43f0.js` (from `index-bc785a8c.js`) read `#tt` in their intro, glide from that heading and tilt (clamped), and drop the hash. Port the SF change to the SF source with the fog and intro changes.
+- Newark and San José are frames of justinterranova.com: homepage dive only.
+- Frames in `review/swoop/` (not in the repo). Next asked: models at night, and the real map on the table.
+
+## Next: the miniatures show real conditions (Justin, Dec 6; decided, not built)
+
+- Justin: people will judge the day and night cycle and the weather. If it's night there, the model is night; if it's raining, show rain and a cloud over it; choppy water moves; SF fog gets a fog layer. "Just be real."
+- Decided: the table models match the real conditions at each place exactly, as far as the data allows. No day-only toggle.
+- Inside each map, make clear what is live: one "Live now" panel listing only what is real at that moment (flights, weather, sun), with anything simulated (the Port's ships) labelled Simulated. To be discussed with Justin before building.
