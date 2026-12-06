@@ -175,3 +175,27 @@ Written from JTDesktop on Dec 5 to catch the local California-grid lane up. Noth
 - Smoke: the 16 still billboard puffs are gone. Now 3 upright layers (2 on phones) behind the stand, turned to face the camera, drawing slow domain-warped noise that rises and curls; brightest just behind the stand, fading at the left (the words), the floor and the canvas top.
 - Lighting: a cool rim spot from back-left outlines the stand, the warm front key is stronger, ambient is lower, the floor pool is tighter and warmer, a soft halo sits behind the stand, the spot's edge is softer, and the old beam cone is dimmed (k .5 to .2).
 - Checked locally at 1440x900 and 375x812 (no console errors; swipe and model change work). Before/after shots: `review/homepage-smoke/` (not committed). Not yet scored side by side by a fresh reviewer.
+
+## Homepage: 3D table models (live Dec 5, late)
+
+Each model on the turntable is now a small 3D version of its map, not a flat picture. Justin: "it just looks totally flat", and, later the same night, "I don't really want pie slices... a little three D version of it".
+- So there is no cut-earth slice: the map sits on a thin board (about 0.03 units) with a slim edge in its own ground color.
+- Water lies a little below the land. Buildings stand on their real footprints (heights x3.4), and there are trees.
+  - San Francisco has its real hills (x2.4), the city's small blocks, its towers and both bridges.
+  - The Port has its container yards, cranes and berthed ships.
+- **Moving pieces:** planes take off, land and taxi on the real runways, and planes are parked at the gates. Ships sail the Port's lanes (from harbor-v4 `src/sailing.ts`) and SF's bay.
+- **Live planes (Justin asked for them, Dec 5):** the Newark tile now carries `data-live="https://tiny-ewr-relay.vercel.app/api/live"`. One step is left, outside this repo:
+  - The relay (`tiny-ewr-relay`, Peaxy-EWR `relay/`) answers only the origins in its `ALLOW_ORIGIN` env var, now justinterranova.com only. Add `https://liveminiatures.com,https://www.liveminiatures.com` to that value and redeploy.
+  - That Vercel project is not in the Vercel login on this computer (`jterranova2-4561`, team Soulflake, which only has `tiny-ewr-relay-test`). Justin has to do it from the account that owns the relay.
+  - Until then the feed is refused, so the table flies its simulated planes. After a refusal it waits longer before asking again (10 s, 20 s, 40 s ... up to 5 min), so a blocked or down feed costs one console line now and then.
+  - Once it answers: the planes in the air are the real ones at their reported positions, carried forward on speed and heading between fetches (every 10 s while Newark is on the stand). The feed's parked list puts real planes at the gates, and the made-up gate planes are hidden, so every plane shown is real. At night that can mean almost nothing moves; that is the truth of the feed.
+  - Tested Dec 5 against a saved relay reply plus two test planes (live on, 4 real planes, gate planes hidden) and against the real relay from localhost (refused, simulated planes, back-off).
+  - The public feeds checked as a direct alternative (adsb.lol, adsb.fi, airplanes.live) don't allow browser calls from another site, so the relay is the way.
+- **Files:**
+  - `tools/mini/bake.py` bakes `assets/mini-<key>-<hash>.json` + `.webp` from each map's own data (Peaxy-EWR, Tiny-SJC, `port/data/map.json`, SF's terrain, blocks and map files), and points each tile's `data-mini` at the newest bake.
+  - `tools/mini/mini.src.js` (the model builder) and `tools/mini/turntable.src.js` are the sources. `python -I tools/mini/build.py` copies them into `assets/` under their content hashes and updates `index.html`.
+  - `?tt=<n>` opens the homepage on model n, for screenshots.
+- Weight: about 2.5 MB more on the homepage, loaded one model at a time with the one on the stand first. Phones get half of SF's small blocks.
+- Also in this build: the smoke is spread wider and more evenly.
+- Shots were kept locally in `review/mini/` (not in the repo).
+- Still to do: table lighting and reflections; night versions of the models (they're always daylit now, while the tiles follow the local time).
