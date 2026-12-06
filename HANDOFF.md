@@ -4,7 +4,7 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 
 These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AGENTS.md and README.md from the GitHub Pages build (they were public at /HANDOFF.html etc. until Dec 5).
 
-## Start here (Dec 6, late; main d70c565 and later)
+## Start here (Dec 6, late; main with the model weather and later)
 
 A cleared chat should be able to pick up from this section alone. Details for each item are in the dated sections further down.
 
@@ -14,17 +14,18 @@ A cleared chat should be able to pick up from this section alone. Details for ea
   - On desktop, a numbered collection index sits to the right of the table at 1200 px and wider.
   - Each model is lit by the real sun at its place: day, dusk, and night with its lights on (d70c565).
   - Hold-drag spins a model; clicking dives into its map at that heading (`#tt=`), and SF and the Port open from it (0f8bb58).
+  - Each model shows the weather at its place now (Open-Meteo): cloud shadows, flat grey light, wind on the water, rain or snow from a low cloud, fog. See "Homepage models: live weather" below.
 - Map pages: all four (Newark, San José, San Francisco, the Port) share one 40 px top bar with the way home and Full screen (910c960).
 
-**Local only (not in the repo; source in `C:/Users/jterr/Projects/liveminiatures-com/tools/mini/`)**
-- The turntable source (`turntable.src.js`, `mini.src.js`, `build.py`) lives only in that local checkout's untracked `tools/` folder. Build with `python -I tools/mini/build.py`.
-- Glass dome preview behind `?dome=1` (`?wx=rain` adds a cloud and rain inside). Strip the `PREVIEW (?dome=1` block before building a release until Justin approves it. Shots in `review/dome/`.
+**Source and local-only work**
+- The turntable source (`tools/mini/turntable.src.js`, `mini.src.js`, `build.py`) is tracked on main, as released (dome preview stripped). The working copy with the dome preview is in the local checkout `C:/Users/jterr/Projects/liveminiatures-com/tools/mini/`. Build with `python -I tools/mini/build.py`; it deletes old hashed scripts, so restore the previous `turntable-*.js` from git before committing (kept for rollback).
+- Glass dome preview behind `?dome=1` (local copy only). Strip the `PREVIEW (?dome=1` block and the `if (dome)` line in `tick` before building a release until Justin approves it. Shots in `review/dome/`.
 - The local checkout is on branch `cali/restore-c8ea625`; never push from it. Releases go through a clean worktree at origin/main, adding explicit paths.
 
 **Decided, not built (Justin, Dec 6)**
 1. Real conditions everywhere, on the homepage model and inside each map, even if it makes the map harder to see.
-   - Next: weather on the models (rain or snow with a cloud, cloud shadows and flat light, water that roughens with the wind, fog where visibility is low), from Open-Meteo current conditions.
-   - Then day and night inside the Port map, which is still always daytime.
+   - Done Dec 6: weather on the homepage models (live).
+   - Next: day and night inside the Port map, which is still always daytime; then weather inside the maps.
 2. The glass dome: subtle, never blocking the model. Light, contrast and background are tuned per weather. Clicking in passes through the glass.
 3. Make live things stand out (proposal sent, no pick yet):
    - Only the runways in use stay brightly lit, from ATIS.
@@ -313,3 +314,13 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
 - `tools/mini/turntable.src.js`: `sunAt(origin)` (the same sun math as `/sky.js`) at load and every 20 s. `?sun=<degrees>` holds every model at that sun height, and `?tt=<n>` opens on model n, for checking.
 - Dissolve smoothed (Justin, Dec 6, "needs to be more smooth"): grain is now 40% fine sand over 60% soft value noise (rounded clumps, no 5 px squares), band .14, sweep 1.8 s.
 - Shots in `review/night/` (not in the repo).
+
+## Homepage models: live weather (live Dec 6)
+
+- Justin, Dec 6: real conditions everywhere, even if it makes the map harder to see. "Ship it" on the local preview.
+- Each model asks Open-Meteo (free, no key, the same service the SF map uses) for `weather_code, cloud_cover, wind_speed_10m, wind_direction_10m, visibility, rain, showers, snowfall` at the model's centre when it loads, then every 15 min (`weatherFor` in `turntable.src.js`). No answer: the model stays clear. The centre comes from the bake's box (`centre` in `mini.src.js`), because a bake's origin can be far off: SF's is 20 km east, the Port's is Newark Airport.
+- On the model (`wx` block in `mini.src.js`): broken cloud sends soft shadows drifting downwind over the ground (a shader hook on the ground material; off at night, and off under full overcast, where the light goes flat and grey instead). Wind roughens the water up to about 12 m/s. Rain or snow falls from a low two-tone cloud over the middle of the model (rain slants with the wind; storms darker and heavier). Visibility under about 6 km lays three drifting fog sheets over the model; hills and towers rise through them. Everything is cut at the table like the rest of the model, so the dissolve works.
+- Gotcha: the gallery spot drives the ground well past white, so gentle darkening doesn't show. Cloud shadows run at 0.8 and also shade the ground's own glow; overcast dims the light by up to about 30%.
+- Checking: `?wx=clear|cloudy|overcast|wind|rain|storm|snow|fog` holds every model in that weather; combine with `?sun=` and `?tt=`.
+- Weakest look: snow (small flakes at table scale). With reduced motion the rain and fog hold still.
+- Rollback: point both references in `index.html` back to `assets/turntable-02fa3798.js` (kept).

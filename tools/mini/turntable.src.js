@@ -244,6 +244,7 @@ function start() {
   const holder = new THREE.Group(); holder.position.y = TOP; scene.add(holder);
   add(new THREE.CylinderGeometry(1.16, 1.16, .012, 128), velvet, -.009, holder);
 
+
   /* atmosphere: a soft beam from the spot (drawn only behind the stand so the map stays sharp), dust in the beam,
      and slow smoke (below). */
   let seed = 11;
@@ -329,10 +330,14 @@ void main() {
      up through the next (Justin, Dec 6: it melts away from the top down and forms again from the bottom up). Its edge
      runs out like sand (Justin, Dec 6), not a clean slice or blocky pixels: within a band under the cut each fine grain
      drops out at its own height, the grains a little clumped, so the model thins out and is gone. */
-  const TOP_Y = .9 - .004, OPEN = 100, GRAIN = .11;
+  const TOP_Y = .9 - .004, OPEN = 100, GRAIN = .14;
   const CLIP = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP_Y), new THREE.Plane(new THREE.Vector3(0, -1, 0), OPEN)];
   THREE.ShaderChunk.clipping_planes_fragment = THREE.ShaderChunk.clipping_planes_fragment
-    .replace('vec4 plane;', 'vec4 plane; float lmGrain = .62 * fract( sin( dot( floor( gl_FragCoord.xy ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) + .38 * fract( sin( dot( floor( gl_FragCoord.xy * .2 ), vec2( 39.3468, 11.135 ) ) ) * 24634.6345 );')
+    /* fine grains (40%) over soft drifts (60%): smooth noise, so the edge breaks into rounded clumps, not squares */
+    .replace('vec4 plane;', 'vec4 plane; vec2 lmP = gl_FragCoord.xy / 9.0, lmI = floor( lmP ), lmF = fract( lmP ); lmF = lmF * lmF * ( 3.0 - 2.0 * lmF );'
+      + ' float lmA = fract( sin( dot( lmI, vec2( 39.3468, 11.135 ) ) ) * 24634.6345 ), lmB = fract( sin( dot( lmI + vec2( 1.0, 0.0 ), vec2( 39.3468, 11.135 ) ) ) * 24634.6345 ),'
+      + ' lmC = fract( sin( dot( lmI + vec2( 0.0, 1.0 ), vec2( 39.3468, 11.135 ) ) ) * 24634.6345 ), lmD = fract( sin( dot( lmI + vec2( 1.0 ), vec2( 39.3468, 11.135 ) ) ) * 24634.6345 );'
+      + ' float lmGrain = .4 * fract( sin( dot( floor( gl_FragCoord.xy ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) + .6 * mix( mix( lmA, lmB, lmF.x ), mix( lmC, lmD, lmF.x ), lmF.y );')
     .replace('if ( dot( vClipPosition, plane.xyz ) > plane.w ) discard;',
       'if ( dot( vClipPosition, plane.xyz ) > plane.w - ( UNROLLED_LOOP_INDEX == 1 ? ' + GRAIN.toFixed(3) + ' * lmGrain : 0.0 ) ) discard;');
   const stone = new THREE.MeshStandardMaterial({color: 0x77726b, roughness: .75, envMapIntensity: .5, clippingPlanes: CLIP, clipShadows: true});
@@ -387,6 +392,38 @@ void main() {
   /* the 3D models: where a tile names a baked model (data-mini), the flat picture is swapped for a small 3D
      version of the map on a thin board, with its ground, water, buildings and moving pieces. The one on the stand loads first. */
   const minis = M.map(() => null);
+  /* each model is lit by the sun at its own place, now: day, dusk or night (Justin, Dec 6: "just be real").
+     ?sun=<degrees> holds every model at that sun height, for checking. */
+  const SUN_FIX = (() => { const v = new URLSearchParams(location.search).get('sun'); return v != null && isFinite(+v) ? +v : null; })();
+  const sunAt = (o, ms = Date.now()) => {
+    if (SUN_FIX != null) return SUN_FIX;
+    const R = Math.PI / 180, d = ms / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * R, q = 280.459 + .98564736 * d;
+    const L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, e = (23.439 - 3.6e-7 * d) * R;
+    const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+    const h = (280.46061837 + 360.98564736629 * d + o.lon) * R - ra;
+    return Math.asin(Math.sin(o.lat * R) * Math.sin(dec) + Math.cos(o.lat * R) * Math.cos(dec) * Math.cos(h)) / R;
+  };
+  setInterval(() => { let ch = false; for (const mm of minis) if (mm && mm.sky && mm.origin && mm.sky(sunAt(mm.origin))) ch = true; if (ch) { dirty = true; wake(); } }, 20000);
+  /* and by the weather there, now: Open-Meteo's current conditions (free, no key, the same service the SF map uses),
+     asked once per model when it loads and every 15 minutes after. If it doesn't answer, the model stays clear.
+     ?wx=clear|cloudy|overcast|wind|rain|storm|snow|fog holds every model in that weather, for checking. */
+  const WX_FIX = {clear: {}, cloudy: {cover: 55, wind: 4, dir: 250}, overcast: {code: 3, cover: 100, wind: 5, dir: 200}, wind: {cover: 30, wind: 14, dir: 290},
+    rain: {code: 63, cover: 100, wind: 6, dir: 200, rain: 3}, storm: {code: 95, cover: 100, wind: 12, dir: 240, rain: 8},
+    snow: {code: 73, cover: 100, wind: 3, dir: 320, snowfall: .8, vis: 4000}, fog: {code: 45, cover: 100, wind: 1, dir: 180, vis: 300}}[new URLSearchParams(location.search).get('wx')];
+  async function weatherFor(mm) {
+    if (!mm || !mm.weather || !mm.origin) return;
+    let w = WX_FIX;
+    if (!w) {
+      try {
+        const o = mm.centre || mm.origin, r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + o.lat.toFixed(2) + '&longitude=' + o.lon.toFixed(2)
+          + '&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,visibility,rain,showers,snowfall&wind_speed_unit=ms', {credentials: 'omit'});
+        const c = r.ok && (await r.json()).current; if (!c) return;
+        w = {code: c.weather_code, cover: c.cloud_cover, wind: c.wind_speed_10m, dir: c.wind_direction_10m, vis: c.visibility, rain: c.rain, showers: c.showers, snowfall: c.snowfall};
+      } catch (e) { return; }
+    }
+    if (mm.weather(w)) { dirty = true; wake(); }
+  }
+  setInterval(() => { for (const mm of minis) if (mm && mm !== 'loading') weatherFor(mm); }, 15 * 60e3);
   async function loadMini(i) {
     const m = M[i]; if (!m.mini || minis[i]) return;
     minis[i] = 'loading';
@@ -395,12 +432,13 @@ void main() {
       const tex = await loader.loadAsync(new URL(d.tex, url).href); tex.anisotropy = maxAniso;
       const W = Math.min(d.aspect < .62 ? 1.86 : 1.74, 2.22 / Math.hypot(1, d.aspect)); /* the corners stay on the velvet */
       const mm = buildMini(d, tex, {W, top: .056, base: .026, clip: CLIP, live: m.live, lite: phoneQ.matches});
+      if (mm.sky && d.origin) mm.sky(sunAt(d.origin));
       blocks[i].userData.flat.forEach(o => { o.visible = false; });
       { const b = blocks[i]; b.remove(b.userData.aura); b.userData.aura = auraFor(W, W * d.aspect); b.add(b.userData.aura);
         const lits = []; mm.group.traverse(o => { const ms = [].concat(o.material || []); for (const q of ms) if (q.emissiveMap && !lits.some(l => l[0] === q)) lits.push([q, 'emissiveIntensity', q.emissiveIntensity]); });
         b.userData.lit = lits; }
       mm.group.traverse(o => { for (const q of [].concat(o.material || [])) if (q.clippingPlanes === CLIP) { q.clipShadows = true; if (q.envMapIntensity != null) q.envMapIntensity *= .45; } });
-      blocks[i].add(mm.group); minis[i] = mm; dirty = true; wake();
+      blocks[i].add(mm.group); minis[i] = mm; dirty = true; wake(); weatherFor(mm);
     } catch (e) { minis[i] = null; }
   }
   loadMini(0).then(() => { const rest = M.map((_, i) => i).slice(1); (function nx() { const i = rest.shift(); if (i != null) setTimeout(() => loadMini(i).then(nx), 200); })(); });
@@ -526,7 +564,7 @@ void main() {
     if (sw && !sw.slide && !phone && !still && sw.tops) {
       if (sw.t < .5) { sw.to = i; sw.tops[1] = topOf(i); }
       else { const c = CLIP[1].constant, a = topOf(sw.to);
-        sw.from = sw.to; sw.to = i; sw.tops = [a, topOf(i)]; sw.t = .44 * Math.min(1, Math.max(0, (a - c) / (a - TOP_Y))); }
+        sw.from = sw.to; sw.to = i; sw.tops = [a, topOf(i)]; sw.t = .47 * Math.min(1, Math.max(0, (a - c) / (a - TOP_Y))); }
       cur = i; fill(i); wake(); return;
     }
     sw = {from: cur, to: i, t: still ? .999 : 0, dir, slide: phone, x0: blocks[cur].userData.x || 0};
@@ -577,7 +615,17 @@ void main() {
   /* the slow turn: once about every 90 s, eased to a stop and back */
   const SPIN = still ? 0 : Math.PI * 2 / 90;
   let spin = 0, spinV = SPIN, idleAcc = 0;
+  /* on a computer, hold the model and drag to turn the table; let go and it stays at that angle, with no more slow
+     turn this visit (Justin, Dec 6), so a click then swoops in from the angle he chose */
+  let held = null, parked = false;
   stage.addEventListener('pointermove', e => {
+    if (held) {
+      const dx = e.clientX - held.x; held.x = e.clientX;
+      if (Math.abs(e.clientX - down.x) > 6) held.moved = true;
+      const k = 2.6 / Math.max(240, ppu * 2.5);
+      spin += dx * k; held.v = held.v * .6 + (dx * k / Math.max(1 / 240, (performance.now() - held.t) / 1000)) * .4; held.t = performance.now();
+      stage.style.cursor = 'grabbing'; wake(); return;
+    }
     if (down && phone && !sw) {
       /* the model follows a sideways swipe */
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
@@ -599,16 +647,43 @@ void main() {
     }
   });
   stage.addEventListener('pointerleave', () => { if (tipMode === 'hover') tipOff(); if (hover) { hover = false; stage.style.cursor = ''; $('tt-go').classList.remove('hot'); } leanTo = 0; wake(); });
-  stage.addEventListener('pointerdown', e => { if (tipMode === 'invite') tipOff(); down = {x: e.clientX, y: e.clientY, t: performance.now()}; });
-  stage.addEventListener('pointercancel', () => { down = null; dragTo = 0; wake(); });
+  stage.addEventListener('pointerdown', e => {
+    if (dive) return;
+    if (tipMode === 'invite') tipOff(); down = {x: e.clientX, y: e.clientY, t: performance.now()};
+    if (!phone && e.button === 0 && !sw && hit(e)) { held = {x: e.clientX, t: performance.now(), v: 0, moved: false}; try { stage.setPointerCapture(e.pointerId); } catch (x) {} }
+  });
+  stage.addEventListener('pointercancel', () => { down = null; held = null; dragTo = 0; wake(); });
   stage.addEventListener('pointerup', e => {
     if (!down) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = performance.now() - down.t;
     down = null;
+    if (held) { const h = held; held = null; stage.style.cursor = hover ? 'pointer' : '';
+      if (h.moved) { parked = true; spinV = Math.max(-3, Math.min(3, h.v)); if (performance.now() - h.t > 90) spinV = 0; wake(); return; } }
     if (phone && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) { go(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); return; }
     dragTo = 0; wake();
-    if (Math.hypot(dx, dy) < 10 && dt < 700 && !sw && hit(e)) location.assign(M[cur].href);
+    if (Math.hypot(dx, dy) < 10 && dt < 700 && !sw && hit(e)) enter();
   });
+  /* the Open button swoops too (a plain click; ctrl, cmd, shift or a middle click open the map as usual) */
+  $('tt-go').addEventListener('click', e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || sw) return; e.preventDefault(); enter(); });
+
+  /* the swoop (Justin, Dec 6): a click dives the camera down into the model from the angle the table shows, the room
+     fades to dark, and the map opens. The Port and San Francisco read that angle from #tt=az,pol and start there, then
+     glide on into their own home view; Newark and San José (pages of another site) open as usual. */
+  let dive = null;
+  const veil = document.createElement('div'); veil.className = 'tt-veil'; veil.setAttribute('aria-hidden', 'true'); document.body.appendChild(veil);
+  function enter() {
+    const href = M[cur].href;
+    if (dive) return;
+    const tgt = new THREE.Vector3(); blocks[cur].getWorldPosition(tgt); tgt.y += .08;
+    const off = camera.position.clone().sub(tgt), pol = Math.acos(off.y / off.length());
+    const th = -holder.rotation.y, az = Math.atan2(Math.sin(th), Math.cos(th));
+    const url = href + '#tt=' + az.toFixed(3) + ',' + pol.toFixed(3);
+    if (still) { location.assign(url); return; }
+    tipOff(); hover = false; $('tt-go').classList.add('hot');
+    dive = {t: 0, url, p0: camera.position.clone(), tgt, look0: new THREE.Vector3(0, .7, 0), view: camera.view && camera.view.enabled ? {...camera.view} : null, gone: false};
+    wake();
+  }
+  addEventListener('pageshow', e => { if (e.persisted || dive) { dive = null; veil.style.opacity = '0'; veil.style.visibility = 'hidden'; $('tt-go').classList.remove('hot'); frame(); } });
 
   /* draw only while the stand is on screen, the tab is showing and something is moving */
   let inView = true, raf = 0;
@@ -631,9 +706,9 @@ void main() {
     if (sw) { lit = 0; blocks.forEach(o => shine(o, 0)); } else shine(blocks[cur], lit);
     if (Math.abs(liftTo - lift) > 1e-4) { lift += (liftTo - lift) * k; moving = true; } else lift = liftTo;
     if (Math.abs(leanTo - lean) > 1e-4) { lean += (leanTo - lean) * Math.min(1, dt * 3); moving = true; } else lean = leanTo;
-    const turning = SPIN && !hover && !sw && !down && Math.abs(drag) < 1e-3;
-    spinV += ((turning ? SPIN : 0) - spinV) * Math.min(1, dt * 2);
-    spin += spinV * dt;
+    const turning = SPIN && !parked && !hover && !sw && !down && !dive && Math.abs(drag) < 1e-3;
+    if (held) spinV = 0;
+    else { spinV += ((turning ? SPIN : 0) - spinV) * Math.min(1, dt * (parked ? 3.2 : 2)); spin += spinV * dt; if (Math.abs(spinV) > 1e-3) moving = true; }
     holder.rotation.y = ANGLE + spin + lean;
     if (!still) smoke(dt);
     if (!still) blocks.forEach((b, j) => { const mm = minis[j]; if (mm && mm !== 'loading' && b.visible) mm.step(dt, j === cur); });
@@ -650,11 +725,11 @@ void main() {
       /* computer: the model dissolves from the top down into nothing, the table stands empty a beat, and the next one
          forms from the bottom up (Justin, Dec 6, in place of the lift). The cut runs from just over a model's top down
          to the velvet, eased at both ends, so each map takes the same time however tall it is. */
-      sw.t += dt / 1.5;
+      sw.t += dt / 1.8;
       const t = Math.min(1, sw.t), seg = (a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
       blocks.forEach(o => { setX(o, 0); o.rotation.y = 0; o.position.y = BASE_Y; });
       if (!sw.tops) sw.tops = [topOf(sw.from), topOf(sw.to)];
-      const out = t < .5, q = out ? ease(seg(0, .44)) : ease(seg(.54, 1));
+      const out = t < .5, q = out ? ease(seg(0, .47)) : ease(seg(.53, 1));
       blocks.forEach((o, j) => { o.visible = j === (out ? sw.from : sw.to); });
       CLIP[1].constant = out ? sw.tops[0] + (TOP_Y - sw.tops[0]) * q : TOP_Y + (sw.tops[1] - TOP_Y) * q;
       if (t >= 1) { blocks.forEach((b, j) => { b.visible = j === sw.to; b.position.y = BASE_Y; b.rotation.y = 0; b.scale.setScalar(1); }); CLIP[1].constant = OPEN; ring.visible = false; sw = null; }
@@ -671,6 +746,18 @@ void main() {
         else if (j !== cur && o.visible) { o.visible = false; setX(o, 0); }
       });
       setX(b, drag);
+    }
+    if (dive) {
+      /* down into the model: the camera closes in on it along its own line of sight, the table centres, the room fades */
+      dive.t += dt / .9;
+      const t = Math.min(1, dive.t), q = t * t * (3 - 2 * t), qq = q * q;
+      camera.position.lerpVectors(dive.p0, dive.tgt.clone().addScaledVector(dive.p0.clone().sub(dive.tgt), .16), qq);
+      camera.lookAt(dive.look0.clone().lerp(dive.tgt, q));
+      if (dive.view) { const v = dive.view; camera.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX * (1 - q), v.offsetY * (1 - q), v.width, v.height); }
+      camera.updateProjectionMatrix();
+      const f = Math.min(1, Math.max(0, (t - .5) / .45)); veil.style.visibility = 'visible'; veil.style.opacity = String(f * f);
+      if (t >= 1 && !dive.gone) { dive.gone = true; location.assign(dive.url); }
+      moving = true;
     }
     if (moving) dirty = true;
     /* the slow turn and the smoke alone are drawn at most 30 times a second, to spare batteries */

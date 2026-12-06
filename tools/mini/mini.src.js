@@ -146,6 +146,7 @@ export function buildMini(d, tex, o) {
   const col = new THREE.Color(), wcol = new THREE.Color();
   const tri = (a, b, c, cl) => { P.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) C.push(cl.r, cl.g, cl.b); };
   const m2u = W / d.metres;
+  const roofAt = [];   /* [x, roof y, z, half span] per building, for its lights at night */
   for (const b of d.buildings) {
     const k = b[0];
     if (k === 't' && b.length === 5) continue;      // tanks below
@@ -156,6 +157,7 @@ export function buildMini(d, tex, o) {
     if (THREE.ShapeUtils.isClockWise(pts)) pts.reverse();
     let cx = 0, cz = 0; for (const p of pts) { cx += p.x; cz += p.y; } cx /= pts.length; cz /= pts.length;
     const y0 = Math.max(height(cx, cz), WL) - .002, y1 = y0 + .002 + h;
+    { let r2 = 0; for (const p of pts) r2 = Math.max(r2, Math.hypot(p.x - cx, p.y - cz)); roofAt.push([cx, y1, cz, r2]); }
     const kc = KIND[k], r = Math.floor(Math.abs(Math.sin(cx * 913 + cz * 317)) * 1000);
     col.setHex(kc ? kc[0] : TOWN[r % TOWN.length]); wcol.setHex(kc ? kc[1] : TOWN_WALL[r % TOWN_WALL.length]).multiplyScalar(.92);
     /* in x-z with z south, counter-clockwise in (x, z) is clockwise seen from above; walls face outward either way below */
@@ -400,12 +402,256 @@ export function buildMini(d, tex, o) {
     } };
   }
 
+  /* day, dusk and night. Every colour on the model is kept as built (daylight) and multiplied by the light at its
+     place: warm and lower at dusk, deep blue at night. Lights come on at dusk: runway edges, taxiways, buildings,
+     the city's blocks, bridge decks, the yards and the crane tops. Planes keep a little light of their own at night,
+     as real ones do, so they still read. */
+  const tints = [];
+  g.traverse(o => { for (const q of [].concat(o.material || [])) if (q.color && !tints.some(t => t[0] === q)) tints.push([q, q.color.clone(), q.emissive ? q.emissive.clone() : null]); });
+  const LP = [], LC = [];
+  const lampC = { white: new THREE.Color(0xfff1d6), warm: new THREE.Color(0xffc478), sodium: new THREE.Color(0xff9a40), blue: new THREE.Color(0x7ea6ff), red: new THREE.Color(0xff4632), cool: new THREE.Color(0xe8f0ff) };
+  const lamp = (x, y, z, c, k = 1) => { if (!inside(x, z, .004)) return; LP.push(x, y, z); LC.push(c.r * k, c.g * k, c.b * k); };
+  /* runway edge lights, both sides, about every 60 m */
+  for (const r of rws) {
+    const ux = (r.bx - r.ax) / r.len, uz = (r.bz - r.az) / r.len, half = 30 * m2u, n = Math.max(2, Math.round(r.len / (60 * m2u)));
+    for (let k = 0; k <= n; k++) { const s = r.len * k / n, x = r.ax + ux * s, z = r.az + uz * s;
+      for (const sd of [-1, 1]) { const lx = x - uz * half * sd, lz = z + ux * half * sd; lamp(lx, Math.max(height(lx, lz), WL) + .001, lz, k === 0 || k === n ? lampC.red : lampC.white); } }
+  }
+  /* taxiway lights along the taxi paths */
+  for (const lane of d.lanes.taxi || []) {
+    for (let i = 0; i + 3 < lane.length; i += 2) {
+      const ax = lane[i] * W, az = lane[i + 1] * W, bx = lane[i + 2] * W, bz = lane[i + 3] * W, L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / (90 * m2u)));
+      for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; lamp(x, Math.max(height(x, z), WL) + .001, z, lampC.blue); }
+    }
+  }
+  /* buildings: a light over each, more over the big ones (terminals, hangars, warehouses) */
+  for (const [x, y, z, r] of roofAt) {
+    lamp(x, y + .002, z, lampC.warm, .7);
+    const extra = Math.min(6, Math.floor(r / .012));
+    for (let k = 0; k < extra; k++) { const a = k / extra * Math.PI * 2 + x * 31, rr = r * .6; lamp(x + Math.cos(a) * rr, y + .002, z + Math.sin(a) * rr, k % 3 ? lampC.warm : lampC.cool, .55); }
+  }
+  /* a city's small buildings: one in five lit */
+  if (d.blocks) {
+    const bb = Uint8Array.from(atob(d.blocks), c => c.charCodeAt(0)), dv = new DataView(bb.buffer), nb = Math.floor(bb.length / 8), step = Math.max(5, Math.round(nb / (o.lite ? 2500 : 4500)));
+    for (let i = 0; i < nb; i += step) {
+      const x = dv.getInt16(i * 8, true) / 30000 * W, z = dv.getInt16(i * 8 + 2, true) / 30000 * W, h = Math.max(.002, bb[i * 8 + 7] * m2u * EXAG);
+      lamp(x, height(x, z) + h + .001, z, (i * 2654435761 >>> 0) % 7 ? lampC.warm : lampC.white, .45);
+    }
+  }
+  /* bridge decks and the red lights on the towers */
+  for (const b of d.bridges || []) {
+    const ax = b[0] * W, az = b[1] * W, cx = b[2] * W, cz = b[3] * W, L = Math.hypot(cx - ax, cz - az), n = Math.max(4, Math.round(L / .012)), deckY = WL + .02;
+    const nx = -(cz - az) / L * .006, nz = (cx - ax) / L * .006;
+    for (let k = 0; k <= n; k++) { const x = ax + (cx - ax) * k / n, z = az + (cz - az) * k / n; lamp(x + nx, deckY, z + nz, lampC.sodium); lamp(x - nx, deckY, z - nz, lampC.sodium); }
+    for (const f of b[5]) lamp(ax + (cx - ax) * f, WL + b[6] * m2u * 1.6 + .002, az + (cz - az) * f, lampC.red);
+  }
+  /* the Port: yard lights over the stacks, red lights at the top of each crane */
+  if (d.stacks) d.stacks.forEach((s, i) => { if (i % 9 === 0) { const x = s[0] * W, z = s[1] * W; lamp(x, height(x, z) + .018, z, lampC.sodium); } });
+  if (d.cranes) for (const c of d.cranes) { const x = c[0] * W, z = c[1] * W; lamp(x, height(x, z) + .034 * 1.16, z, lampC.red); }
+  const glowC = document.createElement('canvas'); glowC.width = glowC.height = 64;
+  { const x = glowC.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, 'rgba(255,255,255,.85)'); gr.addColorStop(.45, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(LC, 3));
+  const lights = new THREE.Points(lg, new THREE.PointsMaterial({ size: .1 * Math.min(1, 6600 / d.metres) ** .8, map: new THREE.CanvasTexture(glowC), vertexColors: true, transparent: true, opacity: 0,
+    depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, clippingPlanes: clip }));
+  lights.visible = false; lights.renderOrder = 2; g.add(lights);
+  const T = new THREE.Color(), TS = new THREE.Color(1, 1, 1), TW = new THREE.Color(1, 1, 1), TE = new THREE.Color(), WHITE = new THREE.Color(1, 1, 1), DUSK = new THREE.Color(1, .58, .34), NIGHT = new THREE.Color(.03, .045, .095);
+  const GREY = new THREE.Color(.74, .77, .82);
+  const ease = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+  let skyAt = null, lampsOn = 0;
+  /* the light on the model: the sun's (TS) times the weather's (TW) */
+  function relight() {
+    T.copy(TS).multiply(TW);
+    /* the ground's own glow (the hover light on the stand) keeps half its strength at night, so a dark model still lights up when pointed at */
+    TE.copy(T).lerp(WHITE, .5);
+    for (const [q, c, em] of tints) { q.color.copy(c).multiply(T); if (em) q.emissive.copy(em).multiply(q.emissiveMap ? TE : T); }
+    /* planes carry their own lights */
+    planeMats.emissive.setRGB(.5, .5, .55).multiplyScalar(lampsOn * .35);
+    lights.material.opacity = lampsOn; lights.visible = lampsOn > .01;
+    wx.relight();
+  }
+  /* alt: the sun's height in degrees at the model's place, now */
+  function sky(alt) {
+    const a = Math.round(alt * 4) / 4; if (a === skyAt) return false; skyAt = a;
+    const night = ease((4 - alt) / 9), dusk = Math.max(0, 1 - Math.abs(alt - 2) / 7) * (1 - night * .7);
+    lampsOn = ease((4 - alt) / 6);
+    TS.setRGB(1, 1, 1).lerp(DUSK, dusk * .55).lerp(NIGHT, night);
+    relight();
+    return true;
+  }
+
+  /* the weather at the place, now (Justin, Dec 6: "just be real", even when it makes the map harder to see). Set from
+     Open-Meteo's current conditions by the turntable. Cloud cover flattens and greys the light and sends cloud
+     shadows drifting over the ground with the wind; wind roughens the water; rain or snow falls from a low cloud
+     over the model; low visibility lays fog over it. Everything is cut at the table like the rest of the model. */
+  const wx = (() => {
+    const tex = (n, cells, oct, seed, fill) => {
+      let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const v = new Float32Array(n * n); let amp = .5, tot = 0;
+      for (let o = 0; o < oct; o++) {
+        const c = cells << o, G = new Float32Array(c * c); for (let i = 0; i < G.length; i++) G[i] = r();
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+          const u = x / n * c, w = y / n * c, i = Math.floor(u), j = Math.floor(w); let fu = u - i, fv = w - j; fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv);
+          const i1 = (i + 1) % c, j1 = (j + 1) % c, a = G[j * c + i], b = G[j * c + i1], cc = G[j1 * c + i], dd = G[j1 * c + i1];
+          v[y * n + x] += amp * (a + (b - a) * fu + (cc - a) * fv + (a - b - cc + dd) * fu * fv);
+        }
+        tot += amp; amp *= .5;
+      }
+      const px = new Uint8Array(n * n * 4);
+      for (let i = 0; i < n * n; i++) fill(px, i, v[i] / tot, v, n, tot);
+      const t = new THREE.DataTexture(px, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+      return t;
+    };
+    const st = { cover: 0, wind: 0, dx: 0, dz: 0, fog: 0, rain: 0, snow: 0, storm: 0 };
+    let t = 0;
+
+    /* cloud shadows: the ground darkens where a tiling noise rises past a level set by the cover */
+    const csT = tex(128, 4, 4, 77, (p, i, v) => { p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = Math.round(v * 255); p[i * 4 + 3] = 255; });
+    const csU = { uCs: { value: csT }, uCsK: { value: 0 }, uCsThr: { value: 1 }, uCsO: { value: new THREE.Vector2() }, uCsS: { value: 1.1 / W } };
+    ground.material.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, csU);
+      sh.vertexShader = 'varying vec2 vLmXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLmXZ = position.xz;');
+      sh.fragmentShader = 'varying vec2 vLmXZ; uniform sampler2D uCs; uniform float uCsK, uCsThr, uCsS; uniform vec2 uCsO;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+        '#include <map_fragment>\nfloat lmCs = 1.0 - uCsK * smoothstep( uCsThr, uCsThr + .08, texture2D( uCs, vLmXZ * uCsS + uCsO ).r ); diffuseColor.rgb *= lmCs;')
+        /* the ground's own glow is shaded too, or it shows through the shadow */
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= lmCs;');
+    };
+    ground.material.customProgramCacheKey = () => 'lm-cloud-shadow'; ground.material.userData.cs = csU;
+
+    /* wind on the water: a tiling ripple normal map, rougher and stronger as the wind rises, drifting downwind */
+    const wn = tex(128, 8, 3, 191, (p, i, v, raw, n, tot) => {
+      const x = i % n, y = (i / n) | 0, h = k => raw[k] / tot;
+      const ddx = h(y * n + (x + 1) % n) - h(y * n + (x + n - 1) % n), ddy = h(((y + 1) % n) * n + x) - h(((y + n - 1) % n) * n + x);
+      const nx = -ddx * 6, ny = -ddy * 6, l = Math.hypot(nx, ny, 1);
+      p[i * 4] = Math.round((nx / l * .5 + .5) * 255); p[i * 4 + 1] = Math.round((ny / l * .5 + .5) * 255); p[i * 4 + 2] = Math.round((1 / l * .5 + .5) * 255); p[i * 4 + 3] = 255;
+    });
+    wn.repeat.set(9, 9 * d.aspect);
+    const wm = water.material, wm0 = { r: wm.roughness, cr: wm.clearcoatRoughness };
+    wm.normalMap = wn; wm.normalScale.set(0, 0); wm.needsUpdate = true;
+
+    /* fog: three soft sheets lying over the model, thicker low down; hills and towers rise out of it */
+    const fogT = tex(128, 3, 4, 313, (p, i, v) => { p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = 255; p[i * 4 + 3] = 255; p[i * 4 + 1] = Math.round(ease((v - .36) / .26) * 255); });
+    const fogs = [[.006, .85], [.018, .6], [.034, .4]].map(([y, k], n) => {
+      const ft = fogT.clone(); ft.needsUpdate = true; ft.repeat.set(1.2 + n * .4, (1.2 + n * .4) * d.aspect);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshBasicMaterial({ color: 0xdfe3e8, alphaMap: ft, transparent: true, opacity: 0, depthWrite: false, clippingPlanes: clip }));
+      m.rotation.x = -Math.PI / 2; m.position.y = TOP + y; m.renderOrder = 3; m.visible = false; m.userData.k = k; g.add(m); return m;
+    });
+
+    /* the rain cloud: soft grey puffs in a loose ring over the model, low enough to read as weather, not a ceiling */
+    const pc = document.createElement('canvas'); pc.width = pc.height = 64;
+    { const x = pc.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
+    const puffT = new THREE.CanvasTexture(pc), CR = Math.min(W, D) * .36, CY = TOP + .3;
+    const cloud = new THREE.Group(); cloud.position.y = CY; cloud.visible = false; g.add(cloud);
+    /* two tones: a dark, flat base the rain falls from, and lighter, smaller tops so it has some body */
+    const cloudM = new THREE.SpriteMaterial({ map: puffT, color: 0x30353c, transparent: true, opacity: 0, depthWrite: false, clippingPlanes: clip, fog: false });
+    const cloudTopM = new THREE.SpriteMaterial({ map: puffT, color: 0x5a616b, transparent: true, opacity: 0, depthWrite: false, clippingPlanes: clip, fog: false });
+    for (let i = 0; i < 70; i++) {
+      const top = i >= 46, k = top ? i - 46 : i, n = top ? 24 : 46, sp = new THREE.Sprite(top ? cloudTopM : cloudM), a = k * 2.39996, r = CR * (top ? .7 : 1) * Math.sqrt((k + .5) / n);
+      const s = CR * (top ? .5 : .62) * (.8 + ((i * 7) % 5) * .1);
+      sp.position.set(Math.cos(a) * r * 1.3, top ? .035 + (1 - r / CR) * .03 : ((i * 3) % 4) * .006, Math.sin(a) * r * .9);
+      sp.scale.set(s * 1.5, s * .62, 1); sp.renderOrder = top ? 5 : 4; cloud.add(sp);
+    }
+    /* rain: short streaks from the cloud's base to the ground under each one, slanted by the wind */
+    const NR = o.lite ? 500 : 1000, RP = new Float32Array(NR * 6), drops = [];
+    for (let i = 0; i < NR; i++) { const a = rnd() * 6.283, r = CR * 1.1 * Math.sqrt(rnd()), x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r; drops.push([x, z, rnd(), Math.max(height(x, z), WL)]); }
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(RP, 3));
+    const rainM = new THREE.LineBasicMaterial({ color: 0xc9d6ea, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: clip });
+    const rain = new THREE.LineSegments(rg, rainM); rain.frustumCulled = false; rain.visible = false; rain.renderOrder = 3; g.add(rain);
+    /* snow: slow flakes that sway as they fall */
+    const NS = o.lite ? 300 : 520, SP = new Float32Array(NS * 3);
+    const sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.BufferAttribute(SP, 3));
+    const snowM = new THREE.PointsMaterial({ color: 0xf4f7fb, size: .09, map: puffT, transparent: true, opacity: 0, depthWrite: false, clippingPlanes: clip, fog: false });
+    const snow = new THREE.Points(sg2, snowM); snow.frustumCulled = false; snow.visible = false; snow.renderOrder = 3; g.add(snow);
+
+    const LC = new THREE.Color();
+    return {
+      set(w) {
+        const c = w.code | 0, wet = (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95, white = (c >= 71 && c <= 77) || c === 85 || c === 86;
+        const rainMM = (w.rain || 0) + (w.showers || 0);
+        st.snow = white || (w.snowfall || 0) > 0 ? Math.min(1, .35 + (w.snowfall || 0) * .6) : 0;
+        st.rain = !st.snow && (wet || rainMM > 0) ? Math.min(1, .3 + rainMM / 4 + (c >= 95 ? .4 : 0)) : 0;
+        st.storm = c >= 95 ? 1 : 0;
+        st.cover = Math.max(Math.min(100, Math.max(0, w.cover || 0)) / 100, st.rain || st.snow ? .85 : 0);
+        st.wind = Math.max(0, w.wind || 0);
+        const a = (w.dir || 0) * Math.PI / 180; st.dx = -Math.sin(a); st.dz = Math.cos(a);   /* the way the wind blows toward, on the model (x east, z south) */
+        const vis = w.vis == null ? 30000 : w.vis;
+        st.fog = Math.max(c === 45 || c === 48 ? .75 : 0, ease((6000 - vis) / 5500));
+        /* the light: greyer and flatter under cloud, darker in rain and storms, softer in fog */
+        const over = ease((st.cover - .3) / .7);
+        TW.setRGB(1, 1, 1).lerp(GREY, over * .75).multiplyScalar(1 - .3 * over - .22 * Math.max(st.rain, st.snow * .5) - .15 * st.storm);
+        /* cloud shadows: patchy under broken cloud, gone under full overcast (the light is flat instead). Strong on
+           purpose: the gallery spot drives the ground past white, so a gentle shade doesn't show. */
+        st.csK = .8 * ease(st.cover / .2) * (1 - ease((st.cover - .8) / .2));
+        csU.uCsThr.value = .58 - st.cover * .26;
+        /* the water: from glassy to choppy at about 12 m/s */
+        const k = Math.min(1, st.wind / 12);
+        wm.normalScale.set(.04 + k * .9, .04 + k * .9); wm.roughness = wm0.r + k * .3; wm.clearcoatRoughness = wm0.cr + k * .35;
+        cloud.visible = st.rain > 0 || st.snow > 0; rain.visible = st.rain > 0; snow.visible = st.snow > 0;
+        rg.setDrawRange(0, Math.round(NR * st.rain) * 2); sg2.setDrawRange(0, Math.round(NS * st.snow));
+        for (const f of fogs) f.visible = st.fog > .02;
+        relight();
+        return true;
+      },
+      /* the weather's own colours follow the light, kept from going black at night so rain and fog still read */
+      relight() {
+        LC.copy(T).lerp(WHITE, .12 + lampsOn * .1);
+        /* clouds cast shadows only while the sun is up */
+        csU.uCsK.value = (st.csK || 0) * (1 - lampsOn);
+        cloudM.color.setRGB(.085, .095, .11).multiplyScalar(1 - .4 * st.storm).multiply(LC); cloudM.opacity = cloud.visible ? .72 : 0;
+        cloudTopM.color.setRGB(.2, .215, .24).multiplyScalar(1 - .45 * st.storm).multiply(LC); cloudTopM.opacity = cloud.visible ? .55 : 0;
+        rainM.color.setRGB(.5, .55, .62).multiply(LC.lerp(WHITE, .3)); rainM.opacity = .5 + .4 * st.rain;
+        snowM.color.setRGB(.96, .97, .99).multiply(LC); snowM.opacity = .9;
+        for (const f of fogs) { f.material.color.setRGB(.86, .88, .91).multiply(LC); f.material.opacity = st.fog * f.userData.k * (1.2 - lampsOn * .3); }
+      },
+      step(dt) {
+        t += dt;
+        const drift = .004 + st.wind * .0016;
+        csU.uCsO.value.set(-st.dx * drift * t, -st.dz * drift * t);
+        if (st.wind > 0) { wn.offset.x = st.dx * t * (.01 + st.wind * .003); wn.offset.y = -st.dz * t * (.01 + st.wind * .003); }
+        for (let n = 0; n < fogs.length; n++) { const m = fogs[n].material.alphaMap; m.offset.set(st.dx * t * (.003 + n * .002), -st.dz * t * (.003 + n * .002)); }
+        if (cloud.visible) cloud.rotation.y += dt * .02;
+        if (rain.visible) {
+          const base = CY - .02, sl = Math.min(.5, st.wind * .04), L = .042;
+          const nOn = Math.round(NR * st.rain);
+          for (let i = 0; i < nOn; i++) {
+            const q = drops[i], span = base - q[3];
+            q[2] = (q[2] + dt * 1.5 / span) % 1;
+            const y = base - q[2] * span, back = (1 - q[2]) * span * sl;
+            const x = q[0] - st.dx * back, z = q[1] - st.dz * back;
+            RP[i * 6] = x; RP[i * 6 + 1] = y; RP[i * 6 + 2] = z; RP[i * 6 + 3] = x - st.dx * L * sl; RP[i * 6 + 4] = y + L; RP[i * 6 + 5] = z - st.dz * L * sl;
+          }
+          rg.attributes.position.needsUpdate = true;
+        }
+        if (snow.visible) {
+          const base = CY - .02, nOn = Math.round(NS * st.snow);
+          for (let i = 0; i < nOn; i++) {
+            const q = drops[i % drops.length], span = base - q[3], ph = (i * .618) % 1;
+            const f = ((t * .07 / span) + ph) % 1, y = base - f * span, sw = Math.sin(t * 1.3 + i) * .006, push = (1 - f) * span * Math.min(.8, st.wind * .06);
+            SP[i * 3] = q[0] + sw - st.dx * push; SP[i * 3 + 1] = y; SP[i * 3 + 2] = q[1] + Math.cos(t * 1.1 + i * 1.7) * .006 - st.dz * push;
+          }
+          sg2.attributes.position.needsUpdate = true;
+        }
+      },
+      get on() { return st.cover > 0 || st.wind > 0 || st.fog > 0 || st.rain > 0 || st.snow > 0; }
+    };
+  })();
+
   let pullT = 0;
   return {
     group: g,
+    sky,
+    /* w: {code, cover, wind, dir, vis, rain, showers, snowfall}, as Open-Meteo's current conditions name them */
+    weather: w => wx.set(w),
+    origin: d.origin,
+    /* the middle of the model, where its weather is asked for (a bake's origin can sit well off the map: SF's is 20 km east) */
+    centre: (() => { const [x0, y0, x1, y1] = d.box; return { lat: d.origin.lat + (y0 + y1) / 2 / 110574, lon: d.origin.lon + (x0 + x1) / 2 / (111320 * Math.cos(d.origin.lat * Math.PI / 180)) }; })(),
     /* advance the moving pieces; `on` says whether this model is the one on the stand */
     step(dt, on) {
       for (const m of movers) m.step(dt);
+      wx.step(dt);
       if (live && on) {
         pullT -= dt;
         /* every 10 s while the feed answers; after a failure wait longer each time, up to 5 min, with simulated planes meanwhile */
