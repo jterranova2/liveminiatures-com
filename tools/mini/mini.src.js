@@ -563,7 +563,7 @@ export function buildMini(d, tex, o) {
        greyer. They thin out toward the board's edges so they never read as a ceiling. Broken cover gives scattered
        clouds; rain or snow a darker, fuller deck that still lets the model show through. */
     const CL = o.lite ? 6 : 9, cloudU = {
-      uT: { value: 0 }, uCov: { value: .5 }, uK: { value: 0 }, uOp: { value: 0 }, uL: { value: new THREE.Color(1, 1, 1) },
+      uT: { value: 0 }, uShK: { value: 1 }, uCov: { value: .5 }, uK: { value: 0 }, uOp: { value: 0 }, uL: { value: new THREE.Color(1, 1, 1) },
       uDir: { value: new THREE.Vector2(1, 0) }, uOff: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2(W * .5, D * .5) } };
     const CLOUD_VS = `#include <common>
 #include <clipping_planes_pars_vertex>
@@ -573,7 +573,7 @@ void main() { vP = position.xy; vec4 mvPosition = modelViewMatrix * vec4(positio
 }`;
     const CLOUD_FS = `#include <common>
 #include <clipping_planes_pars_fragment>
-uniform float uT, uCov, uK, uOp, uH, uSh; uniform vec3 uL; uniform vec2 uDir, uOff, uHalf; varying vec2 vP;
+uniform float uT, uShK, uCov, uK, uOp, uH, uSh; uniform vec3 uL; uniform vec2 uDir, uOff, uHalf; varying vec2 vP;
 float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
@@ -592,7 +592,7 @@ void main() {
   vec3 col = mix(vec3(.5, .55, .63), vec3(1.), lit);
   col = mix(col, col * vec3(.5, .53, .6), uK);
   gl_FragColor = vec4(col * uL, a * uOp);
-  if (uSh > .5) gl_FragColor = vec4(.02, .03, .05, smoothstep(0., .2, c) * uOp * 2.2);   /* the cloud's own shadow on the ground */
+  if (uSh > .5) gl_FragColor = vec4(.02, .03, .05, smoothstep(0., .2, c) * uOp * 2.2 * uShK);   /* the cloud's own shadow on the ground */
 #include <colorspace_fragment>
 }`;
     const cloudMs = [];
@@ -662,7 +662,8 @@ void main() {
         /* clouds cast shadows only while the sun is up */
         csU.uCsK.value = cloud.visible ? 0 : (st.csK || 0) * (1 - lampsOn);   /* the clouds bring their own shadows */
         /* fair clouds near white, rain clouds slate; they take the light's colour (warm at dusk, dim at night) */
-        cloudU.uK.value = cloudK; cloudU.uL.value.copy(LC).lerp(WHITE, .3);
+        cloudU.uK.value = cloudK; cloudU.uShK.value = 1 - lampsOn;   /* no sun, no cloud shadows */
+ cloudU.uL.value.copy(LC).lerp(WHITE, .3);
         cloudU.uOp.value = cloud.visible ? OP1 * (1 + .15 * cloudK) : 0;
         rainM.color.setRGB(.5, .55, .62).multiply(LC.lerp(WHITE, .3)); rainM.opacity = .17 + .15 * st.rain;
         snowM.color.setRGB(.96, .97, .99).multiply(LC); snowM.opacity = .9;
