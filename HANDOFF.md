@@ -266,3 +266,11 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
 - Justin (voice, Dec 6): Newark has a top bar back to the homepage and other maps don't; make it consistent across the site.
 - San Francisco and the Port now carry Newark's bar (`.lm-bar` in each page's own `<style>`, fixed, 40 px, z-index 60): home link, place name, Full screen (only where the browser allows it). The home line left their title cards. Cards and top notices sit below the bar (`body .caption`, `body #side`, `body #alert`).
 - Shots in `review/bar/` (not in the repo).
+
+## Homepage models: day, dusk and night (live Dec 6)
+
+- Justin: "if it's daytime on the miniature and it's actually nighttime, people are going to call that out."
+- `tools/mini/mini.src.js`: `buildMini` returns `sky(alt)`. Every colour on a model is kept as built and multiplied by the light at its place: warm and lower at dusk, deep blue at night (linear `NIGHT = (.03, .045, .095)`; anything lighter still reads as day). Lights come on from 4° down: runway edges (red at the ends), blue taxiway lights, a warm light over each building (more over big ones), one in N of a city's blocks (capped near 4,500, 2,500 on phones; lamp size scales with the map's area), sodium bridge decks with red tower lights, yard lights and red crane tops at the Port. One additive `THREE.Points` layer, size .1, clipped with the rest so it dissolves too. Planes keep a little light of their own at night.
+- `tools/mini/turntable.src.js`: `sunAt(origin)` (the same sun math as `/sky.js`) at load and every 20 s. `?sun=<degrees>` holds every model at that sun height, and `?tt=<n>` opens on model n, for checking.
+- Dissolve smoothed (Justin, Dec 6, "needs to be more smooth"): grain is now 40% fine sand over 60% soft value noise (rounded clumps, no 5 px squares), band .14, sweep 1.8 s.
+- Shots in `review/night/` (not in the repo).
