@@ -101,7 +101,7 @@
 </script>
 <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="assets/turntable-5b3ded8f.js">
+<link rel="modulepreload" href="assets/turntable-ad5eb56a.js">
 <link rel="modulepreload" href="assets/three-0.160.0.module.min.js">
 <script>
 // The stand needs WebGL and modules; without them the page shows the plain collection list instead.
@@ -156,7 +156,7 @@ a{color:inherit}
 .tt-hero .by a:hover{color:var(--ink)}
 .tt-stage,.tt-arrows,.tt-info,.tt-rail{display:none}
 .tt-on .tt-hero .tt-no,html:not(.tt-on) .tt-hero .tt-yes{display:none}
-.tt-on .hall{min-height:max(680px,100svh);display:grid;grid-template-columns:minmax(300px,430px) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:24px;padding-bottom:26px}
+.tt-on .hall{min-height:max(680px,100svh);display:grid;grid-template-columns:minmax(300px,430px) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:24px;padding-bottom:26px}
 .tt-on .tt-stage{display:block;position:absolute;inset:0;z-index:0;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .tt-stage canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .9s ease}
 .tt-stage canvas.on{opacity:1}
@@ -177,13 +177,33 @@ a{color:inherit}
 .tt-on .tt-arrows{display:block;position:absolute;inset:0;pointer-events:none}
 .tt-arr{position:absolute;left:-200px;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:1px solid rgba(210,172,104,.55);background:rgba(7,4,3,.55);color:var(--brass);font-size:22px;line-height:1;cursor:pointer;pointer-events:auto;display:grid;place-items:center;transition:background .2s}
 .tt-arr:hover{background:rgba(210,172,104,.18)}
-.tt-on .tt-rail{display:flex;grid-column:1/-1;grid-row:3;gap:14px;justify-content:center;flex-wrap:wrap;min-height:152px;padding-top:18px;border-top:1px solid var(--line)}
-.tt-thumb{display:flex;flex-direction:column;align-items:center;gap:8px;width:168px;padding:0;border:0;background:none;cursor:pointer;color:var(--dim);font:inherit;font-size:13px}
-.tt-thumb img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:6px;border:1px solid var(--line);opacity:.62;filter:saturate(.8);transition:opacity .25s,border-color .25s,transform .25s}
-.tt-thumb:hover img{opacity:.9}
+.tt-count{display:none}
+/* a computer lists the collection as a short numbered index under the words (Justin, Dec 6: the photo strip
+   across the bottom was distracting); the current one is in brass with a thin line beside it */
+.tt-on .tt-rail{display:block;grid-column:1;grid-row:3;align-self:start;max-width:380px;margin-top:30px}
+.tt-on .tt-rail::before{content:"The collection";display:block;padding-bottom:12px;font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.tt-thumb{display:flex;align-items:baseline;gap:16px;width:100%;padding:11px 0 11px 16px;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;color:var(--dim);font:400 19px/1.2 var(--serif);text-align:left;transition:color .2s,box-shadow .2s}
+.tt-thumb:last-child{border-bottom:1px solid var(--line)}
+.tt-thumb img{display:none}
+.tt-n{font:500 11.5px/1 var(--mono);letter-spacing:.1em;color:#6e5c46;transition:color .2s}
 .tt-thumb:hover{color:var(--sub)}
-.tt-thumb[aria-current=true]{color:var(--ink)}
-.tt-thumb[aria-current=true] img{opacity:1;filter:none;border-color:var(--brass);box-shadow:0 0 0 1px var(--brass),0 8px 24px rgba(210,172,104,.18);transform:translateY(-3px)}
+.tt-thumb:hover .tt-n{color:#a8875a}
+.tt-thumb[aria-current=true]{color:var(--ink);box-shadow:inset 2px 0 var(--brass)}
+.tt-thumb[aria-current=true] .tt-n{color:var(--brass)}
+/* a short computer screen: the words tighten so the whole index fits above the fold */
+@media (min-width:900px) and (max-height:860px){
+  .hall{padding-top:86px}
+  .tt-hero h1{font-size:clamp(38px,3.9vw,48px)}
+  .tt-hero .h1b{margin-top:8px;font-size:clamp(20px,1.9vw,24px)}
+  .tt-hero .by{margin-top:10px}
+  .tt-on .tt-info{margin-top:22px;padding-top:16px}
+  .tt-info h2{margin-top:9px;font-size:clamp(28px,2.6vw,34px)}
+  .tt-desc{margin-top:8px;font-size:15.5px}
+  .tt-go{margin-top:16px;min-height:42px}
+  .tt-on .tt-rail{margin-top:20px}
+  .tt-on .tt-rail::before{padding-bottom:9px}
+  .tt-thumb{padding-block:8px;font-size:17.5px}
+}
 .tt-dots{display:none}
 /* the tag that says what a click on the model does (made by the stand script) */
 .tt-tip{position:absolute;left:0;top:0;z-index:3;pointer-events:none;display:inline-flex;align-items:center;gap:9px;padding:9px 15px;border:1px solid rgba(210,172,104,.55);border-radius:99px;background:rgba(10,7,5,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--ink);font:500 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .3s ease}
@@ -191,8 +211,6 @@ a{color:inherit}
 .tt-tip.show{opacity:1}
 .tt-tip.invite{animation:tt-breathe 2.6s ease-in-out infinite}
 @keyframes tt-breathe{50%{box-shadow:0 0 24px rgba(210,172,104,.38);border-color:rgba(210,172,104,.85)}}
-/* the strip of other models says what it is */
-.tt-on .tt-rail::before{content:"More miniatures";flex-basis:100%;text-align:center;margin-bottom:2px;font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .tt-on #collection{display:none}
 
 /* Collection list */
@@ -266,17 +284,18 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   .tt-info h2{margin-top:10px}
   .tt-desc{margin-top:8px;font-size:16px;line-height:1.45;min-height:2.9em}
   .tt-go{margin-top:18px}
-  .tt-count{margin-top:12px;font-size:11.5px}
+  .tt-count{display:block;margin-top:12px;font-size:11.5px}
   .tt-dots{display:flex;align-items:center;justify-content:center;gap:4px;min-height:40px;margin-top:2px}
   .tt-d{width:28px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
   .tt-d::after{content:"";width:8px;height:8px;border-radius:50%;background:#4a3a2e;transition:background .2s,transform .2s}
   .tt-d[aria-current=true]::after{background:var(--brass);transform:scale(1.25)}
   .tt-pn{width:44px;height:44px;border:0;background:none;color:var(--brass);font-size:22px;cursor:pointer}
-  .tt-on .tt-rail{display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-height:0;margin:26px clamp(16px,4.5vw,48px) 0;padding-top:6px}
-  .tt-thumb{flex-direction:row;width:auto;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px;text-align:left}
-  .tt-thumb img{width:96px;flex:none;transform:none!important}
+  .tt-on .tt-rail{display:grid;grid-template-columns:minmax(0,1fr);gap:0;max-width:none;margin:26px clamp(16px,4.5vw,48px) 0;padding-top:6px}
+  .tt-thumb{align-items:center;gap:14px;padding:10px 0;border-top:0;border-bottom:1px solid var(--line);font:inherit;font-size:16px;box-shadow:none}
+  .tt-thumb img{display:block;width:96px;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:6px;border:1px solid var(--line);flex:none}
+  .tt-n{display:none}
   .tt-thumb[aria-current=true]{display:none}
-  .tt-on .tt-rail::before{text-align:left;padding:6px 0 10px;margin:0;border-bottom:1px solid var(--line)}
+  .tt-on .tt-rail::before{content:"More miniatures";text-align:left;padding:6px 0 10px;margin:0;border-bottom:1px solid var(--line)}
 }
 @media (max-width:640px){
   .bench{grid-template-columns:minmax(0,1fr)}
@@ -363,7 +382,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   </section>
 </main>
 <script src="/sky.js"></script>
-<script type="module" src="assets/turntable-5b3ded8f.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
+<script type="module" src="assets/turntable-ad5eb56a.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">

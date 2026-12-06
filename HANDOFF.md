@@ -231,3 +231,10 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
 - Mood light: hemisphere 0.11 and fill 0.16 (were 0.24 and 0.34); the key spot is 150, cone 0.18, penumbra 0.85, from (-1.5, 6.2, 2.3); exposure 1.0. In `mini.src.js` the map ground's self-glow is 0.05 (was 0.16) and the water is a deeper blue; model materials' env reflections are cut to 45% when loaded. The hover glow adds to the ground's glow instead of scaling it.
 - The Port tile on the homepage is now named New York Harbor. The `/port/` page's own title still says Port Newark and Elizabeth; rename it when the grown harbor build ships there.
 - Files: `assets/turntable-5b3ded8f.js`, `assets/mini-080c1cd2.js` (`turntable-bd265d7f.js` and `mini-be3bfa2f.js` kept for rollback).
+
+## Homepage: desktop text index (live Dec 6)
+- Desktop (900 px and wider): the photo strip across the bottom is gone. `#tt-rail` is a numbered text index in the left column under the Open button, headed "The collection"; the current entry is ink with a brass number and a 2 px brass line. Click changes the model; hover only brightens. Thumbnails stay in the markup (lazy) for the phone list.
+- The "1 / 4 · click…" line is hidden on desktop (phones keep it).
+- The stand now scales both ways to fill the room right of the words: width up to 95% of the space between the arrows, height up to 72% of the screen (`frame()` in `tools/mini/turntable.src.js`).
+- Screens 860 px tall or less tighten the headline, info and list so the whole index fits on the first screen.
+- File: `assets/turntable-ad5eb56a.js` (`turntable-5b3ded8f.js` kept for rollback).

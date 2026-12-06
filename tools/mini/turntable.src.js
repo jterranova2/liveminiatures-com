@@ -47,7 +47,7 @@ function start() {
   let cur = 0;
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  $('tt-rail').innerHTML = M.map((m, i) => `<button type="button" class="tt-thumb" data-tt-i="${i}" aria-current="${i === 0}"><img src="${esc(m.thumb)}" alt="" width="168" height="105" decoding="async"><span>${esc(m.short)}</span></button>`).join('');
+  $('tt-rail').innerHTML = M.map((m, i) => `<button type="button" class="tt-thumb" data-tt-i="${i}" aria-current="${i === 0}"><img src="${esc(m.thumb)}" alt="" width="168" height="105" decoding="async" loading="lazy"><span class="tt-n">${String(i + 1).padStart(2, '0')}</span><span>${esc(m.short)}</span></button>`).join('');
   $('tt-dots').innerHTML = `<button type="button" class="tt-pn" data-tt-step="-1" aria-label="Previous model">‹</button>` +
     M.map((m, i) => `<button type="button" class="tt-d" data-tt-i="${i}" aria-label="${esc(m.name)}" aria-current="${i === 0}"></button>`).join('') +
     `<button type="button" class="tt-pn" data-tt-step="1" aria-label="Next model">›</button>`;
@@ -479,8 +479,11 @@ void main() {
       const room = W - padR - infoRight;
       camera.setViewOffset(W, H, -Math.max(0, infoRight + room / 2 - W / 2), -H * .03, W, H);
       camera.updateProjectionMatrix();
-      const e = extent(), fit = room - 2 * 96;
-      if (fit > 120 && e.r - e.l > fit) camera.fov = Math.min(50, 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * (e.r - e.l) / fit) * 180 / Math.PI);
+      /* the stand fills the room right of the words (no strip under it any more): as wide as the room allows with
+         space for the arrows, and no taller than about three quarters of the screen */
+      const e = extent(), fit = room - 2 * 96, bb = bbox();
+      if (fit > 120) { const k = Math.min(fit * .95 / (e.r - e.l), H * .72 / (bb.y1 - bb.y0));
+        camera.fov = Math.min(50, 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / k) * 180 / Math.PI); }
     }
     camera.updateProjectionMatrix();
     placeArrows();
