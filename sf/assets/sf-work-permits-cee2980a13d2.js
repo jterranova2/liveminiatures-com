@@ -1,0 +1,104 @@
+// Public Works permitted windows, not observed work. Query citywide only.
+export const permitSource = 'https://data.sf.gov/d/bpc9-7sus';
+
+
+const clean = (x        ) => typeof x === 'string' ? x.trim().slice(0,100) : '';
+const day = (x        ) => { const y = clean(x).slice(0,10); return /^\d{4}-\d{2}-\d{2}$/.test(y) ? y : ''; };
+const dateParts = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
+const today = () => { const p=Object.fromEntries(dateParts.formatToParts(new Date()).map(i=>[i.type,i.value])); return p.year+'-'+p.month+'-'+p.day; };
+const plus = (d       ,n       ) => new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+export function permitsFrom(rows      ) {
+  const seen = new Set        ();
+  return rows.flatMap((x)          => {
+    if (!x || typeof x!=='object') return [];
+    const lat = Number(x.latitude), lon = Number(x.longitude), id = clean(x.permit_number);
+    const start=day(x.permit_start_date), end=day(x.permit_end_date), status=clean(x.status).toUpperCase();
+    if (!id || !start || !end || start>end || !['APPROVED','ACTIVE'].includes(status) ||
+      !(lat>37.70 && lat<37.84 && lon>-122.52 && lon<-122.36)) return [];
+    const street=clean(x.street_name), cross=clean(x.cross_street), key=[id,lat,lon,street,cross,start,end].join('|');
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{id,lat,lon,street,cross,start,end,status,type:clean(x.permit_type)||'Street-use permit',updated:day(x.data_as_of)}];
+  });
+}
+export const withinPermitWindow=(p                           ,from       ,to       )=>p.end>=from&&p.start<=to;
+const distances=(p       ,lat       ,lon       )=>Math.hypot((p.lat-lat)*110540,(p.lon-lon)*111320*Math.cos(lat*Math.PI/180));
+const dates=(p       )=>p.start+' to '+p.end;
+
+export function installWorkPermits(stage            ,before            ,legacyCard            ,project        ,redraw         ,changed         ) {
+  const canvas=document.createElement('canvas'); canvas.className='viewfx sf-permits-canvas'; canvas.hidden=true;
+  canvas.setAttribute('aria-hidden','true'); stage.insertBefore(canvas,before);
+  const ctx=canvas.getContext('2d') ;
+  const card=document.createElement('section'); card.className='viewcard sf-permits'; card.hidden=true;
+  card.setAttribute('aria-label','Street permits');
+  card.innerHTML='<header><h2>Street permits</h2><label>Window <select aria-label="Permit window"><option value="0">Today</option><option value="3" selected>Now + 3 days</option><option value="7">Now + 7 days</option></select></label></header><label class="sf-permits-start"><input type="checkbox"> Starts in this window only</label><p class="sf-permits-state" role="status"></p><p class="sf-permits-key">● Within permit dates &nbsp; ◌ Starts soon</p><div class="sf-permits-record" hidden></div><details><summary>What this tells you</summary><p>Public Works allows work during these dates. It does not tell us when crews will be on site, whether a lane is blocked, or whether access is clear. Dates shown are San Francisco local dates. <a href="https://data.sf.gov/d/bpc9-7sus" target="_blank" rel="noopener noreferrer">DataSF source</a></p></details>';
+  legacyCard.after(card);
+  const picker=card.querySelector('select') , starts=card.querySelector('input') , state=card.querySelector             ('.sf-permits-state') , record=card.querySelector             ('.sf-permits-record') ;
+  let enabled=false, rows              =null, fetchDay='', fetched=0, unavailable=false, incomplete=false, shown         =[], pending                        ;
+  let hit                               =[];
+  const refresh=()=>{
+    const from=today(), until=plus(from,+picker.value);
+    shown=rows?.filter(p=>withinPermitWindow(p,from,until)&&(!starts.checked||p.start>=from))??[];
+    const last=rows?.reduce((a,p)=>p.updated>a?p.updated:a,'');
+    const note=last?' Data dated '+last+'.':'';
+    state.textContent=(rows ? shown.length.toLocaleString()+' permitted locations'+(incomplete?' (partial)':'')+'. Tap a dot.'+note : unavailable?'City permit feed unavailable.':'Checking Public Works…');
+    record.hidden=true; changed(); redraw();
+  };
+  async function load() {
+    const from=today();
+    if (pending) return pending;
+    if (rows && fetchDay===from && Date.now()-fetched<10*60_000) return;
+    unavailable=false; rows=null; hit=[]; refresh();
+    const limit=6000, to=plus(from,7);
+    const params=new URLSearchParams({$select:'permit_number,street_name,cross_street,permit_type,status,permit_start_date,permit_end_date,latitude,longitude,data_as_of',
+      $where:`status IN ('ACTIVE','APPROVED') AND permit_start_date < '${plus(to,1)}T00:00:00' AND permit_end_date >= '${from}T00:00:00' AND latitude IS NOT NULL AND longitude IS NOT NULL`,
+      $order:'permit_number,:id',$limit:String(limit)});
+    pending=fetch('https://data.sf.gov/resource/bpc9-7sus.json?'+params,{signal:AbortSignal.timeout(10000),credentials:'omit',referrerPolicy:'no-referrer'})
+      .then(async r=>{ if(!r.ok)throw Error('City feed'); const raw=await r.json(); if(!Array.isArray(raw))throw Error('City response');
+        const usable=permitsFrom(raw); if(raw.length&&!usable.length)throw Error('No usable city records');
+        incomplete=raw.length>=limit||raw.some((p    )=>!day(p.permit_start_date)||!day(p.permit_end_date));
+        rows=usable; fetchDay=from; fetched=Date.now(); })
+      .catch(()=>{unavailable=true;}).finally(()=>{pending=undefined;refresh();});
+    return pending;
+  }
+  picker.onchange=()=>{refresh();void load();};
+  starts.onchange=refresh;
+  let down                          ;
+  stage.addEventListener('pointerdown',e=>{down=e.isPrimary?[e.clientX,e.clientY]:undefined;});
+  stage.addEventListener('pointercancel',()=>{down=undefined;});
+  stage.addEventListener('pointerup',e=>{
+    const start=down;down=undefined;
+    if(!enabled||!e.isPrimary||!start||Math.hypot(start[0]-e.clientX,start[1]-e.clientY)>7)return;
+    let best=matchMedia('(pointer:coarse)').matches?20:13;
+    let match                 ;
+    for(const q of hit){const d=Math.hypot(q.x-e.clientX,q.y-e.clientY);if(d<=best){best=d;match=q.p;}}
+    if(!match){record.hidden=true;return;}
+    const p=match;
+    const title=document.createElement('strong');title.textContent=p.type+' · '+(p.street||'Street not supplied')+(p.cross?' at '+p.cross:'');
+    const line=document.createElement('p');line.textContent='Permit '+p.id+' · '+p.status.toLowerCase()+' · '+dates(p)+' (local dates)';
+    const why=document.createElement('p');why.textContent='Shown because the permitted work dates overlap this window. Actual work and lane impacts are unverified.';
+    const link=document.createElement('a');link.href=permitSource;link.target='_blank';link.rel='noopener noreferrer';link.textContent='City record source';
+    record.replaceChildren(title,line,why,link);record.hidden=false;
+  });
+  const set=(on        )=>{ enabled=on; card.hidden=canvas.hidden=!on; record.hidden=true; if(on){refresh();void load();} else {hit=[];redraw();} };
+  setInterval(()=>{if((enabled||rows)&&!document.hidden)void load();},60_000);
+  return {card,set,load,nearby(lat       ,lon       ){
+    if(!rows)return unavailable?'Street permits unavailable.':'Checking nearby street permits…';
+    const tickets=new Map                            ();
+    for(const p of shown){const m=distances(p,lat,lon);if(m<=150&&(tickets.get(p.id)?.m??Infinity)>m)tickets.set(p.id,{p,m});}
+    const closest=[...tickets.values()].sort((a,b)=>a.m-b.m)[0];
+    const note=(picker.value==='0'?'today':'now + '+picker.value+' days')+(starts.checked?', starts only':'');
+    return closest?`${incomplete?'At least ':''}${tickets.size} street permit${tickets.size===1?'':'s'} within 150 m (${note}). Nearest: ${closest.p.type.toLowerCase()}, ~${Math.round(closest.m/10)*10} m, ${dates(closest.p)}. On-site conditions unverified.`:
+      incomplete?'Permit coverage incomplete. Verify on-site conditions.':`No street permits listed within 150 m (${note}). Access not verified.`;
+  },draw(){
+    if(!enabled||!ctx)return;
+    const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+    if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h); hit=[];
+    const from=today();
+    for(const p of shown){const {x,y}=project(p.lat,p.lon);if(!(x>=0&&x<=w&&y>=0&&y<=h))continue;
+      hit.push({p,x,y});ctx.beginPath();ctx.arc(x,y,p.start>from?4.6:4,0,Math.PI*2);
+      ctx.fillStyle=p.start>from?'#293833':'#ffc76b';ctx.fill();ctx.strokeStyle=p.start>from?'#ffc76b':'#382614';ctx.lineWidth=1.5;ctx.stroke();
+    }
+  }};
+}
