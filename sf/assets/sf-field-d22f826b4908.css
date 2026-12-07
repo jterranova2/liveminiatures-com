@@ -1,0 +1,42 @@
+.sf-address { margin-top: 7px; color: #e8eeea; }
+.sf-address-search { display: grid; grid-template-columns: minmax(0,1fr) 36px auto; align-items: center; gap: 4px; }
+.sf-address input, .sf-address button, .sf-address textarea { font: inherit; color: inherit; }
+.sf-address input, .sf-address textarea, .sf-address button { border: 1px solid #495654; border-radius: 7px; background: #141b1c; }
+.sf-address input, .sf-address textarea { box-sizing: border-box; min-width: 0; padding: 7px 8px; }
+.sf-address input::placeholder, .sf-address textarea::placeholder { color: #aebbb8; }
+.sf-address button { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; min-height: 36px; }
+.sf-address button:focus-visible, .sf-address input:focus-visible, .sf-address textarea:focus-visible, .sf-address-pin:focus-visible { outline: 2px solid #a6ffe4; outline-offset: 2px; }
+.sf-address button.sf-address-add { color: #adf0df; background: transparent; border-color: transparent; padding: 0 5px; font-size: 12px; white-space: nowrap; }
+.sf-address-note { font-size: 12px; margin: 5px 0 0; }
+.sf-address-dialog { box-sizing: border-box; width: min(430px,calc(100% - 24px)); max-height: calc(100dvh - 24px); overscroll-behavior: contain; color: #eaf1ed; border: 1px solid #495654; border-radius: 14px; padding: 16px; background: #141b1c; font-size: 14px; }
+.sf-address-dialog::backdrop { background: rgb(4 8 8 / .68); }
+.sf-address-dialog header, .sf-address-dialog footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sf-address-dialog h2 { font-size: 19px; margin: 0; }
+.sf-address-dialog button { padding: 0 10px; background: #202929; }
+.sf-address-dialog label { display: block; margin: 12px 0 4px; }
+.sf-address-dialog textarea { display: block; width: 100%; resize: vertical; font-size: 16px; }
+.sf-address-dialog footer { margin-top: 9px; }
+.sf-address-dialog .sf-address-plot { background: #a9efdc; color: #142522; font-weight: 650; }
+.sf-address-result { margin: 10px 0 0; }
+.sf-address-missed { list-style: none; padding: 0; margin: 5px 0 0; overflow-wrap: anywhere; }
+.sf-address-pins { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+.sf-address-pin { position: absolute; left: 0; top: 0; width: 34px; height: 34px; border: 0; padding: 0; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+.sf-address-pin::before { content: ''; display: block; box-sizing: border-box; margin: auto; width: 16px; height: 16px; border: 2px solid #17231f; border-radius: 50%; background: #a6ffe4; box-shadow: 0 0 0 1px #a6ffe4, 0 2px 7px #070c0c; }
+.sf-address-pin.found::before { background: #fff; box-shadow: 0 0 0 1px #fff, 0 2px 7px #070c0c; }
+.sf-address-pin[aria-pressed="true"]::after { content: ''; position: absolute; inset: 4px; border: 1px solid #eafff9; border-radius: 50%; }
+@media (max-width: 640px) {
+  .sf-address input { font-size: 16px; }
+  .sf-address-search { grid-template-columns: minmax(0,1fr) 38px auto; }
+  .sf-address-search button { min-height: 40px; }
+}
+@media (max-width: 360px) {
+  .sf-address-search { grid-template-columns: minmax(0,1fr) 36px; }
+  .sf-address-search .sf-address-add { grid-column: 1 / -1; justify-self: end; min-height: 32px; }
+}
+.sf-address-layers { width: 100%; margin-top: 7px; padding: 5px 8px; color: #e8eeea; background: #141b1c; border: 1px solid #495654; border-radius: 7px; color-scheme: dark; font: 500 14px/1.3 var(--sans); }
+body.exhibit #stage { touch-action: none; overscroll-behavior: none; }
+@media (pointer: coarse) { html:has(body.exhibit), body.exhibit { overscroll-behavior: none; } }
+@media(max-width:640px) { .sf-address-layers { font-size: 16px; } }
+
+html.fallback #sf-search-host,html.fallback .sf-address-pins{display:none!important}
+.tag.sf-street-tag{position:absolute;inset:auto;left:0;top:0;border:1px solid #ffffff80;border-radius:4px;padding:2px 5px;background:#f6eddbe8;color:#172023;text-shadow:none;font:700 12px system-ui;white-space:nowrap}.permit-detail{border-left:2px solid #ffd166;padding-left:8px}.sf-address-note{font-weight:500;line-height:1.35}.sf-address-pins{z-index:5}.viewcard:has(>[data-layer="construction"]){max-height:32dvh}
