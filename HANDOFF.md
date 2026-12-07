@@ -6,9 +6,9 @@ These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AG
 
 ## San Francisco operations controls (Dec 6 PT)
 
-- Replaces the unpublished per-layer camera jumps. Claude’s Map-button commit `4e5773d` is the production base. Keep the responsive skyline at entry. Map clears layers and restores the opening view. Reset view restores the opening angle/framing but keeps layers. Tilted / Top-down changes the angle in place.
-- User address list, Nearby construction (public permits), Traffic, and Outage Risk toggle independently on the same canvas. The address layer is explicitly fictional, 60 records, no importer enabled. Fixed-size pins use center color for status and a gold value-tier rim; grouped pins show a count and can be selected to inspect sample records. /sf/?demo=addresses opens the same map top-down on the work area with the sample layer on. The old demo URL is an alias.
-- The phone Layers panel starts folded even on demo links, and shows the number of active layers.
+- Replaces the unpublished per-layer camera jumps. Claude’s Map-button commit `4e5773d` is the production base. Keep the responsive skyline at entry. Default clears the overlay without moving the camera. Reset view restores the opening angle/framing but keeps the selected layer. Tilted / Top-down changes the angle in place.
+- Map layer UI standard: one compact native Data layer select, Default first, then only the map's supported layers. No multi-select and no automatic camera jumps on a selection. The SF public map offers Default, Nearby construction, Traffic, and Outage risk.
+- The separate /sf/?demo=addresses link opens top-down with 60 fictional addresses as that demo's Default. Its selector still shows only one layer at a time, and choosing Default restores the samples. No address import is enabled. Old demo URL remains an alias.
 - Build with `python3 tools/sf-camera/build.py`. The release patch is portable and checked against the known release bundle; port these source integration points to the existing sf-city-preview build before a full regenerate. Preserve the earlier release bundles for rollback; the previous public HTML points to `sf-DFsP06rI.js`.
 
 ## Start here (Dec 6, late; main with the model edge and smoother dissolve, and later)

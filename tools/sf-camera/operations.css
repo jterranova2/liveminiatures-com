@@ -1,6 +1,9 @@
-.viewbtns {display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important}
-.viewbtns button {flex:0 0 auto!important;min-height:36px}
-.viewbtns small {font:inherit;opacity:.72;font-size:.78em;margin-left:2px}
+.map-layer-picker {display:flex;align-items:center;gap:10px;margin:5px 0 2px;color:var(--card-2);font:600 12px system-ui}
+.map-layer-picker>span {flex:0 0 auto}
+.map-layer-picker select {display:block;min-width:0;flex:1;min-height:36px;line-height:1.15;color:#f0f4f2;background:#11191b;border:1px solid #425053;border-radius:8px;padding:0 8px;font:600 14px/1.1 system-ui;color-scheme:dark}
+.map-layer-picker select:focus-visible {outline:2px solid #e5bd77;outline-offset:2px}
+html.fallback .map-layer-picker,html.fallback .sf-camera-controls {display:none!important}
+@media(max-width:640px){.map-layer-picker select{min-height:44px;font-size:16px}}
 .sf-camera-controls {position:fixed;right:126px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;display:flex;gap:2px;padding:3px;background:#101719ef;border:1px solid #ffffff40;border-radius:13px}
 .sf-camera-controls button {border:0;border-radius:9px;background:transparent;color:#fff;font:600 11px system-ui;min-height:32px;padding:0 9px;cursor:pointer}
 .sf-camera-controls button[aria-pressed=true]{background:#d6aa62;color:#152024}
@@ -11,22 +14,13 @@
 .stack-legend>summary{cursor:pointer;padding:5px 0}
 .stack-legend>div{margin:4px 0 9px}
 @media(max-width:640px){
-  .viewbtns button{min-height:32px}
   .viewcard:has(>.stack-legend){max-height:22dvh}
 }
-html.fallback .viewbtns,html.fallback .sf-camera-controls{display:none!important}
 @media(max-width:355px){#gesture{display:none}}
-.sf-layers-pane {margin-top:7px}
-.sf-layers-pane>summary {color:var(--card-ink);cursor:pointer;font:600 12px/1.4 system-ui;padding:5px 0}
-.sf-layer-count:not(:empty) {margin-left:4px;color:#ecd097}
-.sf-layers-pane .viewbtns {margin-top:3px!important}
-html.fallback .sf-layers-pane {display:none!important}
 @media(max-width:640px){
   #caption {padding:6px 10px}
   #caption .titles h1{font-size:16px}
   #caption.folded .intro,#caption.folded .summary,#caption.folded .wxnote{display:none}
-  #caption .sf-layers-pane {margin-top:3px}
-  #caption .sf-layers-pane>summary {padding:4px 0}
   #caption .disclose{font-size:10px;margin-top:1px}
   .viewcard:has(>.stack-legend){max-height:20dvh}
 }

@@ -104,28 +104,20 @@ return{el:s,card:j,get layers(){return new Set(active)},async setLayers(items){
     sub(original,before+legend)
     start=script.index("Se=[...document.querySelectorAll(")
     stop=script.index("var we=O(",start)
-    sub(script[start:stop],'''Se=[...document.querySelectorAll(".viewbtns button")];
-const layerKeys = new Set(["jobs","construction","traffic","outage"]);
-let sfCameraMode="tilted";
-const sfLayerPane=document.querySelector(".sf-layers-pane");
-const sfLayerCount=document.querySelector(".sf-layer-count");
+    sub(script[start:stop],'''sfLayerSelect=document.getElementById("sf-layer");
+const publicLayers=new Set(["construction","traffic","outage"]);
 const addressDemo=["addresses","jobs"].includes(F.get("demo"));
-sfLayerPane.open=!pe();
-function setSfLayers(items){
-  const next = new Set([...items].filter(item=>layerKeys.has(item)));
-  for(const button of Se)button.setAttribute("aria-pressed",String(button.dataset.view==="none"?!next.size:next.has(button.dataset.view)));
-  sfLayerCount.textContent=next.size?next.size+" on":"";
-  H.setLayers(next).then(()=>{L=true});
+let sfCameraMode="tilted";
+if(addressDemo)sfLayerSelect.options[0].textContent="Default · Sample addresses";
+function selectSfLayer(value){
+  const key=publicLayers.has(value)?value:"none";
+  const layer=key==="none"?(addressDemo?"jobs":null):key;
+  sfLayerSelect.value=key;
+  H.setLayers(layer?[layer]:[]).then(()=>{L=true});
   L=true;
 }
+sfLayerSelect.addEventListener("change",()=>selectSfLayer(sfLayerSelect.value));
 H.onUpdate(()=>{L=true});
-for(const button of Se)button.onclick=()=>{
-  const key=button.dataset.view;
-  if(key==="none"){setSfLayers([]);resetSfCamera();return}
-  const next=H.layers;
-  next.has(key)?next.delete(key):next.add(key);
-  setSfLayers(next);
-};
 ''')
     start=script.index("function resetSfCamera(")
     stop=script.index("var U=/",start)
@@ -167,24 +159,29 @@ P("home").onclick=resetSfCamera;
 ''')
     sub('fitSfPreset(H.kind,Te&&H.kind===`none`),Te||H.kind!==`none`||Ze()', '''fitSfPreset("none",Te&&!H.layers.size),addressDemo?(showCameraMode("top"),fitSfPreset("addresses")):!Te&&Ze()''')
     sub('resetSfCamera(H.kind);Ge()', 'resetSfCamera();Ge()')
-    sub('F.get(`layer`)&&Ce(F.get(`layer`))', '''addressDemo?setSfLayers(["jobs"]):F.get("layer")&&setSfLayers(F.get("layer").split(","))''')
+    sub('F.get(`layer`)&&Ce(F.get(`layer`))', '''selectSfLayer(F.get("layer")?.split(",")[0])''')
     return script
 
 def patch_html(html):
-    if "data-sf-camera=" in html:
-        import re
-        html=re.sub(r'<button type="button" data-view="jobs"[^>]*>.*?</button>', '<button type="button" data-view="jobs" aria-pressed="false" title="See what a connected address list could look like using sample data.">User address list <small>Sample</small></button>', html, count=1)
-        css=Path(__file__).with_name("operations.css").read_text()
-        return re.sub(r"<style>\.viewbtns \{display:flex!important;.*?</style>",lambda _:f"<style>{css}</style>",html,count=1,flags=re.S)
-    html=html.replace('<div class="viewbtns" role="group" aria-label="Show public data on the map">','<details class="sf-layers-pane"><summary>Layers <span class="sf-layer-count"></span></summary><div class="viewbtns" role="group" aria-label="Map layers">')
-    html=html.replace('\n      <p class="disclose">','</details>\n      <p class="disclose">')
-    html=html.replace('title="The plain city map, as it opens: no data shown."','title="Clear layers and return to the opening skyline."')
-    html=html.replace('>Map</button>','>Map</button>\n        <button type="button" data-view="jobs" aria-pressed="false" title="See what a connected address list could look like using sample data.">User address list <small>Sample</small></button>')
-    html=html.replace('>Construction</button>','>Nearby construction</button>')
-    html=html.replace('<button id="home"', '''<div class="sf-camera-controls" role="group" aria-label="Camera angle">
+    import re
+    control = '''<label class="map-layer-picker" for="sf-layer">
+        <span>Data layer</span>
+        <select id="sf-layer" name="layer">
+          <option value="none">Default</option>
+          <option value="construction">Nearby construction</option>
+          <option value="traffic">Traffic</option>
+          <option value="outage">Outage risk</option>
+        </select>
+      </label>'''
+    if 'id="sf-layer"' not in html:
+        old = r'<details class="sf-layers-pane">.*?</details>' if 'class="sf-layers-pane"' in html else r'<div class="viewbtns"[^>]*>.*?</div>'
+        html,n = re.subn(old,lambda _:control,html,count=1,flags=re.S)
+        assert n == 1
+    if 'data-sf-camera="top"' not in html:
+        html=html.replace('<button id="home"', '''<div class="sf-camera-controls" role="group" aria-label="Camera angle">
 <button type="button" data-sf-camera="tilted" aria-pressed="true">Tilted</button>
 <button type="button" data-sf-camera="top" aria-pressed="false">Top-down</button>
 </div><button id="home"''')
-    assert 'data-sf-camera="top"' in html
+    html=re.sub(r'<style(?: id="sf-operations-style")?>\s*(?:\.viewbtns \{display:flex!important;|\.map-layer-picker\s*\{).*?</style>\n?', '',html,count=1,flags=re.S)
     style=Path(__file__).with_name("operations.css").read_text()
-    return html.replace("</head>",f"<style>{style}</style>\n</head>")
+    return html.replace("</head>",f'<style id="sf-operations-style">{style}</style>\n</head>')

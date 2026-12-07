@@ -2,6 +2,10 @@
 
 Static GitHub Pages site. No build step. Push to `main` and Pages deploys it.
 
+## Data layer controls
+
+If a map has data views, use one compact native single-select dropdown. List Default first, then the named layers. Do not move the camera when the data layer changes. Keep the control to one row on phones.
+
 ## Standing rule: nothing sits in previews
 
 - The bar to go public is Newark (`/ewr/`), not "it works". Before a map goes public or comes back, a fresh-context reviewer scores it side by side with Newark on real phone (390 wide) and desktop (1440 wide) screenshots for polish, smoothness, detail and a calm professional look. Below Newark's level, it stays an admin draft. Passing console or load checks is not a pass.
