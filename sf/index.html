@@ -192,7 +192,12 @@
         addEventListener('error', function (e) {
           if (done) return;
           var s = e.target;
-          if (s && s.tagName === 'SCRIPT' || s === window && (!e.filename || e.filename.indexOf(location.origin + '/') === 0)) {
+          // Optional site scripts may be blocked without breaking the map.
+          var modelScript = s && s.tagName === 'SCRIPT' && s.type === 'module' &&
+            s.src.indexOf(location.origin + '/sf/assets/') === 0;
+          var modelRuntime = s === window && e.filename &&
+            e.filename.indexOf(location.origin + '/sf/assets/') === 0;
+          if (modelScript || modelRuntime) {
             broke = true; fail('error');
           }
         }, true);
