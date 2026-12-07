@@ -1,0 +1,7 @@
+
+#sf-aerial-toggle[hidden], html.fallback :is(#sf-aerial-status,#sf-aerial-credit), #sf-aerial-credit[hidden], .sf-aerial-photo[hidden] { display: none !important; }
+.sf-aerial-photo { position: absolute; inset: 0 auto auto 0; display: block; pointer-events: none; max-width: none; transform-origin: 0 0; }
+#sf-aerial-credit, #sf-aerial-status:not(:empty) { position: fixed; z-index: 22; bottom: calc(54px + env(safe-area-inset-bottom)); right: 12px; margin: 0; padding: 7px 10px; border-radius: 8px; max-width: calc(100vw - 24px); box-sizing: border-box; background: #101719f5; color: #f7f3e7; font: 600 11px/1.25 system-ui, sans-serif; }
+#sf-aerial-credit a { color: inherit; text-decoration: underline; }
+body.sf-aerial-active .sf-street-osm { color: #fffdf5; -webkit-text-stroke-color: #192121; text-shadow: 0 1px 3px #151719; }
+@media (max-width: 720px) { :is(#sf-aerial-credit,#sf-aerial-status:not(:empty)) { right: 60px; max-width: calc(100vw - 72px); } body.exhibit.sf-aerial-active .viewcard:not(.sf-docked-view):not([hidden]) { bottom: calc(85px + env(safe-area-inset-bottom)); } }

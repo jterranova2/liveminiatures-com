@@ -203,7 +203,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-    <script type="module" crossorigin src="./assets/sf-opening-5783c41eb01c.js"></script>
+    <script type="module" crossorigin src="./assets/sf-opening-67f31b47fc37.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/scene-Ded9f4HW.js">
     <link rel="stylesheet" crossorigin href="./assets/scene-CRRmgZl7.css">
     <link rel="stylesheet" href="./assets/sf-field-4d4fcd82bbcc.css">
@@ -276,6 +276,7 @@ html, body {overscroll-behavior: none}
 </style>
 
     <link rel="stylesheet" href="./assets/sf-responsive-ca2e92036c9c.css">
+    <link rel="stylesheet" href="./assets/sf-aerial-6eb276582b75.css">
   </head>
   <body class="exhibit">
 <nav class="lm-bar" aria-label="Site"><a class="sf-gallery-home" href="/" aria-label="All Miniatures, Live Miniatures home" title="Browse the Live Miniatures home page"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3m4-4L3 8l4 4"/></svg><span>All Miniatures</span></a><p class="lm-bar-t sf-current-map"><span>Live Miniatures</span><span aria-hidden="true">/</span><strong aria-current="page">San Francisco</strong></p><button class="lm-fs" type="button" hidden>Full screen</button></nav>
@@ -325,7 +326,11 @@ html, body {overscroll-behavior: none}
     <div class="sf-camera-controls" role="group" aria-label="Camera angle">
 <button type="button" data-sf-camera="tilted" aria-pressed="true">Tilted</button>
 <button type="button" data-sf-camera="top" aria-pressed="false" title="Zoom close to read street names">Top-down</button>
-</div><button id="home" class="fab" title="Back to the opening view">Reset view</button>
+<button type="button" id="sf-aerial-toggle" aria-pressed="false" hidden aria-hidden="true" tabindex="-1"></button>
+</div>
+<p id="sf-aerial-credit" hidden>Civic Center pilot · <a href="https://www.fisheries.noaa.gov/inport/item/75476" target="_blank" rel="noopener">NOAA NGS · Feb. 2025</a> · Not live</p>
+<p id="sf-aerial-status" aria-live="polite"></p>
+<button id="home" class="fab" title="Back to the opening view">Reset view</button>
     <p id="gesture" class="gesture" aria-hidden="true">Drag · tilt · zoom</p>
 
     <!-- fallback:start -->
