@@ -21,3 +21,12 @@ html.fallback .viewbtns,html.fallback .sf-camera-controls{display:none!important
 .sf-layer-count:not(:empty) {margin-left:4px;color:#ecd097}
 .sf-layers-pane .viewbtns {margin-top:3px!important}
 html.fallback .sf-layers-pane {display:none!important}
+@media(max-width:640px){
+  #caption {padding:6px 10px}
+  #caption .titles h1{font-size:16px}
+  #caption.folded .intro,#caption.folded .summary,#caption.folded .wxnote{display:none}
+  #caption .sf-layers-pane {margin-top:3px}
+  #caption .sf-layers-pane>summary {padding:4px 0}
+  #caption .disclose{font-size:10px;margin-top:1px}
+  .viewcard:has(>.stack-legend){max-height:20dvh}
+}

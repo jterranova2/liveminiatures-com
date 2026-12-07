@@ -7,8 +7,8 @@ These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AG
 ## San Francisco operations controls (Dec 6 PT)
 
 - Replaces the unpublished per-layer camera jumps. Claude’s Map-button commit `4e5773d` is the production base. Keep the responsive skyline at entry. Map clears layers and restores the opening view. Reset view restores the opening angle/framing but keeps layers. Tilted / Top-down changes the angle in place.
-- Paving jobs (sample), Nearby construction (public permits), Traffic, and Outage Risk toggle independently on the same canvas. The legend distinguishes the city documents, the illustrative estimates, and the fully fictional jobs. No PG&E records, credentials, branding, or integrations. /sf/?demo=jobs opens the same map top-down with the sample layer on, when deployed.
-- On phones the Layers panel starts folded on normal entry, and opens automatically on a demo or layer link.
+- User address list, Nearby construction (public permits), Traffic, and Outage Risk toggle independently on the same canvas. The address layer is explicitly fictional, 60 records, no importer enabled. Fixed-size pins use center color for status and a gold value-tier rim; grouped pins show a count and can be selected to inspect sample records. /sf/?demo=addresses opens the same map top-down on the work area with the sample layer on. The old demo URL is an alias.
+- The phone Layers panel starts folded even on demo links, and shows the number of active layers.
 - Build with `python3 tools/sf-camera/build.py`. The release patch is portable and checked against the known release bundle; port these source integration points to the existing sf-city-preview build before a full regenerate. Preserve the earlier release bundles for rollback; the previous public HTML points to `sf-DFsP06rI.js`.
 
 ## Start here (Dec 6, late; main with the model edge and smoother dissolve, and later)

@@ -19,7 +19,10 @@ function fitSfPreset(view, close = false) {
   const phone = pe();
   const scenic = view === "none";
   const cityWide = view === "construction";
-  const recipe = close ? l.close : scenic
+  const demoFrame=phone
+    ? [[37.787,-122.458,.1],[37.784,-122.403,.1],[37.743,-122.454,.1],[37.744,-122.401,.1]]
+    : [[37.787,-122.486,.1],[37.787,-122.392,.1],[37.742,-122.486,.1],[37.742,-122.392,.1]];
+  const recipe = view === "addresses" ? {az:0,el:87,pad:.04,lift:0,frame:demoFrame} : close ? l.close : scenic
     ? { az: phone ? 62 : 40, el: phone ? 41 : 32, pad: phone ? .045 : .058, lift: 0, frame: skylineFrame }
     : view === "outage"
       ? { az: phone ? 40 : 24, el: 55, pad: .06, lift: 0, frame: cityFrame }

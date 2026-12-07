@@ -127,7 +127,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-    <script type="module" crossorigin src="./assets/sf-camera-f059f2c0d39d.js"></script>
+    <script type="module" crossorigin src="./assets/sf-camera-763cb33bf192.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/scene-Ded9f4HW.js">
     <link rel="stylesheet" crossorigin href="./assets/scene-CRRmgZl7.css">
     <style>
@@ -185,6 +185,15 @@ html.fallback .viewbtns,html.fallback .sf-camera-controls{display:none!important
 .sf-layer-count:not(:empty) {margin-left:4px;color:#ecd097}
 .sf-layers-pane .viewbtns {margin-top:3px!important}
 html.fallback .sf-layers-pane {display:none!important}
+@media(max-width:640px){
+  #caption {padding:6px 10px}
+  #caption .titles h1{font-size:16px}
+  #caption.folded .intro,#caption.folded .summary,#caption.folded .wxnote{display:none}
+  #caption .sf-layers-pane {margin-top:3px}
+  #caption .sf-layers-pane>summary {padding:4px 0}
+  #caption .disclose{font-size:10px;margin-top:1px}
+  .viewcard:has(>.stack-legend){max-height:20dvh}
+}
 </style>
 </head>
   <body class="exhibit">
@@ -209,7 +218,7 @@ html.fallback .sf-layers-pane {display:none!important}
       <p class="wxnote" id="wxnote" hidden></p>
       <details class="sf-layers-pane"><summary>Layers <span class="sf-layer-count"></span></summary><div class="viewbtns" role="group" aria-label="Map layers">
         <button type="button" data-view="none" aria-pressed="true" title="Clear layers and return to the opening skyline.">Map</button>
-        <button type="button" data-view="jobs" aria-pressed="false" title="Fictional paving jobs, not utility records.">Paving jobs <small>Sample</small></button>
+        <button type="button" data-view="jobs" aria-pressed="false" title="See what a connected address list could look like using sample data.">User address list <small>Sample</small></button>
         <button type="button" data-view="construction" aria-pressed="false" title="Building and street permits (DataSF). Tap again to clear.">Nearby construction</button>
         <button type="button" data-view="traffic" aria-pressed="false" title="Street closures now (DataSF, live); busy streets illustrative. Tap again to clear.">Traffic</button>
         <button type="button" data-view="outage" aria-pressed="false" title="Illustrative index: street trees (DataSF) and live wind. Tap again to clear.">Outage risk</button>
