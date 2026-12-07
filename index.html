@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Live Miniatures: Live 3D Airport Maps and Miniature Cities</title>
-<meta name="description" content="Interactive 3D miniatures of real places: live flights at Newark (EWR) and San Jose (SJC), San Francisco in today’s light and weather, and a container port with simulated ships. Created by Justin Terranova.">
+<title>Live Miniatures: 3D Miniature Maps of Airports, a City and a Port</title>
+<meta name="description" content="3D miniature maps of real places: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, and a container port with simulated ships. By Justin Terranova.">
 <meta name="author" content="Justin Terranova">
 <meta name="theme-color" content="#070403">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -17,7 +17,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://liveminiatures.com/">
 <meta property="og:title" content="Live Miniatures: real places, built small">
-<meta property="og:description" content="Interactive 3D models of real places that run in your browser: live flights at Newark and San Jose, San Francisco in today’s weather, and a container port with simulated ships.">
+<meta property="og:description" content="3D miniature maps of real places you can turn and zoom: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, and a container port with simulated ships. Created by Justin Terranova.">
 <meta property="og:image" content="https://liveminiatures.com/media/og-home-dome.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="A 3D miniature of San Francisco and the bay under a glass dome on a brass-rimmed turntable, with soft clouds drifting inside the dome.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Live Miniatures: real places, built small">
-<meta name="twitter:description" content="Interactive 3D models of real places that run in your browser: live flights at Newark and San Jose, San Francisco in today’s weather, and a container port with simulated ships.">
+<meta name="twitter:description" content="3D miniature maps of real places you can turn and zoom: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, and a container port with simulated ships. Created by Justin Terranova.">
 <meta name="twitter:image" content="https://liveminiatures.com/media/og-home-dome.jpg">
 <meta name="twitter:image:alt" content="A 3D miniature of San Francisco and the bay under a glass dome on a brass-rimmed turntable, with soft clouds drifting inside the dome.">
 <script type="application/ld+json">
@@ -37,7 +37,7 @@
    "@id": "https://liveminiatures.com/#website",
    "url": "https://liveminiatures.com/",
    "name": "Live Miniatures",
-   "description": "Interactive 3D miniatures of real airports, cities and ports, running on public data.",
+   "description": "3D miniature maps of real places: live airport maps of Newark and San Jose, San Francisco in today’s sun and weather, and a container port with simulated ships. Created by Justin Terranova.",
    "inLanguage": "en",
    "creator": {
     "@id": "https://liveminiatures.com/#creator"
@@ -53,7 +53,7 @@
    "@type": "CollectionPage",
    "@id": "https://liveminiatures.com/#page",
    "url": "https://liveminiatures.com/",
-   "name": "Live Miniatures: Live 3D Airport Maps and Miniature Cities",
+   "name": "Live Miniatures: 3D Miniature Maps of Airports, a City and a Port",
    "isPartOf": {
     "@id": "https://liveminiatures.com/#website"
    },
@@ -73,28 +73,61 @@
       "@type": "ListItem",
       "position": 1,
       "name": "Newark Airport (Newark Liberty International, EWR)",
-      "url": "https://liveminiatures.com/ewr/"
+      "item": {
+       "@type": "Map",
+       "@id": "https://liveminiatures.com/ewr/#map",
+       "name": "Newark Liberty Airport (EWR), live 3D miniature map",
+       "url": "https://liveminiatures.com/ewr/",
+       "creator": {
+        "@id": "https://liveminiatures.com/#creator"
+       }
+      }
      },
      {
       "@type": "ListItem",
       "position": 2,
       "name": "City of San Francisco",
-      "url": "https://liveminiatures.com/sf/"
+      "item": {
+       "@type": "Map",
+       "@id": "https://liveminiatures.com/sf/#map",
+       "name": "San Francisco, 3D miniature map in today’s light",
+       "url": "https://liveminiatures.com/sf/",
+       "creator": {
+        "@id": "https://liveminiatures.com/#creator"
+       }
+      }
      },
      {
       "@type": "ListItem",
       "position": 3,
       "name": "San Jose Airport (SJC)",
-      "url": "https://liveminiatures.com/sjc/"
+      "item": {
+       "@type": "Map",
+       "@id": "https://liveminiatures.com/sjc/#map",
+       "name": "San Jose Airport (SJC), live 3D miniature map",
+       "url": "https://liveminiatures.com/sjc/",
+       "creator": {
+        "@id": "https://liveminiatures.com/#creator"
+       }
+      }
      },
      {
       "@type": "ListItem",
       "position": 4,
       "name": "Port of New York and New Jersey (Port Newark and Elizabeth)",
-      "url": "https://liveminiatures.com/port/"
+      "item": {
+       "@type": "Map",
+       "@id": "https://liveminiatures.com/port/#map",
+       "name": "Port Newark and Elizabeth, 3D miniature port map",
+       "url": "https://liveminiatures.com/port/",
+       "creator": {
+        "@id": "https://liveminiatures.com/#creator"
+       }
+      }
      }
     ]
-   }
+   },
+   "description": "3D miniature maps of real places: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, and a container port with simulated ships. By Justin Terranova."
   }
  ]
 }
@@ -259,6 +292,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 
 /* About the models: plain words under the collection, for readers and search engines */
 #about-models{padding-top:clamp(8px,2vw,24px)}
+#about-models .lead{max-width:72ch;margin:0 0 22px;color:var(--sub);font-size:16px;line-height:1.55;text-wrap:pretty}
 .notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
 .notes h3{font:600 clamp(1.25rem,1.15rem + .35vw,1.45rem)/1.1 var(--serif);color:var(--ink)}
 .notes p{margin-top:8px;color:var(--sub);font-size:15px;line-height:1.5;text-wrap:pretty}
@@ -381,6 +415,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   </section>
   <section id="about-models" aria-labelledby="notes-h">
     <div class="shelf"><h2 id="notes-h">About the models</h2><span>Built from public data</span></div>
+    <p class="lead">Live Miniatures is a small collection of live miniature maps of real places, made by Justin Terranova: Newark Liberty and San Jose airports with real flights, the city of San Francisco in today’s sun and weather, and a container port in New Jersey. Each is a 3D model you can turn and zoom in the browser.</p>
     <div class="notes">
       <div><h3>Live 3D airport maps</h3><p>The Newark Liberty (EWR) and San Jose (SJC) miniatures are live 3D flight maps you can turn and zoom: the aircraft are real flights from public ADS-B data, and the runways in use come from the published ATIS broadcasts.</p></div>
       <div><h3>A city in today’s light</h3><p>San Francisco is a 3D map of the city and the bay, from the Golden Gate Bridge to the Bay Bridge, lit by where the sun is over the city right now and dimmed under today’s cloud.</p></div>
