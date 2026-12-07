@@ -1,0 +1,17 @@
+.sf-conflicts-canvas {pointer-events:none}
+.sf-conflicts-legend[hidden],html.fallback .sf-conflicts-legend {display:none!important}
+.sf-conflicts-legend {margin:5px 0 2px;color:#dddeda;font:500 11px/1.35 system-ui,sans-serif}
+.sf-conflicts-legend summary {display:flex;gap:5px;align-items:center;cursor:pointer;min-height:27px;color:#f8e7cf;list-style:none}
+.sf-conflicts-legend summary::-webkit-details-marker {display:none}
+.sf-conflicts-legend summary:before {content:'▸'}
+.sf-conflicts-legend[open] summary:before {content:'▾'}
+.sf-conflicts-legend summary span {width:13px;height:6px;border-radius:9px;background:linear-gradient(90deg,#ffc76b,#ff7281)}
+.sf-conflicts-legend summary small {margin-left:auto;color:#cbd1d0;text-align:right}
+.sf-conflicts-legend.sf-conflicts-notice summary small {color:#ffd491}
+.sf-conflicts-legend p,.sf-conflicts-legend ul {margin:3px 0 6px}
+.sf-conflicts-legend ul {list-style:none;padding:0}
+.sf-conflicts-legend li:before {content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#ffc76b}
+.sf-conflicts-legend li + li:before {background:#ff7281}
+.sf-conflicts-legend a {color:#bde9dd}
+@media(pointer:coarse) {.sf-conflicts-legend summary {min-height:35px}}
+

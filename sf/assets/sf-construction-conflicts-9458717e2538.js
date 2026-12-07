@@ -1,0 +1,107 @@
+import { closureSource, shiftClosures } from './sf-address-closures-98e405f0466a.js';
+import { permitSource } from './sf-work-permits-bc4bb63bcfa5.js';
+import { toPacificInstant } from './sf-stop-review-4e5ac8817082.js';
+
+                                   
+                                                         
+                                                                           
+                                                            
+const fmt = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
+const lat0=37.75, lon0=-122.46, latStep=200/110540, lonStep=200/(111320*Math.cos(lat0*Math.PI/180));
+const coord = (lat       , lon       ) => [Math.floor((lat-lat0)/latStep), Math.floor((lon-lon0)/lonStep)]         ;
+const inCity = (lat       , lon       ) => lat>37.70 && lat<37.84 && lon>-122.52 && lon<-122.36;
+const key = ([y,x]                         ) => y+':'+x;
+
+export function conflictZones(permits           , closures          , from       , to       ) {
+  const cells=new Map                                                                    ();
+  for(const p of permits){
+    if(!inCity(p.lat,p.lon)) continue;
+    const ij=coord(p.lat,p.lon), k=key(ij);
+    let cell=cells.get(k);
+    if(!cell){cell={lat:lat0+(ij[0]+.5)*latStep,lon:lon0+(ij[1]+.5)*lonStep,ids:new Set(),overlap:false};cells.set(k,cell);}
+    cell.ids.add(p.id);
+  }
+  for(const c of closures){
+    if(c.start>=to || c.end<=from) continue;
+    for(const line of c.lines) for(let i=1;i<line.length;i++){
+      const [ax,ay]=line[i-1], [bx,by]=line[i];
+      const n=Math.min(600,Math.max(1,Math.ceil(Math.hypot((bx-ax)/lonStep,(by-ay)/latStep)*5)));
+      for(let j=0;j<=n;j++){
+        const u=j/n, cell=cells.get(key(coord(ay+(by-ay)*u,ax+(bx-ax)*u)));
+        if(cell)cell.overlap=true;
+      }
+    }
+  }
+  return [...cells.values()].map(({lat,lon,ids,overlap})=>({lat,lon,count:ids.size,overlap}));
+}
+
+function chip(rgb       ){
+  const c=document.createElement('canvas');c.width=c.height=96;
+  const ctx=c.getContext('2d') ;
+  const g=ctx.createRadialGradient(48,48,0,48,48,48);
+  g.addColorStop(0,'rgba('+rgb+',0.86)');g.addColorStop(.44,'rgba('+rgb+',0.50)');
+  g.addColorStop(.76,'rgba('+rgb+',0.20)');g.addColorStop(1,'rgba('+rgb+',0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,96,96);return c;
+}
+
+export function installConstructionConflicts(
+  stage             , before         , legendHost         , project                             ,
+  redraw          , loadPermits                                  , visibleKm           ,
+){
+  const canvas=document.createElement('canvas');canvas.className='viewfx sf-conflicts-canvas';canvas.hidden=true;
+  canvas.setAttribute('aria-hidden','true');stage.insertBefore(canvas,before);
+  const ctx=canvas.getContext('2d');
+  const legend=document.createElement('details');legend.className='sf-conflicts-legend';legend.hidden=true;
+  legend.innerHTML='<summary><span aria-hidden="true"></span> Construction conflicts <small>Today</small></summary><p class="sf-conflicts-state" role="status"></p><ul><li>Gold: Street permits</li><li>Coral: Permits + scheduled restrictions</li></ul><p>Nearby records in the same ~200 m zone, not proof that crews are on site or work overlaps in time. No shading does not mean access is clear.</p><p><a rel="noopener noreferrer" target="_blank">SF Public Works</a> · <a rel="noopener noreferrer" target="_blank">SFMTA</a></p>';
+  const [pLink,cLink]=legend.querySelectorAll('a');pLink.href=permitSource;cLink.href=closureSource;
+  const state=legend.querySelector             ('.sf-conflicts-state') ;
+  const summary=legend.querySelector('summary') ;
+  legendHost.after(legend);
+  let enabled=false, pending=false, checked=0, checkedDate='', lastAttempt=0, incomplete=false;
+  let zones                                 =[];
+  let gold                            , coral                            ;
+  function status(text       , short='Today'){
+    state.textContent=text; summary.querySelector('small') .textContent=short;
+    legend.classList.toggle('sf-conflicts-notice',short!=='Today');
+  }
+  async function load(){
+    const now=Date.now(), date=fmt.format(now);
+    if(pending || (date===checkedDate && now-checked<5*60_000) || now-lastAttempt<30_000) return;
+    lastAttempt=now;checkedDate=date;pending=true;
+    zones=[];status('Checking city feeds for permits and restrictions today.','Checking…');redraw();
+    const tomorrow=new Date(Date.parse(date+'T00:00:00Z')+864e5).toISOString().slice(0,10);
+    const from=toPacificInstant(date,'00:00'), to=toPacificInstant(tomorrow,'00:00');
+    const [p,c]=await Promise.allSettled([loadPermits(date),shiftClosures(from,to)]);
+    pending=false;checked=Date.now();
+    if(p.status==='rejected'){status('Permit feed unavailable. No conflict shading is shown.','Unavailable');redraw();return;}
+    incomplete=p.value.partial || c.status==='rejected' || c.value.partial;
+    zones=conflictZones(p.value.locations,c.status==='fulfilled'?c.value.rows:[],from,to);
+    const pt=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit'}).format(checked);
+    const n=zones.filter(z=>z.overlap).length;
+    const suffix=c.status==='rejected'?' Closure feed unavailable; only permits are shown.':incomplete?' City feed coverage is incomplete.':'';
+    status(zones.length+' permit zones today; '+(c.status==='rejected'?'overlap unknown':n+' with scheduled restrictions')+'. Checked '+pt+' PT.'+suffix,incomplete?'Partial':zones.length?'Today':'No records');
+    redraw();
+  }
+  document.addEventListener('visibilitychange',()=>{if(enabled&&!document.hidden)void load();});
+  setInterval(()=>{if(enabled&&!document.hidden)void load();},60_000);
+  return {
+    set(on        ){if(on===enabled)return;enabled=on;legend.hidden=canvas.hidden=!on;if(on)void load();else legend.open=false;redraw();},
+    draw(){
+      if(!enabled||!ctx)return;
+      const w=innerWidth,h=innerHeight, dpr=Math.min(devicePixelRatio||1,1.5);
+      if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+      const r=Math.max(12,Math.min(96,.17/Math.max(.01,visibleKm())*w));
+      if(!zones.length)return;
+      gold??=chip('255,181,70');coral??=chip('255,99,113');
+      for(const overlap of [false,true])for(const z of zones){
+        if(z.overlap!==overlap)continue;
+        const {x,y}=project(z.lat,z.lon);if(!(x>=-r&&x<=w+r&&y>=-r&&y<=h+r))continue;
+        ctx.globalAlpha=Math.min(.78,.36+.12*Math.log2(z.count+1)+(overlap?.18:0));
+        ctx.drawImage(overlap?coral:gold,x-r,y-r,r*2,r*2);
+      }
+      ctx.globalAlpha=1;
+    },
+  };
+}
+
