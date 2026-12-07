@@ -1,0 +1,144 @@
+// Public sample addresses and approximate coordinates: DataSF EAS (3mea-di5p), PDDL.
+// This demo never sends typed or pasted text to a server or stores it after reload.
+
+import { installAddressClosures } from "./sf-address-closures-29fb13b0676b.js";
+
+                                                                               
+const places                   = [
+  ['500 Cortland Ave', '94110', 37.738914, -122.416155],
+  ['100 Larkin St', '94102', 37.779054, -122.416326],
+  ['850 Bryant St', '94103', 37.775283, -122.403786],
+  ['1801 Green St', '94123', 37.796849, -122.429036],
+  ['1833 Page St', '94117', 37.770269, -122.451038],
+];
+const canonical = (text        ) => text.toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim()
+  .replace(/\b(san francisco|sf)(?: (?:ca|california))?(?: \d{5}(?:-\d{4})?)?$/, '').trim()
+  .replace(/\b(street|place|doctor|avenue)\b/g, s => ({ street: 'st', place: 'pl', doctor: 'dr', avenue: 'ave' })[s] );
+const address = (p       ) => p[0] + ', San Francisco, CA ' + p[1];
+const samples = places.map(address).join('\n');
+export const findSample = (s        ) => places.find(p => canonical(p[0]) === canonical(s));
+export function matchList(raw        ) {
+  const matches = new Set       (), missed                                   = [];
+  let duplicates = 0;
+  raw.split(/\r?\n/).forEach((line, i) => {
+    if (!line.trim()) return;
+    const p = findSample(line);
+    if (!p) missed.push({ line: i + 1, text: line.trim() });
+    else if (matches.has(p)) duplicates++;
+    else matches.add(p);
+  });
+  return { matches: [...matches], missed, duplicates };
+}
+
+export function installAddressSearch(
+  host             ,
+  project                                                        ,
+  focus                                    ,
+  redraw            ,
+  nearby                                      ,
+) {
+  const box = document.createElement('div');
+  box.className = 'sf-address';
+  box.innerHTML = `<form class="sf-address-search">
+    <input type="search" inputmode="search" autocomplete="off" spellcheck="false" maxlength="160" aria-label="Search an address" placeholder="Search an address">
+    <button type="submit" aria-label="Find address"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6"></circle><path d="m15 15 5 5"></path></svg></button>
+    <button type="button" class="sf-address-add" aria-haspopup="dialog">Add address list</button>
+  </form><div class="sf-address-note" role="status" hidden></div>
+  <dialog class="sf-address-dialog" aria-labelledby="sf-address-title">
+    <header><h2 id="sf-address-title">Add address list</h2><button type="button" class="sf-address-close" aria-label="Close">×</button></header>
+    <p>Paste one address per line. This demo matches five public landmarks; nothing you enter is sent or saved.</p>
+    <button type="button" class="sf-address-sample">Copy sample addresses</button>
+    <label for="sf-address-lines">Addresses to plot</label>
+    <textarea id="sf-address-lines" rows="5" maxlength="4000" placeholder="100 Larkin St, San Francisco, CA"></textarea>
+    <footer><button type="button" class="sf-address-clear">Clear map pins</button><button type="button" class="sf-address-plot">Plot addresses</button></footer>
+    <p class="sf-address-result" role="status" hidden></p>
+    <ol class="sf-address-missed"></ol>
+  </dialog>`;
+  host.append(box);
+  const el =                        (s        ) => box.querySelector   (s) ;
+  const form = el                 ('form'), input = el                  ('input');
+  const dialog = el                   ('dialog'), area = el                     ('textarea');
+  const result = el('.sf-address-result'), list = el('.sf-address-missed'), note = el('.sf-address-note');
+  const closures = installAddressClosures(box);
+  const add = el                   ('.sf-address-add');
+  const overlay = document.createElement('div');
+  overlay.className = 'sf-address-pins';
+  overlay.setAttribute('aria-label', 'Address pins');
+  document.body.append(overlay);
+  let plotted          = [], searched                   , active                   ;
+  let markers                                                = [];
+  const status = (message        ) => { note.textContent = message; note.hidden = !message; };
+  const updateDetail = () => {
+    if (!active) return;
+    const detail = nearby(active[2], active[3]);
+    status(address(active) + ' · Public sample address (DataSF EAS).' + (detail ? ' ' + detail : ''));
+  };
+  const feedback = (message        ) => { result.textContent = message; result.hidden = !message; };
+  const draw = () => {
+    for (const { point: p, button } of markers) {
+      const pos = project(p[2], p[3]);
+      button.hidden = !(pos.x > 18 && pos.y > 18 && pos.x < innerWidth - 18 && pos.y < innerHeight - 18);
+      button.style.transform = 'translate(' + Math.round(pos.x) + 'px,' + Math.round(pos.y) + 'px) translate(-50%,-50%)';
+    }
+  };
+  const refresh = () => {
+    overlay.replaceChildren();
+    markers = [...new Set([...plotted, ...(searched ? [searched] : [])])].map(point => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = plotted.includes(point) ? 'sf-address-pin listed' : 'sf-address-pin found';
+      button.setAttribute('aria-label', address(point));
+      button.setAttribute('aria-pressed', String(point === active));
+      button.dataset.address = point[0];
+      button.onclick = () => {
+        active = point;
+        for (const m of markers) m.button.setAttribute('aria-pressed', String(m.point === active));
+        updateDetail();
+        closures.show(point[2], point[3]);
+        focus([point]);
+      };
+      overlay.append(button);
+      return { point, button };
+    });
+    draw();
+    redraw();
+  };
+  form.onsubmit = e => {
+    e.preventDefault();
+    const p = findSample(input.value);
+    if (!p) { closures.clear(); status('No demo match. Try 100 Larkin St or open Add address list for samples.'); return; }
+    searched = active = p;
+    focus([p]); refresh(); updateDetail(); closures.show(p[2], p[3]); input.blur();
+  };
+  area.oninput = () => { list.replaceChildren(); feedback(''); };
+  add.onclick = () => { dialog.showModal(); };
+  el                   ('.sf-address-close').onclick = () => dialog.close();
+  el                   ('.sf-address-sample').onclick = async () => {
+    if (!area.value.trim() || area.value === samples) { area.value = samples; list.replaceChildren(); }
+    try { await navigator.clipboard.writeText(samples); feedback('Sample addresses copied.'); }
+    catch { feedback(area.value === samples ? 'Samples filled in. Tap Plot addresses.' : 'Copy unavailable. Clear the text box and try again to fill it with samples.'); }
+  };
+  el                   ('.sf-address-clear').onclick = () => {
+    plotted = []; searched = active = undefined; refresh(); status(''); closures.clear();
+    list.replaceChildren(); feedback('Address pins cleared.');
+  };
+  el                   ('.sf-address-plot').onclick = () => {
+    if (!area.value.trim()) { feedback('Paste one address per line or use the sample addresses.'); return; }
+    const { matches, missed, duplicates } = matchList(area.value);
+    list.replaceChildren(...missed.map(row => {
+      const item = document.createElement('li');
+      item.textContent = 'Line ' + row.line + ': ' + row.text;
+      return item;
+    }));
+    if (matches.length) {
+      plotted = matches; active = undefined; searched = undefined; closures.clear();
+      focus(matches); refresh();
+    }
+    const message = matches.length + ' plotted' + (missed.length ? ' · ' + missed.length + ' not found' : '')
+      + (duplicates ? ' · ' + duplicates + ' duplicate' + (duplicates === 1 ? '' : 's') + ' skipped' : '');
+    feedback(message);
+    if (matches.length) status(message);
+    if (matches.length && !missed.length) dialog.close();
+  };
+  return { updateDetail, draw };
+}
