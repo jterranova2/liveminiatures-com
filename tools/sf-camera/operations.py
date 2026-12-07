@@ -102,6 +102,13 @@ return{el:s,card:j,get layers(){return new Set(active)},async setLayers(items){
   }
 },setSky(e){k=e;if(active.has("outage"))P()},setClock(e){A=e},refresh(){if(active.has("traffic")){P();x()}},onUpdate(e){ee=e},draw:ne}}'''
     sub(original,before+legend)
+    sub('var B=P(`stage`),xe=await o();', '''var B=P(`stage`);
+/* Prevent mobile viewport scroll for gestures that begin on the map.
+   Leave touchstart alone so a tap still selects an address pin. */
+B.addEventListener("touchmove", event=>{
+  if(event.cancelable)event.preventDefault();
+},{passive:false});
+var xe=await o();''')
     start=script.index("Se=[...document.querySelectorAll(")
     stop=script.index("var we=O(",start)
     sub(script[start:stop],'''sfLayerSelect=document.getElementById("sf-layer");

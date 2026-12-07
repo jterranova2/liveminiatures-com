@@ -24,3 +24,11 @@ html.fallback .map-layer-picker,html.fallback .sf-camera-controls {display:none!
   #caption .disclose{font-size:10px;margin-top:1px}
   .viewcard:has(>.stack-legend){max-height:20dvh}
 }
+/* This page is a full-viewport map. Only the stage owns drag gestures. */
+html, body {overscroll-behavior: none}
+#stage, #stage .labels, #stage canvas {touch-action: none}
+#stage {-webkit-touch-callout:none;user-select:none}
+.caption .details, .viewcard {touch-action: pan-y;overscroll-behavior-y: contain}
+@media (pointer:coarse) {
+  html:not(.fallback) body {position:fixed;inset:0;width:100%;height:100%}
+}

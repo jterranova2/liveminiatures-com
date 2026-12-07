@@ -9,6 +9,7 @@ These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AG
 - Replaces the unpublished per-layer camera jumps. Claude’s Map-button commit `4e5773d` is the production base. Keep the responsive skyline at entry. Default clears the overlay without moving the camera. Reset view restores the opening angle/framing but keeps the selected layer. Tilted / Top-down changes the angle in place.
 - Map layer UI standard: one compact native Data layer select, Default first, then only the map's supported layers. No multi-select and no automatic camera jumps on a selection. The SF public map offers Default, Nearby construction, Traffic, and Outage risk.
 - The separate /sf/?demo=addresses link opens top-down with 60 fictional addresses as that demo's Default. Its selector still shows only one layer at a time, and choosing Default restores the samples. No address import is enabled. Old demo URL remains an alias.
+- Touch navigation: one finger pans, two fingers pinch zoom. The map stage owns its swipe gestures and blocks page overscroll; scrollable data details are separate and keep normal touch scrolling.
 - Build with `python3 tools/sf-camera/build.py`. The release patch is portable and checked against the known release bundle; port these source integration points to the existing sf-city-preview build before a full regenerate. Preserve the earlier release bundles for rollback; the previous public HTML points to `sf-DFsP06rI.js`.
 
 ## Start here (Dec 6, late; main with the model edge and smoother dissolve, and later)

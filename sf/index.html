@@ -127,7 +127,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-    <script type="module" crossorigin src="./assets/sf-camera-dfc5210a1950.js"></script>
+    <script type="module" crossorigin src="./assets/sf-camera-500c69e1016b.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/scene-Ded9f4HW.js">
     <link rel="stylesheet" crossorigin href="./assets/scene-CRRmgZl7.css">
     <style>
@@ -187,6 +187,14 @@ html.fallback .map-layer-picker,html.fallback .sf-camera-controls {display:none!
   #caption.folded .intro,#caption.folded .summary,#caption.folded .wxnote{display:none}
   #caption .disclose{font-size:10px;margin-top:1px}
   .viewcard:has(>.stack-legend){max-height:20dvh}
+}
+/* This page is a full-viewport map. Only the stage owns drag gestures. */
+html, body {overscroll-behavior: none}
+#stage, #stage .labels, #stage canvas {touch-action: none}
+#stage {-webkit-touch-callout:none;user-select:none}
+.caption .details, .viewcard {touch-action: pan-y;overscroll-behavior-y: contain}
+@media (pointer:coarse) {
+  html:not(.fallback) body {position:fixed;inset:0;width:100%;height:100%}
 }
 </style>
 </head>
