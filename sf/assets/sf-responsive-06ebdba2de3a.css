@@ -1,0 +1,51 @@
+/* Keep map controls readable and the canvas reachable in small SF windows. */
+body #caption:not(.folded) { box-sizing:border-box; max-height:min(49dvh,500px); overflow:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:thin }
+@media (max-width:720px), (max-height:650px) {
+  body.exhibit #caption {
+    --sf-card-top:calc(max(40px,env(safe-area-inset-top)) + 7px);
+    top:var(--sf-card-top); box-sizing:border-box;
+    width:min(334px,calc(100vw - 20px)); max-height:min(39dvh,232px);
+    padding:7px 10px; overflow:auto; overscroll-behavior:contain; touch-action:pan-y;
+    scrollbar-width:thin;
+  }
+  #caption .bar { gap:6px }
+  #caption .titles { min-width:0 }
+  #caption .titles h1 { font-size:16px }
+  #caption .by { white-space:normal; font-size:11px }
+  #caption.folded :is(.intro,.summary,.wxnote) { display:none }
+  #caption .disclose { font-size:10px }
+  #caption .map-layer-picker { gap:6px; margin-top:4px }
+  #caption .map-layer-picker select { min-height:38px }
+  .sf-address { margin-top:4px }
+  #caption .sf-address-search { grid-template-columns:minmax(0,1fr) 38px auto }
+  #caption .sf-address-search input { width:100% }
+  #caption .sf-address-search .sf-address-add { grid-column:auto; min-height:38px; justify-self:auto; padding:0 4px; font-size:11px }
+  #caption .sf-address-note { overflow-wrap:anywhere }
+  body.exhibit .viewcard { box-sizing:border-box; overscroll-behavior:contain; scrollbar-width:thin }
+  body.exhibit #gesture { display:none }
+  .sf-address-dialog { overflow:auto; max-height:calc(100dvh - 20px) }
+}
+@media (max-width:720px) {
+  body.exhibit #caption { left:max(10px,env(safe-area-inset-left)); right:auto; width:min(334px,calc(100vw - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right)))) }
+  body.exhibit .viewcard:not([hidden]) {
+    left:max(10px,env(safe-area-inset-left)); right:calc(max(10px,env(safe-area-inset-right)) + 57px)!important;
+    bottom:calc(62px + env(safe-area-inset-bottom)); width:auto; max-width:345px; max-height:26dvh;
+    padding:7px 10px;
+  }
+  body.exhibit .lm-zoom { top:auto!important; right:max(10px,env(safe-area-inset-right))!important; bottom:calc(64px + env(safe-area-inset-bottom)); z-index:30 }
+  body.exhibit .viewcard:not([hidden]) { right:calc(max(10px,env(safe-area-inset-right)) + 57px)!important }
+}
+@media (min-width:721px) and (max-height:650px) {
+  body.exhibit #caption { width:clamp(255px,29vw,324px); max-height:calc(100dvh - 120px) }
+  body.exhibit .viewcard:not([hidden]) {
+    top:47px; bottom:auto; left:auto; right:60px!important; width:clamp(224px,28vw,300px);
+    max-height:calc(100dvh - 112px); padding:8px 10px;
+  }
+}
+@media (max-width:720px) and (max-height:495px) {
+  body.exhibit #caption { max-height:min(35dvh,155px) }
+  body.exhibit .viewcard:not([hidden]) { max-height:24dvh }
+}
+@media (pointer:coarse) and (max-width:720px) {
+  #caption .sf-address-search input,#caption .map-layer-picker select { font-size:16px }
+}
