@@ -1,0 +1,17 @@
+.sf-camera-controls .sf-move-control {min-width:44px;color:#fff;font:600 11px/1.25 system-ui,sans-serif}
+.sf-camera-controls .sf-move-control summary {min-width:44px;min-height:32px;display:grid;place-items:center;border-radius:8px;padding-inline:5px;cursor:pointer;box-sizing:border-box;list-style:none;background:#18303c54}
+.sf-camera-controls .sf-move-control summary::-webkit-details-marker {display:none}
+.sf-camera-controls .sf-move-control[open] summary {background:#304c58}
+.sf-camera-controls .sf-move-control summary:focus-visible {outline:2px solid white;outline-offset:1px}
+.sf-move-panel {position:absolute;right:var(--sf-move-inset,0px);bottom:var(--sf-move-bottom,calc(100% + 8px));z-index:26;width:min(218px,calc(100vw - 73px));max-height:min(52dvh,var(--sf-move-space,52dvh));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;border-radius:12px;border:1px solid #95b5bf75;background:#101e26f5;padding:7px;box-shadow:0 5px 18px #0810168a}
+.sf-move-pan,.sf-move-orbit {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.sf-move-orbit {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px}
+.sf-move-pan span,.sf-move-orbit span {grid-column:1/-1;color:#c2d5d9;padding:1px 2px}
+.sf-camera-controls .sf-move-panel button {border:1px solid #759aa777;border-radius:7px;background:#2a434f;color:#eff9fb;min-width:0;min-height:34px;padding:0 2px;font:600 11px/1.05 system-ui,sans-serif}
+.sf-camera-controls .sf-move-pan button {font-size:18px}
+.sf-camera-controls .sf-move-panel button:not(:disabled):hover,.sf-camera-controls .sf-move-panel button:not(:disabled):active {background:#3c5f70}
+.sf-camera-controls .sf-move-panel button:disabled {opacity:.45;cursor:not-allowed}
+.sf-move-fixed {margin:6px 2px 0;color:#cedde0;font-size:10px}
+.sf-move-fixed[hidden] {display:none!important}
+@media(max-width:720px) {.sf-move-panel {width:min(205px,calc(100vw - 72px))}}
+@media(pointer:coarse) {.sf-camera-controls .sf-move-control summary {min-height:40px}.sf-camera-controls .sf-move-panel button {min-height:44px}}
