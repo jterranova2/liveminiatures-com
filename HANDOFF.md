@@ -1,3 +1,10 @@
+## Dec 7 PT - Gallery header and same-page Full screen (local release candidate)
+
+All four map headers use a shared table-stand mark and an accessible house link back to the gallery. The previous/next order and map labels remain intact. The homepage uses the same mark. The header exposes a Creator shortcut only when a locally signed-in browser passes the existing server-side admin check; public visitors do not load the sign-in SDK from the header and no traffic data is requested by it. The footer remains a signed-out route to sign in.
+
+The top-bar Full screen button keeps the current map URL. It enters browser fullscreen on capable browsers; if unsupported or declined, it expands inside the page, leaving the exit button accessible. Airport pages preserve the current iframe and fill the newly available height instead of linking to the Portfolio domain. Native map content is untouched. Device/browser chrome is not hidden in the fallback. Escape exits the fallback when focus is in the gallery page.
+
+Reproduce on the established four-map chrome with `node tools/gallery-header/release.cjs <Gallery root>`. Browser check: `node tools/gallery-header/check.cjs <Gallery root>` (Chromium desktop and phone dimensions, mocked Creator allowlist and same-page fallback). Existing auth and data permissions are unchanged. No deployment until Justin explicitly approves.
 ## Dec 7 PT - Home and miniature arrows
 
 All four public map headers show Home and the previous/next links. Order follows the homepage collection and wraps: Newark, San Francisco, San Jose, New York Harbor. Preserve each route's existing Full screen behavior. The shared markup/styles generator is tools/map-cycle/release.cjs <Gallery root> <portfolio root> and the navigation check is tools/map-cycle/check.cjs with the same two roots.
