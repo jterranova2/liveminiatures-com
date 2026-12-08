@@ -4,6 +4,12 @@ Read AGENTS.md first for the standing rules. This file says where things stand.
 
 These notes are not published on the site: `_config.yml` excludes HANDOFF.md, AGENTS.md and README.md from the GitHub Pages build (they were public at /HANDOFF.html etc. until Dec 5).
 
+## Shared miniature toolbar standard (Dec 7 PT)
+
+- San Francisco is the reference: put the primary map controls in a compact, translucent horizontal strip just below the site header, not in a tall card. Keep each map's useful selectors one tap away. Put secondary options and details behind an explicit disclosure rather than squeezing them into the strip.
+- Use one row at typical desktop and split-screen widths when content fits; wrap in a deliberate order on narrower screens, with no clipping. Keep touch targets comfortable (44 px where practical), preserve visible keyboard focus, and keep disclosures scrollable without panning the map.
+- Share layout and terminology, not inventory: the controls should reflect the map's real capabilities. Keep the airport live-data states and the Harbor simulated-data label honest. Layout-only changes should not change camera framing, data sources, or the behavior of live/replay controls.
+- Test the public Gallery URL at desktop and phone widths. Newark and San Jose use portfolio-hosted iframe builds, so verify the content inside the frame as well as the outer page. The Harbor bundle lives on the Gallery itself.
 ## San Francisco operations controls (Dec 6 PT)
 
 - Replaces the unpublished per-layer camera jumps. Claude’s Map-button commit `4e5773d` is the production base. Keep the responsive skyline at entry. Default clears the overlay without moving the camera. Reset view restores the opening angle/framing but keeps the selected layer. Tilted / Top-down changes the angle in place.
