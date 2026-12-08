@@ -1,0 +1,9 @@
+#caption[data-use-case=construction] .sf-layer-menu{display:block!important}
+#caption .sf-layer-choices > label[hidden]{display:none!important}
+#caption .sf-layer-choices legend{color:#c2d3ce}
+#caption .sf-layer-appearance{margin-top:6px;border-top:1px solid #56645e78;padding-top:3px}
+#caption .sf-display-options > summary{display:list-item;font-size:11px;cursor:pointer;padding:0 2px;min-height:27px;line-height:27px;border:0;background:none}
+#caption .sf-display-options > summary::after{content:none}
+#caption .sf-display-options[open] > summary{color:#ffdfa6}
+#caption .sf-layer-choices{max-height:min(52dvh,440px);overflow:auto;overscroll-behavior:contain}
+@media(max-width:579px){#caption .sf-view-tools .sf-layer-menu{max-width:115px}#caption .sf-view-tools .sf-layer-menu > summary{line-height:36px}}
