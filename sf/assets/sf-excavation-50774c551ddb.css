@@ -1,0 +1,16 @@
+.sf-excavation-canvas {pointer-events:none}
+.sf-excavation-info[hidden],.sf-excavation-selected[hidden],html.fallback .sf-excavation-info {display:none!important}
+.sf-excavation-info {margin:4px 0;color:#e2dcf3;font:500 11px/1.4 system-ui,sans-serif}
+.sf-excavation-info summary {display:flex;align-items:center;gap:6px;min-height:28px;cursor:pointer;color:#f0e1ff;list-style:none}
+.sf-excavation-info summary::-webkit-details-marker {display:none}
+.sf-excavation-info summary::before {content:'+'}
+.sf-excavation-info[open] summary::before {content:'-'}
+.sf-excavation-info summary i {width:17px;border-top:2px dashed #e1c5fd;}
+.sf-excavation-info summary small {margin-left:auto;text-align:right;color:#d6c8ee}
+.sf-excavation-body {max-height:min(34dvh,245px);overflow:auto;overscroll-behavior:contain;padding:0 4px}
+.sf-excavation-info p {margin:3px 0 6px}
+.sf-excavation-info a {color:#dfcaff}
+.sf-excavation-selected {border-top:1px solid #5e5073;margin-top:7px;padding-top:7px}
+.sf-excavation-selected button {color:#f0e3ff;border:1px solid #8d77a3;border-radius:5px;background:#352849;padding:4px 6px;font-size:11px}
+@media(pointer:coarse){.sf-excavation-info summary {min-height:32px}}
+

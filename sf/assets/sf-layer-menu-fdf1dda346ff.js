@@ -1,0 +1,46 @@
+export const sfLayerNames={construction:'Nearby construction',conflicts:'Construction conflicts',excavation:'Excavation Restrictions',traffic:'Traffic',ahead:'Work Ahead',cameras:'Traffic cameras',outage:'Outage risk (illustrative)',aerial:'Aerial'}         ;
+
+const keys=Object.keys(sfLayerNames)             ;
+export function installSfLayers(native                       ,onChange                         ){
+  if(!native)throw Error('Missing layer control');
+  const old=native.closest('.map-layer-picker')                    ;
+  const menu=document.createElement('details');menu.className='sf-layer-menu';
+  const toggle=document.createElement('summary');toggle.textContent='Layers · Default';
+  const options=document.createElement('fieldset');options.className='sf-layer-choices';
+  const legend=document.createElement('legend');legend.textContent='Show on map';
+  options.append(legend);menu.append(toggle,options);
+  (old??native).before(menu);(old??native).hidden=true;
+  const boxes=keys.map(key=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='checkbox';input.value=key;
+    label.append(input,document.createTextNode(sfLayerNames[key]));options.append(label);
+    return input;
+  });
+  const clear=document.createElement('button');clear.type='button';clear.textContent='Clear layers';
+  options.append(clear);
+  const update=()=>{
+    const picked=keys.filter((_,i)=>boxes[i].checked);
+    toggle.textContent=picked.length ? 'Layers · '+picked.length+' on' : 'Layers · Default';
+    clear.disabled=!picked.length;onChange(picked);
+  };
+  function set(raw       ){
+    const picked=new Set(raw.split(',').map(value=>value.trim()));
+    boxes.forEach(box=>{box.checked=picked.has(box.value);});update();
+  }
+  for(const box of boxes)box.onchange=update;
+  clear.onclick=()=>{set('');menu.open=false;toggle.focus();};
+  native.addEventListener('change',()=>set(native.value));
+  document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target        ))menu.open=false;});
+  menu.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){e.preventDefault();menu.open=false;toggle.focus();}});
+  return {set,clearLayer(key){const i=keys.indexOf(key);if(i>=0&&boxes[i].checked){boxes[i].checked=false;update();}}};
+}
+export function dockSfLayerCards(construction        ,permit            ,main            ,extra             ){
+  if(construction){if(main.parentElement!==permit)permit.append(main);}
+  else if(main.parentElement===permit)permit.before(main);
+  main.classList.toggle('sf-docked-view',construction);
+  if(extra){
+    const parent=construction?permit:main;
+    if(extra.parentElement!==parent)parent.append(extra);
+    extra.classList.add('sf-docked-view');
+  }
+}
