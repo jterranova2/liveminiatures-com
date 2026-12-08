@@ -203,8 +203,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-    <script type="module" crossorigin src="./assets/sf-opening-2987d8ef116e.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/scene-3b69c08f04ba.js">
+    <script type="module" crossorigin src="./assets/sf-opening-25db96cf8a1d.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/scene-8d47e814ef72.js">
     <link rel="stylesheet" crossorigin href="./assets/scene-CRRmgZl7.css">
     <link rel="stylesheet" href="./assets/sf-field-4d4fcd82bbcc.css">
     <style>
@@ -286,6 +286,7 @@ html, body {overscroll-behavior: none}
     <link rel="stylesheet" href="./assets/sf-toolbar-width-103e61991d64.css">
     <link rel="stylesheet" href="./assets/sf-control-docks-b24c46946163.css">
     <link rel="stylesheet" href="./assets/sf-weather-look-5ef19378fcc1.css">
+    <link rel="stylesheet" href="./assets/sf-scene-details-ce15309e312c.css">
   </head>
   <body class="exhibit">
 <nav class="lm-bar" aria-label="Site"><a class="sf-gallery-home" href="/" aria-label="All Miniatures, Live Miniatures home" title="Browse the Live Miniatures home page"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3m4-4L3 8l4 4"/></svg><span>All Miniatures</span></a><p class="lm-bar-t sf-current-map"><span>Live Miniatures</span><span aria-hidden="true">/</span><strong aria-current="page">San Francisco</strong></p><button class="lm-fs" type="button" hidden>Full screen</button></nav>
@@ -293,7 +294,7 @@ html, body {overscroll-behavior: none}
     <div id="stage"></div>
 
     <aside class="caption folded sf-map-menu" id="caption" aria-label="Map menu">
-      <div class="sf-toolbar-row">
+      <div class="sf-toolbar-row"><div class="sf-view-tools">
       <header class="bar">
         <div class="titles">
           <h1>San Francisco</h1>
@@ -311,8 +312,9 @@ html, body {overscroll-behavior: none}
           <option value="traffic">Traffic</option>
         </select>
       </label>
+      <div id="sf-scene-slot"></div></div><div class="sf-location-tools">
       <div id="sf-date-slot"></div>
-      <div id="sf-search-host"></div>
+      <div id="sf-search-host"></div></div>
       </div>
       <div id="sf-layer-legend-anchor" hidden></div>
       <p class="disclose">Illustrative model · heights exaggerated · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">© OpenStreetMap</a></p>
