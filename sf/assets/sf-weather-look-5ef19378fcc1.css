@@ -1,0 +1,11 @@
+#sf-weather-rain {display:none;position:fixed;inset:40px 0 0;z-index:2;pointer-events:none;overflow:hidden}
+body[data-sf-weather=rain] #sf-weather-rain {display:block}
+html.fallback #sf-weather-rain {display:none!important}
+#sf-weather-rain::before,#sf-weather-rain::after {
+  content:"";position:absolute;inset:-180px -150px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='158' viewBox='0 0 130 158'%3E%3Cpath d='m14 22-3 9m40 5-4 11m37-13-3 10m38 15-3 7m-72 16-4 11m65-5-5 14m-71 16-3 7m46 2-3 9m53-17-3 8m-21 9-2 6' stroke='%23d7e9f5' stroke-opacity='.7' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E");
+  opacity:.40;animation:sf-rain-drop 660ms linear infinite
+}
+#sf-weather-rain::after {background-position:67px 73px;opacity:.20;animation-duration:985ms}
+@keyframes sf-rain-drop {to{transform:translate(-130px,158px)}}
+@media(prefers-reduced-motion:reduce){#sf-weather-rain::before,#sf-weather-rain::after{animation:none}}
