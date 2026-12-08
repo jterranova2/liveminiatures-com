@@ -1,3 +1,7 @@
+## Dec 8 PT - Sacramento public gallery candidate
+
+Sacramento joins the Gallery with the shared map header and an SF-style responsive toolbar. Construction offers Caltrans District 3 scheduled highway closure endpoints and dated City excavation restriction markers. Building permits are an official source link, not map pins, because the City table has no coordinates. Tested live responses, camera controls and no horizontal overflow at 390 and 1440 in Chrome. Integrate using tools/sacramento/integrate.cjs and the reviewed Sacramento dist and map screenshots. Existing maps, Creator permissions and private draft storage unchanged.
+
 ## Dec 7 PT - Site header bar on admin-only draft pages (branch lm/drafts-site-header)
 
 Justin asked for the same site header bar (`<nav class="lm-bar lm-cycle-header">`, the one on /sf/) on every miniature page, aligned the same way. Audit at 1440 and 390: /sf/, /ewr/, /sjc/ and /port/ all show the bar at top 0, 40 px tall, with the same left, centre and right positions; no overlap with each map's own header card. /ewr/ and /sjc/ use a static bar (class `bar`) instead of the fixed `lm-bar`, so it scrolls away with the About section below the map; at the top of the page it lines up. Not changed.
