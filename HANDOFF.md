@@ -1,4 +1,4 @@
-## Dec 7 PT - Hidden flag for draft lists (local, not pushed)
+## Dec 7 PT - Hidden flag for draft lists (live, main 2b96d38)
 
 Justin asked to take one admin-only draft off the lists, rename the California draft, and make sure two other admin-only drafts are listed. Done in the private bucket (titles and a hidden flag); draft names are not written here because this repo is public.
 - `drafts/drafts.js` `list()` now leaves out any draft whose `draft.json` or `_status.json` entry has `"hidden": true`. The files stay in private storage and the draft still opens by its direct address. Admin > Drafts, the `/drafts/` list and Creator > In progress all use `list()`, so one change covers all three. To unhide, remove the flag.
