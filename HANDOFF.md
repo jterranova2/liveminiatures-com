@@ -1,3 +1,11 @@
+## Dec 7 PT - Site header bar on admin-only draft pages (branch lm/drafts-site-header)
+
+Justin asked for the same site header bar (`<nav class="lm-bar lm-cycle-header">`, the one on /sf/) on every miniature page, aligned the same way. Audit at 1440 and 390: /sf/, /ewr/, /sjc/ and /port/ all show the bar at top 0, 40 px tall, with the same left, centre and right positions; no overlap with each map's own header card. /ewr/ and /sjc/ use a static bar (class `bar`) instead of the fixed `lm-bar`, so it scrolls away with the About section below the map; at the top of the page it lines up. Not changed.
+- Admin-only draft pages (/drafts/<slug>/) had no site header. They are served straight from the private bucket by `drafts/sw.js`. That worker now answers a top-level page load (request destination `document`) of a draft's `index.html` with a small wrapper: the SF header bar on top, and the draft itself in a frame filling the space below 40 px. The frame's own request (destination `iframe`) gets the draft unchanged. Draft files in the bucket and map bot folders were not touched.
+- The middle of the bar says "Draft" until the draft loads, then shows the draft's own page title (read in the browser only). Previous goes to /port/ and next to /ewr/, the two ends of the public cycle. No draft names are in the repo.
+- The Creator menu and Full screen button work in the wrapper. Signed-out visitors still go to the /drafts/ loader, and missing drafts still show "Not in your drafts".
+- Local check with a mock bucket: header at top 0, 40 px, frame from 40 px, at 1440 and 390; an updated worker wraps drafts already in its cache. Not deployed yet.
+
 ## Dec 7 PT - Hidden flag for draft lists (live, main 2b96d38)
 
 Justin asked to take one admin-only draft off the lists, rename the California draft, and make sure two other admin-only drafts are listed. Done in the private bucket (titles and a hidden flag); draft names are not written here because this repo is public.
