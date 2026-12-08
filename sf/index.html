@@ -203,7 +203,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-    <script type="module" crossorigin src="./assets/sf-opening-14b7354d4314.js"></script>
+    <script type="module" crossorigin src="./assets/sf-opening-17b2631f688a.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/scene-Ded9f4HW.js">
     <link rel="stylesheet" crossorigin href="./assets/scene-CRRmgZl7.css">
     <link rel="stylesheet" href="./assets/sf-field-4d4fcd82bbcc.css">
@@ -280,27 +280,24 @@ html, body {overscroll-behavior: none}
     <link rel="stylesheet" href="./assets/sf-construction-conflicts-70c61ef47db0.css">
     <link rel="stylesheet" href="./assets/sf-traffic-cameras-10d6867e1b8b.css">
     <link rel="stylesheet" href="./assets/sf-excavation-50774c551ddb.css">
-    <link rel="stylesheet" href="./assets/sf-work-ahead-e3ba694dd582.css">
+    <link rel="stylesheet" href="./assets/sf-work-ahead-bcb42cdcc37b.css">
   </head>
   <body class="exhibit">
 <nav class="lm-bar" aria-label="Site"><a class="sf-gallery-home" href="/" aria-label="All Miniatures, Live Miniatures home" title="Browse the Live Miniatures home page"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3m4-4L3 8l4 4"/></svg><span>All Miniatures</span></a><p class="lm-bar-t sf-current-map"><span>Live Miniatures</span><span aria-hidden="true">/</span><strong aria-current="page">San Francisco</strong></p><button class="lm-fs" type="button" hidden>Full screen</button></nav>
 <script>(function(){var b=document.querySelector(".lm-fs"),d=document;if(!b||!d.fullscreenEnabled)return;b.hidden=false;b.onclick=function(){d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen().catch(function(){})};d.addEventListener("fullscreenchange",function(){b.textContent=d.fullscreenElement?"Exit full screen":"Full screen"})})()</script>
     <div id="stage"></div>
 
-    <aside class="caption folded" id="caption" aria-label="About this view">
+    <aside class="caption folded sf-map-menu" id="caption" aria-label="Map menu">
+      <div class="sf-toolbar-row">
       <header class="bar">
         <div class="titles">
           <h1>San Francisco</h1>
         </div>
         <p id="mode" class="pill">Live</p>
-        <button id="more" class="chev" aria-expanded="false" aria-controls="details" title="Show or hide details">
+        <button id="more" class="chev" aria-expanded="false" aria-controls="details" aria-label="Map information" title="Show or hide map information">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
       </header>
-      <p class="intro" id="intro">A small model of San Francisco and the Bay, lit by the real sun and the current weather. Map layers are built for construction and field operations teams coordinating work across the city.</p>
-      <script>if (/[?&](time|cloud|wx)=/.test(location.search)) document.getElementById('intro').hidden = true;</script>
-      <p class="summary" id="summary" role="status">&nbsp;</p>
-      <p class="wxnote" id="wxnote" hidden></p>
       <label class="map-layer-picker" for="sf-layer">
         <span>Data layer</span>
         <select id="sf-layer" name="layer">
@@ -310,9 +307,16 @@ html, body {overscroll-behavior: none}
           <option value="outage">Outage risk</option>
         </select>
       </label>
+      <div id="sf-date-slot"></div>
       <div id="sf-search-host"></div>
+      </div>
+      <div id="sf-layer-legend-anchor" hidden></div>
       <p class="disclose">Illustrative model ┬╖ heights exaggerated ┬╖ <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">┬⌐ OpenStreetMap</a></p>
       <div id="details" class="details">
+      <p class="intro" id="intro">A small model of San Francisco and the Bay, lit by the real sun and the current weather. Map layers are built for construction and field operations teams coordinating work across the city.</p>
+      <script>if (/[?&](time|cloud|wx)=/.test(location.search)) document.getElementById('intro').hidden = true;</script>
+      <p class="summary" id="summary" role="status">&nbsp;</p>
+      <p class="wxnote" id="wxnote" hidden></p>
         <p class="fine">Street names appear at close zoom in either angle. For a block-level look, choose Top-down and try 100 Larkin St.</p>
         <p class="fine" id="sunline">&nbsp;</p>
         <p class="fine" id="wxsrc">&nbsp;</p>
