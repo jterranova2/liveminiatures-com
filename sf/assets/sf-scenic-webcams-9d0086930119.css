@@ -1,0 +1,12 @@
+.sf-scenic-pins{position:fixed;inset:0;z-index:15;pointer-events:none}
+.sf-scenic-pins[hidden],.sf-scenic-pin[hidden],.sf-scenic-directory[hidden],html.fallback .sf-scenic-pins{display:none!important}
+.sf-scenic-pin{position:absolute;left:0;top:0;width:34px;height:34px;display:grid;place-items:center;box-sizing:border-box;pointer-events:auto;touch-action:manipulation;border:1px solid #d5bd8c;background:#1d2624eb;color:#ffe5b0;border-radius:50%;box-shadow:0 2px 8px #0a100da0}
+.sf-scenic-pin svg{fill:none;stroke:currentColor;stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round}
+.sf-scenic-pin:hover{background:#3f3930}
+.sf-scenic-pin:focus-visible,.sf-scenic-directory :focus-visible{outline:2px solid #ffd98b;outline-offset:2px}
+.sf-scenic-directory{font:500 11px/1.4 system-ui,sans-serif;margin:5px 0 2px;color:#dce7e3}
+.sf-scenic-directory summary{cursor:pointer;color:#ffe2a8;width:max-content;max-width:100%}
+.sf-scenic-directory p{margin:4px 0}
+.sf-scenic-directory ul{margin:5px 0 3px;padding-left:15px;max-height:min(30dvh,155px);overflow:auto;overscroll-behavior:contain}
+.sf-scenic-directory a{color:#ffe8bd}
+@media(pointer:coarse){.sf-scenic-pin{width:44px;height:44px}.sf-scenic-directory li{margin-bottom:5px}}
