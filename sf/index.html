@@ -288,6 +288,7 @@ html, body {overscroll-behavior: none}
     <link rel="stylesheet" href="./assets/sf-weather-look-5ef19378fcc1.css">
     <link rel="stylesheet" href="./assets/sf-scene-details-ce15309e312c.css">
     <link rel="stylesheet" href="./assets/sf-scenic-webcams-9d0086930119.css">
+    <link rel="stylesheet" href="./assets/sf-map-credit-9297f310b24c.css">
   </head>
   <body class="exhibit">
 <nav class="lm-bar" aria-label="Site"><a class="sf-gallery-home" href="/" aria-label="All Miniatures, Live Miniatures home" title="Browse the Live Miniatures home page"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3m4-4L3 8l4 4"/></svg><span>All Miniatures</span></a><p class="lm-bar-t sf-current-map"><span>Live Miniatures</span><span aria-hidden="true">/</span><strong aria-current="page">San Francisco</strong></p><button class="lm-fs" type="button" hidden>Full screen</button></nav>
@@ -318,7 +319,6 @@ html, body {overscroll-behavior: none}
       <div id="sf-search-host"></div></div>
       </div>
       <div id="sf-layer-legend-anchor" hidden></div>
-      <p class="disclose">Illustrative model · heights exaggerated · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">© OpenStreetMap</a></p>
       <div id="details" class="details">
       <p class="intro" id="intro">A small model of San Francisco and the Bay, lit by the real sun and the current weather. Map layers are built for construction and field operations teams coordinating work across the city.</p>
       <script>if (/[?&](time|cloud|wx)=/.test(location.search)) document.getElementById('intro').hidden = true;</script>
@@ -350,6 +350,7 @@ html, body {overscroll-behavior: none}
 
     <!-- fallback:start -->
     <div id="sf-weather-rain" aria-hidden="true"></div>
+    <a id="sf-osm-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
     <div id="fb-still"></div>
     <div id="fb-note" class="fb-note"><p id="fb-line"></p><a href="../">← Live Miniatures</a></div>
     <!-- fallback:end -->
