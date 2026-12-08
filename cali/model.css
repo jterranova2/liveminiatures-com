@@ -24,3 +24,15 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{
 @media(max-width:320px){summary,select{font-size:10px}}
 .cal-pin[data-side=left]::before{display:none}.cal-pin[data-side=left]::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#eedba9;margin-left:5px;vertical-align:2px;box-shadow:0 0 0 1px #25383e}
 .cal-pin.cal-lift::before,.cal-pin.cal-lift::after{position:absolute;top:50%;margin:0;transform:translateY(22px);box-shadow:0 0 0 1px #25383e,0 -7px 0 -2px #eedba9,0 -12px 0 -2px #eedba9}.cal-pin.cal-lift[data-side=right]::before{left:0}.cal-pin.cal-lift[data-side=left]::after{right:0}
+
+/* California map controls and geography labels. */
+.cal-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#cal-tools{padding:5px 12px;gap:10px;background:#172224}
+#cal-tools select,#cal-tools summary{min-height:36px;border-color:#8a8166;background:#233031}
+#cal-stage{background:
+  radial-gradient(ellipse at 46% 50%,transparent 32%,#0a131a88 100%),
+  repeating-linear-gradient(166deg,#b7dce003 0 1px,transparent 1px 10px),
+  radial-gradient(ellipse at 48% 42%,#355760,#233e49 48%,#17272f 100%)}
+.cal-region{position:absolute;top:0;left:0;pointer-events:none;white-space:nowrap;color:#f3ead1;font:italic 13px Georgia,serif;letter-spacing:.045em;text-shadow:0 1px 3px #1b2728,0 0 5px #1b2728}
+.cal-region.ocean{color:#b9d2d4;letter-spacing:.14em}
+.cal-region[hidden]{display:none}

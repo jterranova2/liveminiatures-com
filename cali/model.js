@@ -43,11 +43,35 @@ try{
    walls.push(...v,...w,...w0,...v,...w0,...v0);rim.push(...v0,...w0);
  }
  const wallGeo=new T.BufferGeometry();wallGeo.setAttribute('position',new T.Float32BufferAttribute(walls,3));wallGeo.computeVertexNormals();
- scene.add(new T.Mesh(wallGeo,new T.MeshLambertMaterial({color:'#716455',side:T.DoubleSide})));
+ scene.add(new T.Mesh(wallGeo,new T.MeshLambertMaterial({color:'#655744',side:T.DoubleSide})));
  const edge=new T.BufferGeometry();edge.setAttribute('position',new T.Float32BufferAttribute(rim,3));
- scene.add(new T.LineSegments(edge,new T.LineBasicMaterial({color:'#9d8060',transparent:true,opacity:.55})));
- scene.add(new T.HemisphereLight('#fff6de','#647a83',1.53));
- const sun=new T.DirectionalLight('#ffe1af',1.57);sun.position.set(-520,360,-430);scene.add(sun);
+ scene.add(new T.LineSegments(edge,new T.LineBasicMaterial({color:'#a58b66',transparent:true,opacity:.55})));
+ scene.add(new T.HemisphereLight('#fff7e6','#648397',1.42));
+ const sun=new T.DirectionalLight('#fff0cd',1.65);sun.position.set(-520,360,-430);scene.add(sun);
+ // A thin highlight follows the actual exposed rim, including the bays.
+ const lip=[];
+ for(const [p,q] of boundary.values()){
+   lip.push(...verts.slice(p*3,p*3+3),...verts.slice(q*3,q*3+3));
+ }
+ const lipGeo=new T.BufferGeometry();
+ lipGeo.setAttribute('position',new T.Float32BufferAttribute(lip,3));
+ const lipMaterial=new T.LineBasicMaterial({color:'#e9d9ab',transparent:true,opacity:.26,depthWrite:false});
+ scene.add(new T.LineSegments(lipGeo,lipMaterial));
+
+ const regions=[
+   ['Pacific Ocean',35.35,-122.7,'ocean'],
+   ['Sierra Nevada',37.45,-118.72,'land'],
+   ['Mojave Desert',35.1,-116.45,'land'],
+ ].map(([name,lat,lon,kind])=>{
+   const [x,z]=find(lat,lon);
+   const el=document.createElement('span');
+   el.className='cal-region '+kind;
+   el.textContent=name;
+   el.hidden=true;
+   stage.append(el);
+   const terrain=h(Math.round((x-frame.x)/frame.step),Math.round((z-frame.z)/frame.step));
+   return {el,pos:new T.Vector3(x,Math.max(0,terrain)*.0105+5,z)};
+ });
  const landmarks=[['San Francisco',37.7749,-122.4194,'/sf/'],['Sacramento',38.5816,-121.4944,'/sacramento/'],['Los Angeles',34.0522,-118.2437],['San Diego',32.7157,-117.1611],['Fresno',36.7378,-119.7871],['Redding',40.5865,-122.3917]];
  for(const v of landmarks){const [x,y]=find(v[1],v[2]),gx=Math.round((x-frame.x)/frame.step),gy=Math.round((y-frame.z)/frame.step);const el=document.createElement(v[3]?'a':'span');el.className='cal-pin';el.textContent=v[0];if(v[3])el.href=v[3];stage.append(el);v[4]=el;v[5]=new T.Vector3(x,Math.max(0,h(gx,gy))*.0105+4,y);}
  let view='state';
@@ -115,6 +139,19 @@ try{
      }
      el.hidden=!direction;
      if(direction){el.dataset.side=direction;el.classList.toggle('cal-lift',dy<0);el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y+dy)+'px) translate('+(direction==='left'?'-100%':'0')+',-50%)';}
+   }
+   // Keep contextual labels clear of city links and out of the close-up.
+   for(const {el,pos} of regions){
+     p.copy(pos).project(camera);
+     const x=(p.x+1)*stage.clientWidth/2,y=(1-p.y)*stage.clientHeight/2;
+     const halfWidth=el.textContent.length*3.9;
+     el.hidden=view!=='state'||camera.zoom>1.65||p.z>=1||p.z<=-1||
+       x-halfWidth<10||x+halfWidth>stage.clientWidth-10||y<20||y>stage.clientHeight-60||
+       used.some(o=>x-halfWidth<o.right+8&&x+halfWidth>o.left-8&&Math.abs(y-o.y)<27);
+     if(!el.hidden){
+       used.push({left:x-halfWidth,right:x+halfWidth,y});
+       el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-50%)';
+     }
    }
  });
  controls.enableDamping=!stopReduced.matches;fit();home(view,true);status.hidden=true;stage.dataset.ready='true';
