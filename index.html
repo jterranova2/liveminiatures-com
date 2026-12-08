@@ -281,7 +281,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 .go{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:16px;padding:0 16px;border:1px solid var(--edge);border-radius:999px;font:500 12.5px/1 var(--mono);letter-spacing:.06em;color:var(--ink);transition:background .2s,border-color .2s,color .2s}
 .go::after{content:"→";transition:transform .2s}
 .tile:hover .go{background:var(--brass);border-color:var(--brass);color:var(--brass-ink)}
-/* Admin-only drafts (added by /drafts/tiles.js) reuse these */
+/* Collection grid */
 .bench{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .row{display:flex;align-items:center;gap:18px;height:100%;padding:12px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none}
 .row .meta{margin-bottom:8px}
@@ -351,19 +351,18 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 @media (prefers-reduced-motion:reduce){.tt-stage canvas,.tt-thumb img,.tile,.go,.go::after{transition:none}.tile:hover{transform:none}}
 </style>
 <script src="/t.js" defer></script>
-<script src="/drafts/tiles.js" defer></script>
   <link rel="stylesheet" href="/assets/gallery-header-85bab047f611.css">
   <script defer src="/assets/gallery-header-721359215a36.js"></script>
 <link rel="stylesheet" href="/assets/gallery-split-b31ee0be8ef9.css">
-<link rel="stylesheet" href="/assets/creator-menu-adbfbe34ddbe.css">
-<script src="/assets/creator-menu-7985b3b8118b.js" defer></script>
+<link rel="stylesheet" href="/assets/creator-menu-468fdc5ce7b0.css">
+<script src="/assets/creator-menu-ba548a45aa02.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#tt-info">Skip to the models</a>
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="./"><svg class="lm-stand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-4 9 4-9 4-9-4Zm0 0v3l9 4 9-4V9M12 16v4m-4 1h8"/><path d="m7.5 8.8 4.5-2 4.5 2-4.5 2z" fill="#e7bc7d33" stroke-width=".8"/></svg>Live Miniatures</a>
-    <nav aria-label="Site"><details class="lm-creator-menu"><summary class="lm-header-creator" aria-label="Creator menu" title="Creator menu"><svg class="lm-creator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18h16M6 14v-3m4 3V6m4 8V9m4 5V4"/></svg><span class="lm-action-text">Creator</span><span class="lm-creator-caret" aria-hidden="true"></span></summary><div class="lm-creator-panel"><a href="/creator/#traffic" rel="nofollow">Traffic</a></div></details><a href="about/">About</a><a href="https://www.justinterranova.com/">Portfolio</a></nav>
+    <nav aria-label="Site"><details class="lm-creator-menu"><summary class="lm-header-creator" aria-label="Creator menu" title="Creator menu"><svg class="lm-creator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18h16M6 14v-3m4 3V6m4 8V9m4 5V4"/></svg><span class="lm-action-text">Creator</span><span class="lm-creator-caret" aria-hidden="true"></span></summary><div class="lm-creator-panel"><a href="/creator/#traffic" rel="nofollow">Traffic</a><details class="lm-in-progress"><summary>In progress</summary><div class="lm-progress-results" aria-live="polite"></div></details></div></details><a href="about/">About</a><a href="https://www.justinterranova.com/">Portfolio</a></nav>
   </div>
 </header>
 

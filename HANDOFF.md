@@ -1,3 +1,7 @@
+## Dec 7 PT - Creator > In progress (staged)
+
+Traffic stays first. In progress expands inside the same header on the homepage and four maps and replaces the old private homepage shelf. Draft names and readiness come from the existing private bucket after the admin check, only on opening. No draft data is bundled or changed. Rank by optional private progress, then recorded visual review relative to Newark, then stage estimate. Ties follow the existing draft sort and title; unrated drafts go last. Bars are estimates of visual readiness, not launch approval. Build with node tools/creator-menu/release.cjs . and run node tools/creator-menu/check-progress.cjs . with Puppeteer and Chrome. Publish only with approval.
+
 ## Dec 7 PT - Creator dropdown (staged)
 
 Creator on the homepage and all four map headers opens in place. Traffic is the first option and links to the existing sign-in protected Traffic screen. Escape and outside interaction close the disclosure. The footer's direct shortcut is labeled Creator Traffic. No analytics or authentication changes. Regenerate with node tools/creator-menu/release.cjs <clean worktree based on 759fb89>; verify with node tools/creator-menu/check.cjs <Gallery checkout or live URL>.

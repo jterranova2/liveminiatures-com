@@ -35,9 +35,9 @@ If a map has data views, use one compact native single-select dropdown. List Def
 
 ## How a draft is added
 
-Sign in at `/admin/`, open Drafts, New draft. Give it a title, a short slug, a category and a one-line blurb, pick the build folder (it must hold `index.html`; use relative paths, Vite `base: './'`), pick a thumbnail, Save. It then shows as a greyed "Not public" tile on the homepage, for the admin only, and opens at `/drafts/<slug>/`.
+Sign in at `/admin/`, open Drafts, New draft. Give it a title, a short slug, a category and a one-line blurb, pick the build folder (it must hold `index.html`; use relative paths, Vite `base: './'`), pick a thumbnail, Save. It appears under Creator > In progress, for the admin only, and opens at `/drafts/<slug>/`.
 
-Progress lines: `_status.json` at the bucket root holds `{drafts: {<slug>: {stage, status, where}}}`. The shelf (homepage and `/drafts/`) shows each draft's stage and status from it, so all progress lines are updated by replacing that one file. Its name starts with `_`, so it is never listed as a draft. Keep it current when a draft moves.
+Progress lines: `_status.json` at the bucket root holds `{drafts: {<slug>: {stage, status, where}}}`. The private `/drafts/` page shows each draft's stage and status from it. Creator > In progress uses an optional numeric `progress` (0-100) in each private status entry; otherwise it estimates visual readiness from a recorded review relative to Newark or from the stage. Its name starts with `_`, so it is never listed as a draft. Keep it current when a draft moves.
 
 To make a draft public: copy its build into a root folder here, add the tile, Progress card and sitemap entry, push, then remove the draft in Admin > Drafts.
 
@@ -50,7 +50,7 @@ To make a draft public: copy its build into a root folder here, add the tile, Pr
 
 - Don't commit a draft's files, names or screenshots to this repository. It is public.
 - Don't add sales or services wording to this site.
-- Keep `/t.js` (visit counter) on every public page, and `/drafts/tiles.js` on the homepage.
+- Keep `/t.js` (visit counter) on every public page. Do not re-add the private drafts shelf to the public homepage layout.
 - `/admin/` and `/drafts/` stay `noindex` and out of `sitemap.xml`; `robots.txt` disallows both.
 
 ## San Francisco edge fog: OFF (Dec 6, Justin)

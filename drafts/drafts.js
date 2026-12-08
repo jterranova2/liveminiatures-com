@@ -5,7 +5,7 @@
    line, so a session can update every status by replacing that one file.
    Only the site's admin account can list or read that bucket, so nothing about a draft (not even its name) is in the
    public site. This file is loaded only after an admin sign-in is found in the browser:
-   - on the homepage (by /drafts/tiles.js) it adds greyed "Not public" tiles under the public ones;
+   - in Creator > In progress it lists the signed-in admin's draft names and readiness;
    - on /drafts/ (the loader) it checks the sign-in, hands it to /drafts/sw.js and opens the draft;
    - on /admin/ it lists, adds, replaces and removes drafts. */
 (function () {
@@ -66,7 +66,7 @@
       return d.data ? d.data.text().then(function (t) { try { return (JSON.parse(t) || {}).drafts || {}; } catch (e) { return {}; } }) : {};
     }, function () { return {}; });
   }
-  function list(sb) {
+  function list(sb, options) {
     var st = sb.storage.from(BUCKET), prog = progress(st);
     return st.list('', { limit: 200, sortBy: { column: 'name', order: 'asc' } }).then(function (r) {
       if (r.error) throw r.error;
@@ -80,14 +80,14 @@
             return {
               slug: slug, title: String(j.title || slug), blurb: String(j.blurb || ''), category: String(j.category || 'Draft'),
               sort: isFinite(j.sort) ? +j.sort : 100, thumb: /^[\w.-]+$/.test(j.thumb || '') ? j.thumb : 'thumb.jpg', updated: j.updated || null,
-              stage: String(q.stage || j.stage || ''), status: String(q.status || j.status || ''), where: String(q.where || '')
+              stage: String(q.stage || j.stage || ''), status: String(q.status || j.status || ''), where: String(q.where || ''), progress: q.progress ?? j.progress
             };
           });
         });
       }));
     }).then(function (drafts) {
       drafts.sort(function (a, b) { return a.sort - b.sort || a.title.localeCompare(b.title); });
-      if (!drafts.length) return drafts;
+      if (!drafts.length || options && options.thumbnails === false) return drafts;
       return st.createSignedUrls(drafts.map(function (d) { return d.slug + '/' + d.thumb; }), 3600).then(function (r) {
         (r.data || []).forEach(function (u, i) { if (u && u.signedUrl && !u.error) drafts[i].thumbUrl = u.signedUrl; });
         return drafts;
@@ -105,38 +105,38 @@
     });
   }
 
-  // ---------- homepage tiles ----------
-  function tiles() {
+  // ---------- Creator > In progress ----------
+  function readiness(draft) {
+    if (typeof draft.progress === 'number' && Number.isFinite(draft.progress) && draft.progress >= 0 && draft.progress <= 100) {
+      return Math.round(draft.progress);
+    }
+    var review = draft.status.split(/\bvs\b|\bversus\b/i)[0];
+    var benchmark = draft.status.match(/Newark(?:['\u2019]s)?\s+(\d+(?:\.\d+)?)/i);
+    var comparison = benchmark && Number(benchmark[1]) > 0 ? Number(benchmark[1]) : 10;
+    var screen = [...review.matchAll(/(\d+(?:\.\d+)?)\s+(?:desktop|phone|mobile)\b/gi)].map(m => Number(m[1]));
+    var score = review.match(/\bscor(?:ed|es?)\s+(\d+(?:\.\d+)?)\s*(?:\/|of|out of)\s*10\b/i);
+    if (screen.length || score) {
+      var n = screen.length ? Math.min(...screen) : Number(score[1]);
+      if (n <= 10) return Math.min(99, Math.round(n / comparison * 100));
+    }
+    var stage = draft.stage.toLowerCase().trim();
+    if (/^ready\s*,?\s*private/.test(stage)) return 55;
+    if (/^(final|review|ready)/.test(stage)) return 80;
+    if (/^polish/.test(stage)) return 60;
+    if (/^(working|prototype|building|in progress)/.test(stage)) return 40;
+    if (/^(early|concept)/.test(stage)) return 20;
+    return null;
+  }
+  async function menuList() {
     var sb = client();
-    return sb.auth.getSession().then(function (r) {
-      if (!r.data || !r.data.session) return;
-      return list(sb).then(function (drafts) {
-        if (!drafts.length || document.getElementById('drafts')) return;
-        var css = document.createElement('style');
-        css.textContent = '#drafts .row.draft{border-style:dashed}' +
-          '#drafts .row.draft .thumb{filter:grayscale(1);opacity:.55;transition:filter .2s,opacity .2s}' +
-          '#drafts .row.draft h3,#drafts .row.draft p,#drafts .row.draft .meta>span:first-child{opacity:.6}' +
-          '#drafts .row.draft:hover .thumb{filter:grayscale(.4);opacity:.9}' +
-          '#drafts .np{display:inline-flex;align-items:center;gap:7px;color:#f5c78f}' +
-          '#drafts .np::before{content:"";width:6px;height:6px;border-radius:50%;border:1.5px dashed currentColor}' +
-          '#drafts .shelf span{color:var(--dim)}#drafts .thumb .ph{display:grid;place-items:center;height:100%;font:500 11px/1 var(--mono);color:var(--dim)}' +
-          '#drafts .row.draft p.st{opacity:1;color:#f5c78f;font-size:.92em;margin-top:6px}#drafts .row.draft p.st b{font-weight:600;margin-right:6px}';
-        document.head.appendChild(css);
-        var sec = document.createElement('section');
-        sec.id = 'drafts';
-        sec.setAttribute('aria-labelledby', 'drafts-h');
-        sec.innerHTML = '<div class="shelf"><h2 id="drafts-h">Not public</h2><span>Only you can see these</span></div><ul class="bench">' +
-          drafts.map(function (d) {
-            return '<li><a class="row draft" href="/drafts/?open=' + encodeURIComponent(d.slug) + '">' +
-              '<span class="thumb">' + (d.thumbUrl ? '<img src="' + esc(d.thumbUrl) + '" alt="" loading="lazy">' : '<span class="ph">No screenshot yet</span>') + '</span>' +
-              '<div><div class="meta"><span>' + esc(d.category) + '</span><span class="np">Not public</span></div><h3>' + esc(d.title) + '</h3>' +
-              (d.blurb ? '<p>' + esc(d.blurb) + '</p>' : '') + statusLine(d) + '</div></a></li>';
-          }).join('') + '</ul>';
-        var more = document.getElementById('more') || document.querySelector('main section:last-of-type');
-        if (more && more.parentNode) more.parentNode.insertBefore(sec, more.nextSibling);
-        else (document.querySelector('main') || document.body).appendChild(sec);
-      });
-    }).catch(function () {});
+    var session = (await sb.auth.getSession()).data?.session;
+    if (!session?.user || session.user.is_anonymous) return null;
+    var admin = await sb.rpc('am_i_admin');
+    if (admin.error) throw admin.error;
+    if (admin.data !== true) return null;
+    var drafts = await list(sb, { thumbnails: false });
+    return drafts.map(d => ({ slug: d.slug, title: d.title, sort: d.sort, readiness: readiness(d) }))
+      .sort((a,b) => (b.readiness ?? -1) - (a.readiness ?? -1) || a.sort - b.sort || a.title.localeCompare(b.title));
   }
 
   // ---------- /drafts/ loader ----------
@@ -276,5 +276,5 @@
       .then(function () { done++; if (progress) progress(done, total); return list.length; });
   }
 
-  window.LMDrafts = { client: client, list: list, tiles: tiles, loader: loader, upload: upload, remove: remove, saveMeta: saveMeta, saveAuth: saveAuth, forget: forget, esc: esc, SLUG: SLUG };
+  window.LMDrafts = { client: client, list: list, menuList: menuList, loader: loader, upload: upload, remove: remove, saveMeta: saveMeta, saveAuth: saveAuth, forget: forget, esc: esc, SLUG: SLUG };
 })();
