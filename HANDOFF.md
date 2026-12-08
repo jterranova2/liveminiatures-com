@@ -1,3 +1,6 @@
+## Dec 7 PT - Creator dropdown (staged)
+
+Creator on the homepage and all four map headers opens in place. Traffic is the first option and links to the existing sign-in protected Traffic screen. Escape and outside interaction close the disclosure. The footer's direct shortcut is labeled Creator Traffic. No analytics or authentication changes. Regenerate with node tools/creator-menu/release.cjs <clean worktree based on 759fb89>; verify with node tools/creator-menu/check.cjs <Gallery checkout or live URL>.
 ## Dec 7 PT - Split-screen gallery layout (staged)
 
 From 900 to 1199 CSS px, the home page gives the turntable more horizontal room, tightens the featured copy and presents the collection in two rows. Phone and full-width desktop are unchanged. The Creator shortcut is visible in the top bar, and the separate admin page still gates Traffic. At 960px the collection ends about 127px higher and the gap between the stage arrows is about 123px wider. Reproduce with node tools/gallery-split/release.cjs . and check with node tools/gallery-split/check.cjs <candidate> <baseline>. This Gallery branch also stages the approved-to-build Harbor reference, SF arrival and fullscreen navigation; the matching SJC and EWR arrival candidates are combined in the portfolio worktree. None of this batch is public yet.
