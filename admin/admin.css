@@ -143,3 +143,9 @@ textarea{min-height:460px;font:14px/1.6 var(--mono)}
 code{font:13px var(--mono);background:var(--panel-2);padding:1px 5px;border-radius:5px;color:var(--ink)}
 @media (max-width:980px){.wide2{grid-template-columns:1fr}}
 @media (max-width:600px){.feed li,.orgs li{gap:10px}.feed time,.orgs time{font-size:11px}.ico{width:30px;height:30px}}
+
+/* Private Traffic overview */
+.traffic-scope{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 10px;color:var(--sub);font-size:13px}
+.traffic-scope strong{color:var(--ink);font-weight:600}
+.kpi-primary{border-color:#476b5d;background:#14211d}
+.kpi-primary .n{color:var(--mint)}

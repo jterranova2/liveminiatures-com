@@ -2,7 +2,7 @@
    Sign-in is the Soulflake account (Google), checked against Soulflake's admin list in the database. Everything shown
    here is fetched after sign-in; the database refuses it to anyone who is not on that list, so nothing private is in
    this file or anywhere in the public site. Database setup: lm_admin.sql (tables lm_events, lm_pages, bucket lm-private,
-   function lm_control) and lm_creator.sql (place and network columns, function lm_creator for the Visitors tab). */
+   function lm_control) and lm_creator.sql (place and network columns, function lm_creator for the Traffic tab). */
 (function () {
   'use strict';
   var SB_URL = 'https://bbrznvcfsrkdcppsphfi.supabase.co';
@@ -14,7 +14,7 @@
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var gate = $('#gate'), view = $('#view'), menu = $('#menu');
-  var state = { days: 30, site: null, mapView: 'world', admin: false, user: null };
+  var state = { days: 30, site: 'liveminiatures.com', mapView: 'world', admin: false, user: null };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -36,7 +36,7 @@
   }
 
   // ---------- sign-in gate ----------
-  function showGate(html) { view.hidden = true; menu.hidden = true; gate.hidden = false; gate.innerHTML = html; }
+  function showGate(html) { view.hidden = true; view.replaceChildren(); menu.hidden = true; gate.hidden = false; gate.innerHTML = html; }
   function signInScreen(msg) {
     showGate('<h1>Creator menu</h1><p>Sign in with the Google account you use for Soulflake. Only the site’s admin can open this area.</p>' +
       '<button type="button" class="btn primary" id="google">Sign in with Google</button>' + (msg ? '<p class="err">' + esc(msg) + '</p>' : ''));
@@ -86,9 +86,13 @@
   // ---------- routing ----------
   function route() {
     if (!state.admin) return;
-    var h = (location.hash || '#visitors').slice(1).split('/');
-    var tab = h[0] === 'traffic' ? 'visitors' : h[0] || 'visitors';
-    menu.querySelectorAll('a[data-tab]').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === tab); });
+    var h = (location.hash || '#traffic').slice(1).split('/');
+    var tab = ['private', 'drafts', 'site'].indexOf(h[0]) >= 0 ? h[0] : 'traffic';
+    menu.querySelectorAll('a[data-tab]').forEach(function (a) {
+      var on = a.dataset.tab === tab;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
     if (tab === 'private') return h[1] === 'new' ? editPage(null) : h[1] && h[2] === 'edit' ? editPage(h[1]) : h[1] ? showPage(h[1]) : listPages();
     if (tab === 'site') return siteTab();
     if (tab === 'drafts') return h[1] === 'new' ? draftForm(null) : h[1] ? draftForm(decodeURIComponent(h[1])) : draftsTab();
@@ -99,7 +103,12 @@
   // ---------- visitors (the creator menu) ----------
   // Data comes from the database function lm_creator (lm_creator.sql). If that function isn't installed yet, the older
   // lm_control report is shown instead, so this page keeps working before and after the database step.
-  var SITES = [[null, 'All'], ['liveminiatures.com', 'Live Miniatures'], ['justinterranova.com', 'Newark map']];
+  var SITES = [['liveminiatures.com', 'Live Miniatures'], ['justinterranova.com', 'Standalone Newark'], [null, 'All']];
+  function rangeName() { return state.days === 1 ? 'Last 24 hours' : 'Last ' + state.days + ' days'; }
+  function scopeName() { return state.site === null ? 'Live Miniatures + standalone Newark' : SITES.find(function (s) { return s[0] === state.site; })[1]; }
+  function trafficScope(label) {
+    return '<p class="traffic-scope"><strong>' + esc(label) + ' · ' + esc(rangeName()) + '</strong> <span>Visitors are estimated from browsers, not people.</span></p>';
+  }
   var MAPS = {
     'liveminiatures.com /': 'Live Miniatures home', 'liveminiatures.com /sjc/': 'San José airport', 'liveminiatures.com /sf/': 'San Francisco',
     'liveminiatures.com /port/': 'Port Newark and Elizabeth', 'liveminiatures.com /about/': 'About', 'liveminiatures.com /lab/': 'Workshop',
@@ -209,16 +218,16 @@
     var dayChips = [1, 7, 30, 90].map(function (d) {
       return '<button type="button" class="chip' + (d === state.days ? ' on' : '') + '" data-d="' + d + '">' + (d === 1 ? '24h' : d + 'd') + '</button>';
     }).join('');
-    view.innerHTML = '<div class="head"><div><p class="eyebrow">Creator menu · only you can see this</p><h1>Who’s looking</h1>' +
-      '<p>Visitors to your miniatures and the Newark map: where they are, which network they’re on, and what they looked at.</p></div>' +
+    view.innerHTML = '<div class="head"><div><p class="eyebrow">Creator menu · only you can see this</p><h1>Traffic</h1>' +
+      '<p>See how many browsers visited, what they opened, and how they found the site.</p></div>' +
       '<div class="filters"><div class="chips" role="group" aria-label="Site">' + siteChips + '</div>' +
       '<div class="chips" role="group" aria-label="Range">' + dayChips + '</div></div></div><div id="tr"><p class="muted">Loading…</p></div>';
     view.querySelectorAll('.chip[data-d]').forEach(function (b) { b.addEventListener('click', function () { state.days = +b.dataset.d; creator(); }); });
     view.querySelectorAll('.chip[data-s]').forEach(function (b) { b.addEventListener('click', function () { state.site = b.dataset.s || null; creator(); }); });
-    var ask = { p_days: state.days, p_site: state.site };
+    var ask = { p_days: state.days, p_site: state.site }, box = $('#tr');
     sb.rpc('lm_creator', ask).then(function (r) {
-      if (r.error && /lm_creator|PGRST202|function/i.test((r.error.code || '') + ' ' + r.error.message)) return traffic(true);
-      var box = $('#tr');
+      if (!state.admin || !box || box !== $('#tr')) return;
+      if (r.error && (r.error.code === 'PGRST202' || r.error.code === '42883')) return traffic(true);
       if (r.error) { box.innerHTML = '<p class="err">Couldn’t load visitors: ' + esc(r.error.message) + '</p>'; return; }
       box.innerHTML = creatorHtml(r.data || {});
       wireCreator(r.data || {});
@@ -227,10 +236,13 @@
 
   function creatorHtml(t) {
     var tot = t.totals || {}, nets = t.networks || [];
-    var html = '<div class="grid kpis">' +
-      kpi(fmt(tot.visitors), 'Visitors') + kpi(fmt(tot.visits), 'Visits') + kpi(fmt(tot.views), 'Map and page views') +
+    var html = trafficScope(scopeName()) + '<div class="grid kpis">' +
+      kpi(fmt(tot.visitors), 'Visitors', true) + kpi(fmt(tot.visits), 'Visits') + kpi(fmt(tot.views), 'Map and page views') +
       kpi(secs(t.time && t.time.median_s), 'Typical time on a page') +
       '<div class="panel kpi"><div class="n live">' + fmt(t.live) + '</div><div class="l">Here right now</div></div></div>';
+
+    html += '<div class="panel chart"><h2>Visitors per day (Pacific time)</h2>' + dailyChart(t.daily || [], state.days) +
+      '<div class="legend"><span><i style="background:var(--mint)"></i>Visitors</span><span><i style="background:#3a4649"></i>Page views</span></div></div>';
 
     // Who's looking (newest visits) and the organizations behind them
     var orgs = nets.filter(function (n) { var k = netKind(n.org, n.asn); return k === 'org' || k === 'school'; });
@@ -276,8 +288,7 @@
         return [g === 'Direct' ? 'Direct <span class="muted">(typed, bookmarked or opened from an app)</span>' : esc(g), fmt(groups[g])];
       }), gorder.map(function (g) { return groups[g]; })) + '</div>';
 
-    html += '<div class="panel chart"><h2>Visitors per day (Pacific time)</h2>' + dailyChart(t.daily || [], state.days) +
-      '<div class="legend"><span><i style="background:var(--mint)"></i>Visitors</span><span><i style="background:#3a4649"></i>Page views</span></div></div>';
+
     html += '<div class="grid two"><div class="panel"><h2>Time of day (Pacific)</h2>' + hoursChart(t.hours || {}) + '</div>' +
       table('Devices', ['Device', 'Visitors'], Object.keys(t.devices || {}).sort(function (a, b) { return t.devices[b] - t.devices[a]; }).map(function (k) {
         return [esc(devName(k)), fmt(t.devices[k])];
@@ -358,12 +369,13 @@
         return '<button type="button" class="chip' + (d === state.days ? ' on' : '') + '" data-d="' + d + '">' + (d === 1 ? '24h' : d + 'd') + '</button>';
       }).join('') + '</div></div><div id="tr"><p class="muted">Loading…</p></div>';
     view.querySelectorAll('.chip').forEach(function (b) { b.addEventListener('click', function () { state.days = +b.dataset.d; traffic(fallback); }); });
+    var box = $('#tr');
     sb.rpc('lm_control', { p_days: state.days }).then(function (r) {
-      var box = $('#tr');
+      if (!state.admin || !box || box !== $('#tr')) return;
       if (r.error) { box.innerHTML = '<p class="err">Couldn’t load traffic: ' + esc(r.error.message) + '</p>'; return; }
       var t = r.data || {}, tot = t.totals || {};
-      var html = '<div class="grid kpis">' +
-        kpi(fmt(tot.visitors), 'Visitors') + kpi(fmt(tot.views), 'Page views') + kpi(fmt(tot.new), 'New visitors') +
+      var html = trafficScope('Basic traffic report · site filters unavailable') + '<div class="grid kpis">' +
+        kpi(fmt(tot.visitors), 'Visitors', true) + kpi(fmt(tot.views), 'Page views') + kpi(fmt(tot.new), 'New visitors') +
         kpi(secs(t.time && t.time.median_s), 'Typical time on a page') +
         '<div class="panel kpi"><div class="n live">' + fmt(t.live) + '</div><div class="l">On the site now</div></div></div>';
       html += '<div class="panel chart"><h2>Visitors per day (Pacific time)</h2>' + dailyChart(t.daily || [], state.days) +
@@ -393,7 +405,7 @@
       box.innerHTML = html;
     });
   }
-  function kpi(n, l) { return '<div class="panel kpi"><div class="n">' + n + '</div><div class="l">' + esc(l) + '</div></div>'; }
+  function kpi(n, l, primary) { return '<div class="panel kpi' + (primary ? ' kpi-primary' : '') + '"><div class="n">' + n + '</div><div class="l">' + esc(l) + '</div></div>'; }
   function pageLink(p) {
     var path = String(p || '/');
     return safePath(path) ? '<a href="' + esc(path) + '" target="_blank" rel="noopener">' + esc(path) + '</a>' : esc(path);
