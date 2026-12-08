@@ -1,0 +1,24 @@
+#caption .sf-use-case{display:flex;align-items:center;gap:4px;margin:0;min-width:0;white-space:nowrap;font:600 11px/1.15 system-ui,sans-serif;color:#c4d2cf}
+#caption .sf-use-case select,#caption #sf-construction-quick{color:#f0f4f2;background:#11191b;border:1px solid #425053;border-radius:8px;min-height:36px;box-sizing:border-box;font:600 12px/1.2 system-ui,sans-serif}
+#caption .sf-use-case select{color-scheme:dark;max-width:113px;padding:0 5px;cursor:pointer}
+#caption #sf-construction-quick{padding:0 8px;cursor:pointer;white-space:nowrap}
+#caption #sf-construction-quick[aria-pressed=true]{border-color:#d8aa68;color:#ffdfa6;background:#30251a}
+#caption [hidden]#sf-construction-quick,html.fallback #caption .sf-use-case{display:none!important}
+#caption .sf-use-case select:focus-visible,#caption #sf-construction-quick:focus-visible{outline:2px solid #ffc76b;outline-offset:2px}
+#caption[data-use-case=construction] :is(.sf-layer-menu,#sf-scene-slot){display:none}
+@media(max-width:1100px){
+ #caption .sf-use-case{position:relative}
+ #caption .sf-use-case span{position:absolute;top:3px;left:6px;pointer-events:none;font-size:8.5px;color:#b9cbca}
+ #caption .sf-use-case select{padding-top:9px}
+}
+@media(max-width:579px){
+ #caption .sf-use-case select{max-width:104px}
+ #caption .sf-view-tools{gap:4px}
+ #caption .sf-view-tools .sf-layer-menu{max-width:90px}
+ #caption .sf-view-tools .bar{overflow:hidden}
+ #caption[data-use-case=construction] .sf-location-tools .sf-work-ahead summary::before{content:"Work date"}
+}
+@media(max-width:359px){
+ #caption .sf-view-tools .bar .titles h1{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+ #caption .sf-view-tools .bar .titles{min-width:0}
+}

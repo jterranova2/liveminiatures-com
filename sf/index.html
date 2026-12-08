@@ -203,7 +203,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-    <script type="module" crossorigin src="./assets/sf-opening-ee0143ea3c63.js"></script>
+    <script type="module" crossorigin src="./assets/sf-opening-8dacdbfa4ce5.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/scene-61ef0e706e9c.js">
     <link rel="stylesheet" crossorigin href="./assets/scene-CRRmgZl7.css">
     <link rel="stylesheet" href="./assets/sf-field-4d4fcd82bbcc.css">
@@ -290,6 +290,7 @@ html, body {overscroll-behavior: none}
     <link rel="stylesheet" href="./assets/sf-scenic-webcams-1780b9f57527.css">
     <link rel="stylesheet" href="./assets/sf-map-credit-9297f310b24c.css">
     <link rel="stylesheet" href="../assets/map-cycle-944c0d5bd388.css">
+    <link rel="stylesheet" href="./assets/sf-use-case-f88d86f9d933.css">
 </head>
   <body class="exhibit">
 <nav class="lm-bar lm-cycle-header" aria-label="Live Miniatures site"><a class="lm-cycle-home" href="/" aria-label="Live Miniatures home"><span class="lm-cycle-icon" aria-hidden="true">◆</span><span class="lm-cycle-brand" aria-hidden="true">Live Miniatures</span><strong>Home</strong></a><div class="lm-cycle-middle"><a class="lm-cycle-step" href="/ewr/" aria-label="Previous miniature: Newark Airport" title="Previous: Newark Airport"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8l5 4"/></svg></a><p class="lm-cycle-title" aria-current="page" aria-label="San Francisco"><span class="lm-cycle-long" aria-hidden="true">San Francisco</span><span class="lm-cycle-short" aria-hidden="true">San Francisco</span></p><a class="lm-cycle-step" href="/sjc/" aria-label="Next miniature: San Jose Airport" title="Next: San Jose Airport"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 5 4-5 4"/></svg></a></div><button class="lm-fs lm-cycle-full" type="button" hidden>Full screen</button></nav>
@@ -307,6 +308,8 @@ html, body {overscroll-behavior: none}
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
       </header>
+      <label class="sf-use-case"><span>Use case</span><select id="sf-use-case" aria-label="Use case" disabled><option value="">Default</option><option value="construction">Construction</option></select></label>
+      <button id="sf-construction-quick" type="button" aria-pressed="false" hidden>Nearby construction</button>
       <label class="map-layer-picker" for="sf-layer">
         <span>Data layer</span>
         <select id="sf-layer" name="layer">
