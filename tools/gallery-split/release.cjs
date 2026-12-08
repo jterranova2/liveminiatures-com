@@ -1,0 +1,11 @@
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const root=path.resolve(process.argv[2]||'.'),assets=path.join(root,'assets'),htmlPath=path.join(root,'index.html');
+const put=(stem,ext,bytes)=>{const f=stem+'-'+crypto.createHash('sha256').update(bytes).digest('hex').slice(0,12)+'.'+ext;fs.writeFileSync(path.join(assets,f),bytes);return f};
+const html=fs.readFileSync(htmlPath,'utf8').replace(/\r\n/g,'\n');
+const old='turntable-cf2ae3a7.js',body=fs.readFileSync(path.join(assets,old),'utf8').replace(/\r\n/g,'\n');
+const from='fit = room - 2 * 96', to='fit = room - 2 * (W < 1200 ? 76 : 96)';
+if(body.split(from).length!==2||html.split(old).length!==3)throw Error('Gallery split-screen anchor changed');
+const next=put('turntable-split','js',body.replace(from,to));
+const css=put('gallery-split','css',fs.readFileSync(path.join(__dirname,'gallery-split.css')));
+fs.writeFileSync(htmlPath,html.replaceAll(old,next).replace('</head>','<link rel="stylesheet" href="/assets/'+css+'">\n</head>'));
+console.log(next,css);

@@ -1,3 +1,6 @@
+## Dec 7 PT - Split-screen gallery layout (staged)
+
+From 900 to 1199 CSS px, the home page gives the turntable more horizontal room, tightens the featured copy and presents the collection in two rows. Phone and full-width desktop are unchanged. The Creator shortcut is visible in the top bar, and the separate admin page still gates Traffic. At 960px the collection ends about 127px higher and the gap between the stage arrows is about 123px wider. Reproduce with node tools/gallery-split/release.cjs . and check with node tools/gallery-split/check.cjs <candidate> <baseline>. This Gallery branch also stages the approved-to-build Harbor reference, SF arrival and fullscreen navigation; the matching SJC and EWR arrival candidates are combined in the portfolio worktree. None of this batch is public yet.
 ## Dec 7 PT - Gallery header and same-page Full screen (local release candidate)
 
 All four map headers use a shared table-stand mark and an accessible house link back to the gallery. The previous/next order and map labels remain intact. The homepage uses the same mark. Creator is a visible link in the homepage and map headers, even when signed out. It goes to the existing protected Traffic sign-in; the header performs no account or traffic lookups and does not load the sign-in SDK. The footer still links there too.

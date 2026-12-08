@@ -1,0 +1,16 @@
+/* Half-width desktops: keep the stage big and the collection short. */
+@media (min-width:900px) and (max-width:1199px){
+  .tt-on .hall{grid-template-columns:minmax(300px,34%) minmax(0,1fr);column-gap:18px;padding:84px 32px 22px}
+  .tt-hero h1{font-size:clamp(36px,4vw,47px)}
+  .tt-hero .h1b{margin-top:8px;font-size:clamp(20px,2.2vw,26px)}
+  .tt-hero .by{margin-top:10px}
+  .tt-on .tt-info{margin-top:24px;padding-top:15px}
+  .tt-info h2{margin-top:10px}
+  .tt-desc{margin-top:8px;font-size:15px;line-height:1.45}
+  .tt-go{margin-top:16px;min-height:44px}
+  .tt-on .tt-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;margin-top:22px}
+  .tt-on .tt-rail::before{grid-column:1/-1;padding-bottom:8px}
+  .tt-thumb{align-items:center;gap:8px;min-height:44px;padding:8px 6px 8px 9px;font-size:15.5px;line-height:1.15}
+  .tt-thumb:nth-last-child(-n+2){border-bottom:1px solid var(--line)}
+  .tt-arr{width:44px;height:44px;margin:-22px 0 0 -22px}
+}
