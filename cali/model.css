@@ -1,4 +1,26 @@
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172020;color:#eff0e5;font:14px system-ui,sans-serif}body{padding-top:40px}button,a{touch-action:manipulation}#cal-tools{position:relative;z-index:3;display:flex;align-items:center;gap:12px;padding:8px 12px;background:#192220;border-bottom:1px solid #5f694f}h1{font-size:18px;margin:0}.tag{font-size:11px;white-space:nowrap;color:#f2ce94}.cal-view,#cal-tools nav{display:flex;gap:5px;flex-wrap:wrap;align-items:center}button,#cal-tools a{min-height:38px;border-radius:7px;border:1px solid #718269;background:#25322d;color:#f6f0d9;cursor:pointer;padding:6px 10px;font:600 13px system-ui,sans-serif;text-decoration:none;display:inline-flex;align-items:center}button[aria-pressed=true]{background:#d7b577;color:#17201e}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}#cal-stage{position:absolute;inset:40px 0 0;overflow:hidden;background:#a7c0be}#cal-stage canvas{display:block;width:100%;height:100%;touch-action:none}#cal-status{position:absolute;top:125px;left:20px;padding:12px;color:#182421;background:#fbf7e6;border-radius:8px}#cal-zoom{position:absolute;right:12px;bottom:16px;display:flex;gap:4px}#cal-zoom button{font-size:19px;min-width:42px;justify-content:center}#cal-note{position:absolute;left:10px;bottom:12px;color:#f9f4e4;background:#1a2926dd;padding:5px 9px;border-radius:6px;font-size:11px;pointer-events:none}.cal-pin{position:absolute;left:0;top:0;padding:4px 7px;background:#f7f4df;border-radius:8px;color:#233632;font-size:11px;font-weight:700;white-space:nowrap;text-decoration:none;pointer-events:none}.cal-pin:is(a){pointer-events:auto;box-shadow:0 1px 4px #1d271a45}.cal-pin[hidden]{display:none}@media(max-width:720px){#cal-tools{gap:5px 8px;flex-wrap:wrap;padding:6px 8px}.tag{margin-right:auto}#cal-tools nav{flex-basis:100%}#cal-tools a{min-height:32px;font-size:11px;padding:4px 6px}#cal-stage{inset-block-start:130px}}
-
-@media(min-width:721px){#cal-stage{inset-block-start:95px}}
-#cal-note{max-width:calc(100% - 112px);line-height:1.25}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10191b;color:#f0eee1;font:14px system-ui,sans-serif}
+body{display:grid;grid-template-rows:40px auto minmax(0,1fr)}
+#cal-tools{grid-row:2;position:relative;z-index:3;display:flex;align-items:center;gap:8px;padding:5px 12px;border-bottom:1px solid #7b705346;background:#152022}
+h1{font-size:16px;margin:0 12px 0 0}
+.cal-field{display:flex;align-items:center;gap:7px;font-size:12px;color:#d5c9aa}
+#cal-zoom button,#cal-tools select,#cal-tools summary,#cal-tools a{touch-action:manipulation;border:1px solid #6f765f;border-radius:8px;background:#202d2e;color:#f4ead1;cursor:pointer;padding:7px 9px;font:600 12px system-ui,sans-serif;text-decoration:none;min-height:36px}
+button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#cal-destinations{position:relative;margin-left:auto}#cal-tools summary{display:flex;align-items:center;gap:6px;list-style:none;white-space:nowrap}
+#cal-tools summary::-webkit-details-marker{display:none}#cal-tools summary::after{content:"⌄";color:#eac789}
+#cal-tools nav{position:absolute;right:0;top:calc(100% + 5px);min-width:156px;display:grid;gap:4px;padding:5px;background:#152022;border:1px solid #6f765f;border-radius:9px;box-shadow:0 8px 28px #080f14aa}
+#cal-tools a{display:flex;align-items:center}
+#cal-stage{grid-row:3;position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 49% 47%,#36525a 0%,#233a42 47%,#111d25 100%)}
+#cal-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+#cal-status{position:absolute;z-index:1;top:16px;left:16px;padding:10px;color:#182421;background:#fbf7e6;border-radius:8px}
+#cal-zoom{position:absolute;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:2;display:flex;gap:4px}
+#cal-zoom button{font-size:19px;min-width:44px;min-height:44px;background:#17242bea}
+#cal-note{position:absolute;left:10px;bottom:max(12px,env(safe-area-inset-bottom));z-index:2;color:#dddcc9;background:#142328e6;padding:5px 8px;border-radius:6px;font-size:10px;max-width:calc(100% - 120px);line-height:1.3;pointer-events:none}
+.cal-pin{position:absolute;left:0;top:0;color:#fff6df;font-size:11px;font-weight:660;white-space:nowrap;text-decoration:none;pointer-events:none;text-shadow:0 1px 3px #101919,0 0 5px #101919;padding:3px 6px;border-radius:6px}
+.cal-pin::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#eedba9;margin-right:5px;vertical-align:2px;box-shadow:0 0 0 1px #25383e}
+.cal-pin:is(a){pointer-events:auto;background:#16262ded;border:1px solid #d8bb7c;box-shadow:0 1px 6px #111c25aa}
+.cal-pin:is(a):hover{background:#30464e}.cal-pin[hidden]{display:none}
+@media(max-width:500px){#cal-tools{padding-inline:7px;gap:5px}h1{margin-right:0;font-size:14px}.cal-field{font-size:0;gap:0}summary,select{padding-inline:6px;font-size:11px}}
+@media(max-width:320px){summary,select{font-size:10px}}
+.cal-pin[data-side=left]::before{display:none}.cal-pin[data-side=left]::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#eedba9;margin-left:5px;vertical-align:2px;box-shadow:0 0 0 1px #25383e}
+.cal-pin.cal-lift::before,.cal-pin.cal-lift::after{position:absolute;top:50%;margin:0;transform:translateY(22px);box-shadow:0 0 0 1px #25383e,0 -7px 0 -2px #eedba9,0 -12px 0 -2px #eedba9}.cal-pin.cal-lift[data-side=right]::before{left:0}.cal-pin.cal-lift[data-side=left]::after{right:0}
