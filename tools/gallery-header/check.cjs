@@ -13,37 +13,26 @@ const serve=http.createServer((q,s)=>{
  const base='http://127.0.0.1:'+serve.address().port;
  const browser=await pp.launch({executablePath:process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  try{
-  for(const auth of ['visitor','not-admin','admin']){
-   const page=await browser.newPage();
-   let loads=0,apiCalls=0;
-   await page.setRequestInterception(true);
-   page.on('request',req=>{
-    if(req.url().endsWith('/admin/supabase-2.118.0.js')){
-     loads++;return req.respond({contentType:'text/javascript',body:'window.supabase={createClient(){return{auth:{getSession:async()=>({data:{session:{user:{is_anonymous:false}}}})},rpc:async name=>{window.adminChecks??=[]; window.adminChecks.push(name);return{data:'+(auth==='admin')+'}}}}};'});
-    }
-    if(req.url().includes('supabase.co'))apiCalls++;
-    if(req.url().includes('justinterranova.com/sjc/'))return req.respond({contentType:'text/html',body:'<!doctype html><title>Airport embed test</title>'});
-    return req.continue();
+  {
+   const p=await browser.newPage(), requests=[];
+   p.on('request', r=>requests.push(r.url()));
+   await p.setViewport({width:320,height:740,isMobile:true,hasTouch:true});
+   await p.goto(base+'/',{waitUntil:'domcontentloaded'});
+   await p.waitForSelector('.top .lm-header-creator',{visible:true});
+   assert.equal(await p.$eval('.top .lm-header-creator',e=>e.getAttribute('href')),'/creator/#traffic');
+   const home=await p.$eval('.top .bar',e=>{
+    const a=e.querySelector('.brand').getBoundingClientRect(),n=e.querySelector('nav').getBoundingClientRect();
+    return [a.right,n.left,n.right,e.getBoundingClientRect().right,e.scrollWidth,e.clientWidth];
    });
-   await page.setViewport({width:320,height:740,isMobile:true,hasTouch:true});
-   await page.evaluateOnNewDocument(auth=>{if(auth==='visitor')localStorage.removeItem('lm-admin-auth');else localStorage.setItem('lm-admin-auth','{"test":true}');},auth);
-   await page.goto(base+'/sjc/',{waitUntil:'domcontentloaded'});
-   await page.waitForSelector('.lm-cycle-full',{visible:true});
-   if(auth!=='visitor')await page.waitForFunction(()=>window.adminChecks?.length===1);
-   assert.equal(await page.$eval('.lm-header-creator',e=>e.hidden),auth!=='admin');
-   assert.equal(loads,auth==='visitor'?0:1);
-   assert.deepEqual(await page.evaluate(()=>window.adminChecks||[]),auth==='visitor'?[]:['am_i_admin']);
-   // Counting telemetry is unrelated; no private/dashboard API requests are sent by the header.
-   assert.ok(apiCalls<=1);
-   if(auth==='admin'){
-    const edges=await page.$eval('.lm-cycle-header',e=>[...e.querySelectorAll('a,button,.lm-cycle-title')].filter(x=>!x.hidden).map(x=>{const r=x.getBoundingClientRect();return [r.left,r.right,r.width]}));
-    assert.ok(edges.every(([l,r,w])=>l>=0&&r<=320&&w>0),JSON.stringify(edges));
-    assert.equal(await page.$eval('.lm-header-creator',e=>e.getAttribute('href')),'/creator/#traffic');
-    await page.evaluate(()=>{localStorage.removeItem('lm-admin-auth');dispatchEvent(new StorageEvent('storage',{key:'lm-admin-auth'}));});
-    assert.equal(await page.$eval('.lm-header-creator',e=>e.hidden),true);
-   }
-   await page.close();
+   assert.ok(home[0]<=home[1]&&home[2]<=home[3]&&home[4]<=home[5],JSON.stringify(home));
+   assert.ok(!requests.some(u=>u.includes('/admin/supabase-')));
+   await p.tap('.top .lm-header-creator');
+   await p.waitForFunction(()=>location.pathname==='/admin/'&&location.hash==='#traffic');
+   await p.waitForSelector('#google',{visible:true,timeout:20000});
+   console.log('Homepage Creator is visible signed out at 320px and leads to the protected Traffic sign-in');
+   await p.close();
   }
+  if(process.argv.includes('--entry-only'))return;
   for(const [slug,w] of [['sjc',320],['ewr',390],['sf',390],['port',1440],['sjc',1440]]){
    const page=await browser.newPage();
    await page.setViewport({width:w,height:w<600?844:900,isMobile:w<600,hasTouch:w<600});
@@ -55,6 +44,7 @@ const serve=http.createServer((q,s)=>{
     await frame.waitForSelector('body.ready',{timeout:45000});
    }else if(slug==='sf')await page.waitForFunction(()=>document.body.dataset.zoom,{timeout:45000});
    else await page.waitForSelector('body.ready',{timeout:45000});
+   assert.equal(await page.$eval('.lm-header-creator',e=>!e.hidden&&e.getAttribute('href')==='/creator/#traffic'),true);
    const stats=await page.$eval('.lm-cycle-header',e=>{
     const nav=e.getBoundingClientRect();
     return {nav:nav.height,edges:[...e.querySelectorAll('a,button')].filter(x=>!x.hidden).map(x=>[x.getBoundingClientRect().left,x.getBoundingClientRect().right]),icons:e.querySelectorAll('.lm-cycle-home svg').length};

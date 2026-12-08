@@ -7,7 +7,7 @@ const stand=svg('lm-stand','<path d="m3 9 9-4 9 4-9 4-9-4Zm0 0v3l9 4 9-4V9M12 16
 const home=svg('lm-home-glyph','<path d="m3.5 11 8.5-7 8.5 7M6.3 9.3v10h11.4v-10M10 19.3v-5h4v5"/>');
 const creator=svg('lm-creator-icon','<path d="M4 18h16M6 14v-3m4 3V6m4 8V9m4 5V4"/>');
 const expand=svg('lm-expand-icon','<path class="lm-enter" d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/><path class="lm-exit" d="M5 9h4V5m10 4h-4V5M5 15h4v4m10-4h-4v4"/>');
-const creatorLink='<a class="lm-header-creator" href="/creator/#traffic" rel="nofollow" title="Creator menu" aria-label="Creator menu" hidden>'+creator+'<span class="lm-action-text">Creator</span></a>';
+const creatorLink='<a class="lm-header-creator" href="/creator/#traffic" rel="nofollow" title="Creator menu" aria-label="Creator menu">'+creator+'<span class="lm-action-text">Creator</span></a>';
 const fullButton='<button class="lm-fs lm-cycle-full" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden>'+expand+'<span class="lm-action-text">Full screen</span></button>';
 const styled=ext=>{
   const data=read(path.join(__dirname,'gallery-header.'+ext));

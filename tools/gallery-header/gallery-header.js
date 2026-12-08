@@ -1,4 +1,3 @@
-/* The header never authorizes access; Creator verifies the same server-side admin allowlist as its dashboard. */
 (() => {
   const root = document.documentElement;
   const button = document.querySelector('.lm-cycle-full');
@@ -41,42 +40,4 @@
     update();
   }
 
-  const links = [...document.querySelectorAll('.lm-header-creator')];
-  if (!links.length) return;
-
-  const storageKey = 'lm-admin-auth';
-  const hasAuth = () => {
-    try { return Boolean(localStorage.getItem(storageKey)); } catch { return false; }
-  };
-  let loading;
-  const loadClient = () => loading ??= (window.supabase ? Promise.resolve() : new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = '/admin/supabase-2.118.0.js';
-    script.onload = resolve;
-    script.onerror = reject;
-    document.head.append(script);
-  })).then(() => window.supabase.createClient('https://bbrznvcfsrkdcppsphfi.supabase.co', 'sb_publishable_VcvK39pFfjGDswffVIMQEw_xuq4jHgh', {
-    auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce', storageKey },
-  })).catch(error => { loading = null; throw error; });
-  let turn = 0;
-  const show = visible => links.forEach(link => { link.hidden = !visible; });
-  const check = async () => {
-    const run = ++turn;
-    if (!hasAuth()) { show(false); return; }
-    try {
-      const client = await loadClient();
-      const {data, error} = await client.auth.getSession();
-      if (error || !data?.session?.user || data.session.user.is_anonymous) {
-        if (run === turn) show(false);
-        return;
-      }
-      const admin = await client.rpc('am_i_admin');
-      if (run === turn) show(!admin.error && admin.data === true && hasAuth());
-    } catch { if (run === turn) show(false); }
-  };
-  window.addEventListener('storage', event => {
-    if (event.key === storageKey || event.key === null) { show(false); void check(); }
-  });
-  window.addEventListener('pageshow', event => { if (event.persisted) { show(false); void check(); } });
-  void check();
 })();
