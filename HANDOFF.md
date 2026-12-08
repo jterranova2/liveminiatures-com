@@ -1,3 +1,7 @@
+## Dec 8 PT - California and Bay Area public previews
+
+Bay Area d9f8c2d uses a dated permits snapshot and visibly simulated optional overlays. The separate public California build imports only the state height grid and terrain surface, not the private Utility edition, replay, infrastructure files, or nested drafts. Statewide and Bay Area camera presets, city links and zoom were checked at 390 and 1440. New pages join the standard Gallery header cycle. Private drafts are unchanged.
+
 ## Dec 8 PT - Sacramento public gallery candidate
 
 Sacramento joins the Gallery with the shared map header and an SF-style responsive toolbar. Construction offers Caltrans District 3 scheduled highway closure endpoints and dated City excavation restriction markers. Building permits are an official source link, not map pins, because the City table has no coordinates. Tested live responses, camera controls and no horizontal overflow at 390 and 1440 in Chrome. Integrate using tools/sacramento/integrate.cjs and the reviewed Sacramento dist and map screenshots. Existing maps, Creator permissions and private draft storage unchanged.
