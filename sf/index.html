@@ -284,6 +284,7 @@ html, body {overscroll-behavior: none}
     <link rel="stylesheet" href="./assets/sf-scene-glass-b10f7e884c05.css">
     <link rel="stylesheet" href="./assets/sf-camera-move-8fe53ae0a6e6.css">
     <link rel="stylesheet" href="./assets/sf-toolbar-width-103e61991d64.css">
+    <link rel="stylesheet" href="./assets/sf-control-docks-b24c46946163.css">
   </head>
   <body class="exhibit">
 <nav class="lm-bar" aria-label="Site"><a class="sf-gallery-home" href="/" aria-label="All Miniatures, Live Miniatures home" title="Browse the Live Miniatures home page"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3m4-4L3 8l4 4"/></svg><span>All Miniatures</span></a><p class="lm-bar-t sf-current-map"><span>Live Miniatures</span><span aria-hidden="true">/</span><strong aria-current="page">San Francisco</strong></p><button class="lm-fs" type="button" hidden>Full screen</button></nav>
@@ -337,10 +338,10 @@ html, body {overscroll-behavior: none}
 <button type="button" data-sf-camera="tilted" aria-pressed="true">Tilted</button>
 <button type="button" data-sf-camera="top" aria-pressed="false" title="Zoom close to read street names">Top-down</button>
 <button type="button" id="sf-aerial-toggle" aria-pressed="false" hidden aria-hidden="true" tabindex="-1"></button>
+<button id="home" class="fab" title="Back to the opening view">Reset view</button>
 </div>
 <p id="sf-aerial-credit" hidden>Central San Francisco · <a href="https://www.fisheries.noaa.gov/inport/item/75476" target="_blank" rel="noopener">NOAA NGS · Feb. 2025</a> · Not live</p>
 <p id="sf-aerial-status" aria-live="polite"></p>
-<button id="home" class="fab" title="Back to the opening view">Reset view</button>
     <p id="gesture" class="gesture" aria-hidden="true">Drag · tilt · zoom</p>
 
     <!-- fallback:start -->

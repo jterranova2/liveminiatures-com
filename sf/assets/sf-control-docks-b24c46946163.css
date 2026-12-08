@@ -1,0 +1,30 @@
+body.exhibit #caption.sf-map-menu {top:calc(max(40px,env(safe-area-inset-top)) + 4px)}
+body.exhibit .sf-camera-controls {
+  left:max(10px,env(safe-area-inset-left));right:auto;
+  bottom:calc(10px + env(safe-area-inset-bottom));align-items:center
+}
+body.exhibit .sf-camera-controls #home {
+  order:1;position:static;min-height:32px;margin:0 0 0 2px;padding:0 8px;
+  border:0;border-left:1px solid #6f808475;border-radius:0 8px 8px 0;
+  background:none;box-shadow:none;font:600 11px/1 system-ui,sans-serif;white-space:nowrap
+}
+body.exhibit .sf-camera-controls #home:hover {background:#29424d}
+body.exhibit .sf-camera-controls .sf-move-panel {left:0;right:auto}
+body.exhibit .lm-zoom {
+  left:auto!important;right:max(10px,env(safe-area-inset-right))!important;top:auto!important;
+  bottom:calc(10px + env(safe-area-inset-bottom))!important;transform:none!important
+}
+body.exhibit :is(#sf-aerial-credit,#sf-aerial-status:not(:empty)) {
+  right:calc(max(10px,env(safe-area-inset-right)) + 53px);
+  bottom:calc(66px + env(safe-area-inset-bottom))
+}
+@media (min-width:721px) and (min-height:651px) {
+  body.exhibit .viewcard:not(.sf-docked-view):not([hidden]) {bottom:calc(60px + env(safe-area-inset-bottom))}
+}
+@media (pointer:coarse) {
+  body.exhibit .sf-camera-controls button[data-sf-camera],body.exhibit .sf-camera-controls #home {min-height:44px}
+}
+@media (max-width:370px) {
+  body.exhibit .sf-camera-controls button[data-sf-camera],body.exhibit .sf-camera-controls #home {padding-inline:6px}
+  .sf-camera-controls .sf-move-control summary {padding-inline:3px}
+}
