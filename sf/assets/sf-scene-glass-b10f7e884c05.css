@@ -1,0 +1,21 @@
+/* Keep the scene visible under the fixed map controls without reducing text opacity. */
+body.exhibit #caption.sf-map-menu,
+body.exhibit .sf-camera-controls,
+body.exhibit #home,
+body.exhibit .lm-zoom{
+  background:rgb(16 23 25 / 80%);
+  -webkit-backdrop-filter:blur(5px);
+  backdrop-filter:blur(5px);
+}
+body.exhibit .sf-camera-controls button[aria-pressed="true"]{background:rgb(214 170 98 / 95%);color:#152024}
+@media(prefers-reduced-transparency:reduce){
+  body.exhibit #caption.sf-map-menu,
+  body.exhibit .sf-camera-controls,
+  body.exhibit #home,
+  body.exhibit .lm-zoom{
+    background:#101719;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  body.exhibit .sf-camera-controls button[aria-pressed="true"]{background:#d6aa62}
+}
