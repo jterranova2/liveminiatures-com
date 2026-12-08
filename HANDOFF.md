@@ -447,3 +447,9 @@ Justin (voice, Dec 6): the fog around the SF map is "horrific", remove it. The e
 ## Creator menu: Traffic (Dec 8)
 - The homepage footer links to `/creator/#traffic`, which opens the existing private `/admin/` dashboard. Sign in with the Google account used for Soulflake and on the site admin list. The previous `#visitors` URL still works.
 - Traffic opens with 30 days of browser-estimated visitors on liveminiatures.com only. The existing Standalone Newark and All filters still work. The older basic report clearly says that it cannot apply site filters. No collector, database, or sign-in changes.
+
+## Static miniature share cards (December 8, local candidate)
+
+Each public miniature uses a real map capture in a versioned 1200 × 630 JPEG, with the place name in the lower margin. Keep OG and Twitter image URLs and alt text together, use summary_large_image and update the matching sitemap image. Capture the current map again when its appearance materially changes. Use a new content-based image filename so social-image caches can distinguish revisions.
+
+This candidate uses fresh SF and Newark captures and existing real Gallery captures for the other five. Verified each of the seven trailing-slash routes and explicit index.html entries on loopback, including self-canonical and OG URL, static OG/Twitter image agreement, dimensions, JPEG decode and image response type. Images range from 44,149 to 249,977 bytes. Social crawler caches require verification after an authorized release. No deployment from this branch.
