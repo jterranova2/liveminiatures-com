@@ -134,7 +134,7 @@
 </script>
 <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="assets/turntable-split-4caad0bbf095.js">
+<link rel="modulepreload" href="assets/turntable-phone-arrows-1c53f81a98f6.js">
 <link rel="modulepreload" href="assets/three-0.160.0.module.min.js">
 <script>
 // The stand needs WebGL and modules; without them the page shows the plain collection list instead.
@@ -317,7 +317,8 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   .tt-hero .by{margin-top:10px}
   /* the stand takes the height left on the first screen (the script measures the words above and below it) */
   .tt-on .tt-stage{position:relative;inset:auto;height:clamp(230px,calc(100vh - var(--tt-chrome,440px)),100vw);height:clamp(230px,calc(100svh - var(--tt-chrome,440px)),100vw);-webkit-mask-image:linear-gradient(transparent,#000 4%,#000 94%,transparent);mask-image:linear-gradient(transparent,#000 4%,#000 94%,transparent)}
-  .tt-arr{width:42px;height:42px;margin:-21px 0 0 -21px;font-size:21px;background:rgba(7,4,3,.66);border-color:rgba(210,172,104,.7)}
+  .tt-on .tt-arrows{z-index:3}
+  .tt-arr{width:60px;height:60px;margin:-30px 0 0 -30px;touch-action:manipulation;font-size:21px;background:rgba(7,4,3,.66);border-color:rgba(210,172,104,.7)}
   .tt-arrows.nudge .tt-arr{animation:tt-nudge 1.7s ease .1s}
   @keyframes tt-nudge{40%{transform:scale(1.18);background:rgba(210,172,104,.3);box-shadow:0 0 18px rgba(210,172,104,.45)}}
   .tt-on .tt-info{margin:0;border:0;padding-top:2px;text-align:center;max-width:none}
@@ -432,7 +433,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   </section>
 </main>
 <script src="/sky.js"></script>
-<script type="module" src="assets/turntable-split-4caad0bbf095.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
+<script type="module" src="assets/turntable-phone-arrows-1c53f81a98f6.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">

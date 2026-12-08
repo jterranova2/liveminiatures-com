@@ -1,3 +1,7 @@
+## Dec 8 PT - Homepage phone arrow tap targets (staged)
+
+The phone turntable arrows have 60 px tap targets above the stage. A 72 px gutter on either side cannot open a map from a tap, including when a finger starts there and slips inside. Arrow cycling, side swipes, intentional center taps and the separate Open button remain; desktop behavior is unchanged. Reproduce with node tools/phone-arrows/release.cjs ., test with tools/phone-arrows/check.cjs and a Chrome executable. No changes to the miniature pages.
+
 ## Dec 8 PT - California and Bay Area public previews
 
 Bay Area d9f8c2d uses a dated permits snapshot and visibly simulated optional overlays. The separate public California build imports only the state height grid and terrain surface, not the private Utility edition, replay, infrastructure files, or nested drafts. Statewide and Bay Area camera presets, city links and zoom were checked at 390 and 1440. New pages join the standard Gallery header cycle. Private drafts are unchanged.
