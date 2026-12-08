@@ -119,4 +119,3 @@ try{
  });
  controls.enableDamping=!stopReduced.matches;fit();home(view,true);status.hidden=true;stage.dataset.ready='true';
 }catch{status.textContent='3D is unavailable. You can still open Bay Area, San Francisco, or Sacramento above.';}
-
