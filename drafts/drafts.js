@@ -80,12 +80,15 @@
             return {
               slug: slug, title: String(j.title || slug), blurb: String(j.blurb || ''), category: String(j.category || 'Draft'),
               sort: isFinite(j.sort) ? +j.sort : 100, thumb: /^[\w.-]+$/.test(j.thumb || '') ? j.thumb : 'thumb.jpg', updated: j.updated || null,
-              stage: String(q.stage || j.stage || ''), status: String(q.status || j.status || ''), where: String(q.where || ''), progress: q.progress ?? j.progress
+              stage: String(q.stage || j.stage || ''), status: String(q.status || j.status || ''), where: String(q.where || ''), progress: q.progress ?? j.progress,
+              hidden: q.hidden === true || j.hidden === true
             };
           });
         });
       }));
     }).then(function (drafts) {
+      // A draft marked hidden ("hidden": true in its draft.json or its _status.json entry) stays in private storage but is left out of every list.
+      drafts = drafts.filter(function (d) { return !d.hidden; });
       drafts.sort(function (a, b) { return a.sort - b.sort || a.title.localeCompare(b.title); });
       if (!drafts.length || options && options.thumbnails === false) return drafts;
       return st.createSignedUrls(drafts.map(function (d) { return d.slug + '/' + d.thumb; }), 3600).then(function (r) {

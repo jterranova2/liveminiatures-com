@@ -1,3 +1,10 @@
+## Dec 7 PT - Hidden flag for draft lists (local, not pushed)
+
+Justin asked to take one admin-only draft off the lists, rename the California draft, and make sure two other admin-only drafts are listed. Done in the private bucket (titles and a hidden flag); draft names are not written here because this repo is public.
+- `drafts/drafts.js` `list()` now leaves out any draft whose `draft.json` or `_status.json` entry has `"hidden": true`. The files stay in private storage and the draft still opens by its direct address. Admin > Drafts, the `/drafts/` list and Creator > In progress all use `list()`, so one change covers all three. To unhide, remove the flag.
+- Note: Admin > Drafts > Edit saves a fresh `draft.json` with only title, blurb, category, sort, thumb and updated, so it drops a `hidden` flag kept in `draft.json`. Keep the flag in `_status.json` if a draft will be edited there.
+- The public homepage tiles, Progress page /lab/ and sitemap list only the four public maps and were not changed. Nothing new went public.
+
 ## Dec 7 PT - Creator > In progress (staged)
 
 Traffic stays first. In progress expands inside the same header on the homepage and four maps and replaces the old private homepage shelf. Draft names and readiness come from the existing private bucket after the admin check, only on opening. No draft data is bundled or changed. Rank by optional private progress, then recorded visual review relative to Newark, then stage estimate. Ties follow the existing draft sort and title; unrated drafts go last. Bars are estimates of visual readiness, not launch approval. Build with node tools/creator-menu/release.cjs . and run node tools/creator-menu/check-progress.cjs . with Puppeteer and Chrome. Publish only with approval.
