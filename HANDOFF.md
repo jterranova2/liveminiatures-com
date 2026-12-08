@@ -1,3 +1,7 @@
+## Dec 7 PT - Home and miniature arrows
+
+All four public map headers show Home and the previous/next links. Order follows the homepage collection and wraps: Newark, San Francisco, San Jose, New York Harbor. Preserve each route's existing Full screen behavior. The shared markup/styles generator is tools/map-cycle/release.cjs <Gallery root> <portfolio root> and the navigation check is tools/map-cycle/check.cjs with the same two roots.
+
 # Handoff: liveminiatures.com
 
 Read AGENTS.md first for the standing rules. This file says where things stand.
