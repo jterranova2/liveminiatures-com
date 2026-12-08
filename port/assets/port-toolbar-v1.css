@@ -1,0 +1,205 @@
+/* Shared with Harbor v11 source. Keep the existing map engine and control handlers. */
+.port-toolbar-page #side,
+html .port-toolbar-page.wide #side {
+  z-index: 35;
+  inset: max(44px, calc(env(safe-area-inset-top) + 4px)) max(10px, env(safe-area-inset-right)) auto max(10px, env(safe-area-inset-left));
+  width: auto;
+  display: block;
+  zoom: 1;
+  pointer-events: none;
+}
+html.tv .port-toolbar-page #side { display: none; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) {
+  --port-paper: #172120ed;
+  --port-ink: #f2f5ef;
+  --port-rule: #ffffff2e;
+  --port-button: #ffffff0b;
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  max-height: calc(100dvh - 58px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 7px 9px;
+  border: 1px solid #59696399;
+  border-radius: 14px;
+  background: var(--port-paper);
+  color: var(--port-ink);
+  box-shadow: 0 6px 18px #0004;
+  pointer-events: auto;
+  font-family: Geist, system-ui, sans-serif;
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) header,
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)).fold header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) h1,
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)).fold h1 {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) :is(#intro, #bar, #feed) { display: none; }
+.port-freshness {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #d4a76552;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #d4a76512;
+  color: #f3cf8c;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 15px;
+}
+.port-freshness::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #credit {
+  color: #bdc9c5;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #credit p { margin: 0; font-size: inherit; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) nav#menu {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) nav#menu:empty { min-height: 0; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #menu button,
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #back {
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  min-height: 36px;
+  height: auto;
+  margin: 0;
+  padding: 0 10px;
+  justify-content: center;
+  border: 1px solid var(--port-rule);
+  border-radius: 8px;
+  background: var(--port-button);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #back { padding: 0; width: 36px; flex: none; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #menu button::after { content: none; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) :is(#menu button,#back):hover { background: #ffffff1d; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) :is(#menu button,#back,summary,a):focus-visible { outline: 2px solid #f3cf8c; outline-offset: 2px; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #ops {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #bdc9c5;
+  cursor: default;
+  font: inherit;
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #ops b { display: none; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #ops span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: inherit;
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #panel,
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) .lm-about {
+  grid-column: 1 / -1;
+  width: min(100%, 475px);
+  box-sizing: border-box;
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #panel {
+  border: 1px solid var(--port-rule);
+  border-radius: 8px;
+  padding: 12px;
+}
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #panel p { margin: 0 0 8px; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #panel p:last-child { margin-bottom: 0; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #panel :is(small,a), .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) .lm-about { color: #c9dbd2; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) .lm-about { display: none; margin: 0; }
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)).open .lm-about { display: block; }
+.port-toolbar-page #alert.now {
+  top: auto;
+  left: max(10px, env(safe-area-inset-left));
+  bottom: calc(30px + env(safe-area-inset-bottom));
+  right: auto;
+  max-width: min(460px, calc(100vw - 83px));
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) { grid-template-columns: auto minmax(0, 1fr); }
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #ops { display: none; }
+}
+@media (max-width: 735px) {
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) { grid-template-columns: minmax(0,1fr); }
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) nav#menu { grid-column: 1; grid-row: auto; }
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) header { flex-wrap: wrap; gap: 2px 7px; }
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #credit { flex-basis: 100%; text-align: left; }
+}
+@media (max-width:640px), (pointer:coarse) {
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) :is(#menu button,#back) { min-height: 44px; }
+}
+@media (max-width:640px) {
+  .port-toolbar-page #alert.now { bottom: calc(40px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 360px) {
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) { padding-inline: 6px; }
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #menu button { padding-inline: 7px; }
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) h1, .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)).fold h1 { font-size: 14px; line-height: 18px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) { --port-paper: #172120; }
+}
+
+@media (max-width: 360px) {
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) nav#menu {
+    display: grid;
+    grid-template-columns: 1.05fr 1.1fr .85fr;
+  }
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #menu button {
+    width: 100%;
+    padding: 3px 4px;
+    white-space: normal;
+    line-height: 15px;
+  }
+}

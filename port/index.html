@@ -151,24 +151,24 @@ body #card{max-height:calc(100svh - 110px)}
 /* full screen lives in the bar now, as on the other maps */
 body #full{display:none}
 </style>
+  <link rel="stylesheet" href="./assets/port-toolbar-v1.css">
 </head>
-<body>
+<body class="port-toolbar-page">
 <nav class="lm-bar" aria-label="Site"><a class="lm-home" href="/" title="Back to all the miniatures"><i aria-hidden="true"></i>Live Miniatures<span>All maps</span></a><p class="lm-bar-t">New York Harbor · Port Newark</p><button class="lm-fs" type="button" hidden>Full screen</button></nav>
 <script>(function(){var b=document.querySelector(".lm-fs"),d=document;if(!b||!d.fullscreenEnabled)return;b.hidden=false;b.onclick=function(){d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen().catch(function(){})};d.addEventListener("fullscreenchange",function(){b.textContent=d.fullscreenElement?"Exit full screen":"Full screen"})})()</script>
   <canvas id="scene" role="application" aria-label="Map of Port Newark and Elizabeth. Drag to move, scroll or pinch to zoom. On a keyboard, arrow keys move it and plus and minus zoom."></canvas>
   <div id="vignette" aria-hidden="true"></div>
   <div id="labels" aria-hidden="true"></div>
   <div id="side">
-    <main id="card" class="sheet fold">
-      <header><button id="back" type="button" aria-label="Back">‹</button><h1>Port Newark and Elizabeth Miniature</h1><button id="bar" type="button" aria-expanded="false" aria-controls="ops menu" aria-label="Menu"><span class="live" data-state="backup">Simulated ship traffic · not live positions</span><span class="rw">Reading the weather…</span><i aria-hidden="true"></i></button></header>
+    <main id="card" class="sheet fold port-toolbar">
+      <header><button id="back" type="button" aria-label="Back">‹</button><h1>Port Newark &amp; Elizabeth</h1><button id="bar" type="button" aria-expanded="false" aria-controls="ops menu" aria-label="Menu"><span class="live" data-state="backup">Simulated ship traffic · not live positions</span><span class="rw">Reading the weather…</span><i aria-hidden="true"></i></button><span class="port-freshness" title="Simulated ship traffic, not live positions">Simulated ships</span><div id="credit" class="sheet"><p>Created by <a href="https://www.justinterranova.com/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b>Justin Terranova</b></a></p></div></header>
       <p id="intro">A personal project: a small paper model of Port Newark and Elizabeth, with simulated ships and the latest weather and water levels. Drag, pinch or scroll to explore.</p>
-      <button id="ops" type="button"><b>Weather and water</b> <span>Reading the weather…</span></button>
+      <div id="ops" aria-label="Current weather and water"><b>Weather and water</b> <span>Reading the weather…</span></div>
       <nav id="menu" aria-label="Panels"></nav>
       <div id="panel"></div>
       <details class="lm-about"><summary>About this map</summary><p>A 3D miniature map of Port Newark and Elizabeth, the container terminals on Newark Bay in New Jersey, part of the Port of New York and New Jersey, built from OpenStreetMap data. You can turn and zoom it in the browser.</p><p>The ships are simulated, not live positions. The weather and water levels come from the National Weather Service and NOAA.</p><p>Created by Justin Terranova as a personal project, part of <a href="/">Live Miniatures</a>. Not affiliated with or endorsed by the Port Authority of New York and New Jersey or any terminal operator. <a href="/about/">How the models are made</a></p></details>
       <p id="feed" role="status" data-state="backup"><span id="feedline">Simulated ship traffic · not live positions</span></p>
     </main>
-    <div id="credit" class="sheet"><p>Created by <a href="https://www.justinterranova.com/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b>Justin Terranova</b></a></p></div>
   </div>
   <aside id="alert" class="sheet now" hidden aria-live="polite"><div><b>Next arrival</b><span id="nowline">Silver Tern, inbound up the channel</span><small>Simulated ship, not a live position</small></div><button id="nowgo" type="button">Show</button></aside>
   <button id="compass" class="sheet" type="button" aria-label="Turn the map north-up"><span>N</span></button>
