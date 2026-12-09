@@ -4,8 +4,7 @@
       the Port, Reset view on San Francisco), in that button's own look. A press sends the map a short run of small
       scroll-wheel steps at its centre, the same input the map already zooms on, so it glides rather than jumps and
       keeps each map's own zoom limits.
-   2. The menu card opens on arrival (on phones too), so people know it is there. The map's own header button
-      opens it, and closing it again is up to the visitor. */
+   2. The existing desktop menu opens on arrival. Phones use a collapsed map menu. */
 (() => {
   if (window.__lmMapUi) return; window.__lmMapUi = true;
   const $ = id => document.getElementById(id);
@@ -77,10 +76,85 @@
   }
 
   let tries = 0;
-  (function wait() {
+  if (!document.body.matches(".lm-bay-page, .lm-sac-page") && !document.querySelector(".caption.lm-toolbar")) (function wait() {
     const a = find();
     if (a) { buttons(a); return; }
     if (++tries < 80) setTimeout(wait, 150);
   })();
-  setTimeout(openCard, 600);
+  if (!matchMedia("(max-width: 600px)").matches) setTimeout(openCard, 600);
+})();
+
+/* Phone disclosures preserve the map's own controls and their event handlers. */
+(() => {
+  const phone = matchMedia('(max-width: 600px)');
+  const panel = document.querySelector('.ewr-details-bar') || document.querySelector('#caption.sf-map-menu, #caption.lm-toolbar, #card');
+  if (!panel) return;
+  const row = panel.querySelector('header') || panel;
+  if (!row.querySelector('h1, .ewr-details-name')) return;
+  if (!panel.id) panel.id = 'lm-ewr-tools';
+
+  const css = document.createElement('style');
+  css.textContent = `
+    .lm-phone-menu-button[hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      .lm-phone-menu-button {
+        display: inline-flex; align-items: center; justify-content: center;
+        margin-inline-start: auto; min-width: 56px; min-height: 44px;
+        flex: none; padding-inline: 10px; font: 600 13px system-ui;
+        color: #f0e9d8; background: #202a2b; border: 1px solid #ffffff40;
+        border-radius: 8px; touch-action: manipulation;
+      }
+      .ewr-details-bar.lm-phone-closed {
+        align-items: center; flex-wrap: nowrap;
+      }
+      .ewr-details-bar.lm-phone-closed .ewr-details-status span { max-width: none; }
+      .ewr-details-bar.lm-phone-closed > :is(select,.ewr-details-search) {
+        display: none !important;
+      }
+      #caption.lm-phone-closed :is(.sf-use-case,.sf-layer-menu,.map-layer-picker,
+        .sf-location-tools,#more,#step,.sac-use-case,#sac-layer-host,.lm-break,#details) {
+        display: none !important;
+      }
+      #caption.lm-phone-closed :is(.sf-toolbar-row,.sf-view-tools) {
+        display: block !important;
+      }
+      #caption.lm-phone-closed .bar { display: flex !important; align-items: center; }
+      #card.port-toolbar.lm-phone-closed { grid-template-columns: minmax(0, 1fr) !important; }
+      #card.port-toolbar.lm-phone-closed header { flex-wrap: nowrap !important; }
+      #card.port-toolbar.lm-phone-closed header #credit { display: none !important; }
+      #card.lm-phone-closed > :not(header),
+      #card.lm-phone-closed header :is(#find,#ops,#pin,#back,#bar) {
+        display: none !important;
+      }
+      #card header .lm-phone-menu-button, #caption .lm-phone-menu-button {
+        min-height: 44px; padding-inline: 10px;
+      }
+    }`;
+  document.head.append(css);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'lm-phone-menu-button';
+  button.setAttribute('aria-controls', panel.id);
+  row.append(button);
+
+  function setOpen(open) {
+    button.hidden = !phone.matches;
+    panel.classList.toggle('lm-phone-closed', phone.matches && !open);
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Close' : 'Menu';
+  }
+  button.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') === 'false';
+    setOpen(open);
+    const nativeToggle = panel.querySelector('#bar[aria-expanded="false"]');
+    if (open && nativeToggle?.getClientRects().length) nativeToggle.click();
+  });
+  panel.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && phone.matches && !panel.classList.contains('lm-phone-closed')) {
+      setOpen(false);
+      button.focus();
+    }
+  });
+  phone.addEventListener('change', () => setOpen(false));
+  setOpen(false);
 })();
