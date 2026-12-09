@@ -371,6 +371,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   <div class="tt-hero">
     <h1>Real places, built small. <span class="h1c">Live data.</span> <span class="h1b tt-yes">Built from real map data, with live weather, sunlight and flights.</span> <span class="h1b tt-no">Pick one and step inside.</span></h1>
     <p class="by">Created by <a href="https://www.justinterranova.com/">Justin Terranova</a></p>
+    <p id="creator-demo-shortcut" class="by" hidden></p>
   </div>
   <div class="tt-stage" id="tt-stage"><canvas id="tt-c" aria-hidden="true"></canvas></div>
   <div class="tt-arrows">
@@ -445,5 +446,6 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 // Shown inside another page (a preview frame): open outside links in a new tab.
 if (window.top !== window) for (const a of document.querySelectorAll('a[href^="http"]')) { a.target = '_blank'; a.rel = 'noopener'; }
 </script>
+<script src="/assets/creator-demo-shortcut.js" defer></script>
 </body>
 </html>
