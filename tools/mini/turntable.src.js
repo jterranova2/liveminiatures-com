@@ -47,7 +47,7 @@ function start() {
   let cur = 0;
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  $('tt-rail').innerHTML = M.map((m, i) => `<button type="button" class="tt-thumb" data-tt-i="${i}" aria-current="${i === 0}"><img src="${esc(m.thumb)}" alt="" width="168" height="105" decoding="async" loading="lazy"><span class="tt-n">${String(i + 1).padStart(2, '0')}</span><span>${esc(m.short)}</span></button>`).join('');
+  $('tt-rail').innerHTML = M.map((m, i) => `<a href="${esc(m.href)}" class="tt-thumb" data-tt-map="${i}" aria-current="${i === 0}"><img src="${esc(m.thumb)}" alt="" width="168" height="105" decoding="async" loading="lazy"><span class="tt-n">${String(i + 1).padStart(2, '0')}</span><span>${esc(m.short)}</span></a>`).join('');
   $('tt-dots').innerHTML = `<button type="button" class="tt-pn" data-tt-step="-1" aria-label="Previous model">‹</button>` +
     M.map((m, i) => `<button type="button" class="tt-d" data-tt-i="${i}" aria-label="${esc(m.name)}" aria-current="${i === 0}"></button>`).join('') +
     `<button type="button" class="tt-pn" data-tt-step="1" aria-label="Next model">›</button>`;
@@ -71,7 +71,7 @@ function start() {
     $('tt-go').href = m.href;
     $('tt-go').firstChild.textContent = m.go + ' ';
     $('tt-count').textContent = countText(i);
-    hall.querySelectorAll('[data-tt-i]').forEach(b => b.setAttribute('aria-current', String(+b.dataset.ttI === i)));
+    hall.querySelectorAll('[data-tt-i],[data-tt-map]').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.ttI ?? b.dataset.ttMap) === i)));
   }
   fill(0);
   setInterval(() => { $('tt-clock').textContent = clockText(M[cur]); }, 30000);
