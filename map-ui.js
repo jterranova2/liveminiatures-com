@@ -1,3 +1,6 @@
+const lmShortLandscape = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+const lmPhoneLayout = '(max-width: 600px), ' + lmShortLandscape;
+
 /* Live Miniatures: shared map controls (Justin, Dec 6).
    Loaded by every map page: /sf/ and /port/ here, and justinterranova.com/ewr/ and /sjc/ (from this file).
    1. Zoom in and out buttons, stacked just above the map's own corner button (Full screen on Newark, San Jose and
@@ -38,6 +41,11 @@
 .lm-zoom button:hover{background:rgba(255,255,255,.08)}
 .lm-zoom button:active{background:rgba(255,255,255,.14)}
 .lm-zoom button:focus-visible{outline:2px solid #d2ac68;outline-offset:-3px}
+@media ${lmShortLandscape} {
+  .lm-zoom { flex-direction: row; }
+  .lm-zoom button { width: 44px; height: 44px; }
+  .lm-zoom button+button { border-top: 0; border-left: 1px solid rgba(255,255,255,.12); }
+}
 .lm-zoom svg{width:${Math.round(size * .4)}px;height:${Math.round(size * .4)}px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;fill:none}`;
     document.head.appendChild(css);
     const g = document.createElement('div'); g.className = 'lm-zoom'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Zoom');
@@ -50,6 +58,11 @@
       const a = find() || anchor; if (a !== anchor) anchor = a;
       const r = anchor.getBoundingClientRect(), hidden = !shown(anchor);
       g.style.display = hidden ? 'none' : 'flex';
+      if (matchMedia(lmShortLandscape).matches && r.left >= 116) {
+        g.style.right = Math.round(innerWidth - r.left + 8) + 'px';
+        g.style.top = Math.round(r.top + (r.height - 44) / 2) + 'px';
+        return;
+      }
       g.style.right = Math.round(innerWidth - r.right + (r.width - size) / 2 * (pill ? 0 : 1)) + 'px';
       g.style.top = Math.round(r.top - 10 - size * 2) + 'px';
     };
@@ -66,7 +79,7 @@
     addEventListener('pointerdown', stop, {capture: true, once: true});
     addEventListener('keydown', stop, {capture: true, once: true});
     addEventListener('wheel', e => { if (e.isTrusted) stop(); }, {capture: true, passive: true});
-    const open = () => { const bar = $('bar'); if (!hands && bar && bar.getAttribute('aria-expanded') === 'false') bar.click(); };
+    const open = () => { if (matchMedia(lmPhoneLayout).matches) return; const bar = $('bar'); if (!hands && bar && bar.getAttribute('aria-expanded') === 'false') bar.click(); };
     let n = 0;
     (function first() {
       const bar = $('bar');
@@ -81,12 +94,12 @@
     if (a) { buttons(a); return; }
     if (++tries < 80) setTimeout(wait, 150);
   })();
-  if (!matchMedia("(max-width: 600px)").matches) setTimeout(openCard, 600);
+  if (!matchMedia(lmPhoneLayout).matches) setTimeout(openCard, 600);
 })();
 
 /* Phone disclosures preserve the map's own controls and their event handlers. */
 (() => {
-  const phone = matchMedia('(max-width: 600px)');
+  const phone = matchMedia(lmPhoneLayout);
   const panel = document.querySelector('.ewr-details-bar') || document.querySelector('#caption.sf-map-menu, #caption.lm-toolbar, #card');
   if (!panel) return;
   const row = panel.querySelector('header') || panel;
@@ -96,7 +109,7 @@
   const css = document.createElement('style');
   css.textContent = `
     .lm-phone-menu-button[hidden] { display: none !important; }
-    @media (max-width: 600px) {
+    @media ${lmPhoneLayout} {
       .lm-phone-menu-button {
         display: inline-flex; align-items: center; justify-content: center;
         margin-inline-start: auto; min-width: 56px; min-height: 44px;
@@ -129,6 +142,30 @@
       #card header .lm-phone-menu-button, #caption .lm-phone-menu-button {
         min-height: 44px; padding-inline: 10px;
       }
+    }
+    @media ${lmShortLandscape} {
+      #caption:is(.sf-map-menu,.lm-toolbar) {
+        max-height: min(47dvh, 205px);
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) {
+        max-height: min(46dvh, 190px);
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) nav#menu {
+        grid-column: 1; grid-row: auto;
+      }
+      .port-toolbar-page #alert.now:not([hidden]) {
+        left: max(10px, env(safe-area-inset-left));
+        max-width: min(380px, calc(100vw - 184px));
+        bottom: calc(27px + env(safe-area-inset-bottom));
+        padding: 3px 6px 3px 8px;
+        font-size: 11px;
+        zoom: 1;
+      }
+      .port-toolbar-page #alert.now button { min-width: 44px; min-height: 44px; }
+      .port-toolbar-page #alert.now small { font-size: 10px; }
     }`;
   document.head.append(css);
   const button = document.createElement('button');

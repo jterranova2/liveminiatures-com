@@ -1,0 +1,18 @@
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  nav.lm-cycle-header {
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+  .lm-cycle-header :is(.lm-cycle-home, .lm-cycle-step, .lm-cycle-full, .lm-header-creator) {
+    min-height: 44px;
+  }
+  iframe.lm-embedded-map {
+    height: calc(100dvh - 84px);
+    min-height: 0;
+  }
+  #cal-tools {
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+  #cal-tools :is(select, summary) {
+    min-height: 44px;
+  }
+}
