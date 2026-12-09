@@ -1,0 +1,20 @@
+.sf-curb-geometry {position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.sf-curb-geometry[hidden],.sf-curb-panel [hidden],.sf-curb-panel[hidden] {display:none}
+.sf-curb-geometry path {fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:3}
+.sf-curb-loading {stroke:#7be9ff}
+.sf-curb-restriction {stroke:#f387ab}
+.sf-curb-geometry .sf-curb-hit {stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+.sf-curb-selected path:first-child,.sf-curb-geometry g:focus-within path:first-child {stroke:#fff;stroke-width:5}
+.sf-curb-panel {position:fixed;z-index:5;right:max(10px,env(safe-area-inset-right));top:100px;box-sizing:border-box;width:min(290px,calc(100% - 20px));max-height:min(47dvh,390px);overflow:auto;overscroll-behavior:contain;padding:9px 11px;border:1px solid #46545a;border-radius:12px;background:#10181cf5;color:#eaf4f0;font:12px/1.35 system-ui,sans-serif;box-shadow:0 3px 16px #0007}
+.sf-curb-panel header,.sf-curb-key {display:flex;align-items:center;gap:10px}
+.sf-curb-panel header {justify-content:space-between}
+.sf-curb-panel p {margin:4px 0}
+.sf-curb-panel h2 {font:700 12px/1.3 system-ui,sans-serif;margin:5px 0}
+.sf-curb-panel li {margin-bottom:4px}
+.sf-curb-panel ul {margin:5px 0;padding-inline-start:17px}
+.sf-curb-panel button {background:#26383e;color:inherit;border:1px solid #57717a;border-radius:6px;min-width:32px;min-height:30px;font-size:17px;cursor:pointer}
+.sf-curb-key span::before {content:"";display:inline-block;width:10px;margin-right:4px;vertical-align:middle;border-top:3px solid #7be9ff}
+.sf-curb-key span+span::before {border-color:#f387ab}
+.sf-curb-note,.sf-curb-sources {font-size:11px;color:#c2d0cb}
+.sf-curb-panel a {color:#c2ebf2}
+.sf-curb-detail {border-top:1px solid #526168;padding-top:3px}
