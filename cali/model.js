@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
+import { buildCaliforniaScene } from './scene-dec10.js';
 const stage=document.querySelector('#cal-stage'), status=document.querySelector('#cal-status');
 const frame={step:1.75,w:541,h:618,x:-460,z:-548,texW:3584*.2636,texH:4096*.2636};
 const deg=Math.PI/180;
@@ -18,46 +19,8 @@ try{
  const [res,land]=await Promise.all([fetch('./height.bin'),new T.TextureLoader().loadAsync('./land.webp')]);
  if(!res.ok)throw Error();const height=new Int16Array(await res.arrayBuffer());if(height.length!==frame.w*frame.h)throw Error();
  land.flipY=false;land.colorSpace=T.SRGBColorSpace;land.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);land.needsUpdate=true;
- const h=(x,y)=>height[Math.min(frame.h-1,Math.max(0,y))*frame.w+Math.min(frame.w-1,Math.max(0,x))];
- const verts=[],uv=[],cells=[],stride=2,row=Math.ceil(frame.w/stride),col=Math.ceil(frame.h/stride),ids=new Int32Array(row*col).fill(-1);
- for(let j=0;j<col;j++)for(let i=0;i<row;i++){
-   const x=i*stride,y=j*stride,n=h(x,y);if(n===-32768)continue;
-   ids[j*row+i]=verts.length/3;
-   verts.push(frame.x+x*frame.step,n*.0105,frame.z+y*frame.step);uv.push(x*frame.step/frame.texW,y*frame.step/frame.texH);
- }
- for(let j=0;j<col-1;j++)for(let i=0;i<row-1;i++){let x=j*row+i,A=ids[x],B=ids[x+1],C=ids[x+row],D=ids[x+row+1];if(Math.min(A,B,C,D)>=0)cells.push(A,C,B,B,C,D);}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(cells);geo.computeVertexNormals();
- scene.add(new T.Mesh(geo,new T.MeshLambertMaterial({map:land})));
- // Reuse the terrain's actual boundary to turn the flat mask into a miniature slab.
- const boundary=new Map();
- for(let i=0;i<cells.length;i+=3){
-   const tri=cells.slice(i,i+3);
-   for(let j=0;j<3;j++){const p=tri[j],q=tri[(j+1)%3],key=Math.min(p,q)*ids.length+Math.max(p,q);
-     if(boundary.has(key))boundary.delete(key);else boundary.set(key,[p,q]);
-   }
- }
- const walls=[], rim=[];
- for(const [p,q] of boundary.values()){
-   const v=verts.slice(p*3,p*3+3),w=verts.slice(q*3,q*3+3);
-   const v0=[v[0],-15,v[2]],w0=[w[0],-15,w[2]];
-   walls.push(...v,...w,...w0,...v,...w0,...v0);rim.push(...v0,...w0);
- }
- const wallGeo=new T.BufferGeometry();wallGeo.setAttribute('position',new T.Float32BufferAttribute(walls,3));wallGeo.computeVertexNormals();
- scene.add(new T.Mesh(wallGeo,new T.MeshLambertMaterial({color:'#655744',side:T.DoubleSide})));
- const edge=new T.BufferGeometry();edge.setAttribute('position',new T.Float32BufferAttribute(rim,3));
- scene.add(new T.LineSegments(edge,new T.LineBasicMaterial({color:'#a58b66',transparent:true,opacity:.55})));
- scene.add(new T.HemisphereLight('#fff7e6','#648397',1.42));
- const sun=new T.DirectionalLight('#fff0cd',1.65);sun.position.set(-520,360,-430);scene.add(sun);
- // A thin highlight follows the actual exposed rim, including the bays.
- const lip=[];
- for(const [p,q] of boundary.values()){
-   lip.push(...verts.slice(p*3,p*3+3),...verts.slice(q*3,q*3+3));
- }
- const lipGeo=new T.BufferGeometry();
- lipGeo.setAttribute('position',new T.Float32BufferAttribute(lip,3));
- const lipMaterial=new T.LineBasicMaterial({color:'#e9d9ab',transparent:true,opacity:.26,depthWrite:false});
- scene.add(new T.LineSegments(lipGeo,lipMaterial));
-
+ const {framingPoints, sampleElev, applyAstronomicalLighting}=buildCaliforniaScene(scene,height,land);
+ let lastLightingMinute=-1;
  const regions=[
    ['Pacific Ocean',35.35,-122.7,'ocean'],
    ['Sierra Nevada',37.45,-118.72,'land'],
@@ -69,23 +32,25 @@ try{
    el.textContent=name;
    el.hidden=true;
    stage.append(el);
-   const terrain=h(Math.round((x-frame.x)/frame.step),Math.round((z-frame.z)/frame.step));
-   return {el,pos:new T.Vector3(x,Math.max(0,terrain)*.0105+5,z)};
+   const terrain=sampleElev(x,z);
+   return {el,pos:new T.Vector3(x,terrain+5,z)};
  });
  const landmarks=[['San Francisco',37.7749,-122.4194,'/sf/'],['Sacramento',38.5816,-121.4944,'/sacramento/'],['Los Angeles',34.0522,-118.2437],['San Diego',32.7157,-117.1611],['Fresno',36.7378,-119.7871],['Redding',40.5865,-122.3917]];
- for(const v of landmarks){const [x,y]=find(v[1],v[2]),gx=Math.round((x-frame.x)/frame.step),gy=Math.round((y-frame.z)/frame.step);const el=document.createElement(v[3]?'a':'span');el.className='cal-pin';el.textContent=v[0];if(v[3])el.href=v[3];stage.append(el);v[4]=el;v[5]=new T.Vector3(x,Math.max(0,h(gx,gy))*.0105+4,y);}
+ for(const v of landmarks){const [x,y]=find(v[1],v[2]);const el=document.createElement(v[3]?'a':'span');el.className='cal-pin';el.textContent=v[0];if(v[3])el.href=v[3];stage.append(el);v[4]=el;v[5]=new T.Vector3(x,sampleElev(x,y)+4,y);}
  let view='state';
- const offset=new T.Vector3(140,845,580),select=document.querySelector('#cal-view');
+ const offset=new T.Vector3(),select=document.querySelector('#cal-view');
  const now=()=>performance.now();
  let flight,dirty=true,wasMoving=false;
  function fit(){
    const w=stage.clientWidth,ht=stage.clientHeight;if(!w||!ht)return;
+   const narrow=w<640;
+   offset.setFromSphericalCoords(1000,narrow ? .44 : .48,narrow ? -.10 : -.18);
    const ratio=w/ht,probe=new T.OrthographicCamera(-1,1,1,-1,5,5000);
    probe.position.copy(offset);probe.lookAt(0,0,0);probe.updateMatrixWorld();
    let x=0,y=0;
    const v=new T.Vector3();
-   for(let i=0;i<verts.length;i+=3){
-     v.set(verts[i]-a,verts[i+1],verts[i+2]-z).applyMatrix4(probe.matrixWorldInverse);
+   for(let i=0;i<framingPoints.length;i+=3){
+     v.set(framingPoints[i]-a,framingPoints[i+1],framingPoints[i+2]-z).applyMatrix4(probe.matrixWorldInverse);
      x=Math.max(x,Math.abs(v.x));y=Math.max(y,Math.abs(v.y));
    }
    const size=Math.max(2*(y+54),2*(x+46)/ratio);
@@ -126,6 +91,12 @@ try{
  const at=new T.Vector3(),delta=new T.Vector3(),p=new T.Vector3();
  renderer.setAnimationLoop(()=>{
    if(document.hidden)return;
+   const lightingMinute=Math.floor(Date.now()/60000);
+   if(lightingMinute!==lastLightingMinute){
+     lastLightingMinute=lightingMinute;
+     stage.dataset.sky=applyAstronomicalLighting();
+     dirty=true;
+   }
    if(flight){
      const k=Math.min(1,(now()-flight.time)/flight.duration),e=k*k*(3-2*k);
      at.lerpVectors(flight.start,flight.target,e);delta.lerpVectors(flight.pos,offset,e);
