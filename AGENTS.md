@@ -2,6 +2,16 @@
 
 Static GitHub Pages site. No build step. Push to `main` and Pages deploys it.
 
+## Collection interface and camera standard
+
+- Use the shared Gallery header and a compact horizontal map toolbar. Keep primary controls visible. Put secondary controls in a collapsed disclosure on phones, including short landscape. Keep attribution, important alerts and touch targets usable.
+- Use the same labels for shared controls. Use one native selector for mutually exclusive modes, with Default first. Offer relevant optional data layers and their legends on demand. Deliberately choose each opening layer and distinguish live, sampled and simulated information.
+- On the map surface, left-drag pans, right-drag tilts and rotates in Tilted, and the wheel zooms. Top-down stays flat. Keep the browser context menu everywhere outside the drag surface. A plain click still selects a feature.
+- On phones, one finger pans by default. Pinch and the plus/minus controls zoom. Double-tap zooms toward the tap. Tilted, Top-down and other phone camera controls should be easy to reach where supported. A single tap still selects a feature. Preserve keyboard access and reduced-motion behavior.
+- Choose a tilted establishing shot per map, with a visible subject and enough context in the settled desktop and phone frames. Keep coordinates and zoom limits specific to each map. Reset view restores that opening.
+
+Run `python tools/camera-acceptance.py [route ...]` for desktop and add `--touch` for phone. Pass `--base` for a local Gallery server. The browser checks run through Gallery routes and inspect the live airport frames. On each release, also select a visible feature with one click and one tap, exercise the supported touch and keyboard controls, and confirm Reset returns to the settled opening. Use the collection opening checklist below for framing.
+
 ## Data layer controls
 
 If a map has data views, use one compact native single-select dropdown. List Default first, then the named layers. Do not move the camera when the data layer changes. Keep the control to one row on phones.

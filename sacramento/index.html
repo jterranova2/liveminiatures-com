@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/sacramento-febfe61bec9e.js"></script>
+    <script type="module" crossorigin src="./assets/sacramento-19ada3487397.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BIiHNjqd.css">
   <link rel="canonical" href="https://liveminiatures.com/sacramento/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -32,6 +32,7 @@
 <script src="/map-ui.js?v=5" defer></script>
 <link rel="stylesheet" href="/assets/map-landscape.css">
 <style>
+@media not (any-pointer: coarse) { #lm-move { display: none; } }
 .tag.place.landmark {
   background: transparent;
   border-color: transparent;
@@ -88,7 +89,7 @@
     <div class="lm-view" role="group" aria-label="View">
       <button type="button" data-camera="tilted" aria-pressed="true">Tilted</button>
       <button type="button" data-camera="top" aria-pressed="false">Top-down</button>
-      <button type="button" id="lm-move" aria-pressed="true" title="One-finger or left drag moves the map (off: it tilts and turns)">Move</button>
+      <button type="button" id="lm-move" aria-pressed="true" title="One finger moves the map. Turn Move off to tilt with one finger.">Move</button>
       <button type="button" id="home" title="Back to the opening view">Reset view</button>
     </div>
     <p id="gesture" class="gesture" aria-hidden="true">Drag · tilt · zoom</p>

@@ -1,3 +1,9 @@
+## Dec 10 PT - Shared map camera controls
+
+The canonical [collection interface and camera standard](AGENTS.md#collection-interface-and-camera-standard) covers the toolbar, layers, input and map-specific openings. Use the baseline checks in `tools/camera-acceptance.py` through Gallery entry points. The airport scenes run in the Portfolio frames. Keep Sacramento's one-finger Move preference out of its desktop mouse bindings when rebuilding the public bundle from source.
+
+California's input fix shipped in `fd96d3b`. The SF update locks ordinary Top-down mode against orbit. Sacramento keeps its phone Move preference but fixes desktop mouse assignments in either state. Harbor, Newark and San Jose already use the same default drag inputs. They have no separate Top-down toggle or labeled Reset view in the shipped scene. Preserve their approved openings.
+
 ## Dec 10 PT - Regional map access candidate
 
 The Gallery homepage already lists California as the public regional map. Keep its Statewide and Bay Area views in the shared California scene. This candidate removes the standalone listing from the map switcher, arrows, Progress and sitemap. The old entry URL opens California's existing Bay Area preset. GitHub Pages excludes the old standalone build assets and share images. These generated files, branch history and source projects are preserved. The Creator shelf and existing private builds are unchanged.
