@@ -1,40 +1,218 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>California 3D Miniature Map | Live Miniatures</title>
-<meta name="description" content="A 3D terrain miniature of California with links to Bay Area, San Francisco, and Sacramento.">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<link rel="stylesheet" href="./model.css?v=state-black-dec10">
-<link rel="canonical" href="https://liveminiatures.com/cali/">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Live Miniatures">
-<meta property="og:url" content="https://liveminiatures.com/cali/"><meta property="og:title" content="California 3D Miniature Map | Live Miniatures">
-<meta property="og:description" content="Explore California as a 3D terrain miniature, with a closer Bay Area view and links to the city miniatures."><meta property="og:image" content="https://liveminiatures.com/media/og-cali-1f40a8d4.jpg">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="California in miniature, showing its coastline and mountain ranges.">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://liveminiatures.com/media/og-cali-1f40a8d4.jpg">
-    <meta name="twitter:image:alt" content="California in miniature, showing its coastline and mountain ranges.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://liveminiatures.com/cali/","name":"California 3D Miniature Map | Live Miniatures","description":"Explore California as a 3D terrain miniature, with a closer Bay Area view and links to the city miniatures.","author":{"@type":"Person","name":"Justin Terranova"}}</script>
-<style>.lm-cycle-header{position:fixed;inset:0 0 auto;z-index:50;height:40px;margin:0}.lm-cali-page .lm-intro{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}.lm-map-expanded .lm-cycle-header{position:fixed}@media(min-width:641px){body.lm-cali-page #caption{top:48px}}</style>
-    <link rel="stylesheet" href="../assets/map-cycle-944c0d5bd388.css">
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>California 3D Miniature Map | Live Miniatures</title>
+  <meta name="description" content="Explore California as one 3D miniature with Statewide, Northern California, Bay Area, Central Valley, and Southern California views, progressive highways, live weather, and direct links to city miniatures.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://liveminiatures.com/cali/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Live Miniatures">
+  <meta property="og:url" content="https://liveminiatures.com/cali/">
+  <meta property="og:title" content="California 3D Miniature Map | Live Miniatures">
+  <meta property="og:description" content="Explore California as one 3D miniature with Statewide, Northern California, and Bay Area views, live weather, and links to city miniatures.">
+  <meta property="og:image" content="https://liveminiatures.com/media/og-cali-1f40a8d4.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="California in miniature, showing its coastline and mountain ranges.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://liveminiatures.com/media/og-cali-1f40a8d4.jpg">
+  <meta name="twitter:image:alt" content="California in miniature, showing its coastline and mountain ranges.">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://liveminiatures.com/cali/","name":"California 3D Miniature Map | Live Miniatures","description":"Explore California as one 3D miniature with Statewide, Northern California, and Bay Area views, live weather, and links to city miniatures.","author":{"@type":"Person","name":"Justin Terranova"}}</script>
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+  <link rel="stylesheet" href="./model.css?v=unified-dec10">
+  <style>.lm-cycle-header{position:fixed;inset:0 0 auto;z-index:50;height:40px;margin:0}.lm-cali-page .lm-intro{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}.lm-map-expanded .lm-cycle-header{position:fixed}</style>
+  <link rel="stylesheet" href="../assets/map-cycle-944c0d5bd388.css">
   <link rel="stylesheet" href="/assets/gallery-header-85bab047f611.css">
   <script defer src="/assets/gallery-header-721359215a36.js"></script>
-<link rel="stylesheet" href="/assets/creator-menu-468fdc5ce7b0.css">
-<script src="/assets/creator-menu-ba548a45aa02.js" defer></script>
-<script src="/t.js" defer></script>
-<link rel="stylesheet" href="/assets/map-landscape.css">
-<link rel="stylesheet" href="/assets/map-switcher.css">
-<script src="/assets/map-switcher.js" defer></script>
-<script src="/map-ui.js?v=5" defer></script>
+  <link rel="stylesheet" href="/assets/creator-menu-468fdc5ce7b0.css">
+  <script src="/assets/creator-menu-ba548a45aa02.js" defer></script>
+  <script src="/t.js" defer></script>
+  <link rel="stylesheet" href="/assets/map-landscape.css">
+  <link rel="stylesheet" href="/assets/map-switcher.css">
+  <script src="/assets/map-switcher.js" defer></script>
+  <script src="/map-ui.js?v=5" defer></script>
 </head>
 <body class="exhibit lm-cali-page">
-<nav class="lm-bar lm-cycle-header" aria-label="Live Miniatures site"><a class="lm-cycle-home" href="/" aria-label="Live Miniatures home" title="Home"><svg class="lm-stand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-4 9 4-9 4-9-4Zm0 0v3l9 4 9-4V9M12 16v4m-4 1h8"/><path d="m7.5 8.8 4.5-2 4.5 2-4.5 2z" fill="#e7bc7d33" stroke-width=".8"/></svg><span class="lm-cycle-brand" aria-hidden="true">Live Miniatures</span><span class="lm-cycle-split" aria-hidden="true"></span><svg class="lm-home-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3.5 11 8.5-7 8.5 7M6.3 9.3v10h11.4v-10M10 19.3v-5h4v5"/></svg></a><div class="lm-cycle-middle"><a class="lm-cycle-step" href="/sacramento/" aria-label="Previous miniature: Sacramento" title="Previous: Sacramento"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8l5 4"/></svg></a><p class="lm-cycle-title" aria-current="page" aria-label="California"><span class="lm-cycle-long" aria-hidden="true">California</span><span class="lm-cycle-short" aria-hidden="true">California</span></p><a class="lm-cycle-step" href="/ewr/" aria-label="Next miniature: Newark Airport" title="Next: Newark Airport"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 5 4-5 4"/></svg></a></div><div class="lm-cycle-actions"><details class="lm-creator-menu"><summary class="lm-header-creator" aria-label="Creator menu" title="Creator menu"><svg class="lm-creator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18h16M6 14v-3m4 3V6m4 8V9m4 5V4"/></svg><span class="lm-action-text">Creator</span><span class="lm-creator-caret" aria-hidden="true"></span></summary><div class="lm-creator-panel"><a href="/creator/#traffic" rel="nofollow">Traffic</a><details class="lm-in-progress"><summary>In progress</summary><div class="lm-progress-results" aria-live="polite"></div></details></div></details><button class="lm-fs lm-cycle-full" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg class="lm-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="lm-enter" d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/><path class="lm-exit" d="M5 9h4V5m10 4h-4V5M5 15h4v4m10-4h-4v4"/></svg><span class="lm-action-text">Full screen</span></button></div></nav>
-<p class="lm-intro">Explore California as a 3D terrain miniature, with a closer Bay Area view and links to the city miniatures.</p>
-<header id="cal-tools"><h1 class="cal-sr-only">California</h1><label class="cal-field">View <select id="cal-view" aria-label="Map view"><option value="state">Statewide</option><option value="bay">Bay Area close-up</option></select></label><details id="cal-destinations"><summary>Explore miniatures</summary><nav aria-label="Open a detailed miniature"><a href="/sf/">San Francisco</a><a href="/sacramento/">Sacramento</a></nav></details></header>
-<main id="cal-stage" data-view="state"><p role="status" id="cal-status">Building the terrain…</p></main>
-<div id="cal-zoom" role="group" aria-label="Map camera"><button id="cal-reset" type="button" aria-label="Reset view" title="Reset view">↺</button><button type="button" data-cal-zoom="in" aria-label="Zoom in">+</button><button type="button" data-cal-zoom="out" aria-label="Zoom out">−</button></div>
-<footer id="cal-note">Illustrative terrain | AWS Terrain Tiles · OpenStreetMap / Overture · ESA WorldCover</footer>
-<script type="module" src="./model.js?v=state-black-dec10"></script>
-</body></html>
+  <nav class="lm-bar lm-cycle-header" aria-label="Live Miniatures site">
+    <a class="lm-cycle-home" href="/" aria-label="Live Miniatures home" title="Home">
+      <svg class="lm-stand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-4 9 4-9 4-9-4Zm0 0v3l9 4 9-4V9M12 16v4m-4 1h8"/><path d="m7.5 8.8 4.5-2 4.5 2-4.5 2z" fill="#e7bc7d33" stroke-width=".8"/></svg>
+      <span class="lm-cycle-brand" aria-hidden="true">Live Miniatures</span>
+      <span class="lm-cycle-split" aria-hidden="true"></span>
+      <svg class="lm-home-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3.5 11 8.5-7 8.5 7M6.3 9.3v10h11.4v-10M10 19.3v-5h4v5"/></svg>
+    </a>
+    <div class="lm-cycle-middle">
+      <a class="lm-cycle-step" href="/sacramento/" aria-label="Previous miniature: Sacramento" title="Previous: Sacramento"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8l5 4"/></svg></a>
+      <p class="lm-cycle-title" aria-current="page" aria-label="California"><span class="lm-cycle-long" aria-hidden="true">California</span><span class="lm-cycle-short" aria-hidden="true">California</span></p>
+      <a class="lm-cycle-step" href="/ewr/" aria-label="Next miniature: Newark Airport" title="Next: Newark Airport"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 5 4-5 4"/></svg></a>
+    </div>
+    <div class="lm-cycle-actions">
+      <details class="lm-creator-menu"><summary class="lm-header-creator" aria-label="Creator menu" title="Creator menu"><svg class="lm-creator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18h16M6 14v-3m4 3V6m4 8V9m4 5V4"/></svg><span class="lm-action-text">Creator</span><span class="lm-creator-caret" aria-hidden="true"></span></summary><div class="lm-creator-panel"><a href="/creator/#traffic" rel="nofollow">Traffic</a><details class="lm-in-progress"><summary>In progress</summary><div class="lm-progress-results" aria-live="polite"></div></details></div></details>
+      <button class="lm-fs lm-cycle-full" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg class="lm-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="lm-enter" d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/><path class="lm-exit" d="M5 9h4V5m10 4h-4V5M5 15h4v4m10-4h-4v4"/></svg><span class="lm-action-text">Full screen</span></button>
+    </div>
+  </nav>
+
+  <p class="lm-intro">Explore California as one 3D miniature with Statewide, Northern California, Bay Area, Central Valley, and Southern California views, live weather, and direct links to city miniatures.</p>
+
+  <header id="cal-tools" class="sf-map-menu" aria-label="California map controls">
+    <div class="sf-bar-row">
+      <div class="sf-brand">
+        <h1>California</h1>
+        <span class="sf-pill" id="cal-mode-pill">Preview</span>
+        <button type="button" id="cal-info-toggle" class="sf-btn sf-icon-btn" aria-expanded="false" aria-controls="details" aria-label="Map information" title="Map information">
+          <svg class="sf-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <label class="sf-select-wrap" for="sf-use-case">
+        <span class="sf-select-label">Use</span>
+        <select id="sf-use-case" aria-label="Map use case">
+          <option value="default">Default</option>
+          <option value="exhibits">Nested exhibits</option>
+          <option value="weather">Weather</option>
+          <option value="topography">Topography &amp; landmarks</option>
+        </select>
+      </label>
+
+      <details id="cal-layers" class="sf-dropdown">
+        <summary class="sf-btn sf-dropdown-trigger" aria-label="Toggle map layers">
+          <span>Layers</span>
+          <span class="sf-sep" aria-hidden="true">·</span>
+          <span class="sf-count" id="cal-layers-count">4 on</span>
+          <svg class="sf-chev" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </summary>
+        <div class="sf-popover sf-layers-panel" role="group" aria-label="Map layers">
+          <p class="sf-popover-heading">Overlays</p>
+          <label class="sf-switch">
+            <input type="checkbox" data-layer="roads" checked>
+            <span class="sf-switch-track" aria-hidden="true"></span>
+            <span class="sf-switch-copy">
+              <strong>Roads &amp; highways</strong>
+              <small id="cal-roads-level">Major highways</small>
+            </span>
+          </label>
+          <label class="sf-switch">
+            <input type="checkbox" data-layer="footprints" checked>
+            <span class="sf-switch-track" aria-hidden="true"></span>
+            <span class="sf-switch-copy">
+              <strong>Exhibit footprints</strong>
+              <small>SF, Bay Area, Sacramento &amp; SJC bounds</small>
+            </span>
+          </label>
+          <label class="sf-switch">
+            <input type="checkbox" data-layer="cities" checked>
+            <span class="sf-switch-track" aria-hidden="true"></span>
+            <span class="sf-switch-copy">
+              <strong>City &amp; region labels</strong>
+              <small>Cities &amp; linked nested exhibits</small>
+            </span>
+          </label>
+          <label class="sf-switch">
+            <input type="checkbox" data-layer="landmarks" checked>
+            <span class="sf-switch-track" aria-hidden="true"></span>
+            <span class="sf-switch-copy">
+              <strong>Natural landmarks</strong>
+              <small>Peaks, valleys, deserts &amp; coast</small>
+            </span>
+          </label>
+          <label class="sf-switch">
+            <input type="checkbox" data-layer="weather">
+            <span class="sf-switch-track" aria-hidden="true"></span>
+            <span class="sf-switch-copy">
+              <strong>Weather patterns</strong>
+              <small>Live weather · Open-Meteo (24-pt air mass &amp; wind)</small>
+            </span>
+          </label>
+        </div>
+      </details>
+
+      <div class="cal-view" role="group" aria-label="Region views">
+        <button type="button" class="sf-btn sf-seg" data-cal="state" aria-pressed="true">Statewide</button>
+        <button type="button" class="sf-btn sf-seg" data-cal="norcal" aria-pressed="false">NorCal</button>
+        <button type="button" class="sf-btn sf-seg" data-cal="bay" aria-pressed="false">Bay Area</button>
+        <button type="button" class="sf-btn sf-seg" data-cal="valley" aria-pressed="false">Central Valley</button>
+        <button type="button" class="sf-btn sf-seg" data-cal="socal" aria-pressed="false">SoCal</button>
+      </div>
+
+      <form id="cal-search-form" class="sf-search" role="search">
+        <input id="cal-search" type="search" placeholder="Search places or routes…" autocomplete="off" spellcheck="false" aria-label="Search California cities, highways, exhibits, and landmarks" list="cal-search-list">
+        <datalist id="cal-search-list"></datalist>
+        <button type="submit" class="sf-btn sf-search-btn">Go</button>
+      </form>
+    </div>
+
+    <section id="details" class="sf-details" hidden aria-label="Map information">
+      <div class="sf-details-grid">
+        <div class="sf-details-main">
+          <p class="sf-sun-line" id="cal-sun-line">Calculating Pacific solar position…</p>
+          <p class="sf-details-copy">One 3D California miniature with focused views for Statewide, Northern California, Bay Area, Central Valley, and Southern California, real Pacific sunlight, progressive highways, and opt-in live weather.</p>
+          <p class="sf-details-meta">Illustrative terrain · AWS Terrain Tiles · OpenStreetMap / Overture · ESA WorldCover · Live weather · Open-Meteo</p>
+          <p class="sf-details-credit">Created by Justin Terranova</p>
+        </div>
+        <nav class="sf-details-links" aria-label="Detailed city miniatures">
+          <span class="sf-popover-heading">City miniatures</span>
+          <a href="/sf/">San Francisco <span aria-hidden="true">→</span></a>
+          <a href="/sacramento/">Sacramento <span aria-hidden="true">→</span></a>
+          <a href="/sjc/">San Jose Airport <span aria-hidden="true">→</span></a>
+        </nav>
+      </div>
+    </section>
+  </header>
+
+  <div id="cal-search-feedback" class="sf-toast" role="status" aria-live="polite" hidden></div>
+  <div id="cal-weather-badge" class="sf-weather-badge" role="status" aria-live="polite" hidden></div>
+
+  <main id="cal-stage" data-view="state">
+    <p role="status" id="cal-status">Building California terrain…</p>
+  </main>
+
+  <a id="cal-step-in" class="sf-step-in" hidden href="#"></a>
+
+  <div id="cal-dock" class="sf-dock" role="group" aria-label="Camera controls">
+    <button type="button" class="sf-btn" data-cam-mode="tilted" aria-pressed="true">Tilted</button>
+    <button type="button" class="sf-btn" data-cam-mode="top" aria-pressed="false">Top-down</button>
+    <div class="sf-move-wrap">
+      <button type="button" id="cal-move-toggle" class="sf-btn" aria-expanded="false" aria-controls="cal-move-panel">Move</button>
+      <div id="cal-move-panel" class="sf-popover sf-move-panel" hidden role="region" aria-label="Pan and tilt controls">
+        <div class="sf-move-section">
+          <span class="sf-popover-heading">Pan</span>
+          <div class="sf-dpad">
+            <span></span>
+            <button type="button" class="sf-btn sf-pad-btn" data-move="pan-n" aria-label="Pan north">↑</button>
+            <span></span>
+            <button type="button" class="sf-btn sf-pad-btn" data-move="pan-w" aria-label="Pan west">←</button>
+            <button type="button" class="sf-btn sf-pad-btn" data-move="pan-s" aria-label="Pan south">↓</button>
+            <button type="button" class="sf-btn sf-pad-btn" data-move="pan-e" aria-label="Pan east">→</button>
+          </div>
+        </div>
+        <div class="sf-move-section">
+          <span class="sf-popover-heading">Tilt &amp; turn</span>
+          <div class="sf-tilt-grid">
+            <button type="button" class="sf-btn sf-pad-btn" data-move="turn-l" aria-label="Turn left">↺ Left</button>
+            <button type="button" class="sf-btn sf-pad-btn" data-move="turn-r" aria-label="Turn right">Right ↻</button>
+            <button type="button" class="sf-btn sf-pad-btn" data-move="tilt-up" aria-label="Tilt higher">Higher</button>
+            <button type="button" class="sf-btn sf-pad-btn" data-move="tilt-down" aria-label="Tilt lower">Lower</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button type="button" id="cal-reset-view" class="sf-btn">Reset view</button>
+  </div>
+
+  <div id="cal-zoom" class="sf-zoom" role="group" aria-label="Zoom">
+    <button type="button" class="sf-btn" data-cal-zoom="in" aria-label="Zoom in">+</button>
+    <button type="button" class="sf-btn" data-cal-zoom="out" aria-label="Zoom out">−</button>
+  </div>
+
+  <footer id="cal-note">Created by Justin Terranova · Illustrative terrain · AWS · OSM · WorldCover</footer>
+
+  <script type="module" src="./model.js?v=unified-dec10"></script>
+</body>
+</html>

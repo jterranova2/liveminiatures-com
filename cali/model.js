@@ -1,158 +1,2964 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { buildCaliforniaScene } from './scene-dec10.js?v=state-black-dec10';
-const stage=document.querySelector('#cal-stage'), status=document.querySelector('#cal-status');
-const frame={step:1.75,w:541,h:618,x:-460,z:-548,texW:3584*.2636,texH:4096*.2636};
-const deg=Math.PI/180;
-const find=(lat,lon)=>[(lon+119.4)*111.32*Math.cos(37.2*deg),(37.2-lat)*110.57];
-const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,5,5000);
-const [a,z]=find(37.3,-119.6);
-const stopReduced=matchMedia('(prefers-reduced-motion: reduce)');
-let controls,renderer;
-try{
- renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
- renderer.outputColorSpace=T.SRGBColorSpace;
- const el=renderer.domElement;el.setAttribute('aria-label','Interactive 3D California terrain');stage.append(el);
- controls=new OrbitControls(camera,el);controls.enableDamping=true;controls.minZoom=.55;controls.maxZoom=6;
- controls.minPolarAngle=0;controls.maxPolarAngle=1.22;controls.listenToKeyEvents(el);el.tabIndex=0;
- const [res,land]=await Promise.all([fetch('./height.bin'),new T.TextureLoader().loadAsync('./land.webp')]);
- if(!res.ok)throw Error();const height=new Int16Array(await res.arrayBuffer());if(height.length!==frame.w*frame.h)throw Error();
- land.flipY=false;land.colorSpace=T.SRGBColorSpace;land.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);land.needsUpdate=true;
- const {board, framingPoints, terrainPositions, sampleElev, applyAstronomicalLighting}=buildCaliforniaScene(scene,height,land);
- let lastLightingMinute=-1;
- const regions=[
-   ['Pacific Ocean',35.35,-122.7,'ocean'],
-   ['Sierra Nevada',37.45,-118.72,'land'],
-   ['Mojave Desert',35.1,-116.45,'land'],
- ].map(([name,lat,lon,kind])=>{
-   const [x,z]=find(lat,lon);
-   const el=document.createElement('span');
-   el.className='cal-region '+kind;
-   el.textContent=name;
-   el.hidden=true;
-   stage.append(el);
-   const terrain=sampleElev(x,z);
-   return {el,pos:new T.Vector3(x,terrain+5,z)};
- });
- const landmarks=[['San Francisco',37.7749,-122.4194,'/sf/'],['Sacramento',38.5816,-121.4944,'/sacramento/'],['Los Angeles',34.0522,-118.2437],['San Diego',32.7157,-117.1611],['Fresno',36.7378,-119.7871],['Redding',40.5865,-122.3917]];
- for(const v of landmarks){const [x,y]=find(v[1],v[2]);const el=document.createElement(v[3]?'a':'span');el.className='cal-pin';el.textContent=v[0];if(v[3])el.href=v[3];stage.append(el);v[4]=el;v[5]=new T.Vector3(x,sampleElev(x,y)+4,y);}
- let view='state';
- const offset=new T.Vector3(),select=document.querySelector('#cal-view');
- const stateCenter=new T.Vector3();
- let stateZoom=1;
- const now=()=>performance.now();
- let flight,dirty=true,wasMoving=false;
- function fit(){
-   const w=stage.clientWidth,ht=stage.clientHeight;if(!w||!ht)return;
-   const narrow=w<640;
-   offset.setFromSphericalCoords(1000,narrow ? .44 : .48,narrow ? -.10 : -.18);
-   const ratio=w/ht,probe=new T.OrthographicCamera(-1,1,1,-1,5,5000);
-   probe.position.copy(offset);probe.lookAt(0,0,0);probe.updateMatrixWorld();
-   let x=0,y=0;
-   const v=new T.Vector3();
-   for(let i=0;i<framingPoints.length;i+=3){
-     v.set(framingPoints[i]-a,framingPoints[i+1],framingPoints[i+2]-z).applyMatrix4(probe.matrixWorldInverse);
-     x=Math.max(x,Math.abs(v.x));y=Math.max(y,Math.abs(v.y));
-   }
-   const size=Math.max(2*(y+54),2*(x+46)/ratio);
-   camera.left=-size*ratio/2;camera.right=size*ratio/2;camera.top=size/2;camera.bottom=-size/2;
-   // Center the projected terrain bounds within the stage, independent of board framing.
-   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
-   for(let i=0;i<terrainPositions.length;i+=3){
-     v.set(terrainPositions[i]-a,terrainPositions[i+1],terrainPositions[i+2]-z).applyMatrix4(probe.matrixWorldInverse);
-     minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);
-     minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y);
-   }
-   const insetX=narrow?20:40,insetY=58;
-   stateZoom=Math.min(
-     (w-2*Math.min(insetX,w*.12))*size*ratio/(w*(maxX-minX)),
-     (ht-2*Math.min(insetY,ht*.18))*size/(ht*(maxY-minY))
-   );
-   const center=v.set((minX+maxX)/2,(minY+maxY)/2,0).applyQuaternion(probe.quaternion);
-   stateCenter.set(a+center.x,center.y,z+center.z);
-   camera.updateProjectionMatrix();renderer.setSize(w,ht);dirty=true;
- }
- function setPose(center,zoom){
-   controls.target.copy(center);camera.position.copy(center).add(offset);
-   camera.zoom=zoom;camera.updateProjectionMatrix();controls.update();dirty=true;
- }
- function home(which,initial=false){
-   view=which;select.value=which;stage.dataset.view=which;
-   board.visible=which==='bay';
-   const [x,y]=find(37.79,-122.24);
-   const target=which==='bay'?new T.Vector3(x,0,y):stateCenter.clone();
-   const zoom=which==='bay'?Math.max(3.2,Math.min(5,camera.right/92)):stateZoom;
-   if(initial)setPose(target,stopReduced.matches?zoom:.78);
-   if(stopReduced.matches){flight=null;setPose(target,zoom);return;}
-   const start=controls.target.clone(),pos=camera.position.clone().sub(start);
-   flight={time:now(),start,pos,target,from:camera.zoom,zoom,duration:initial?1050:640};
- }
- controls.addEventListener('change',()=>{dirty=true;});
- controls.addEventListener('start',()=>{flight=null;});
- el.addEventListener('lm:touchzoom',event=>{
-   event.preventDefault();
-   const prior=controls.zoomToCursor;
-   controls.zoomToCursor=true;
-   try {
-     el.dispatchEvent(new WheelEvent('wheel',{...event.detail,cancelable:true}));
-   } finally {
-     controls.zoomToCursor=prior;
-   }
- });
- new ResizeObserver(fit).observe(stage);
- select.addEventListener('change',()=>home(select.value));
- document.querySelector('#cal-reset').addEventListener('click',()=>home(view));
- const menu=document.querySelector('#cal-destinations');
- document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});
- menu.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus();}});
- document.querySelectorAll('[data-cal-zoom]').forEach(e=>e.onclick=()=>{flight=null;camera.zoom=T.MathUtils.clamp(camera.zoom*(e.dataset.calZoom==='in'?1.25:.8),.55,6);camera.updateProjectionMatrix();dirty=true;});
- const at=new T.Vector3(),delta=new T.Vector3(),p=new T.Vector3();
- renderer.setAnimationLoop(()=>{
-   if(document.hidden)return;
-   const lightingMinute=Math.floor(Date.now()/60000);
-   if(lightingMinute!==lastLightingMinute){
-     lastLightingMinute=lightingMinute;
-     stage.dataset.sky=applyAstronomicalLighting();
-     dirty=true;
-   }
-   if(flight){
-     const k=Math.min(1,(now()-flight.time)/flight.duration),e=k*k*(3-2*k);
-     at.lerpVectors(flight.start,flight.target,e);delta.lerpVectors(flight.pos,offset,e);
-     controls.target.copy(at);camera.position.copy(at).add(delta);
-     camera.zoom=T.MathUtils.lerp(flight.from,flight.zoom,e);camera.updateProjectionMatrix();dirty=true;
-     if(k===1)flight=null;
-   }
-   wasMoving=controls.update();if(!dirty&&!wasMoving)return;dirty=false;renderer.render(scene,camera);
-   const used=[];
-   for(const [name,,,,el,pos] of landmarks){
-     p.copy(pos).project(camera);
-     const x=(p.x+1)*stage.clientWidth/2,y=(1-p.y)*stage.clientHeight/2;
-     const textWidth=Math.ceil(name.length*6.3+20);
-     let direction='',dy=0;
-     if(p.z<1&&p.z>-1&&x>=10&&x<=stage.clientWidth-10&&y>22&&y<stage.clientHeight-50){
-       for(const [side,lift] of [['right',0],['left',0],['right',-25],['left',-25]]){
-         const left=side==='right'?x:x-textWidth,right=left+textWidth;
-         if(left<5||right>stage.clientWidth-5||used.some(o=>left<o.right+5&&right>o.left-5&&Math.abs(y+lift-o.y)<23))continue;
-         direction=side;dy=lift;used.push({left,right,y:y+lift});break;
-       }
-     }
-     el.hidden=!direction;
-     if(direction){el.dataset.side=direction;el.classList.toggle('cal-lift',dy<0);el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y+dy)+'px) translate('+(direction==='left'?'-100%':'0')+',-50%)';}
-   }
-   // Keep contextual labels clear of city links and out of the close-up.
-   for(const {el,pos} of regions){
-     p.copy(pos).project(camera);
-     const x=(p.x+1)*stage.clientWidth/2,y=(1-p.y)*stage.clientHeight/2;
-     const halfWidth=el.textContent.length*3.9;
-     el.hidden=view!=='state'||camera.zoom>1.65||p.z>=1||p.z<=-1||
-       x-halfWidth<10||x+halfWidth>stage.clientWidth-10||y<20||y>stage.clientHeight-60||
-       used.some(o=>x-halfWidth<o.right+8&&x+halfWidth>o.left-8&&Math.abs(y-o.y)<27);
-     if(!el.hidden){
-       used.push({left:x-halfWidth,right:x+halfWidth,y});
-       el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-50%)';
-     }
-   }
- });
- controls.enableDamping=!stopReduced.matches;fit();home(view,true);status.hidden=true;stage.dataset.ready='true';
-}catch{status.textContent='3D is unavailable. You can still open Bay Area, San Francisco, or Sacramento above.';}
+import { createBayDetailController } from './bay-detail.js';
+
+const stage = document.querySelector('#cal-stage');
+const statusEl = document.querySelector('#cal-status');
+const headerEl = document.querySelector('#cal-tools');
+const infoToggle = document.querySelector('#cal-info-toggle');
+const detailsEl = document.querySelector('#details');
+const sunLineEl = document.querySelector('#cal-sun-line');
+const modePillEl = document.querySelector('#cal-mode-pill');
+const useCaseSelect = document.querySelector('#sf-use-case');
+const layersDetails = document.querySelector('#cal-layers');
+const layersCountEl = document.querySelector('#cal-layers-count');
+const roadsLevelEl = document.querySelector('#cal-roads-level');
+const layerInputs = [...document.querySelectorAll('[data-layer]')];
+const presetButtons = [...document.querySelectorAll('[data-cal]')];
+const camModeButtons = [...document.querySelectorAll('[data-cam-mode]')];
+const moveToggle = document.querySelector('#cal-move-toggle');
+const movePanel = document.querySelector('#cal-move-panel');
+const moveButtons = [...document.querySelectorAll('[data-move]')];
+const resetBtn = document.querySelector('#cal-reset-view');
+const zoomButtons = [...document.querySelectorAll('[data-cal-zoom]')];
+const stepInEl = document.querySelector('#cal-step-in');
+const searchForm = document.querySelector('#cal-search-form');
+const searchInput = document.querySelector('#cal-search');
+const searchList = document.querySelector('#cal-search-list');
+const searchFeedback = document.querySelector('#cal-search-feedback');
+const weatherBadge = document.querySelector('#cal-weather-badge');
+
+const DEG = Math.PI / 180;
+const SUN_LAT = 36.8;
+const SUN_LON = -119.5;
+
+// Matches height.bin (541x618 Int16) and land.webp statewide projection exactly
+const FRAME = {
+  step: 1.75,
+  w: 541,
+  h: 618,
+  x: -460,
+  z: -548,
+  texW: 3584 * 0.2636,
+  texH: 4096 * 0.2636,
+  elevScale: 0.0112,
+};
+
+const latLonToWorld = (lat, lon) => [
+  (lon + 119.4) * 111.32 * Math.cos(37.2 * DEG),
+  (37.2 - lat) * 110.57,
+];
+
+// Extensible nested-exhibit catalog (verified public coordinates & bounds only)
+const DETAIL_CATALOG = [
+  {
+    id: 'sf',
+    name: 'San Francisco',
+    shortName: 'San Francisco',
+    kind: 'exhibit',
+    tier: 'city',
+    center: [37.7749, -122.4194],
+    labelPos: [37.79, -122.47],
+    bounds: [[37.70, -122.52], [37.83, -122.35]],
+    url: '/sf/',
+    enterZoom: 3.1,
+    enterRadiusKm: 36,
+    cameraZoom: 4.9,
+    accent: 'mint',
+    accentHex: '#8ff5cf',
+    dashed: false,
+    note: 'Nested city miniature · San Francisco peninsula',
+    aliases: ['sf', 'san francisco', 'golden gate', 'presidio', 'city'],
+  },
+  {
+    id: 'sacramento',
+    name: 'Sacramento',
+    shortName: 'Sacramento',
+    kind: 'exhibit',
+    tier: 'city',
+    center: [38.5816, -121.4944],
+    labelPos: [38.5816, -121.4944],
+    bounds: [[38.48, -121.60], [38.68, -121.38]],
+    url: '/sacramento/',
+    enterZoom: 2.8,
+    enterRadiusKm: 48,
+    cameraZoom: 4.5,
+    accent: 'gold',
+    accentHex: '#f2ce94',
+    dashed: false,
+    note: 'Nested city miniature · American & Sacramento river confluence',
+    aliases: ['sac', 'sacramento', 'capitol', 'american river'],
+  },
+  {
+    id: 'sjc',
+    name: 'San Jose Airport',
+    shortName: 'San Jose Airport',
+    kind: 'exhibit',
+    tier: 'airport',
+    center: [37.3639, -121.9289],
+    labelPos: [37.34, -121.93],
+    bounds: [[37.33, -121.97], [37.40, -121.89]],
+    url: '/sjc/',
+    enterZoom: 3.8,
+    enterRadiusKm: 24,
+    cameraZoom: 5.2,
+    accent: 'gold',
+    accentHex: '#f2ce94',
+    dashed: false,
+    note: 'Nested airport miniature · Norman Y. Mineta San Jose International',
+    aliases: ['sjc', 'san jose airport', 'mineta', 'airport'],
+  },
+  {
+    id: 'bay-area',
+    name: 'Bay Area',
+    shortName: 'Bay Area',
+    kind: 'exhibit',
+    tier: 'region',
+    center: [37.785, -122.315],
+    labelPos: [38.05, -122.14],
+    bounds: [[37.31, -122.58], [38.22, -121.80]],
+    url: null,
+    enterZoom: 2.15,
+    enterRadiusKm: 84,
+    cameraZoom: 7.2,
+    accent: 'mint',
+    accentHex: '#8ed4c0',
+    dashed: true,
+    note: 'In-scene Bay Area preset (same terrain & camera, no reload)',
+    aliases: ['bay', 'bay area', 'sf bay area', 'oakland', 'berkeley', 'east bay', 'san mateo', 'silicon valley'],
+  },
+];
+
+// Public statewide California cities & iconic natural landmarks (WGS84)
+const REGIONAL_PLACES = [
+  { name: 'Los Angeles', lat: 34.0522, lon: -118.2437, layer: 'cities', kind: 'city', priority: 1.1, zoom: 3.4, note: 'Los Angeles Basin · Southern California', aliases: ['la', 'los angeles', 'socal', 'hollywood'] },
+  { name: 'San Diego', lat: 32.7157, lon: -117.1611, layer: 'cities', kind: 'city', priority: 1.2, zoom: 3.6, note: 'San Diego Bay · South Coast', aliases: ['sd', 'san diego'] },
+  { name: 'Fresno', lat: 36.7378, lon: -119.7871, layer: 'cities', kind: 'city', priority: 1.5, zoom: 3.2, note: 'Central San Joaquin Valley', aliases: ['fresno'] },
+  { name: 'Redding', lat: 40.5865, lon: -122.3917, layer: 'cities', kind: 'city', priority: 1.6, zoom: 3.4, note: 'Upper Sacramento River · Shasta Cascade', aliases: ['redding'] },
+  { name: 'Eureka', lat: 40.8021, lon: -124.1637, layer: 'cities', kind: 'city', priority: 1.7, zoom: 3.5, note: 'Humboldt Bay · North Coast', aliases: ['eureka', 'humboldt', 'arcata'] },
+  { name: 'Bakersfield', lat: 35.3733, lon: -119.0187, layer: 'cities', kind: 'city', priority: 1.9, zoom: 3.4, note: 'Southern San Joaquin Valley', aliases: ['bakersfield', 'kern'] },
+  { name: 'Santa Barbara', lat: 34.4208, lon: -119.6982, layer: 'cities', kind: 'city', priority: 1.95, zoom: 3.7, note: 'Santa Barbara Channel · South Central Coast', aliases: ['santa barbara', 'sb'] },
+  { name: 'Monterey', lat: 36.6002, lon: -121.8947, layer: 'cities', kind: 'city', priority: 2.0, zoom: 3.7, note: 'Monterey Bay · Central Coast', aliases: ['monterey', 'monterey bay', 'carmel'] },
+  { name: 'Palm Springs', lat: 33.8303, lon: -116.5453, layer: 'cities', kind: 'city', priority: 2.0, zoom: 3.6, note: 'Coachella Valley · Colorado Desert', aliases: ['palm springs', 'coachella', 'indio'] },
+  { name: 'San Jose', lat: 37.3382, lon: -121.8863, layer: 'cities', kind: 'city', priority: 2.3, zoom: 4.2, note: 'Santa Clara Valley · South Bay', aliases: ['san jose', 'sj', 'south bay'] },
+  { name: 'Oakland', lat: 37.8044, lon: -122.2712, layer: 'cities', kind: 'city', priority: 2.1, zoom: 10.5, minZoom: 4.5, note: 'East Bay shoreline', aliases: ['oakland', 'east bay'] },
+  { name: 'Berkeley', lat: 37.8715, lon: -122.2730, layer: 'cities', kind: 'city', priority: 2.2, zoom: 11.2, minZoom: 5.5, note: 'East Bay · UC Berkeley & Campanile', aliases: ['berkeley', 'uc berkeley', 'campanile'] },
+  { name: 'San Mateo', lat: 37.5630, lon: -122.3255, layer: 'cities', kind: 'city', priority: 2.4, zoom: 10.2, minZoom: 5.5, note: 'Mid-Peninsula shoreline', aliases: ['san mateo', 'peninsula'] },
+  { name: 'Santa Rosa', lat: 38.4404, lon: -122.7141, layer: 'cities', kind: 'city', priority: 2.5, zoom: 3.7, note: 'Sonoma County · North Bay', aliases: ['santa rosa', 'sonoma', 'north bay'] },
+  { name: 'San Luis Obispo', lat: 35.2828, lon: -120.6596, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.8, note: 'Central Coast', aliases: ['san luis obispo', 'slo'] },
+  { name: 'Riverside', lat: 33.9806, lon: -117.3755, layer: 'cities', kind: 'city', priority: 2.7, zoom: 3.9, note: 'Inland Empire', aliases: ['riverside', 'san bernardino', 'inland empire'] },
+  { name: 'Stockton', lat: 37.9577, lon: -121.2908, layer: 'cities', kind: 'city', priority: 2.7, zoom: 3.9, note: 'San Joaquin Delta gateway', aliases: ['stockton'] },
+  { name: 'Chico', lat: 39.7285, lon: -121.8375, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.6, note: 'Northern Sacramento Valley', aliases: ['chico'] },
+  { name: 'El Centro', lat: 32.7920, lon: -115.5631, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.7, note: 'Imperial Valley', aliases: ['el centro', 'imperial valley'] },
+
+  { name: 'Sierra Nevada', lat: 37.45, lon: -118.85, layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 1.7, zoom: 2.3, note: '400-mile granite mountain range along eastern California', aliases: ['sierra', 'sierra nevada', 'sierras'] },
+  { name: 'Lake Tahoe', lat: 39.0968, lon: -120.0324, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 1.7, zoom: 3.8, note: 'Alpine lake · Northern Sierra crest', aliases: ['tahoe', 'lake tahoe'] },
+  { name: 'Mount Shasta', lat: 41.4092, lon: -122.1949, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 3.8, note: '14,179 ft stratovolcano · Cascade Range', aliases: ['mt shasta', 'mount shasta', 'shasta'] },
+  { name: 'Mount Whitney', lat: 36.5786, lon: -118.2920, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 3.9, note: '14,505 ft · Highest summit in the contiguous U.S.', aliases: ['mt whitney', 'mount whitney', 'whitney'] },
+  { name: 'Death Valley', lat: 36.2419, lon: -116.8258, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 1.8, zoom: 3.5, note: 'Badwater Basin (-282 ft) · Eastern Mojave', aliases: ['death valley', 'badwater'] },
+  { name: 'Yosemite', lat: 37.7456, lon: -119.5936, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.9, zoom: 3.8, note: 'Glacial valley · Central Sierra Nevada', aliases: ['yosemite', 'yosemite valley', 'half dome', 'tioga'] },
+  { name: 'Big Sur', lat: 36.2704, lon: -121.8081, layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 2.1, zoom: 3.8, note: 'Santa Lucia Range meeting the Pacific along CA-1', aliases: ['big sur', 'santa lucia'] },
+  { name: 'Mojave Desert', lat: 35.01, lon: -115.95, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 2.0, zoom: 2.7, note: 'High desert basin · Southeastern California', aliases: ['mojave', 'mojave desert', 'barstow'] },
+  { name: 'Pacific Ocean', lat: 35.80, lon: -123.35, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.2, zoom: 1.8, note: 'Eastern Pacific continental shelf', aliases: ['pacific', 'pacific ocean', 'ocean'] },
+  { name: 'Channel Islands', lat: 34.01, lon: -119.77, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 3.5, note: 'Southern California Bight archipelago', aliases: ['channel islands', 'santa cruz island', 'catalina'] },
+  { name: 'Central Valley', lat: 37.05, lon: -120.42, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 2.4, zoom: 2.35, note: 'Sacramento & San Joaquin agricultural trough', aliases: ['central valley', 'san joaquin valley', 'sacramento valley'] },
+  { name: 'Salton Sea', lat: 33.32, lon: -115.84, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.5, zoom: 3.5, note: 'Rift lake below sea level · Imperial & Coachella valleys', aliases: ['salton sea', 'salton'] },
+  { name: 'Lassen Peak', lat: 40.4882, lon: -121.5050, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.6, zoom: 3.8, note: '10,457 ft volcanic dome · Southern Cascades', aliases: ['lassen', 'lassen peak', 'mt lassen'] },
+  { name: 'Coast Ranges', lat: 39.35, lon: -123.15, layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 2.6, zoom: 2.6, note: 'Northern California coastal mountains', aliases: ['coast ranges', 'mendocino'] },
+  { name: 'Transverse Ranges', lat: 34.36, lon: -117.75, layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 2.7, zoom: 3.1, note: 'East–west San Gabriel & San Bernardino mountains', aliases: ['transverse ranges', 'san gabriel', 'san bernardino mountains'] },
+];
+
+// Searchable highway corridors (zero outbound requests)
+const HIGHWAY_SEARCH_ENTRIES = [
+  { id: 'hwy-i5', name: 'I-5', lat: 36.85, lon: -120.72, zoom: 1.65, note: 'Interstate 5 · Oregon border to San Diego', aliases: ['i-5', 'i5', 'interstate 5', '5'] },
+  { id: 'hwy-us101', name: 'US-101', lat: 36.40, lon: -121.40, zoom: 1.85, note: 'US Highway 101 · Eureka through San Francisco to Los Angeles', aliases: ['us-101', 'us101', '101', 'highway 101'] },
+  { id: 'hwy-i80', name: 'I-80', lat: 38.62, lon: -121.35, zoom: 2.65, note: 'Interstate 80 · San Francisco through Sacramento & Donner Pass to Nevada', aliases: ['i-80', 'i80', 'interstate 80', '80'] },
+  { id: 'hwy-ca99', name: 'CA-99', lat: 36.95, lon: -119.95, zoom: 2.25, note: 'State Route 99 · Central Valley spine (Red Bluff to Bakersfield)', aliases: ['ca-99', 'ca99', 'sr-99', '99', 'highway 99'] },
+  { id: 'hwy-i10', name: 'I-10', lat: 33.85, lon: -116.50, zoom: 2.55, note: 'Interstate 10 · Santa Monica & Los Angeles through Palm Springs to Arizona', aliases: ['i-10', 'i10', 'interstate 10', '10'] },
+  { id: 'hwy-i15', name: 'I-15', lat: 34.62, lon: -117.28, zoom: 2.45, note: 'Interstate 15 · San Diego through Cajon Pass & Barstow to Nevada', aliases: ['i-15', 'i15', 'interstate 15', '15'] },
+  { id: 'hwy-ca1', name: 'CA-1', lat: 36.25, lon: -121.80, zoom: 2.65, note: 'Pacific Coast Highway (CA-1) · Mendocino, Big Sur & Malibu coast', aliases: ['ca-1', 'ca1', 'sr-1', 'pch', 'pacific coast highway', 'highway 1', '1'] },
+  { id: 'hwy-i40', name: 'I-40', lat: 34.78, lon: -115.65, zoom: 2.65, note: 'Interstate 40 · Barstow across the Mojave Desert to Needles', aliases: ['i-40', 'i40', 'interstate 40', '40'] },
+  { id: 'hwy-us395', name: 'US-395', lat: 37.35, lon: -118.42, zoom: 2.45, note: 'US Highway 395 · Eastern Sierra scenic corridor', aliases: ['us-395', 'us395', '395', 'highway 395'] },
+  { id: 'hwy-i8', name: 'I-8', lat: 32.78, lon: -116.05, zoom: 2.85, note: 'Interstate 8 · San Diego across Imperial Valley to Arizona', aliases: ['i-8', 'i8', 'interstate 8', '8'] },
+];
+
+// Progressive Zoom-Dependent California Highway & Regional Road Corridors (verified public WGS84)
+const ROAD_TIER_1 = [
+  // I-5: Full state Oregon border -> Redding -> Sacramento -> Stockton -> Kettleman -> Grapevine -> LA -> San Diego
+  [
+    [42.00, -122.62], [41.73, -122.63], [41.31, -122.31], [40.59, -122.36], [40.18, -122.23],
+    [39.52, -122.19], [38.94, -122.02], [38.68, -121.77], [38.58, -121.50], [38.13, -121.37],
+    [37.96, -121.31], [37.74, -121.42], [37.06, -121.02], [36.22, -120.22], [35.72, -119.72],
+    [35.03, -118.95], [34.83, -118.88], [34.43, -118.58], [34.05, -118.23], [33.83, -117.92],
+    [33.50, -117.66], [33.19, -117.37], [32.72, -117.16], [32.54, -117.03],
+  ],
+  // US-101: Eureka -> Ukiah -> Santa Rosa -> SF -> San Jose -> Salinas -> SLO -> Santa Barbara -> LA
+  [
+    [41.99, -124.20], [41.20, -124.08], [40.80, -124.16], [40.10, -123.79], [39.42, -123.35],
+    [39.15, -123.20], [38.61, -122.87], [38.44, -122.71], [38.23, -122.63], [37.97, -122.52],
+    [37.82, -122.48], [37.77, -122.42], [37.56, -122.31], [37.35, -121.90], [37.01, -121.57],
+    [36.68, -121.65], [36.21, -121.13], [35.63, -120.69], [35.28, -120.66], [34.95, -120.43],
+    [34.47, -120.22], [34.42, -119.70], [34.27, -119.27], [34.17, -118.85], [34.06, -118.24],
+  ],
+  // I-80: SF -> Oakland -> Vallejo -> Davis -> Sacramento -> Auburn -> Truckee -> NV
+  [
+    [37.78, -122.41], [37.82, -122.30], [37.88, -122.31], [38.10, -122.24], [38.25, -122.04],
+    [38.36, -121.98], [38.54, -121.74], [38.59, -121.49], [38.75, -121.28], [38.90, -121.07],
+    [39.22, -120.73], [39.32, -120.33], [39.33, -120.18], [39.45, -120.00],
+  ],
+  // CA-99: Red Bluff -> Chico -> Yuba City -> Sacramento -> Stockton -> Modesto -> Fresno -> Bakersfield -> Wheeler Ridge
+  [
+    [40.17, -122.22], [39.73, -121.84], [39.36, -121.69], [39.14, -121.62], [38.75, -121.55],
+    [38.57, -121.47], [38.41, -121.38], [38.13, -121.26], [37.96, -121.26], [37.64, -121.00],
+    [37.30, -120.48], [36.96, -120.06], [36.74, -119.79], [36.21, -119.34], [35.77, -119.25],
+    [35.37, -119.02], [35.01, -118.96],
+  ],
+  // I-10: Santa Monica / LA -> San Bernardino -> Banning -> Palm Springs / Indio -> Blythe / AZ
+  [
+    [34.01, -118.49], [34.04, -118.25], [34.07, -117.85], [34.07, -117.30], [33.93, -116.88],
+    [33.89, -116.54], [33.72, -116.21], [33.71, -115.40], [33.61, -114.60],
+  ],
+  // I-15: San Diego -> Escondido -> Temecula -> Corona -> Cajon Pass -> Victorville -> Barstow -> Baker -> NV
+  [
+    [32.72, -117.12], [32.96, -117.11], [33.12, -117.09], [33.49, -117.15], [33.87, -117.56],
+    [34.12, -117.50], [34.31, -117.45], [34.53, -117.31], [34.90, -117.02], [35.26, -116.07],
+    [35.61, -115.39],
+  ],
+  // I-40: Barstow -> Ludlow -> Fenner -> Needles / AZ
+  [
+    [34.89, -117.01], [34.72, -116.16], [34.75, -115.63], [34.82, -115.17], [34.84, -114.61],
+  ],
+  // US-395: Alturas -> Susanville -> NV border -> Bridgeport -> Mono Lake -> Mammoth -> Bishop -> Lone Pine -> Ridgecrest -> Cajon/I-15
+  [
+    [41.99, -120.30], [41.49, -120.54], [40.42, -120.32], [39.77, -120.00], [38.68, -119.51],
+    [38.25, -119.23], [37.96, -119.12], [37.65, -118.88], [37.36, -118.40], [36.80, -118.20],
+    [36.60, -118.06], [36.02, -117.95], [35.64, -117.81], [34.99, -117.54], [34.42, -117.41],
+  ],
+  // I-8: San Diego -> Alpine -> Ocotillo -> El Centro -> Yuma / AZ
+  [
+    [32.76, -117.21], [32.80, -116.95], [32.83, -116.77], [32.74, -116.25], [32.74, -115.99],
+    [32.78, -115.56], [32.73, -114.72],
+  ],
+];
+
+const ROAD_TIER_2 = [
+  // CA-1: Full Pacific Coast Highway (Mendocino -> SF -> Santa Cruz -> Big Sur -> Morro Bay -> Malibu -> Orange County)
+  [
+    [39.86, -123.72], [39.44, -123.80], [38.91, -123.69], [38.51, -123.24], [38.33, -123.04],
+    [38.07, -122.81], [37.90, -122.64], [37.76, -122.50], [37.46, -122.44], [37.11, -122.30],
+    [36.97, -122.03], [36.80, -121.79], [36.60, -121.89], [36.27, -121.81], [35.87, -121.45],
+    [35.64, -121.18], [35.37, -120.85], [35.12, -120.62], [34.64, -120.46], [34.47, -120.22],
+    [34.20, -119.19], [34.03, -118.78], [34.01, -118.49], [33.77, -118.18], [33.54, -117.78],
+    [33.46, -117.70],
+  ],
+  // US-50: Sacramento -> Placerville -> South Lake Tahoe
+  [[38.56, -121.48], [38.64, -121.21], [38.73, -120.80], [38.77, -120.38], [38.82, -120.03], [38.93, -119.98]],
+  // CA-58: Bakersfield -> Tehachapi -> Mojave -> Kramer Junction -> Barstow
+  [[35.36, -119.02], [35.13, -118.45], [35.05, -118.17], [34.99, -117.54], [34.90, -117.02]],
+  // CA-14: Santa Clarita / LA -> Palmdale -> Lancaster -> Mojave -> US-395
+  [[34.34, -118.50], [34.58, -118.12], [34.70, -118.14], [35.05, -118.17], [35.37, -117.99], [35.65, -117.83]],
+  // CA-17: San Jose -> Los Gatos -> Santa Cruz
+  [[37.33, -121.93], [37.22, -121.98], [37.13, -121.99], [37.05, -122.01], [36.98, -122.02]],
+  // CA-152: Gilroy -> Pacheco Pass -> Los Banos -> Chowchilla / CA-99
+  [[37.01, -121.57], [37.06, -121.22], [37.06, -120.85], [37.11, -120.26]],
+  // CA-46: Cambria -> Paso Robles -> Cholame -> Lost Hills -> Famoso / CA-99
+  [[35.56, -121.08], [35.63, -120.69], [35.72, -120.29], [35.62, -119.69], [35.60, -119.20]],
+  // CA-299: Eureka / Arcata -> Weaverville -> Redding -> Burney -> Alturas
+  [[40.88, -124.08], [40.94, -123.63], [40.73, -122.94], [40.59, -122.39], [40.88, -121.66], [41.49, -120.54]],
+  // CA-120: Manteca -> Oakdale -> Groveland -> Yosemite / Tioga Pass -> Lee Vining
+  [[37.80, -121.22], [37.77, -120.85], [37.84, -120.23], [37.80, -119.85], [37.88, -119.35], [37.91, -119.26], [37.96, -119.12]],
+  // CA-41: Morro Bay -> Atascadero -> Kettleman City -> Fresno -> Oakhurst -> Yosemite South
+  [[35.37, -120.85], [35.49, -120.67], [35.99, -119.96], [36.32, -119.79], [36.74, -119.79], [37.33, -119.65], [37.50, -119.63]],
+  // I-580: Marin -> Oakland -> Livermore -> Tracy -> I-5
+  [[37.95, -122.49], [37.93, -122.36], [37.81, -122.26], [37.69, -122.08], [37.70, -121.93], [37.69, -121.77], [37.74, -121.54], [37.74, -121.32]],
+  // I-680: Fairfield -> Benicia -> Walnut Creek -> Dublin -> Fremont -> San Jose
+  [[38.24, -122.12], [38.05, -122.14], [37.90, -122.06], [37.70, -121.92], [37.54, -121.94], [37.34, -121.88]],
+  // I-880: Oakland -> Hayward -> Fremont -> San Jose
+  [[37.82, -122.29], [37.75, -122.21], [37.65, -122.11], [37.52, -121.98], [37.35, -121.91]],
+];
+
+const ROAD_TIER_3 = [
+  // I-280: SF -> Daly City -> Woodside -> Cupertino -> San Jose
+  [[37.77, -122.40], [37.71, -122.47], [37.57, -122.39], [37.43, -122.25], [37.33, -122.04], [37.32, -121.90]],
+  // I-405: San Fernando / I-5 -> Sepulveda Pass -> West LA -> LAX -> Long Beach -> Irvine -> I-5
+  [[34.30, -118.48], [34.16, -118.47], [34.05, -118.45], [33.94, -118.37], [33.83, -118.21], [33.76, -118.08], [33.68, -117.88], [33.64, -117.74]],
+  // I-210: Sylmar / I-5 -> Pasadena -> Azusa -> Rancho Cucamonga -> San Bernardino -> Redlands
+  [[34.31, -118.48], [34.21, -118.22], [34.15, -118.14], [34.13, -117.91], [34.12, -117.58], [34.13, -117.30], [34.06, -117.18]],
+  // CA-91: Gardena -> Bellflower -> Anaheim -> Corona -> Riverside
+  [[33.87, -118.29], [33.88, -118.12], [33.85, -117.91], [33.88, -117.57], [33.98, -117.37]],
+  // CA-24: Oakland -> Caldecott -> Orinda -> Walnut Creek
+  [[37.82, -122.27], [37.85, -122.22], [37.88, -122.18], [37.90, -122.07]],
+  // CA-4: Hercules -> Martinez -> Concord -> Antioch -> Brentwood -> Stockton
+  [[38.01, -122.27], [38.01, -122.13], [38.02, -121.98], [38.00, -121.81], [37.93, -121.69], [37.95, -121.31]],
+  // CA-92: Half Moon Bay -> San Mateo Bridge -> Hayward
+  [[37.46, -122.43], [37.55, -122.30], [37.59, -122.22], [37.63, -122.11]],
+  // CA-84: San Gregorio -> Woodside -> Dumbarton Bridge -> Fremont -> Livermore
+  [[37.33, -122.39], [37.44, -122.23], [37.50, -122.12], [37.56, -121.99], [37.65, -121.81]],
+  // CA-160: Delta River Road (Antioch -> Rio Vista -> Walnut Grove -> Sacramento)
+  [[38.02, -121.75], [38.15, -121.69], [38.16, -121.61], [38.24, -121.51], [38.38, -121.50], [38.55, -121.50]],
+  // CA-74: San Juan Capistrano -> Lake Elsinore -> Hemet -> Palm Desert
+  [[33.50, -117.66], [33.66, -117.33], [33.75, -116.97], [33.71, -116.65], [33.72, -116.38]],
+  // CA-78: Oceanside -> Escondido -> Ramona -> Julian -> Ocotillo Wells -> Brawley
+  [[33.19, -117.36], [33.14, -117.08], [33.04, -116.87], [33.08, -116.60], [33.14, -116.13], [32.98, -115.53]],
+];
+
+const HIGHWAY_SHIELDS = [
+  { label: '5', interstate: true, lat: 39.65, lon: -122.20 },
+  { label: '5', interstate: true, lat: 36.18, lon: -120.20 },
+  { label: '5', interstate: true, lat: 33.42, lon: -117.61 },
+  { label: '101', interstate: false, lat: 39.35, lon: -123.31 },
+  { label: '101', interstate: false, lat: 35.75, lon: -120.72 },
+  { label: '80', interstate: true, lat: 38.94, lon: -121.02 },
+  { label: '99', interstate: false, lat: 37.35, lon: -120.52 },
+  { label: '99', interstate: false, lat: 35.85, lon: -119.28 },
+  { label: '10', interstate: true, lat: 33.71, lon: -115.55 },
+  { label: '15', interstate: true, lat: 35.12, lon: -116.45 },
+  { label: '40', interstate: true, lat: 34.77, lon: -115.65 },
+  { label: '395', interstate: false, lat: 37.42, lon: -118.42 },
+  { label: '8', interstate: true, lat: 32.76, lon: -116.05 },
+];
+
+// Public Open-Meteo 24-point statewide California weather network
+const WEATHER_STATIONS = [
+  { id: 'eureka', short: 'Eureka', lat: 40.80, lon: -124.16, pin: true },
+  { id: 'redding', short: 'Redding', lat: 40.59, lon: -122.39, pin: true },
+  { id: 'mt-shasta', short: 'Mt Shasta', lat: 41.31, lon: -122.31, pin: false },
+  { id: 'chico', short: 'Chico', lat: 39.73, lon: -121.84, pin: false },
+  { id: 'tahoe', short: 'Tahoe', lat: 39.10, lon: -120.03, pin: true },
+  { id: 'santa-rosa', short: 'Santa Rosa', lat: 38.44, lon: -122.71, pin: false },
+  { id: 'sacramento', short: 'Sac', lat: 38.58, lon: -121.49, pin: true },
+  { id: 'sf', short: 'SF', lat: 37.77, lon: -122.42, pin: true },
+  { id: 'oakland', short: 'Oakland', lat: 37.80, lon: -122.27, pin: false },
+  { id: 'san-jose', short: 'San Jose', lat: 37.34, lon: -121.89, pin: false },
+  { id: 'monterey', short: 'Monterey', lat: 36.60, lon: -121.89, pin: true },
+  { id: 'fresno', short: 'Fresno', lat: 36.74, lon: -119.79, pin: true },
+  { id: 'yosemite', short: 'Yosemite', lat: 37.75, lon: -119.59, pin: false },
+  { id: 'mammoth', short: 'Mammoth', lat: 37.65, lon: -118.97, pin: false },
+  { id: 'bakersfield', short: 'Bakersfield', lat: 35.37, lon: -119.02, pin: true },
+  { id: 'slo', short: 'SLO', lat: 35.28, lon: -120.66, pin: false },
+  { id: 'santa-barbara', short: 'Santa Barbara', lat: 34.42, lon: -119.70, pin: true },
+  { id: 'la', short: 'LA', lat: 34.05, lon: -118.24, pin: true },
+  { id: 'riverside', short: 'Riverside', lat: 33.98, lon: -117.38, pin: false },
+  { id: 'palm-springs', short: 'Palm Springs', lat: 33.83, lon: -116.55, pin: true },
+  { id: 'barstow', short: 'Barstow', lat: 34.90, lon: -117.02, pin: false },
+  { id: 'death-valley', short: 'Death Valley', lat: 36.46, lon: -116.87, pin: true },
+  { id: 'san-diego', short: 'San Diego', lat: 32.72, lon: -117.16, pin: true },
+  { id: 'el-centro', short: 'El Centro', lat: 32.79, lon: -115.56, pin: false },
+];
+
+const WEATHER_CACHE_KEY = 'cali_openmeteo_v1';
+const WEATHER_TTL_MS = 10 * 60 * 1000;
+
+const USE_PREV_OPENING = new URLSearchParams(location.search).get('opening') === 'prev';
+const IS_NARROW = window.innerWidth < 640;
+const REGION_PRESETS = {
+  state: USE_PREV_OPENING
+    ? { lat: 37.15, lon: -119.45, zoom: 1.0, polar: 0.36, azimuth: 0 }
+    : (IS_NARROW
+      ? { lat: 37.20, lon: -119.40, zoom: 0.88, polar: 0.44, azimuth: -0.10 }
+      : { lat: 37.30, lon: -119.35, zoom: 0.90, polar: 0.46, azimuth: -0.15 }),
+  norcal: IS_NARROW
+    ? { lat: 39.25, lon: -121.85, zoom: 1.85, polar: 0.44, azimuth: -0.10 }
+    : { lat: 39.20, lon: -121.85, zoom: 2.05, polar: 0.48, azimuth: -0.16 },
+  bay: IS_NARROW
+    ? { lat: 37.785, lon: -122.330, zoom: 9.2, polar: 0.82, azimuth: -0.34 }
+    : { lat: 37.785, lon: -122.315, zoom: 11.4, polar: 0.90, azimuth: -0.52 },
+  valley: IS_NARROW
+    ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
+    : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
+  socal: IS_NARROW
+    ? { lat: 33.85, lon: -117.75, zoom: 2.25, polar: 0.44, azimuth: -0.10 }
+    : { lat: 33.85, lon: -117.75, zoom: 2.50, polar: 0.50, azimuth: -0.18 },
+};
+
+// Focused geographic bounds per region chunk so labels outside the active chunk stay out of your way
+const REGION_FOCUS_BOUNDS = {
+  norcal: { minLat: 36.3, maxLat: 42.3, minLon: -125.0, maxLon: -118.4 },
+  bay: { minLat: 37.15, maxLat: 38.45, minLon: -123.1, maxLon: -121.55 },
+  valley: { minLat: 34.8, maxLat: 39.4, minLon: -122.2, maxLon: -117.8 },
+  socal: { minLat: 32.3, maxLat: 35.8, minLon: -121.1, maxLon: -114.0 },
+};
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const smoothstep = (edge0, edge1, x) => {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
+
+// Deterministic 2D value noise for organic cloud & marine-layer modulation
+function hash2(ix, iy) {
+  const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+function fbm2(x, y) {
+  let val = 0;
+  let amp = 0.52;
+  let freq = 1;
+  for (let o = 0; o < 3; o++) {
+    const fx = x * freq;
+    const fy = y * freq;
+    const ix = Math.floor(fx);
+    const iy = Math.floor(fy);
+    const tx = fx - ix;
+    const ty = fy - iy;
+    const ux = tx * tx * (3 - 2 * tx);
+    const uy = ty * ty * (3 - 2 * ty);
+    const a = hash2(ix, iy);
+    const b = hash2(ix + 1, iy);
+    const c = hash2(ix, iy + 1);
+    const d = hash2(ix + 1, iy + 1);
+    const top = a + (b - a) * ux;
+    const bot = c + (d - c) * ux;
+    val += (top + (bot - top) * uy) * amp;
+    freq *= 2.05;
+    amp *= 0.48;
+  }
+  return val;
+}
+
+// --- Pacific Time & Astronomical Sun Position (36.8°N, 119.5°W) ---
+
+function parsePreviewTime() {
+  const raw = new URLSearchParams(location.search).get('time');
+  if (!raw) return null;
+  const clean = raw.trim().replace(':', '');
+  if (!/^\d{3,4}$/.test(clean)) return null;
+  const padded = clean.padStart(4, '0');
+  const hour = Number(padded.slice(0, 2));
+  const minute = Number(padded.slice(2, 4));
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  return { hour, minute, label: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` };
+}
+
+function getPacificClock(overrideTime) {
+  const now = new Date();
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZoneName: 'short',
+  });
+  const parts = Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, p.value]));
+  const year = Number(parts.year);
+  const month = Number(parts.month);
+  const day = Number(parts.day);
+  let hour = Number(parts.hour) % 24;
+  let minute = Number(parts.minute);
+  const tzName = parts.timeZoneName || 'PST';
+  const tzOffsetHours = tzName.includes('DT') ? -7 : -8;
+
+  if (overrideTime) {
+    hour = overrideTime.hour;
+    minute = overrideTime.minute;
+  }
+
+  const startOfYear = Date.UTC(year, 0, 1);
+  const currentDay = Date.UTC(year, month - 1, day);
+  const dayOfYear = Math.floor((currentDay - startOfYear) / 86400000) + 1;
+
+  const h12 = hour % 12 || 12;
+  const ampm = hour >= 12 ? 'PM' : 'AM';
+  const displayTime = `${h12}:${String(minute).padStart(2, '0')} ${ampm} ${tzName}`;
+
+  return { year, month, day, hour, minute, dayOfYear, tzOffsetHours, tzName, displayTime };
+}
+
+function computeSolarPosition(clock, latDeg, lonDeg) {
+  const gamma = (2 * Math.PI / 365) * (clock.dayOfYear - 1 + (clock.hour - 12) / 24);
+  const eqTime = 229.18 * (
+    0.000075
+    + 0.001868 * Math.cos(gamma)
+    - 0.032077 * Math.sin(gamma)
+    - 0.014615 * Math.cos(2 * gamma)
+    - 0.040849 * Math.sin(2 * gamma)
+  );
+  const decl = 0.006918
+    - 0.399912 * Math.cos(gamma)
+    + 0.070257 * Math.sin(gamma)
+    - 0.006758 * Math.cos(2 * gamma)
+    + 0.000907 * Math.sin(2 * gamma)
+    - 0.002697 * Math.cos(3 * gamma)
+    + 0.00148 * Math.sin(3 * gamma);
+
+  const timeOffset = eqTime + 4 * lonDeg - 60 * clock.tzOffsetHours;
+  const tst = clock.hour * 60 + clock.minute + timeOffset;
+  const haDeg = tst / 4 - 180;
+  const ha = haDeg * DEG;
+  const lat = latDeg * DEG;
+
+  const cosZenith = Math.max(-1, Math.min(1,
+    Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha)
+  ));
+  const zenith = Math.acos(cosZenith);
+  const alt = Math.PI / 2 - zenith;
+  const altDeg = alt / DEG;
+
+  const denom = Math.cos(lat) * Math.sin(zenith);
+  let azDeg = 180;
+  if (Math.abs(denom) > 1e-6) {
+    const cosAz = Math.max(-1, Math.min(1,
+      (Math.sin(decl) - Math.sin(lat) * cosZenith) / denom
+    ));
+    azDeg = Math.acos(cosAz) / DEG;
+    if (haDeg > 0) azDeg = 360 - azDeg;
+  }
+
+  return { alt, altDeg, az: azDeg * DEG, azDeg };
+}
+
+function compassDirection(azDeg) {
+  const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  return dirs[Math.round(((azDeg % 360) + 360) % 360 / 22.5) % 16];
+}
+
+// --- UI Helpers ---
+
+function updateLayersCount(layerState) {
+  const active = Object.values(layerState).filter(Boolean).length;
+  layersCountEl.textContent = `${active} on`;
+}
+
+function setWeatherBadge(text, state = 'ok') {
+  weatherBadge.textContent = '';
+  weatherBadge.dataset.state = state;
+  const dot = document.createElement('span');
+  dot.className = 'sf-wx-dot';
+  dot.setAttribute('aria-hidden', 'true');
+  const label = document.createElement('span');
+  label.textContent = text;
+  weatherBadge.append(dot, label);
+  weatherBadge.hidden = false;
+  if (headerEl) {
+    weatherBadge.style.top = `${Math.round(headerEl.getBoundingClientRect().bottom + 8)}px`;
+  }
+}
+
+function showSearchToast(title, detail, linkUrl, linkLabel) {
+  searchFeedback.textContent = '';
+  const text = document.createElement('span');
+  text.textContent = detail ? `${title} · ${detail}` : title;
+  searchFeedback.append(text);
+
+  if (linkUrl) {
+    const a = document.createElement('a');
+    a.className = 'sf-toast-link';
+    a.href = linkUrl;
+    a.textContent = `${linkLabel || 'Open'} →`;
+    searchFeedback.append(a);
+  }
+
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'sf-toast-close';
+  close.setAttribute('aria-label', 'Dismiss message');
+  close.textContent = '×';
+  close.onclick = () => { searchFeedback.hidden = true; };
+  searchFeedback.append(close);
+
+  searchFeedback.hidden = false;
+  if (headerEl) {
+    searchFeedback.style.top = `${Math.round(headerEl.getBoundingClientRect().bottom + 8)}px`;
+  }
+}
+
+// --- Main Viewer ---
+
+const previewTime = parsePreviewTime();
+if (previewTime) {
+  modePillEl.textContent = `Preview · ${previewTime.label}`;
+  modePillEl.dataset.previewTime = 'true';
+}
+
+// Info toggle works even if WebGL is unavailable
+infoToggle.addEventListener('click', () => {
+  const open = detailsEl.hidden;
+  detailsEl.hidden = !open;
+  infoToggle.setAttribute('aria-expanded', String(open));
+  if (open) {
+    layersDetails.open = false;
+    movePanel.hidden = true;
+    moveToggle.setAttribute('aria-expanded', 'false');
+  }
+});
+
+layersDetails.addEventListener('toggle', () => {
+  if (!layersDetails.open) return;
+  detailsEl.hidden = true;
+  infoToggle.setAttribute('aria-expanded', 'false');
+  movePanel.hidden = true;
+  moveToggle.setAttribute('aria-expanded', 'false');
+});
+
+const scene = new T.Scene();
+const camera = new T.OrthographicCamera(-1, 1, 1, -1, 5, 5500);
+
+let renderer;
+let controls;
+
+try {
+  renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.8));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+
+  const canvas = renderer.domElement;
+  canvas.setAttribute('aria-label', 'Interactive 3D California terrain');
+  canvas.tabIndex = 0;
+  stage.append(canvas);
+
+  controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = !reducedMotion.matches;
+  controls.dampingFactor = 0.08;
+  controls.minZoom = 0.62;
+  controls.maxZoom = 26;
+  controls.minPolarAngle = 0.02;
+  controls.maxPolarAngle = 1.24;
+  controls.listenToKeyEvents(canvas);
+
+  const [res, land] = await Promise.all([
+    fetch('./height.bin'),
+    new T.TextureLoader().loadAsync('./land.webp'),
+  ]);
+  if (!res.ok) throw new Error('Failed to fetch height.bin');
+  const height = new Int16Array(await res.arrayBuffer());
+  if (height.length !== FRAME.w * FRAME.h) throw new Error('Unexpected height.bin dimensions');
+
+  land.flipY = false;
+  land.colorSpace = T.SRGBColorSpace;
+  land.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+  land.needsUpdate = true;
+
+  const readCell = (ix, iz) => height[
+    Math.min(FRAME.h - 1, Math.max(0, iz)) * FRAME.w + Math.min(FRAME.w - 1, Math.max(0, ix))
+  ];
+
+  const sampleElev = (wx, wz) => {
+    const gx = (wx - FRAME.x) / FRAME.step;
+    const gz = (wz - FRAME.z) / FRAME.step;
+    const x0 = Math.max(0, Math.min(FRAME.w - 1, Math.floor(gx)));
+    const z0 = Math.max(0, Math.min(FRAME.h - 1, Math.floor(gz)));
+    const x1 = Math.min(FRAME.w - 1, x0 + 1);
+    const z1 = Math.min(FRAME.h - 1, z0 + 1);
+    const tx = Math.max(0, Math.min(1, gx - x0));
+    const tz = Math.max(0, Math.min(1, gz - z0));
+    const v00 = readCell(x0, z0);
+    const v10 = readCell(x1, z0);
+    const v01 = readCell(x0, z1);
+    const v11 = readCell(x1, z1);
+    const h00 = v00 === -32768 ? 0 : v00;
+    const h10 = v10 === -32768 ? 0 : v10;
+    const h01 = v01 === -32768 ? 0 : v01;
+    const h11 = v11 === -32768 ? 0 : v11;
+    const top = h00 + (h10 - h00) * tx;
+    const bot = h01 + (h11 - h01) * tx;
+    return Math.max(-0.7, (top + (bot - top) * tz) * FRAME.elevScale);
+  };
+
+  // --- Exact Pacific Ocean Flood-Fill Mask (keeps Oregon/Nevada/Arizona/Mexico dark mat board!) ---
+  const totalCells = FRAME.w * FRAME.h;
+  const isPacific = new Uint8Array(totalCells);
+  {
+    const queue = new Int32Array(totalCells);
+    let head = 0;
+    let tail = 0;
+    const canFlood = (x, y) => {
+      if (x < 0 || x >= FRAME.w || y < 0 || y >= FRAME.h) return false;
+      const idx = y * FRAME.w + x;
+      if (isPacific[idx] || height[idx] !== -32768) return false;
+      // Seal Oregon land continuation north of 42°N and Baja/Mexico land south of San Diego
+      if (y <= 14 && x >= 17) return false;
+      if (y >= 603 && x >= 375) return false;
+      return true;
+    };
+    if (canFlood(0, 300)) {
+      isPacific[300 * FRAME.w] = 1;
+      queue[tail++] = 300 * FRAME.w;
+    }
+    while (head < tail) {
+      const cur = queue[head++];
+      const cx = cur % FRAME.w;
+      const cy = (cur / FRAME.w) | 0;
+      if (canFlood(cx + 1, cy)) { const ni = cur + 1; isPacific[ni] = 1; queue[tail++] = ni; }
+      if (canFlood(cx - 1, cy)) { const ni = cur - 1; isPacific[ni] = 1; queue[tail++] = ni; }
+      if (canFlood(cx, cy + 1)) { const ni = cur + FRAME.w; isPacific[ni] = 1; queue[tail++] = ni; }
+      if (canFlood(cx, cy - 1)) { const ni = cur - FRAME.w; isPacific[ni] = 1; queue[tail++] = ni; }
+    }
+  }
+
+  // --- Smooth Coastal Distance Field (Chamfer transform) ---
+  const distToLand = new Float32Array(totalCells);
+  for (let k = 0; k < totalCells; k++) {
+    distToLand[k] = height[k] === -32768 ? 999 : 0;
+  }
+  const relaxChamfer = (idx, nIdx, stepCost) => {
+    const cand = distToLand[nIdx] + stepCost;
+    if (cand < distToLand[idx]) distToLand[idx] = cand;
+  };
+  for (let y = 0; y < FRAME.h; y++) {
+    const rowOff = y * FRAME.w;
+    for (let x = 0; x < FRAME.w; x++) {
+      const idx = rowOff + x;
+      if (distToLand[idx] === 0) continue;
+      if (x > 0) relaxChamfer(idx, idx - 1, 1);
+      if (y > 0) {
+        relaxChamfer(idx, idx - FRAME.w, 1);
+        if (x > 0) relaxChamfer(idx, idx - FRAME.w - 1, 1.414);
+        if (x + 1 < FRAME.w) relaxChamfer(idx, idx - FRAME.w + 1, 1.414);
+      }
+    }
+  }
+  for (let y = FRAME.h - 1; y >= 0; y--) {
+    const rowOff = y * FRAME.w;
+    for (let x = FRAME.w - 1; x >= 0; x--) {
+      const idx = rowOff + x;
+      if (distToLand[idx] === 0) continue;
+      if (x + 1 < FRAME.w) relaxChamfer(idx, idx + 1, 1);
+      if (y + 1 < FRAME.h) {
+        relaxChamfer(idx, idx + FRAME.w, 1);
+        if (x + 1 < FRAME.w) relaxChamfer(idx, idx + FRAME.w + 1, 1.414);
+        if (x > 0) relaxChamfer(idx, idx + FRAME.w - 1, 1.414);
+      }
+    }
+  }
+
+  // Adaptive resolution: full stride=1 on desktop for razor-smooth coastlines, stride=2 on phones/light devices
+  const lowPowerDevice = window.innerWidth < 820 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  const stride = lowPowerDevice ? 2 : 1;
+  const cols = Math.ceil(FRAME.w / stride);
+  const rows = Math.ceil(FRAME.h / stride);
+  const ids = new Int32Array(cols * rows).fill(-1);
+  const cellKind = new Uint8Array(cols * rows); // 0 = inland empty, 1 = land, 2 = tucked Pacific coastal fringe
+
+  const verts = [];
+  const uvs = [];
+  const colors = [];
+  const normals = [];
+  const cells = [];
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+
+  // High-resolution central-difference surface normal from full 541x618 heightfield
+  const computeTerrainNormal = (gx, gz, centerRaw) => {
+    const readClamped = (ix, iz) => {
+      const v = readCell(ix, iz);
+      return v === -32768 ? centerRaw : v;
+    };
+    const hL = readClamped(gx - 1, gz);
+    const hR = readClamped(gx + 1, gz);
+    const hU = readClamped(gx, gz - 1);
+    const hD = readClamped(gx, gz + 1);
+    const reliefGain = 1.52;
+    const dhdx = ((hR - hL) * FRAME.elevScale * reliefGain) / (2 * FRAME.step);
+    const dhdz = ((hD - hU) * FRAME.elevScale * reliefGain) / (2 * FRAME.step);
+    const invLen = 1 / Math.hypot(dhdx, 1, dhdz);
+    return [-dhdx * invLen, invLen, -dhdz * invLen];
+  };
+
+  const KX_INV = 1 / (111.32 * Math.cos(37.2 * DEG));
+  const KY_INV = 1 / 110.57;
+
+  // Pass 1: Classify California land cells & 1-cell tucked Pacific coastal fringe
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const gx = Math.min(FRAME.w - 1, i * stride);
+      const gz = Math.min(FRAME.h - 1, j * stride);
+      const raw = readCell(gx, gz);
+      const gridIdx = j * cols + i;
+
+      if (raw !== -32768) {
+        cellKind[gridIdx] = 1;
+        const wx = FRAME.x + gx * FRAME.step;
+        // Keep below-sea-level basins (Death Valley / Salton Trough) visibly recessed without dipping under the ocean plane (-0.82)
+        const wy = Math.max(-0.58, raw * FRAME.elevScale);
+        const wz = FRAME.z + gz * FRAME.step;
+        if (wx < minX) minX = wx;
+        if (wx > maxX) maxX = wx;
+        if (wz < minZ) minZ = wz;
+        if (wz > maxZ) maxZ = wz;
+
+        ids[gridIdx] = verts.length / 3;
+        verts.push(wx, wy, wz);
+        uvs.push((gx * FRAME.step) / FRAME.texW, (gz * FRAME.step) / FRAME.texH);
+
+        // Distinct California regional biome shading: Central Valley alluvial warmth, Sierra granite & snow,
+        // Mojave/Colorado sandstone deserts, and cool redwood/coastal mountain forests.
+        const lat = 37.2 - wz * KY_INV;
+        const lon = -119.4 + wx * KX_INV;
+        const [nx, ny, nz] = computeTerrainNormal(gx, gz, raw);
+        const slope = 1 - ny;
+
+        // 1. Central Valley alluvial basin (warm sunlit golden-wheat / fertile lowland contrast)
+        const valleyCenterLon = -121.75 + (40.0 - lat) * 0.62;
+        const inValleySpan = smoothstep(34.9, 35.4, lat) * (1 - smoothstep(39.9, 40.5, lat));
+        const valleyWidth = 1 - smoothstep(0.45, 0.95, Math.abs(lon - valleyCenterLon));
+        const valleyMask = inValleySpan * valleyWidth * (1 - smoothstep(130, 290, raw));
+
+        // 2. Southern & Eastern Deserts (Mojave, Death Valley, Colorado Desert — sun-baked ochre/sandstone)
+        const eastOfDivide = smoothstep(-118.2 + (36.8 - lat) * 0.42, -117.1 + (36.8 - lat) * 0.42, lon);
+        const desertSouth = 1 - smoothstep(35.8, 37.1, lat);
+        const desertMask = Math.min(1, desertSouth * eastOfDivide * (1 - smoothstep(1350, 2150, raw)));
+        const saltFlat = desertMask * (1 - smoothstep(-20, 95, raw)) * smoothstep(35.6, 36.2, lat);
+
+        // 3. Sierra Nevada & Cascade alpine granite + bright snowcaps
+        const granite = smoothstep(1350, 2450, raw) * smoothstep(35.2, 36.2, lat);
+        const snow = smoothstep(2350, 3450, raw);
+
+        // 4. Cool coastal forest & redwood mountain depth (North/Central Coast Ranges & mid-Sierra conifer belt)
+        const forestBand = smoothstep(36.0, 38.6, lat) * smoothstep(260, 720, raw) * (1 - smoothstep(1750, 2450, raw));
+
+        // 5. Crisp alpine/inland lake accents (Lake Tahoe & Salton Sea)
+        const isTahoe = lat > 38.92 && lat < 39.26 && lon > -120.17 && lon < -119.92 && raw < 1940;
+        const isSalton = lat > 33.08 && lat < 33.54 && lon > -116.08 && lon < -115.56 && raw < -45;
+
+        let r = 1.0;
+        let g = 1.0;
+        let b = 1.0;
+
+        // Apply Central Valley golden alluvial warmth
+        r += valleyMask * 0.14;
+        g += valleyMask * 0.06;
+        b -= valleyMask * 0.12;
+
+        // Apply Mojave / Colorado Desert terracotta-sandstone warmth + pale Death Valley salt basins
+        r += desertMask * 0.22 + saltFlat * 0.10;
+        g += desertMask * 0.04 + saltFlat * 0.10;
+        b -= desertMask * 0.17 - saltFlat * 0.14;
+
+        // Apply deep coastal/Sierra conifer contrast
+        r -= forestBand * 0.08;
+        g += forestBand * 0.02;
+        b -= forestBand * 0.04;
+
+        // Apply Sierra granite & high-elevation snowcap lift + crisp slope rock highlight
+        r += granite * 0.06 + snow * 0.24 + slope * 0.12;
+        g += granite * 0.07 + snow * 0.26 + slope * 0.10;
+        b += granite * 0.11 + snow * 0.30 + slope * 0.08;
+
+        if (isTahoe) { r = 0.42; g = 0.72; b = 0.94; }
+        else if (isSalton) { r = 0.46; g = 0.76; b = 0.80; }
+
+        colors.push(r, g, b);
+        normals.push(nx, ny, nz);
+      } else if (isPacific[gz * FRAME.w + gx]) {
+        // Check if this Pacific cell immediately borders coastal land
+        let nearGx = gx;
+        let nearGz = gz;
+        let bestDist = 99;
+        let foundLand = false;
+        for (let dz = -1; dz <= 1; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dz) continue;
+            const ngx = Math.min(FRAME.w - 1, Math.max(0, (i + dx) * stride));
+            const ngz = Math.min(FRAME.h - 1, Math.max(0, (j + dz) * stride));
+            if (readCell(ngx, ngz) !== -32768) {
+              foundLand = true;
+              const d = dx * dx + dz * dz;
+              if (d < bestDist) {
+                bestDist = d;
+                nearGx = ngx;
+                nearGz = ngz;
+              }
+            }
+          }
+        }
+        if (foundLand) {
+          cellKind[gridIdx] = 2;
+          const wx = FRAME.x + gx * FRAME.step;
+          const wz = FRAME.z + gz * FRAME.step;
+          ids[gridIdx] = verts.length / 3;
+          // Tuck fringe cleanly below the ocean plane (-0.92) for a silky coastline intersection
+          verts.push(wx, -1.14, wz);
+          uvs.push((nearGx * FRAME.step) / FRAME.texW, (nearGz * FRAME.step) / FRAME.texH);
+          colors.push(0.54, 0.71, 0.76);
+          normals.push(0, 1, 0);
+        }
+      }
+    }
+  }
+
+  // Pass 2: 2-pass tangential Laplacian smoothing on Pacific coastal boundary vertices
+  const coastalBoundaryVerts = [];
+  for (let j = 1; j < rows - 1; j++) {
+    for (let i = 1; i < cols - 1; i++) {
+      const idx = j * cols + i;
+      if (cellKind[idx] !== 1) continue;
+      const hasFringe = cellKind[idx - 1] === 2
+        || cellKind[idx + 1] === 2
+        || cellKind[idx - cols] === 2
+        || cellKind[idx + cols] === 2;
+      if (!hasFringe) continue;
+      const vid = ids[idx];
+      if (verts[vid * 3 + 1] <= 1.25) {
+        coastalBoundaryVerts.push([i, j, vid]);
+      }
+    }
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    const nextPos = [];
+    for (const [i, j, vid] of coastalBoundaryVerts) {
+      let sx = verts[vid * 3] * 2;
+      let sz = verts[vid * 3 + 2] * 2;
+      let w = 2;
+      const neighbors = [
+        ids[j * cols + (i - 1)],
+        ids[j * cols + (i + 1)],
+        ids[(j - 1) * cols + i],
+        ids[(j + 1) * cols + i],
+      ];
+      for (const nvid of neighbors) {
+        if (nvid >= 0) {
+          sx += verts[nvid * 3];
+          sz += verts[nvid * 3 + 2];
+          w += 1;
+        }
+      }
+      nextPos.push([vid, sx / w, sz / w]);
+    }
+    for (const [vid, nx, nz] of nextPos) {
+      verts[vid * 3] = nx;
+      verts[vid * 3 + 2] = nz;
+    }
+  }
+
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) {
+      const idx = j * cols + i;
+      const A = ids[idx];
+      const B = ids[idx + 1];
+      const C = ids[idx + cols];
+      const D = ids[idx + cols + 1];
+      if (A >= 0 && B >= 0 && C >= 0 && D >= 0) {
+        if (cellKind[idx] === 1 || cellKind[idx + 1] === 1 || cellKind[idx + cols] === 1 || cellKind[idx + cols + 1] === 1) {
+          cells.push(A, C, B, B, C, D);
+        }
+      }
+    }
+  }
+
+  const terrainGeo = new T.BufferGeometry();
+  terrainGeo.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
+  terrainGeo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+  terrainGeo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  terrainGeo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
+  terrainGeo.setIndex(cells);
+
+  const terrainMat = new T.MeshStandardMaterial({
+    map: land,
+    vertexColors: true,
+    roughness: 0.94,
+    metalness: 0.01,
+  });
+  const terrainMesh = new T.Mesh(terrainGeo, terrainMat);
+  scene.add(terrainMesh);
+
+  // Clean architectural cut-board terrain skirt ONLY along inland borders (Oregon/Nevada/Arizona/Mexico)
+  const skirtVerts = [];
+  const skirtBaseY = -1.25;
+  const pushSkirtQuad = (i1, i2) => {
+    const x1 = verts[i1 * 3], y1 = verts[i1 * 3 + 1], z1 = verts[i1 * 3 + 2];
+    const x2 = verts[i2 * 3], y2 = verts[i2 * 3 + 1], z2 = verts[i2 * 3 + 2];
+    skirtVerts.push(
+      x1, y1, z1, x2, y2, z2, x1, skirtBaseY, z1,
+      x2, y2, z2, x2, skirtBaseY, z2, x1, skirtBaseY, z1
+    );
+  };
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const idx = j * cols + i;
+      if (cellKind[idx] !== 1) continue;
+      const a = ids[idx];
+      if (i + 1 < cols && cellKind[idx + 1] === 1) {
+        const b = ids[idx + 1];
+        const northInland = j === 0 || cellKind[(j - 1) * cols + i] === 0 || cellKind[(j - 1) * cols + i + 1] === 0;
+        const southInland = j === rows - 1 || cellKind[(j + 1) * cols + i] === 0 || cellKind[(j + 1) * cols + i + 1] === 0;
+        if (northInland || southInland) pushSkirtQuad(a, b);
+      }
+      if (j + 1 < rows && cellKind[(j + 1) * cols + i] === 1) {
+        const c = ids[(j + 1) * cols + i];
+        const westInland = i === 0 || cellKind[j * cols + i - 1] === 0 || cellKind[(j + 1) * cols + i - 1] === 0;
+        const eastInland = i === cols - 1 || cellKind[j * cols + i + 1] === 0 || cellKind[(j + 1) * cols + i + 1] === 0;
+        if (westInland || eastInland) pushSkirtQuad(a, c);
+      }
+    }
+  }
+  if (skirtVerts.length) {
+    const skirtGeo = new T.BufferGeometry();
+    skirtGeo.setAttribute('position', new T.Float32BufferAttribute(skirtVerts, 3));
+    skirtGeo.computeVertexNormals();
+    const skirtMat = new T.MeshStandardMaterial({
+      color: '#2c3534',
+      roughness: 0.96,
+      metalness: 0.0,
+      side: T.DoubleSide,
+    });
+    scene.add(new T.Mesh(skirtGeo, skirtMat));
+  }
+
+  // --- Procedural 512x512 Continental-Shelf Pacific Bathymetry + Dark Archival Mat Board ---
+  const boardCenterX = (minX + maxX) / 2;
+  const boardCenterZ = (minZ + maxZ) / 2;
+  const boardW = (maxX - minX) + 56;
+  const boardD = (maxZ - minZ) + 56;
+
+  function buildBathymetryTexture() {
+    const size = 512;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const data = img.data;
+
+    for (let py = 0; py < size; py++) {
+      const wz = boardCenterZ - boardD / 2 + (py / (size - 1)) * boardD;
+      const gz = (wz - FRAME.z) / FRAME.step;
+      const iz0 = Math.max(0, Math.min(FRAME.h - 1, Math.floor(gz)));
+      const iz1 = Math.min(FRAME.h - 1, iz0 + 1);
+      const tz = Math.max(0, Math.min(1, gz - iz0));
+
+      for (let px = 0; px < size; px++) {
+        const wx = boardCenterX - boardW / 2 + (px / (size - 1)) * boardW;
+        const gx = (wx - FRAME.x) / FRAME.step;
+        const ix0 = Math.max(0, Math.min(FRAME.w - 1, Math.floor(gx)));
+        const ix1 = Math.min(FRAME.w - 1, ix0 + 1);
+        const tx = Math.max(0, Math.min(1, gx - ix0));
+
+        const i00 = iz0 * FRAME.w + ix0;
+        const i10 = iz0 * FRAME.w + ix1;
+        const i01 = iz1 * FRAME.w + ix0;
+        const i11 = iz1 * FRAME.w + ix1;
+
+        const dTop = distToLand[i00] + (distToLand[i10] - distToLand[i00]) * tx;
+        const dBot = distToLand[i01] + (distToLand[i11] - distToLand[i01]) * tx;
+        const distCells = dTop + (dBot - dTop) * tz;
+
+        const pTop = isPacific[i00] + (isPacific[i10] - isPacific[i00]) * tx;
+        const pBot = isPacific[i01] + (isPacific[i11] - isPacific[i01]) * tx;
+        let oceanMask = pTop + (pBot - pTop) * tz;
+
+        // Soft feather right along the Oregon/Pacific and Baja/Pacific outer margin lines
+        if (gz <= 15) {
+          oceanMask = 1 - smoothstep(14.5, 19.5, gx);
+        } else if (gz >= 602) {
+          oceanMask = 1 - smoothstep(372.5, 377.5, gx);
+        }
+
+        // Luminous matte Pacific continental shelf (shallow coastal turquoise -> mid shelf -> deep oceanic indigo)
+        // distinctly separated from the warm matte charcoal archival mat board east of Oregon/Nevada/Arizona/Mexico.
+        const shallow = 1 - smoothstep(0.0, 9.0, distCells);
+        const shelf = 1 - smoothstep(4.5, 34.0, distCells);
+        const midSlope = 1 - smoothstep(20.0, 82.0, distCells);
+        const contourBand = (Math.abs(distCells - 10.0) < 0.7 || Math.abs(distCells - 26.0) < 0.85 || Math.abs(distCells - 50.0) < 0.95) ? 16 : 0;
+
+        const edgeX = Math.abs(px / (size - 1) - 0.5) * 2;
+        const edgeY = Math.abs(py / (size - 1) - 0.5) * 2;
+        const edgeFade = 1 - smoothstep(0.80, 1.0, Math.max(edgeX, edgeY)) * 0.24;
+
+        const oceanR = 22 + midSlope * 20 + shelf * 34 + shallow * 46 + contourBand;
+        const oceanG = 58 + midSlope * 36 + shelf * 48 + shallow * 54 + contourBand;
+        const oceanB = 82 + midSlope * 40 + shelf * 46 + shallow * 44 + contourBand;
+
+        // Warm matte archival charcoal mat board along Oregon, Nevada, Arizona & Mexico borders
+        const inlandHalo = 1 - smoothstep(0.0, 12.0, distCells);
+        const landMatR = 21 + inlandHalo * 6;
+        const landMatG = 23 + inlandHalo * 6;
+        const landMatB = 24 + inlandHalo * 5;
+
+        const r = Math.round((landMatR + (oceanR - landMatR) * oceanMask) * edgeFade);
+        const g = Math.round((landMatG + (oceanG - landMatG) * oceanMask) * edgeFade);
+        const b = Math.round((landMatB + (oceanB - landMatB) * oceanMask) * edgeFade);
+
+        const o = (py * size + px) * 4;
+        data[o] = Math.min(255, r);
+        data[o + 1] = Math.min(255, g);
+        data[o + 2] = Math.min(255, b);
+        data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.minFilter = T.LinearFilter;
+    tex.magFilter = T.LinearFilter;
+    tex.wrapS = T.ClampToEdgeWrapping;
+    tex.wrapT = T.ClampToEdgeWrapping;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  const oceanTex = buildBathymetryTexture();
+  const oceanMat = new T.MeshStandardMaterial({
+    map: oceanTex,
+    emissiveMap: oceanTex,
+    emissive: new T.Color('#5a92ac'),
+    emissiveIntensity: 0.24,
+    color: '#eef5f7',
+    roughness: 0.90,
+    metalness: 0.02,
+  });
+  const oceanPlane = new T.Mesh(new T.PlaneGeometry(boardW, boardD), oceanMat);
+  oceanPlane.rotateX(-Math.PI / 2);
+  oceanPlane.position.set(boardCenterX, -0.82, boardCenterZ);
+  oceanPlane.renderOrder = 1;
+  scene.add(oceanPlane);
+
+  const plinthThickness = 26;
+  const plinthGeo = new T.BoxGeometry(boardW + 24, plinthThickness, boardD + 24);
+  const plinthMat = new T.MeshStandardMaterial({
+    color: '#222828',
+    roughness: 0.94,
+    metalness: 0.02,
+    polygonOffset: true,
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 2,
+  });
+  const plinthMesh = new T.Mesh(plinthGeo, plinthMat);
+  plinthMesh.position.set(boardCenterX, -1.25 - plinthThickness / 2, boardCenterZ);
+  scene.add(plinthMesh);
+
+  const rimMat = new T.LineBasicMaterial({ color: '#586460', transparent: true, opacity: 0.65 });
+  const rimLines = new T.LineSegments(new T.EdgesGeometry(plinthGeo), rimMat);
+  rimLines.position.copy(plinthMesh.position);
+  scene.add(rimLines);
+
+  const innerFramePts = [
+    new T.Vector3(boardCenterX - boardW / 2, -0.76, boardCenterZ - boardD / 2),
+    new T.Vector3(boardCenterX + boardW / 2, -0.76, boardCenterZ - boardD / 2),
+    new T.Vector3(boardCenterX + boardW / 2, -0.76, boardCenterZ + boardD / 2),
+    new T.Vector3(boardCenterX - boardW / 2, -0.76, boardCenterZ + boardD / 2),
+  ];
+  const innerRimMat = new T.LineBasicMaterial({ color: '#6b7873', transparent: true, opacity: 0.42 });
+  scene.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(innerFramePts), innerRimMat));
+
+  const tableShadow = new T.Mesh(
+    new T.PlaneGeometry(boardW + 76, boardD + 76),
+    new T.MeshBasicMaterial({ color: '#040607', transparent: true, opacity: 0.72 })
+  );
+  tableShadow.rotateX(-Math.PI / 2);
+  tableShadow.position.set(boardCenterX + 6, -1.25 - plinthThickness - 0.5, boardCenterZ + 10);
+  scene.add(tableShadow);
+
+  // --- Statewide Night City Glow (subtle warm metropolitan illumination after dark; hidden by day) ---
+  const nightCityGroup = new T.Group();
+  const nightCityMats = [];
+  let currentNightGlow = 0;
+  let bayDetail = null;
+  {
+    const glowC = document.createElement('canvas');
+    glowC.width = glowC.height = 64;
+    const gctx = glowC.getContext('2d');
+    const grd = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(255,244,210,1)');
+    grd.addColorStop(0.28, 'rgba(255,194,104,0.72)');
+    grd.addColorStop(0.62, 'rgba(255,152,66,0.22)');
+    grd.addColorStop(1, 'rgba(255,140,60,0)');
+    gctx.fillStyle = grd;
+    gctx.fillRect(0, 0, 64, 64);
+    const glowTex = new T.CanvasTexture(glowC);
+
+    const METROS = [
+      // [lat, lon, radiusKm, intensity, clusterDots]
+      [34.05, -118.24, 54, 0.92, 26], // Los Angeles Basin
+      [33.85, -117.75, 42, 0.72, 16], // Orange County / Inland Empire
+      [37.78, -122.34, 38, 0.88, 18], // SF / Oakland Bay Core
+      [37.34, -121.89, 34, 0.80, 14], // San Jose / Silicon Valley
+      [32.74, -117.15, 36, 0.82, 14], // San Diego
+      [38.58, -121.49, 30, 0.76, 12], // Sacramento
+      [36.74, -119.79, 24, 0.64,  8], // Fresno
+      [35.37, -119.02, 22, 0.60,  7], // Bakersfield
+      [37.96, -121.29, 20, 0.56,  6], // Stockton / Modesto
+      [34.42, -119.70, 18, 0.52,  5], // Santa Barbara
+      [36.60, -121.89, 17, 0.48,  5], // Monterey Bay
+      [40.59, -122.39, 18, 0.50,  5], // Redding
+      [39.73, -121.84, 15, 0.46,  4], // Chico
+      [38.44, -122.71, 18, 0.52,  5], // Santa Rosa
+      [33.83, -116.54, 20, 0.52,  5], // Palm Springs / Coachella
+      [40.80, -124.16, 14, 0.42,  4], // Eureka
+    ];
+    let nSeed = 90210;
+    const nrnd = () => ((nSeed = (nSeed * 16807) % 2147483647) / 2147483647);
+
+    for (const [lat, lon, rad, k, nDots] of METROS) {
+      const [mx, mz] = latLonToWorld(lat, lon);
+      const my = sampleElev(mx, mz) + 1.15;
+      const mat = new T.MeshBasicMaterial({
+        map: glowTex,
+        color: '#ffb862',
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        toneMapped: false,
+      });
+      nightCityMats.push({ mat, k });
+      const pool = new T.Mesh(new T.PlaneGeometry(rad * 2.1, rad * 2.1), mat);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(mx, my, mz);
+      pool.renderOrder = 3;
+      nightCityGroup.add(pool);
+
+      for (let q = 0; q < nDots; q++) {
+        const a = nrnd() * Math.PI * 2;
+        const rr = Math.pow(nrnd(), 0.75) * rad * 0.72;
+        const px = mx + Math.cos(a) * rr;
+        const pz = mz + Math.sin(a) * rr * 0.85;
+        const gx = Math.round((px - FRAME.x) / FRAME.step);
+        const gz = Math.round((pz - FRAME.z) / FRAME.step);
+        if (gx < 0 || gx >= FRAME.w || gz < 0 || gz >= FRAME.h || readCell(gx, gz) === -32768) continue;
+        const sz = 4.5 + nrnd() * 5.5;
+        const dot = new T.Mesh(new T.PlaneGeometry(sz, sz), mat);
+        dot.rotation.x = -Math.PI / 2;
+        dot.position.set(px, sampleElev(px, pz) + 1.45, pz);
+        dot.renderOrder = 4;
+        nightCityGroup.add(dot);
+      }
+    }
+    nightCityGroup.visible = false;
+    scene.add(nightCityGroup);
+  }
+
+  // --- Astronomical Pacific Lighting Rig (36.8°N, 119.5°W) ---
+  const hemiLight = new T.HemisphereLight('#eef5fa', '#4a5248', 1.10);
+  scene.add(hemiLight);
+
+  const sunLight = new T.DirectionalLight('#ffefd6', 1.92);
+  sunLight.target.position.set(boardCenterX, 0, boardCenterZ);
+  scene.add(sunLight);
+  scene.add(sunLight.target);
+
+  const fillLight = new T.DirectionalLight('#86bce2', 0.34);
+  fillLight.target.position.set(boardCenterX, 0, boardCenterZ);
+  scene.add(fillLight);
+  scene.add(fillLight.target);
+
+  const cDaySun = new T.Color('#fff0d6');
+  const cGoldenSun = new T.Color('#ff984e');
+  const cNightSun = new T.Color('#7caee2');
+
+  const cDaySky = new T.Color('#eaf4fc');
+  const cGoldenSky = new T.Color('#e8c3a2');
+  const cNightSky = new T.Color('#6496cc');
+
+  const cDayGround = new T.Color('#5a5446');
+  const cNightGround = new T.Color('#182433');
+
+  const cDayOceanTint = new T.Color('#f4fafc');
+  const cGoldenOceanTint = new T.Color('#e0cab8');
+  const cNightOceanTint = new T.Color('#5c7c9c');
+
+  const cDayPlinth = new T.Color('#242b2a');
+  const cNightPlinth = new T.Color('#151c22');
+
+  const cDayRim = new T.Color('#62706b');
+  const cNightRim = new T.Color('#344858');
+
+  let dirty = true;
+
+  function applyAstronomicalLighting() {
+    const clock = getPacificClock(previewTime);
+    const solar = computeSolarPosition(clock, SUN_LAT, SUN_LON);
+
+    const dayFactor = smoothstep(-3, 18, solar.altDeg);
+    const goldenFactor = Math.exp(-Math.pow((solar.altDeg - 4) / 8.5, 2));
+    const twilightFactor = smoothstep(-8, 4, solar.altDeg);
+
+    const sunDist = 1300;
+    if (solar.altDeg > -4) {
+      // Sculptural raking afternoon angle so Sierra Nevada, Cascades & desert ranges cast crisp relief contrast
+      const clampedAlt = Math.max(solar.alt, 10 * DEG) * 0.78;
+      const sx = boardCenterX + sunDist * Math.cos(clampedAlt) * Math.sin(solar.az);
+      const sy = sunDist * Math.sin(clampedAlt);
+      const sz = boardCenterZ - sunDist * Math.cos(clampedAlt) * Math.cos(solar.az);
+      sunLight.position.set(sx, sy, sz);
+      fillLight.position.set(
+        boardCenterX - (sx - boardCenterX) * 0.7,
+        560,
+        boardCenterZ - (sz - boardCenterZ) * 0.7
+      );
+    } else {
+      sunLight.position.set(boardCenterX - 540, 680, boardCenterZ - 380);
+      fillLight.position.set(boardCenterX + 480, 520, boardCenterZ + 400);
+    }
+
+    sunLight.color.copy(cNightSun).lerp(cDaySun, dayFactor).lerp(cGoldenSun, goldenFactor * 0.80);
+    sunLight.intensity = 0.52 + dayFactor * 1.38 + goldenFactor * 0.16;
+
+    hemiLight.color.copy(cNightSky).lerp(cDaySky, dayFactor).lerp(cGoldenSky, goldenFactor * 0.45);
+    hemiLight.groundColor.copy(cNightGround).lerp(cDayGround, dayFactor);
+    hemiLight.intensity = 0.72 + dayFactor * 0.34;
+
+    fillLight.intensity = 0.38 - dayFactor * 0.08;
+
+    const nightGlow = 1 - smoothstep(-6, 3, solar.altDeg);
+    currentNightGlow = nightGlow;
+    nightCityGroup.visible = nightGlow > 0.02;
+    for (const item of nightCityMats) {
+      item.mat.opacity = nightGlow * item.k;
+    }
+
+    oceanMat.color.copy(cNightOceanTint).lerp(cDayOceanTint, twilightFactor).lerp(cGoldenOceanTint, goldenFactor * 0.50);
+    oceanMat.emissiveIntensity = 0.22 + dayFactor * 0.14;
+    if (typeof syncFootprintOpacity === 'function') syncFootprintOpacity();
+    if (bayDetail) bayDetail.setNight(nightGlow);
+    plinthMat.color.copy(cNightPlinth).lerp(cDayPlinth, twilightFactor);
+    rimMat.color.copy(cNightRim).lerp(cDayRim, twilightFactor);
+
+    const skyPhase = solar.altDeg <= -3 ? 'night' : (solar.altDeg < 13 ? 'golden' : 'day');
+    document.body.dataset.sky = skyPhase;
+
+    const phaseLabel = skyPhase === 'night'
+      ? 'Night cartographic fill (sun below horizon)'
+      : skyPhase === 'golden'
+        ? `Golden hour (${Math.round(solar.altDeg)}° alt, ${Math.round(solar.azDeg)}° ${compassDirection(solar.azDeg)})`
+        : `Daylight (${Math.round(solar.altDeg)}° alt, ${Math.round(solar.azDeg)}° ${compassDirection(solar.azDeg)})`;
+
+    const suffix = previewTime ? ' · Preview clock' : '';
+    sunLineEl.textContent = `Pacific sun: ${clock.displayTime} · ${phaseLabel}${suffix}`;
+    dirty = true;
+  }
+
+  // --- Progressive Zoom-Dependent Highways -> State Routes -> Regional Roads ---
+  const roadsGroup = new T.Group();
+  scene.add(roadsGroup);
+
+  function buildRoadTierRibbon(routes, { halfWidth, lift, color, opacity, samplesPerSeg = 6 }) {
+    const pos = [];
+    const idx = [];
+    let vertOffset = 0;
+
+    for (const waypoints of routes) {
+      if (waypoints.length < 2) continue;
+      const ctrlPts = waypoints.map(([lat, lon]) => {
+        const [wx, wz] = latLonToWorld(lat, lon);
+        return new T.Vector3(wx, 0, wz);
+      });
+      const curve = new T.CatmullRomCurve3(ctrlPts, false, 'centripetal', 0.45);
+      const count = Math.max(8, (waypoints.length - 1) * samplesPerSeg);
+      const sampled = curve.getPoints(count);
+
+      for (let i = 0; i < sampled.length; i++) {
+        const p = sampled[i];
+        const prev = sampled[Math.max(0, i - 1)];
+        const next = sampled[Math.min(sampled.length - 1, i + 1)];
+        const dx = next.x - prev.x;
+        const dz = next.z - prev.z;
+        const len = Math.hypot(dx, dz) || 1;
+        const nx = (-dz / len) * halfWidth;
+        const nz = (dx / len) * halfWidth;
+
+        const lx = p.x + nx;
+        const lz = p.z + nz;
+        const rx = p.x - nx;
+        const rz = p.z - nz;
+
+        pos.push(lx, sampleElev(lx, lz) + lift, lz);
+        pos.push(rx, sampleElev(rx, rz) + lift, rz);
+
+        if (i > 0) {
+          const a = vertOffset + (i - 1) * 2;
+          const b = a + 1;
+          const c = a + 2;
+          const d = a + 3;
+          idx.push(a, c, b, b, c, d);
+        }
+      }
+      vertOffset += sampled.length * 2;
+    }
+
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+
+    const mat = new T.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      side: T.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    });
+    return new T.Mesh(geo, mat);
+  }
+
+  const roadTier1Casing = buildRoadTierRibbon(ROAD_TIER_1, {
+    halfWidth: 1.85,
+    lift: 0.78,
+    color: '#11171a',
+    opacity: 0.56,
+    samplesPerSeg: 5,
+  });
+  const roadTier1Mesh = buildRoadTierRibbon(ROAD_TIER_1, {
+    halfWidth: 1.12,
+    lift: 0.96,
+    color: '#e8bf7a',
+    opacity: 0.88,
+    samplesPerSeg: 5,
+  });
+  const roadTier2Mesh = buildRoadTierRibbon(ROAD_TIER_2, {
+    halfWidth: 0.66,
+    lift: 0.90,
+    color: '#d2dfda',
+    opacity: 0,
+    samplesPerSeg: 6,
+  });
+  const roadTier3Mesh = buildRoadTierRibbon(ROAD_TIER_3, {
+    halfWidth: 0.42,
+    lift: 0.84,
+    color: '#9ad8c6',
+    opacity: 0,
+    samplesPerSeg: 5,
+  });
+  roadsGroup.add(roadTier1Casing, roadTier1Mesh, roadTier2Mesh, roadTier3Mesh);
+
+  let lastRoadLevelText = '';
+  function updateRoadDetailForZoom() {
+    const z = camera.zoom;
+    const wxDim = activeUseCase === 'weather' ? 0.55 : 1.0;
+
+    roadTier1Casing.material.opacity = 0.56 * wxDim;
+    roadTier1Mesh.material.opacity = 0.88 * wxDim;
+
+    const t2 = smoothstep(2.05, 2.45, z);
+    roadTier2Mesh.visible = t2 > 0.01;
+    roadTier2Mesh.material.opacity = t2 * 0.78 * wxDim;
+
+    const t3 = smoothstep(3.45, 3.95, z);
+    roadTier3Mesh.visible = t3 > 0.01;
+    roadTier3Mesh.material.opacity = t3 * 0.74 * wxDim;
+
+    const levelText = z >= 3.6
+      ? 'Highways + State routes + Regional roads'
+      : z >= 2.2
+        ? 'Major highways + State routes'
+        : 'Major highways';
+    if (levelText !== lastRoadLevelText) {
+      lastRoadLevelText = levelText;
+      roadsLevelEl.textContent = levelText;
+    }
+  }
+
+  // --- 3D Nested Exhibit Footprint Frames ---
+  const footprintsGroup = new T.Group();
+  scene.add(footprintsGroup);
+  const footprintEntries = [];
+  bayDetail = createBayDetailController({
+    scene,
+    latLonToWorld,
+    sampleElev,
+    isPhone: IS_NARROW,
+    onDirty: () => { dirty = true; },
+  });
+
+  function syncFootprintOpacity() {
+    const boostExhibits = typeof activeUseCase !== 'undefined' && activeUseCase === 'exhibits';
+    const bayCloseFade = camera.zoom >= 3.2 ? 0.15 : 1;
+    const nightDim = (boostExhibits ? 1 : (1 - 0.58 * currentNightGlow)) * bayCloseFade;
+    for (const fp of footprintEntries) {
+      if (fp.item.dashed) {
+        fp.lineMat.opacity = (boostExhibits ? 0.90 : 0.48) * nightDim;
+        fp.beaconMat.opacity = (boostExhibits ? 0.85 : 0.42) * nightDim;
+      } else {
+        fp.lineMat.opacity = (boostExhibits ? 1.0 : 0.84) * nightDim;
+        fp.beaconMat.opacity = (boostExhibits ? 1.0 : 0.82) * nightDim;
+        if (fp.fillMat) fp.fillMat.opacity = (boostExhibits ? 0.22 : 0.08) * nightDim;
+      }
+    }
+  }
+
+  function buildTerrainPath(latA, lonA, latB, lonB, segments, lift) {
+    const pts = [];
+    for (let s = 0; s < segments; s++) {
+      const t = s / segments;
+      const lat = latA + (latB - latA) * t;
+      const lon = lonA + (lonB - lonA) * t;
+      const [wx, wz] = latLonToWorld(lat, lon);
+      pts.push(new T.Vector3(wx, sampleElev(wx, wz) + lift, wz));
+    }
+    return pts;
+  }
+
+  function buildFootprintFill(south, west, north, east, colorHex, lift) {
+    const seg = 6;
+    const pos = [];
+    const idx = [];
+    for (let j = 0; j <= seg; j++) {
+      const lat = south + (north - south) * (j / seg);
+      for (let i = 0; i <= seg; i++) {
+        const lon = west + (east - west) * (i / seg);
+        const [wx, wz] = latLonToWorld(lat, lon);
+        pos.push(wx, sampleElev(wx, wz) + lift, wz);
+      }
+    }
+    const strideRow = seg + 1;
+    for (let j = 0; j < seg; j++) {
+      for (let i = 0; i < seg; i++) {
+        const a = j * strideRow + i;
+        const b = a + 1;
+        const c = a + strideRow;
+        const d = c + 1;
+        idx.push(a, b, c, b, d, c);
+      }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    const mat = new T.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.09,
+      side: T.DoubleSide,
+      depthWrite: false,
+    });
+    return new T.Mesh(geo, mat);
+  }
+
+  for (const item of DETAIL_CATALOG) {
+    if (!item.bounds) continue;
+    const [[south, west], [north, east]] = item.bounds;
+    const lift = item.dashed ? 1.35 : 1.7;
+    const pts = [
+      ...buildTerrainPath(south, west, south, east, 14, lift),
+      ...buildTerrainPath(south, east, north, east, 14, lift),
+      ...buildTerrainPath(north, east, north, west, 14, lift),
+      ...buildTerrainPath(north, west, south, west, 14, lift),
+    ];
+
+    let line;
+    let lineMat;
+    if (item.dashed) {
+      pts.push(pts[0].clone());
+      lineMat = new T.LineDashedMaterial({
+        color: item.accentHex,
+        dashSize: 6,
+        gapSize: 4,
+        transparent: true,
+        opacity: 0.58,
+      });
+      line = new T.Line(new T.BufferGeometry().setFromPoints(pts), lineMat);
+      line.computeLineDistances();
+    } else {
+      lineMat = new T.LineBasicMaterial({
+        color: item.accentHex,
+        transparent: true,
+        opacity: 0.88,
+      });
+      line = new T.LineLoop(new T.BufferGeometry().setFromPoints(pts), lineMat);
+    }
+    footprintsGroup.add(line);
+
+    const fill = item.dashed ? null : buildFootprintFill(south, west, north, east, item.accentHex, 0.95);
+    if (fill) footprintsGroup.add(fill);
+
+    const [cx, cz] = latLonToWorld(item.center[0], item.center[1]);
+    const beaconMat = new T.MeshBasicMaterial({
+      color: item.accentHex,
+      transparent: true,
+      opacity: item.dashed ? 0.52 : 0.88,
+      side: T.DoubleSide,
+      depthWrite: false,
+    });
+    const beacon = new T.Mesh(new T.RingGeometry(1.8, 3.0, 24), beaconMat);
+    beacon.rotateX(-Math.PI / 2);
+    beacon.position.set(cx, sampleElev(cx, cz) + 1.6, cz);
+    footprintsGroup.add(beacon);
+
+    footprintEntries.push({ item, lineMat, fillMat: fill ? fill.material : null, beaconMat });
+  }
+
+  // --- Opt-In Live 24-Point Statewide Spatial Weather Patterns Layer (Open-Meteo) ---
+  const WX_BOUNDS = { minX: -455, maxX: 480, minZ: -545, maxZ: 530 };
+  const weatherGroup = new T.Group();
+  weatherGroup.visible = false;
+  scene.add(weatherGroup);
+
+  const weatherCanvas = document.createElement('canvas');
+  weatherCanvas.width = 256;
+  weatherCanvas.height = 256;
+  const weatherCtx = weatherCanvas.getContext('2d');
+  const weatherTex = new T.CanvasTexture(weatherCanvas);
+  weatherTex.colorSpace = T.SRGBColorSpace;
+  weatherTex.minFilter = T.LinearFilter;
+  weatherTex.magFilter = T.LinearFilter;
+  weatherTex.wrapS = T.ClampToEdgeWrapping;
+  weatherTex.wrapT = T.ClampToEdgeWrapping;
+
+  // Terrain-draped regional air-mass thermal field + cloud/fog/rain/Sierra-snow canopy
+  function buildWeatherCanopy() {
+    const seg = 44;
+    const pos = [];
+    const uv = [];
+    const idx = [];
+    for (let j = 0; j <= seg; j++) {
+      const v = j / seg;
+      const wz = WX_BOUNDS.minZ + (WX_BOUNDS.maxZ - WX_BOUNDS.minZ) * v;
+      for (let i = 0; i <= seg; i++) {
+        const u = i / seg;
+        const wx = WX_BOUNDS.minX + (WX_BOUNDS.maxX - WX_BOUNDS.minX) * u;
+        pos.push(wx, sampleElev(wx, wz) + 21.0, wz);
+        uv.push(u, 1 - v);
+      }
+    }
+    const rowLen = seg + 1;
+    for (let j = 0; j < seg; j++) {
+      for (let i = 0; i < seg; i++) {
+        const a = j * rowLen + i;
+        const b = a + 1;
+        const c = a + rowLen;
+        const d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const mat = new T.MeshBasicMaterial({
+      map: weatherTex,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      side: T.DoubleSide,
+    });
+    return new T.Mesh(geo, mat);
+  }
+
+  const weatherCanopy = buildWeatherCanopy();
+  weatherGroup.add(weatherCanopy);
+
+  // Animated wind flow streamlines (180 trails x 4 segments = 720 segments in 1 draw call)
+  const WIND_COUNT = 180;
+  const WIND_SEGS = 4;
+  const windPositions = new Float32Array(WIND_COUNT * WIND_SEGS * 2 * 3);
+  const windColors = new Float32Array(WIND_COUNT * WIND_SEGS * 2 * 3);
+  const windGeo = new T.BufferGeometry();
+  const windPosAttr = new T.BufferAttribute(windPositions, 3);
+  windGeo.setAttribute('position', windPosAttr);
+  windGeo.setAttribute('color', new T.BufferAttribute(windColors, 3));
+  const windMat = new T.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+  });
+  const windLines = new T.LineSegments(windGeo, windMat);
+  weatherGroup.add(windLines);
+
+  const WIND_GRID_N = 52;
+  const windGridU = new Float32Array(WIND_GRID_N * WIND_GRID_N);
+  const windGridV = new Float32Array(WIND_GRID_N * WIND_GRID_N);
+
+  const sampleDistToLand = (wx, wz) => {
+    const gx = Math.max(0, Math.min(FRAME.w - 1, Math.round((wx - FRAME.x) / FRAME.step)));
+    const gz = Math.max(0, Math.min(FRAME.h - 1, Math.round((wz - FRAME.z) / FRAME.step)));
+    return distToLand[gz * FRAME.w + gx];
+  };
+
+  function randomWeatherPoint(seedIdx) {
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const rx = seedIdx !== undefined
+        ? WX_BOUNDS.minX + 26 + hash2(seedIdx * 1.37 + attempt * 7.1, 17.3 + attempt) * (WX_BOUNDS.maxX - WX_BOUNDS.minX - 52)
+        : WX_BOUNDS.minX + 26 + Math.random() * (WX_BOUNDS.maxX - WX_BOUNDS.minX - 52);
+      const rz = seedIdx !== undefined
+        ? WX_BOUNDS.minZ + 26 + hash2(41.9 + attempt, seedIdx * 2.13 + attempt * 3.7) * (WX_BOUNDS.maxZ - WX_BOUNDS.minZ - 52)
+        : WX_BOUNDS.minZ + 26 + Math.random() * (WX_BOUNDS.maxZ - WX_BOUNDS.minZ - 52);
+      if (sampleDistToLand(rx, rz) <= 44) return [rx, rz];
+    }
+    return [boardCenterX, boardCenterZ];
+  }
+
+  const windParticles = [];
+  for (let p = 0; p < WIND_COUNT; p++) {
+    const [x, z] = randomWeatherPoint(p);
+    const seedA = hash2(p * 1.71, 29.1);
+    const seedB = hash2(53.4, p * 2.41);
+    const history = [];
+    for (let s = 0; s <= WIND_SEGS; s++) history.push([x, z]);
+    windParticles.push({ x, z, life: Math.floor(seedA * 90), maxLife: 68 + Math.floor(seedB * 56), history });
+  }
+
+  // Station world coordinates & microclimate DOM pins
+  const weatherStationMeta = WEATHER_STATIONS.map((st) => {
+    const [wx, wz] = latLonToWorld(st.lat, st.lon);
+    let el = null;
+    if (st.pin) {
+      el = document.createElement('div');
+      el.className = 'cal-wx-pin';
+      el.hidden = true;
+      stage.append(el);
+    }
+    return {
+      ...st,
+      wx,
+      wz,
+      el,
+      pos: new T.Vector3(wx, sampleElev(wx, wz) + 15, wz),
+      estW: 96,
+      estH: 22,
+    };
+  });
+
+  const weatherState = {
+    loading: false,
+    error: false,
+    fetchedAt: 0,
+    observedLabel: '',
+    stations: null,
+  };
+
+  function sampleWindField(wx, wz) {
+    const u = Math.max(0, Math.min(1, (wx - WX_BOUNDS.minX) / (WX_BOUNDS.maxX - WX_BOUNDS.minX)));
+    const v = Math.max(0, Math.min(1, (wz - WX_BOUNDS.minZ) / (WX_BOUNDS.maxZ - WX_BOUNDS.minZ)));
+    const gx = Math.min(WIND_GRID_N - 1, Math.floor(u * (WIND_GRID_N - 1)));
+    const gz = Math.min(WIND_GRID_N - 1, Math.floor(v * (WIND_GRID_N - 1)));
+    const idx = gz * WIND_GRID_N + gx;
+    return [windGridU[idx], windGridV[idx]];
+  }
+
+  function rebuildWindVertexBuffers() {
+    let ptr = 0;
+    let cptr = 0;
+    for (let p = 0; p < WIND_COUNT; p++) {
+      const part = windParticles[p];
+      const lifeFade = Math.sin((part.life / part.maxLife) * Math.PI);
+      for (let s = 0; s < WIND_SEGS; s++) {
+        const a = part.history[s];
+        const b = part.history[s + 1];
+        const ya = sampleElev(a[0], a[1]) + 24.0;
+        const yb = sampleElev(b[0], b[1]) + 24.0;
+
+        windPositions[ptr++] = a[0];
+        windPositions[ptr++] = ya;
+        windPositions[ptr++] = a[1];
+        windPositions[ptr++] = b[0];
+        windPositions[ptr++] = yb;
+        windPositions[ptr++] = b[1];
+
+        const headFracA = (1 - s / WIND_SEGS) * lifeFade;
+        const headFracB = (1 - (s + 1) / WIND_SEGS) * lifeFade;
+        windColors[cptr++] = 0.72 * headFracA;
+        windColors[cptr++] = 0.93 * headFracA;
+        windColors[cptr++] = 1.00 * headFracA;
+        windColors[cptr++] = 0.48 * headFracB;
+        windColors[cptr++] = 0.78 * headFracB;
+        windColors[cptr++] = 0.96 * headFracB;
+      }
+    }
+    windPosAttr.needsUpdate = true;
+    windGeo.attributes.color.needsUpdate = true;
+  }
+
+  function stepWindStreamlines(dtSec) {
+    const dt = Math.min(0.05, Math.max(0.008, dtSec));
+    for (let p = 0; p < WIND_COUNT; p++) {
+      const part = windParticles[p];
+      const [vx, vz] = sampleWindField(part.x, part.z);
+      const speedScale = 3.1;
+      part.x += vx * speedScale * dt;
+      part.z += vz * speedScale * dt;
+      part.life += 1;
+
+      const outOfBounds = part.x < WX_BOUNDS.minX + 14
+        || part.x > WX_BOUNDS.maxX - 14
+        || part.z < WX_BOUNDS.minZ + 14
+        || part.z > WX_BOUNDS.maxZ - 14
+        || sampleDistToLand(part.x, part.z) > 54;
+
+      if (part.life >= part.maxLife || outOfBounds) {
+        const [rx, rz] = randomWeatherPoint();
+        part.x = rx;
+        part.z = rz;
+        part.life = 0;
+        for (let s = 0; s <= WIND_SEGS; s++) {
+          part.history[s][0] = rx;
+          part.history[s][1] = rz;
+        }
+      } else {
+        for (let s = WIND_SEGS; s > 0; s--) {
+          part.history[s][0] = part.history[s - 1][0];
+          part.history[s][1] = part.history[s - 1][1];
+        }
+        part.history[0][0] = part.x;
+        part.history[0][1] = part.z;
+      }
+    }
+    rebuildWindVertexBuffers();
+  }
+
+  // Regional temperature air-mass color ramp: cool marine/alpine blue -> mild mint -> warm desert/SoCal amber
+  function sampleAirMassColor(tempF) {
+    const tCoolMild = smoothstep(46, 61, tempF);
+    const tMildWarm = smoothstep(61, 75, tempF);
+    const tWarmHot = smoothstep(75, 90, tempF);
+
+    let r = 74 + (116 - 74) * tCoolMild;
+    let g = 166 + (222 - 166) * tCoolMild;
+    let b = 236 + (196 - 236) * tCoolMild;
+
+    r += (244 - r) * tMildWarm;
+    g += (192 - g) * tMildWarm;
+    b += (104 - b) * tMildWarm;
+
+    r += (246 - r) * tWarmHot;
+    g += (130 - g) * tWarmHot;
+    b += (74 - b) * tWarmHot;
+
+    return [r, g, b];
+  }
+
+  function paintSpatialWeather(records) {
+    const pts = weatherStationMeta.map((meta, idx) => {
+      const r = records[idx] || records[0];
+      const speed = Math.max(2.0, Number(r.windMph) || 5);
+      // Meteorological direction is wind FROM; flow vector points TOWARD (dir + 180)
+      const toRad = ((Number(r.windDir) || 300) + 180) * DEG;
+      const vx = speed * Math.sin(toRad);
+      const vz = -speed * Math.cos(toRad);
+      return {
+        wx: meta.wx,
+        wz: meta.wz,
+        tempF: Number(r.tempF),
+        cloud: Number(r.cloud) || 0,
+        precip: Number(r.precip) || 0,
+        snow: Number(r.snow) || 0,
+        windMph: Number(r.windMph) || 0,
+        windDir: Number(r.windDir) || 0,
+        vx,
+        vz,
+      };
+    });
+
+    // 1. Paint IDW-interpolated regional air-mass thermal field + cloud/fog + rain + Sierra snow
+    const size = weatherCanvas.width;
+    const img = weatherCtx.createImageData(size, size);
+    const data = img.data;
+
+    for (let py = 0; py < size; py++) {
+      const v = py / (size - 1);
+      const wz = WX_BOUNDS.minZ + (WX_BOUNDS.maxZ - WX_BOUNDS.minZ) * v;
+      const edgeY = Math.min(v, 1 - v);
+
+      for (let px = 0; px < size; px++) {
+        const u = px / (size - 1);
+        const wx = WX_BOUNDS.minX + (WX_BOUNDS.maxX - WX_BOUNDS.minX) * u;
+        const edgeX = Math.min(u, 1 - u);
+        const edgeMask = smoothstep(0.0, 0.08, Math.min(edgeX, edgeY));
+
+        const dLand = sampleDistToLand(wx, wz);
+        const stateAirMask = (1 - smoothstep(10, 46, dLand)) * edgeMask;
+        if (stateAirMask <= 0.005) {
+          const o = (py * size + px) * 4;
+          data[o + 3] = 0;
+          continue;
+        }
+
+        let wSum = 0;
+        let cloudSum = 0;
+        let precipSum = 0;
+        let snowSum = 0;
+        let tempSum = 0;
+
+        for (let k = 0; k < pts.length; k++) {
+          const pt = pts[k];
+          const dx = wx - pt.wx;
+          const dz = wz - pt.wz;
+          const d2 = dx * dx + dz * dz + 2400;
+          const w = 1 / (d2 * Math.sqrt(d2));
+          wSum += w;
+          cloudSum += pt.cloud * w;
+          precipSum += pt.precip * w;
+          snowSum += pt.snow * w;
+          tempSum += pt.tempF * w;
+        }
+
+        const cloud = cloudSum / wSum;
+        const precip = precipSum / wSum;
+        const snow = snowSum / wSum;
+        const tempF = tempSum / wSum;
+
+        // Base regional air-mass temperature tint (unmistakable even on clear days!)
+        const noise = fbm2(u * 7.8 + 1.3, v * 7.8 + 2.1);
+        const [airR, airG, airB] = sampleAirMassColor(tempF);
+        const airAlpha = (0.28 + 0.08 * noise);
+
+        let r = airR;
+        let g = airG;
+        let b = airB;
+        let a = airAlpha;
+
+        // Subtle isotherm shimmer lines every 8°F for cartographic clarity
+        const isoFrac = Math.abs(((tempF % 8) + 8) % 8 - 4);
+        if (isoFrac < 0.24) {
+          r = r * 0.85 + 240 * 0.15;
+          g = g * 0.85 + 246 * 0.15;
+          b = b * 0.85 + 250 * 0.15;
+          a = Math.min(0.46, a + 0.07);
+        }
+
+        // Organic marine-layer & cloud canopy blended over the air-mass field
+        const cloudMask = smoothstep(14, 96, cloud) * (0.56 + 0.56 * noise);
+        const cloudAlpha = Math.min(0.56, cloudMask * 0.54);
+        if (cloudAlpha > 0.01) {
+          const mix = cloudAlpha / (cloudAlpha + a * (1 - cloudAlpha) + 1e-4);
+          r = r * (1 - mix) + 230 * mix;
+          g = g * (1 - mix) + 240 * mix;
+          b = b * (1 - mix) + 248 * mix;
+          a = Math.max(a, a + cloudAlpha * (1 - a));
+        }
+
+        // Active rain & Sierra snow bands
+        const precipIntensity = smoothstep(0.002, 0.14, precip + snow * 0.25);
+        const isSnow = snow > 0.002 || (precip > 0.002 && tempF <= 35);
+        if (precipIntensity > 0.01) {
+          const pAlpha = Math.min(0.72, precipIntensity * (0.58 + 0.42 * noise));
+          if (isSnow) {
+            r = r * (1 - precipIntensity) + 230 * precipIntensity;
+            g = g * (1 - precipIntensity) + 246 * precipIntensity;
+            b = b * (1 - precipIntensity) + 255 * precipIntensity;
+            a = Math.max(a, pAlpha);
+          } else {
+            r = r * (1 - precipIntensity) + 74 * precipIntensity;
+            g = g * (1 - precipIntensity) + 196 * precipIntensity;
+            b = b * (1 - precipIntensity) + 250 * precipIntensity;
+            a = Math.max(a, pAlpha);
+          }
+        }
+
+        const o = (py * size + px) * 4;
+        data[o] = Math.min(255, Math.round(r));
+        data[o + 1] = Math.min(255, Math.round(g));
+        data[o + 2] = Math.min(255, Math.round(b));
+        data[o + 3] = Math.round(Math.min(1, a * stateAirMask) * 255);
+      }
+    }
+    weatherCtx.putImageData(img, 0, 0);
+    weatherTex.needsUpdate = true;
+
+    // 2. Populate fast wind vector field grid for 60fps streamline advection
+    for (let j = 0; j < WIND_GRID_N; j++) {
+      const wz = WX_BOUNDS.minZ + (WX_BOUNDS.maxZ - WX_BOUNDS.minZ) * (j / (WIND_GRID_N - 1));
+      for (let i = 0; i < WIND_GRID_N; i++) {
+        const wx = WX_BOUNDS.minX + (WX_BOUNDS.maxX - WX_BOUNDS.minX) * (i / (WIND_GRID_N - 1));
+        let wSum = 0;
+        let vxSum = 0;
+        let vzSum = 0;
+        for (let k = 0; k < pts.length; k++) {
+          const pt = pts[k];
+          const dx = wx - pt.wx;
+          const dz = wz - pt.wz;
+          const w = 1 / (dx * dx + dz * dz + 3200);
+          wSum += w;
+          vxSum += pt.vx * w;
+          vzSum += pt.vz * w;
+        }
+        const idx = j * WIND_GRID_N + i;
+        windGridU[idx] = vxSum / wSum;
+        windGridV[idx] = vzSum / wSum;
+      }
+    }
+
+    // Seed initial trail lengths so even reduced-motion users see crisp wind flow strokes immediately
+    for (let step = 0; step <= WIND_SEGS; step++) {
+      stepWindStreamlines(0.048);
+    }
+
+    // 3. Populate microclimate readout pills
+    for (let idx = 0; idx < weatherStationMeta.length; idx++) {
+      const meta = weatherStationMeta[idx];
+      if (!meta.el) continue;
+      const r = records[idx];
+      if (!r) continue;
+      meta.el.textContent = '';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = meta.short;
+      const tempSpan = document.createElement('span');
+      tempSpan.className = 'cal-wx-temp';
+      const roundedTemp = Math.round(r.tempF);
+      tempSpan.dataset.band = roundedTemp >= 72 ? 'warm' : (roundedTemp >= 55 ? 'mild' : 'cool');
+      tempSpan.textContent = `${roundedTemp}°`;
+      const windSpan = document.createElement('span');
+      windSpan.className = 'cal-wx-wind';
+      const windText = `${Math.round(r.windMph)} mph ${compassDirection(r.windDir)}`;
+      windSpan.textContent = windText;
+
+      meta.el.append(nameSpan, tempSpan, windSpan);
+      meta.estW = Math.max(96, Math.ceil((meta.short.length + String(roundedTemp).length + windText.length + 3) * 6.2 + 24));
+    }
+    dirty = true;
+  }
+
+  function parseOpenMeteoResponse(json) {
+    const list = Array.isArray(json) ? json : [json];
+    const records = list.map((entry) => {
+      const cur = entry && entry.current ? entry.current : {};
+      return {
+        tempF: Number(cur.temperature_2m ?? 62),
+        cloud: Number(cur.cloud_cover ?? 0),
+        precip: Number(cur.precipitation ?? 0),
+        snow: Number(cur.snowfall ?? 0),
+        windMph: Number(cur.wind_speed_10m ?? 6),
+        windDir: Number(cur.wind_direction_10m ?? 300),
+        time: String(cur.time || ''),
+      };
+    });
+    const rawTime = records[0] && records[0].time ? records[0].time : '';
+    const match = rawTime.match(/T(\d{2}:\d{2})/);
+    const observedLabel = match ? match[1] : getPacificClock(null).displayTime;
+    return { records, observedLabel };
+  }
+
+  async function ensureLiveWeather() {
+    if (weatherState.loading) return;
+
+    // 1. Check in-memory cache
+    if (weatherState.stations && (Date.now() - weatherState.fetchedAt) < WEATHER_TTL_MS) {
+      weatherGroup.visible = layerState.weather;
+      setWeatherBadge(`Live weather · Open-Meteo · observed ${weatherState.observedLabel} PT`, 'ok');
+      dirty = true;
+      return;
+    }
+
+    // 2. Check sessionStorage cache (10-min TTL)
+    try {
+      const saved = sessionStorage.getItem(WEATHER_CACHE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.records) && parsed.records.length === WEATHER_STATIONS.length && (Date.now() - parsed.fetchedAt) < WEATHER_TTL_MS) {
+          weatherState.stations = parsed.records;
+          weatherState.fetchedAt = parsed.fetchedAt;
+          weatherState.observedLabel = parsed.observedLabel || '';
+          weatherState.error = false;
+          paintSpatialWeather(parsed.records);
+          weatherGroup.visible = layerState.weather;
+          setWeatherBadge(`Live weather · Open-Meteo · observed ${weatherState.observedLabel} PT`, 'ok');
+          return;
+        }
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+
+    // 3. Single batched 24-point Open-Meteo request
+    weatherState.loading = true;
+    weatherState.error = false;
+    setWeatherBadge('Loading live weather…', 'ok');
+
+    const lats = WEATHER_STATIONS.map((s) => s.lat.toFixed(2)).join(',');
+    const lons = WEATHER_STATIONS.map((s) => s.lon.toFixed(2)).join(',');
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,cloud_cover,precipitation,rain,snowfall,wind_speed_10m,wind_direction_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FLos_Angeles`;
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 9000);
+    try {
+      const resp = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json();
+      const { records, observedLabel } = parseOpenMeteoResponse(json);
+      if (!records.length) throw new Error('Empty weather response');
+
+      weatherState.stations = records;
+      weatherState.fetchedAt = Date.now();
+      weatherState.observedLabel = observedLabel;
+      weatherState.error = false;
+
+      try {
+        sessionStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({
+          fetchedAt: weatherState.fetchedAt,
+          observedLabel,
+          records,
+        }));
+      } catch {
+        // Ignore storage quota errors
+      }
+
+      paintSpatialWeather(records);
+      if (layerState.weather) {
+        weatherGroup.visible = true;
+        setWeatherBadge(`Live weather · Open-Meteo · observed ${observedLabel} PT`, 'ok');
+      }
+    } catch {
+      clearTimeout(timer);
+      weatherState.error = true;
+      weatherGroup.visible = false;
+      if (layerState.weather) {
+        setWeatherBadge('Live weather unavailable', 'error');
+      }
+    } finally {
+      weatherState.loading = false;
+      dirty = true;
+    }
+  }
+
+  // --- Regional Labels, Highway Shields & Unified Local Search Catalog ---
+  const pinItems = [];
+  const shieldItems = [];
+  const searchCatalog = [];
+
+  for (const item of DETAIL_CATALOG) {
+    const [wx, wz] = latLonToWorld(item.center[0], item.center[1]);
+    searchCatalog.push({
+      id: item.id,
+      name: item.name,
+      shortName: item.shortName,
+      wx,
+      wz,
+      zoom: item.cameraZoom,
+      url: item.url,
+      note: item.note,
+      aliases: item.aliases || [],
+      presetKey: item.id === 'bay-area' ? 'bay' : null,
+      ensureLayer: 'cities',
+    });
+
+    if (!item.url) continue;
+    const [lx, lz] = latLonToWorld(item.labelPos[0], item.labelPos[1]);
+    const a = document.createElement('a');
+    a.className = 'cal-pin cal-pin--exhibit';
+    if (item.accent === 'gold') a.dataset.accent = 'gold';
+    a.href = item.url;
+    a.setAttribute('aria-label', `Open ${item.name} miniature`);
+
+    const dot = document.createElement('span');
+    dot.className = 'cal-pin-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const txt = document.createElement('span');
+    txt.textContent = item.shortName;
+    const arr = document.createElement('span');
+    arr.className = 'cal-pin-arrow';
+    arr.setAttribute('aria-hidden', 'true');
+    arr.textContent = '→';
+    a.append(dot, txt, arr);
+    stage.append(a);
+
+    pinItems.push({
+      id: item.id,
+      name: item.name,
+      lat: item.center[0],
+      lon: item.center[1],
+      minZoom: 0,
+      layer: 'cities',
+      kind: 'exhibit',
+      priority: item.tier === 'city' ? 1.0 : (item.tier === 'airport' ? 1.4 : 1.55),
+      el: a,
+      pos: new T.Vector3(lx, sampleElev(lx, lz) + 6.0, lz),
+      estW: item.shortName.length * 7.2 + 34,
+      estH: 26,
+    });
+  }
+
+  for (const place of REGIONAL_PLACES) {
+    const [wx, wz] = latLonToWorld(place.lat, place.lon);
+    searchCatalog.push({
+      id: place.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      name: place.name,
+      shortName: place.name,
+      wx,
+      wz,
+      zoom: place.zoom,
+      url: null,
+      note: place.note,
+      aliases: place.aliases || [],
+      presetKey: null,
+      ensureLayer: place.layer,
+    });
+
+    const el = document.createElement('span');
+    el.className = place.kind === 'landmark'
+      ? `cal-pin cal-pin--landmark${place.subtype === 'water' ? ' cal-pin--water' : ''}`
+      : 'cal-pin cal-pin--city';
+    el.textContent = place.name;
+    stage.append(el);
+
+    pinItems.push({
+      id: place.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      name: place.name,
+      lat: place.lat,
+      lon: place.lon,
+      minZoom: place.minZoom || 0,
+      layer: place.layer,
+      kind: place.kind,
+      priority: place.priority,
+      el,
+      pos: new T.Vector3(wx, sampleElev(wx, wz) + (place.kind === 'landmark' ? 7.5 : 5.0), wz),
+      estW: place.name.length * 6.8 + 20,
+      estH: 22,
+    });
+  }
+
+  for (const hwy of HIGHWAY_SEARCH_ENTRIES) {
+    const [wx, wz] = latLonToWorld(hwy.lat, hwy.lon);
+    searchCatalog.push({
+      id: hwy.id,
+      name: hwy.name,
+      shortName: hwy.name,
+      wx,
+      wz,
+      zoom: hwy.zoom,
+      url: null,
+      note: hwy.note,
+      aliases: hwy.aliases || [],
+      presetKey: null,
+      ensureLayer: 'roads',
+    });
+  }
+
+  for (const sh of HIGHWAY_SHIELDS) {
+    const [wx, wz] = latLonToWorld(sh.lat, sh.lon);
+    const el = document.createElement('span');
+    el.className = sh.interstate ? 'cal-shield cal-shield--interstate' : 'cal-shield';
+    el.textContent = sh.label;
+    stage.append(el);
+    shieldItems.push({
+      el,
+      pos: new T.Vector3(wx, sampleElev(wx, wz) + 4.0, wz),
+      estW: sh.label.length * 6 + 14,
+      estH: 18,
+    });
+  }
+
+  const seenNames = new Set();
+  for (const entry of searchCatalog) {
+    if (seenNames.has(entry.name)) continue;
+    seenNames.add(entry.name);
+    const opt = document.createElement('option');
+    opt.value = entry.name;
+    searchList.append(opt);
+  }
+
+  // --- Layer & Use Case State ---
+  const layerState = {
+    roads: true,
+    footprints: true,
+    cities: true,
+    landmarks: true,
+    weather: false,
+  };
+  let activeUseCase = 'default';
+  let featuredPinId = null;
+
+  function applyVisualMode() {
+    footprintsGroup.visible = layerState.footprints;
+    roadsGroup.visible = layerState.roads;
+
+    const boostExhibits = activeUseCase === 'exhibits';
+    const boostTopo = activeUseCase === 'topography';
+    const weatherFocus = activeUseCase === 'weather';
+
+    syncFootprintOpacity();
+
+    for (const pin of pinItems) {
+      const dimmed = (boostExhibits && pin.kind !== 'exhibit')
+        || (boostTopo && pin.kind === 'city')
+        || (weatherFocus && pin.kind === 'city');
+      pin.el.classList.toggle('cal-pin--dimmed', dimmed);
+      pin.el.classList.toggle('cal-pin--featured', pin.id === featuredPinId);
+    }
+
+    if (layerState.weather) {
+      ensureLiveWeather();
+      weatherGroup.visible = Boolean(weatherState.stations) && !weatherState.error;
+    } else {
+      weatherGroup.visible = false;
+      weatherBadge.hidden = true;
+      for (const st of weatherStationMeta) {
+        if (st.el) st.el.hidden = true;
+      }
+    }
+
+    updateRoadDetailForZoom();
+    updateLayersCount(layerState);
+    dirty = true;
+  }
+
+  function setLayer(name, enabled) {
+    layerState[name] = enabled;
+    const input = layerInputs.find((i) => i.dataset.layer === name);
+    if (input) input.checked = enabled;
+    applyVisualMode();
+  }
+
+  useCaseSelect.addEventListener('change', () => {
+    activeUseCase = useCaseSelect.value;
+    if (activeUseCase === 'default') {
+      layerState.roads = true;
+      layerState.footprints = true;
+      layerState.cities = true;
+      layerState.landmarks = true;
+      layerState.weather = false;
+    } else if (activeUseCase === 'exhibits') {
+      layerState.roads = true;
+      layerState.footprints = true;
+      layerState.cities = true;
+      layerState.landmarks = false;
+      layerState.weather = false;
+    } else if (activeUseCase === 'weather') {
+      layerState.roads = true;
+      layerState.footprints = false;
+      layerState.cities = true;
+      layerState.landmarks = false;
+      layerState.weather = true;
+    } else if (activeUseCase === 'topography') {
+      layerState.roads = false;
+      layerState.footprints = false;
+      layerState.cities = true;
+      layerState.landmarks = true;
+      layerState.weather = false;
+    }
+    for (const input of layerInputs) {
+      input.checked = Boolean(layerState[input.dataset.layer]);
+    }
+    applyVisualMode();
+  });
+
+  for (const input of layerInputs) {
+    input.addEventListener('change', () => {
+      layerState[input.dataset.layer] = input.checked;
+      applyVisualMode();
+    });
+  }
+
+  // --- Camera Sizing, Modes & Smooth Flights ---
+  let cameraMode = 'tilted';
+  let activePreset = 'state';
+  let activeFlight = null;
+
+  const DEFAULT_RADIUS = 1220;
+  const _sph = new T.Spherical();
+  const _offset = new T.Vector3();
+
+  function fitViewport() {
+    const w = stage.clientWidth;
+    const ht = stage.clientHeight;
+    if (!w || !ht) return;
+    const ratio = w / ht;
+    const v = Math.max(1260, 1080 / ratio);
+    camera.left = (-v * ratio) / 2;
+    camera.right = (v * ratio) / 2;
+    camera.top = v / 2;
+    camera.bottom = -v / 2;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, ht);
+    if (!weatherBadge.hidden && headerEl) {
+      weatherBadge.style.top = `${Math.round(headerEl.getBoundingClientRect().bottom + 8)}px`;
+    }
+    if (!searchFeedback.hidden && headerEl) {
+      searchFeedback.style.top = `${Math.round(headerEl.getBoundingClientRect().bottom + 8)}px`;
+    }
+    dirty = true;
+  }
+
+  function applyPolarLock() {
+    if (cameraMode === 'top') {
+      controls.minPolarAngle = 0.001;
+      controls.maxPolarAngle = 0.012;
+    } else {
+      controls.minPolarAngle = 0.02;
+      controls.maxPolarAngle = 1.24;
+    }
+  }
+
+  function cancelFlight() {
+    if (!activeFlight) return;
+    activeFlight = null;
+    applyPolarLock();
+    controls.update();
+  }
+
+  function setCameraPose(tx, tz, zoom, polar, azimuth, syncControls = true) {
+    controls.target.set(tx, 0, tz);
+    _sph.set(DEFAULT_RADIUS, polar, azimuth);
+    _offset.setFromSpherical(_sph);
+    camera.position.copy(controls.target).add(_offset);
+    camera.lookAt(controls.target);
+    camera.zoom = T.MathUtils.clamp(zoom, controls.minZoom, controls.maxZoom);
+    camera.updateProjectionMatrix();
+    if (syncControls) {
+      applyPolarLock();
+      controls.update();
+    }
+    dirty = true;
+  }
+
+  function flyTo({ tx, tz, zoom, polar, azimuth, duration = 760, instant = false }) {
+    _offset.copy(camera.position).sub(controls.target);
+    _sph.setFromVector3(_offset);
+    const fromPolar = _sph.phi;
+    const fromAz = _sph.theta;
+
+    const targetPolar = polar !== undefined
+      ? polar
+      : (cameraMode === 'top' ? 0.006 : fromPolar);
+    const targetAz = azimuth !== undefined ? azimuth : fromAz;
+    const targetZoom = T.MathUtils.clamp(zoom !== undefined ? zoom : camera.zoom, controls.minZoom, controls.maxZoom);
+
+    if (instant || reducedMotion.matches) {
+      activeFlight = null;
+      setCameraPose(tx, tz, targetZoom, targetPolar, targetAz, true);
+      return;
+    }
+
+    let dAz = ((targetAz - fromAz + Math.PI) % (2 * Math.PI)) - Math.PI;
+    if (dAz < -Math.PI) dAz += 2 * Math.PI;
+
+    controls.minPolarAngle = 0.001;
+    controls.maxPolarAngle = 1.24;
+
+    activeFlight = {
+      start: performance.now(),
+      duration,
+      fromTx: controls.target.x,
+      fromTz: controls.target.z,
+      fromZoom: camera.zoom,
+      fromPolar,
+      fromAz,
+      toTx: tx,
+      toTz: tz,
+      toZoom: targetZoom,
+      toPolar: targetPolar,
+      toAz: fromAz + dAz,
+    };
+    dirty = true;
+  }
+
+  function setPresetState(key) {
+    activePreset = key;
+    for (const btn of presetButtons) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.cal === key));
+    }
+  }
+
+  function goToPreset(key, { instant = false, arrival = false } = {}) {
+    const preset = REGION_PRESETS[key] || REGION_PRESETS.state;
+    const [tx, tz] = latLonToWorld(preset.lat, preset.lon);
+    const zoom = preset.zoom;
+    const polar = cameraMode === 'top' ? 0.006 : preset.polar;
+    featuredPinId = null;
+    applyVisualMode();
+    setPresetState(key);
+
+    if (key === 'bay' && bayDetail) {
+      void bayDetail.ensureLoaded();
+    }
+    if (arrival && !reducedMotion.matches) {
+      setCameraPose(tx, tz, zoom * 0.80, 0.22, preset.azimuth, false);
+      flyTo({ tx, tz, zoom, polar, azimuth: preset.azimuth, duration: 960, instant: false });
+      return;
+    }
+    flyTo({ tx, tz, zoom, polar, azimuth: preset.azimuth, instant });
+  }
+
+  function setCameraMode(mode, animate = true) {
+    cameraMode = mode;
+    for (const btn of camModeButtons) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.camMode === mode));
+    }
+    flyTo({
+      tx: controls.target.x,
+      tz: controls.target.z,
+      zoom: camera.zoom,
+      polar: mode === 'top' ? 0.006 : 0.40,
+      duration: 620,
+      instant: !animate,
+    });
+  }
+
+  for (const evt of ['pointerdown', 'wheel', 'touchstart']) {
+    canvas.addEventListener(evt, cancelFlight, { passive: true });
+  }
+  canvas.addEventListener('keydown', cancelFlight);
+
+  for (const btn of presetButtons) {
+    btn.addEventListener('click', () => goToPreset(btn.dataset.cal));
+  }
+
+  for (const btn of camModeButtons) {
+    btn.addEventListener('click', () => setCameraMode(btn.dataset.camMode, true));
+  }
+
+  resetBtn.addEventListener('click', () => {
+    searchFeedback.hidden = true;
+    cameraMode = 'tilted';
+    controls.minPolarAngle = 0.02;
+    controls.maxPolarAngle = 1.24;
+    for (const btn of camModeButtons) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.camMode === 'tilted'));
+    }
+    goToPreset('state');
+  });
+
+  for (const btn of zoomButtons) {
+    btn.addEventListener('click', () => {
+      const factor = btn.dataset.calZoom === 'in' ? 1.32 : 0.76;
+      const targetZoom = T.MathUtils.clamp(camera.zoom * factor, controls.minZoom, controls.maxZoom);
+      flyTo({
+        tx: controls.target.x,
+        tz: controls.target.z,
+        zoom: targetZoom,
+        duration: 320,
+      });
+    });
+  }
+
+  // --- Working Move Popover (Pan + Turn + Tilt, tap or press-and-hold) ---
+  moveToggle.addEventListener('click', () => {
+    const open = movePanel.hidden;
+    movePanel.hidden = !open;
+    moveToggle.setAttribute('aria-expanded', String(open));
+    if (open) {
+      layersDetails.open = false;
+      detailsEl.hidden = true;
+      infoToggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  const panForward = new T.Vector3();
+  const panRight = new T.Vector3();
+  const upAxis = new T.Vector3(0, 1, 0);
+
+  function applyMoveAction(action) {
+    cancelFlight();
+    _offset.copy(camera.position).sub(controls.target);
+    _sph.setFromVector3(_offset);
+
+    if (action.startsWith('pan-')) {
+      panForward.copy(controls.target).sub(camera.position);
+      panForward.y = 0;
+      if (panForward.lengthSq() < 1e-4) {
+        panForward.set(-Math.sin(_sph.theta), 0, -Math.cos(_sph.theta));
+      } else {
+        panForward.normalize();
+      }
+      panRight.crossVectors(panForward, upAxis).normalize();
+
+      const step = 52 / Math.max(camera.zoom, 0.7);
+      const delta = new T.Vector3();
+      if (action === 'pan-n') delta.copy(panForward).multiplyScalar(step);
+      if (action === 'pan-s') delta.copy(panForward).multiplyScalar(-step);
+      if (action === 'pan-e') delta.copy(panRight).multiplyScalar(step);
+      if (action === 'pan-w') delta.copy(panRight).multiplyScalar(-step);
+
+      const nextX = T.MathUtils.clamp(controls.target.x + delta.x, minX - 80, maxX + 80);
+      const nextZ = T.MathUtils.clamp(controls.target.z + delta.z, minZ - 80, maxZ + 80);
+      const dx = nextX - controls.target.x;
+      const dz = nextZ - controls.target.z;
+      controls.target.x = nextX;
+      controls.target.z = nextZ;
+      camera.position.x += dx;
+      camera.position.z += dz;
+      controls.update();
+      dirty = true;
+      return;
+    }
+
+    if (action === 'turn-l' || action === 'turn-r') {
+      _sph.theta += action === 'turn-l' ? 0.22 : -0.22;
+      _offset.setFromSpherical(_sph);
+      camera.position.copy(controls.target).add(_offset);
+      controls.update();
+      dirty = true;
+      return;
+    }
+
+    if (action === 'tilt-up' || action === 'tilt-down') {
+      if (cameraMode === 'top' && action === 'tilt-down') {
+        cameraMode = 'tilted';
+        controls.minPolarAngle = 0.02;
+        controls.maxPolarAngle = 1.24;
+        for (const btn of camModeButtons) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.camMode === 'tilted'));
+        }
+      }
+      const nextPhi = T.MathUtils.clamp(
+        _sph.phi + (action === 'tilt-down' ? 0.14 : -0.14),
+        controls.minPolarAngle,
+        controls.maxPolarAngle
+      );
+      _sph.phi = nextPhi;
+      _offset.setFromSpherical(_sph);
+      camera.position.copy(controls.target).add(_offset);
+      controls.update();
+      dirty = true;
+    }
+  }
+
+  let moveRepeatTimer = null;
+  const stopMoveRepeat = () => {
+    if (moveRepeatTimer !== null) {
+      clearInterval(moveRepeatTimer);
+      moveRepeatTimer = null;
+    }
+  };
+
+  for (const btn of moveButtons) {
+    const action = btn.dataset.move;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      stopMoveRepeat();
+      applyMoveAction(action);
+      moveRepeatTimer = setInterval(() => applyMoveAction(action), 115);
+    });
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        applyMoveAction(action);
+      }
+    });
+  }
+  window.addEventListener('pointerup', stopMoveRepeat);
+  window.addEventListener('pointercancel', stopMoveRepeat);
+  window.addEventListener('blur', stopMoveRepeat);
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!movePanel.hidden && !movePanel.contains(e.target) && !moveToggle.contains(e.target)) {
+      movePanel.hidden = true;
+      moveToggle.setAttribute('aria-expanded', 'false');
+    }
+    if (layersDetails.open && !layersDetails.contains(e.target)) {
+      layersDetails.open = false;
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    detailsEl.hidden = true;
+    infoToggle.setAttribute('aria-expanded', 'false');
+    layersDetails.open = false;
+    movePanel.hidden = true;
+    moveToggle.setAttribute('aria-expanded', 'false');
+    searchFeedback.hidden = true;
+  });
+
+  // --- Client-Side Local Search (Zero Outbound Requests) ---
+  function findBestPlace(query) {
+    const q = query.trim().toLowerCase();
+    if (!q) return null;
+
+    let best = null;
+    let bestScore = -1;
+    for (const item of searchCatalog) {
+      const names = [item.name, item.shortName, ...item.aliases].map((s) => s.toLowerCase());
+      let score = -1;
+      for (const n of names) {
+        if (n === q) score = Math.max(score, 100);
+        else if (n.startsWith(q)) score = Math.max(score, 80 - (n.length - q.length) * 0.2);
+        else if (n.includes(q)) score = Math.max(score, 50);
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = item;
+      }
+    }
+    return best;
+  }
+
+  searchInput.addEventListener('input', () => {
+    if (!searchInput.value.trim()) {
+      featuredPinId = null;
+      searchFeedback.hidden = true;
+      applyVisualMode();
+    }
+  });
+
+  searchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const raw = searchInput.value.trim();
+    if (!raw) {
+      featuredPinId = null;
+      searchFeedback.hidden = true;
+      applyVisualMode();
+      return;
+    }
+    const match = findBestPlace(raw);
+    if (!match) {
+      showSearchToast(`No match for "${raw}"`, 'Try San Francisco, Los Angeles, Yosemite, Big Sur, Death Valley, or I-5.', null, null);
+      return;
+    }
+
+    featuredPinId = match.id;
+    if (match.ensureLayer && !layerState[match.ensureLayer]) {
+      setLayer(match.ensureLayer, true);
+    } else {
+      applyVisualMode();
+    }
+
+    setPresetState(match.presetKey || '');
+    flyTo({
+      tx: match.wx,
+      tz: match.wz,
+      zoom: match.zoom,
+      polar: cameraMode === 'top' ? 0.006 : 0.42,
+    });
+    showSearchToast(
+      match.name,
+      match.note,
+      match.url,
+      match.url ? `Step into ${match.shortName}` : null
+    );
+    searchInput.blur();
+  });
+
+  // --- Proximity "Step inside" Pill ---
+  const tierRank = { airport: 0, city: 1, region: 2 };
+  const exhibitEntries = DETAIL_CATALOG
+    .filter((d) => Boolean(d.url))
+    .sort((a, b) => (tierRank[a.tier] ?? 9) - (tierRank[b.tier] ?? 9))
+    .map((item) => {
+      const [wx, wz] = latLonToWorld(item.center[0], item.center[1]);
+      return { item, wx, wz };
+    });
+
+  let activeStepInId = null;
+
+  function updateStepInside() {
+    let matched = null;
+    for (const entry of exhibitEntries) {
+      if (camera.zoom < entry.item.enterZoom) continue;
+      const distKm = Math.hypot(controls.target.x - entry.wx, controls.target.z - entry.wz);
+      if (distKm <= entry.item.enterRadiusKm) {
+        matched = entry.item;
+        break;
+      }
+    }
+
+    if (!matched) {
+      if (activeStepInId !== null) {
+        activeStepInId = null;
+        stepInEl.hidden = true;
+      }
+      return;
+    }
+
+    if (activeStepInId !== matched.id) {
+      activeStepInId = matched.id;
+      stepInEl.href = matched.url;
+      stepInEl.textContent = '';
+      const dot = document.createElement('span');
+      dot.className = 'sf-step-dot';
+      dot.style.background = matched.accentHex || '#8ff5cf';
+      dot.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.textContent = `Step into ${matched.shortName} →`;
+      stepInEl.append(dot, label);
+      stepInEl.hidden = false;
+    }
+  }
+
+  // --- Render & Collision-Aware Label / Shield / Microclimate Projection ---
+  const _proj = new T.Vector3();
+
+  function projectLabels() {
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    const topSafe = (headerEl ? headerEl.getBoundingClientRect().bottom : 68) + 14;
+    const bottomSafe = w < 760 ? 106 : 74;
+    const sideSafe = 44;
+
+    const placed = [];
+
+    const tryPlace = (pos, el, estW, estH, padX = 8, padY = 5, clampEdgeX = false) => {
+      _proj.copy(pos).project(camera);
+      let x = (_proj.x + 1) * w * 0.5;
+      const y = (1 - _proj.y) * h * 0.5;
+
+      const rawInBounds = _proj.z > -1
+        && _proj.z < 1
+        && x >= (clampEdgeX ? 12 : sideSafe)
+        && x <= w - (clampEdgeX ? 12 : sideSafe)
+        && y >= topSafe
+        && y <= h - bottomSafe;
+
+      if (!rawInBounds) {
+        el.hidden = true;
+        return false;
+      }
+
+      const measuredHalfW = (el.offsetWidth || estW) * 0.5;
+      if (clampEdgeX) {
+        // Strictly clamp weather pill center inside [56px, width - 56px] and keep full pill clear of viewport edges
+        const minCx = Math.max(56, measuredHalfW + 8);
+        const maxCx = w - Math.max(56, measuredHalfW + 8);
+        if (minCx <= maxCx) {
+          x = Math.max(minCx, Math.min(maxCx, x));
+        } else {
+          x = w * 0.5;
+        }
+      } else if (x - measuredHalfW < 6 || x + measuredHalfW > w - 6) {
+        el.hidden = true;
+        return false;
+      }
+
+      const halfW = measuredHalfW + padX;
+      const halfH = (el.offsetHeight || estH) * 0.5 + padY;
+      const collides = placed.some((o) => (
+        Math.abs(o.x - x) < (o.halfW + halfW) && Math.abs(o.y - y) < (o.halfH + halfH)
+      ));
+
+      if (collides) {
+        el.hidden = true;
+        return false;
+      }
+
+      placed.push({ x, y, halfW, halfH });
+      el.hidden = false;
+      el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
+      return true;
+    };
+
+    // 1. Live weather microclimate pills take priority when Weather layer is active & loaded
+    const showWxPins = layerState.weather && Boolean(weatherState.stations) && !weatherState.error;
+    for (const st of weatherStationMeta) {
+      if (!st.el) continue;
+      if (!showWxPins) {
+        st.el.hidden = true;
+        continue;
+      }
+      tryPlace(st.pos, st.el, st.estW, st.estH, 7, 5, true);
+    }
+
+    // 2. Exhibit, city, and natural landmark pins
+    const ordered = [...pinItems].sort((a, b) => {
+      const fa = a.id === featuredPinId ? -10 : 0;
+      const fb = b.id === featuredPinId ? -10 : 0;
+      const pa = a.priority + fa + (activeUseCase === 'topography' && a.kind === 'landmark' ? -1.2 : 0);
+      const pb = b.priority + fb + (activeUseCase === 'topography' && b.kind === 'landmark' ? -1.2 : 0);
+      return pa - pb;
+    });
+
+    const focusBox = REGION_FOCUS_BOUNDS[activePreset] || null;
+    for (const pin of ordered) {
+      if (!layerState[pin.layer] || camera.zoom < (pin.minZoom || 0)) {
+        pin.el.hidden = true;
+        continue;
+      }
+      if (focusBox && pin.id !== featuredPinId && (pin.lat < focusBox.minLat || pin.lat > focusBox.maxLat || pin.lon < focusBox.minLon || pin.lon > focusBox.maxLon)) {
+        pin.el.hidden = true;
+        continue;
+      }
+      tryPlace(pin.pos, pin.el, pin.estW, pin.estH, 8, 5, false);
+    }
+
+    // 3. Highway shields appear in clean open gaps along major corridors when Roads layer is ON (hidden when Bay detail hands off)
+    const hideStateShields = activePreset === 'bay' || (bayDetail && bayDetail.group.visible && camera.zoom >= 6.5);
+    for (const sh of shieldItems) {
+      if (!layerState.roads || hideStateShields) {
+        sh.el.hidden = true;
+        continue;
+      }
+      tryPlace(sh.pos, sh.el, sh.estW, sh.estH, 6, 4, false);
+    }
+  }
+
+  controls.addEventListener('change', () => { dirty = true; });
+  new ResizeObserver(() => {
+    fitViewport();
+    dirty = true;
+  }).observe(stage);
+
+  applyAstronomicalLighting();
+  if (!previewTime) {
+    setInterval(applyAstronomicalLighting, 60000);
+  }
+
+  applyVisualMode();
+  fitViewport();
+  const initialPreset = new URLSearchParams(location.search).get('preset');
+  if (initialPreset && REGION_PRESETS[initialPreset]) {
+    goToPreset(initialPreset, { instant: true });
+  } else {
+    goToPreset('state', { arrival: true });
+  }
+
+  window.__calUnified = {
+    preset: () => activePreset,
+    zoom: () => camera.zoom,
+    target: () => [controls.target.x, controls.target.z],
+    bayMetrics: () => (bayDetail ? bayDetail.getMetrics() : null),
+    goToPreset: (k, opts) => goToPreset(k, opts),
+  };
+
+  let lastFrameMs = performance.now();
+
+  renderer.setAnimationLoop(() => {
+    if (document.hidden) return;
+    const now = performance.now();
+    const dtSec = (now - lastFrameMs) / 1000;
+    lastFrameMs = now;
+
+    let moved = false;
+    if (activeFlight) {
+      const rawT = (now - activeFlight.start) / activeFlight.duration;
+      const t = Math.min(1, Math.max(0, rawT));
+      const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      const tx = activeFlight.fromTx + (activeFlight.toTx - activeFlight.fromTx) * ease;
+      const tz = activeFlight.fromTz + (activeFlight.toTz - activeFlight.fromTz) * ease;
+      const zoom = activeFlight.fromZoom + (activeFlight.toZoom - activeFlight.fromZoom) * ease;
+      const polar = activeFlight.fromPolar + (activeFlight.toPolar - activeFlight.fromPolar) * ease;
+      const az = activeFlight.fromAz + (activeFlight.toAz - activeFlight.fromAz) * ease;
+
+      const done = t >= 1;
+      setCameraPose(tx, tz, zoom, polar, az, done);
+      if (done) activeFlight = null;
+      moved = true;
+    } else {
+      moved = controls.update();
+    }
+
+    const animateWeather = layerState.weather
+      && Boolean(weatherState.stations)
+      && !weatherState.error
+      && !reducedMotion.matches;
+
+    if (animateWeather) {
+      stepWindStreamlines(dtSec);
+      dirty = true;
+    }
+
+    if (!dirty && !moved) return;
+    dirty = false;
+
+    if (layerState.roads) {
+      updateRoadDetailForZoom();
+    }
+    if (bayDetail) {
+      bayDetail.update({
+        zoom: camera.zoom,
+        targetX: controls.target.x,
+        targetZ: controls.target.z,
+        activePreset,
+      });
+      // Hand off smoothly from wide statewide 3 km highway ribbons & coarse statewide night blobs to crisp Bay detail
+      const bayHandOff = bayDetail.group.visible && camera.zoom >= 6.5;
+      roadsGroup.visible = layerState.roads && !bayHandOff;
+      if (nightCityGroup.visible) {
+        const statePoolScale = bayHandOff ? 0.16 : 1;
+        for (const item of nightCityMats) {
+          item.mat.opacity = currentNightGlow * item.k * statePoolScale;
+        }
+      }
+    }
+    syncFootprintOpacity();
+
+    renderer.render(scene, camera);
+    projectLabels();
+    updateStepInside();
+  });
+
+  statusEl.hidden = true;
+  stage.dataset.ready = 'true';
+} catch {
+  statusEl.textContent = '3D is unavailable here. Open Map information above to visit San Francisco, Bay Area, Sacramento, or San Jose Airport.';
+  detailsEl.hidden = false;
+  infoToggle.setAttribute('aria-expanded', 'true');
+}
