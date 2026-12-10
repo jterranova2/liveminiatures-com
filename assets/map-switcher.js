@@ -5,7 +5,6 @@
     ['/sjc/', 'San José Airport'],
     ['/port/', 'New York Harbor'],
     ['/sacramento/', 'Sacramento'],
-    ['/bay-area/', 'Bay Area'],
     ['/cali/', 'California']
   ];
   const current = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');

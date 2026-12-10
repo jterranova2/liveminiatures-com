@@ -1,3 +1,7 @@
+## Dec 10 PT - Regional map access candidate
+
+The Gallery homepage already lists California as the public regional map. Keep its Statewide and Bay Area views in the shared California scene. This candidate removes the standalone listing from the map switcher, arrows, Progress and sitemap. The old entry URL opens California's existing Bay Area preset. GitHub Pages excludes the old standalone build assets and share images. These generated files, branch history and source projects are preserved. The Creator shelf and existing private builds are unchanged.
+
 ## Dec 10 PT - Public map title menu and double-tap zoom
 
 Two quick, nearby taps on the touch map surface use its existing cursor-centered zoom, including on repeat. Pinch and the minus control still zoom out. The shared listener leaves single taps and existing mouse input alone and cancels a pending double tap during drag, pinch, or rotation. California temporarily enables cursor-centered zoom for the touch gesture only. Newark and San Jose load the same Gallery script inside their Portfolio-hosted frames.
