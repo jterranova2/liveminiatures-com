@@ -596,7 +596,10 @@ export function buildCaliforniaScene(scene, height, land) {
   oceanPlane.rotateX(-Math.PI / 2);
   oceanPlane.position.set(boardCenterX, -0.82, boardCenterZ);
   oceanPlane.renderOrder = 1;
-  scene.add(oceanPlane);
+  const board = new T.Group();
+  board.visible = false;
+  scene.add(board);
+  board.add(oceanPlane);
 
   const plinthThickness = 26;
   const plinthGeo = new T.BoxGeometry(boardW + 24, plinthThickness, boardD + 24);
@@ -610,12 +613,12 @@ export function buildCaliforniaScene(scene, height, land) {
   });
   const plinthMesh = new T.Mesh(plinthGeo, plinthMat);
   plinthMesh.position.set(boardCenterX, -1.25 - plinthThickness / 2, boardCenterZ);
-  scene.add(plinthMesh);
+  board.add(plinthMesh);
 
   const rimMat = new T.LineBasicMaterial({ color: '#586460', transparent: true, opacity: 0.65 });
   const rimLines = new T.LineSegments(new T.EdgesGeometry(plinthGeo), rimMat);
   rimLines.position.copy(plinthMesh.position);
-  scene.add(rimLines);
+  board.add(rimLines);
 
   const innerFramePts = [
     new T.Vector3(boardCenterX - boardW / 2, -0.76, boardCenterZ - boardD / 2),
@@ -624,7 +627,7 @@ export function buildCaliforniaScene(scene, height, land) {
     new T.Vector3(boardCenterX - boardW / 2, -0.76, boardCenterZ + boardD / 2),
   ];
   const innerRimMat = new T.LineBasicMaterial({ color: '#6b7873', transparent: true, opacity: 0.42 });
-  scene.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(innerFramePts), innerRimMat));
+  board.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(innerFramePts), innerRimMat));
 
   const tableShadow = new T.Mesh(
     new T.PlaneGeometry(boardW + 76, boardD + 76),
@@ -632,7 +635,7 @@ export function buildCaliforniaScene(scene, height, land) {
   );
   tableShadow.rotateX(-Math.PI / 2);
   tableShadow.position.set(boardCenterX + 6, -1.25 - plinthThickness - 0.5, boardCenterZ + 10);
-  scene.add(tableShadow);
+  board.add(tableShadow);
 
   // --- Statewide Night City Glow (subtle warm metropolitan illumination after dark; hidden by day) ---
   const nightCityGroup = new T.Group();
@@ -802,5 +805,5 @@ export function buildCaliforniaScene(scene, height, land) {
       for (const y of [-28, 0]) framingPoints.push(x, y, z);
     }
   }
-  return { framingPoints, sampleElev, applyAstronomicalLighting };
+  return { board, framingPoints, terrainPositions: terrainGeo.attributes.position.array, sampleElev, applyAstronomicalLighting };
 }

@@ -36,3 +36,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{
 .cal-region{position:absolute;top:0;left:0;pointer-events:none;white-space:nowrap;color:#f3ead1;font:italic 13px Georgia,serif;letter-spacing:.045em;text-shadow:0 1px 3px #1b2728,0 0 5px #1b2728}
 .cal-region.ocean{color:#b9d2d4;letter-spacing:.14em}
 .cal-region[hidden]{display:none}
+
+#cal-stage[data-view="state"]{background:#000}
+#cal-note{max-width:calc(100% - 164px)}

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { buildCaliforniaScene } from './scene-dec10.js';
+import { buildCaliforniaScene } from './scene-dec10.js?v=state-black-dec10';
 const stage=document.querySelector('#cal-stage'), status=document.querySelector('#cal-status');
 const frame={step:1.75,w:541,h:618,x:-460,z:-548,texW:3584*.2636,texH:4096*.2636};
 const deg=Math.PI/180;
@@ -19,7 +19,7 @@ try{
  const [res,land]=await Promise.all([fetch('./height.bin'),new T.TextureLoader().loadAsync('./land.webp')]);
  if(!res.ok)throw Error();const height=new Int16Array(await res.arrayBuffer());if(height.length!==frame.w*frame.h)throw Error();
  land.flipY=false;land.colorSpace=T.SRGBColorSpace;land.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);land.needsUpdate=true;
- const {framingPoints, sampleElev, applyAstronomicalLighting}=buildCaliforniaScene(scene,height,land);
+ const {board, framingPoints, terrainPositions, sampleElev, applyAstronomicalLighting}=buildCaliforniaScene(scene,height,land);
  let lastLightingMinute=-1;
  const regions=[
    ['Pacific Ocean',35.35,-122.7,'ocean'],
@@ -39,6 +39,8 @@ try{
  for(const v of landmarks){const [x,y]=find(v[1],v[2]);const el=document.createElement(v[3]?'a':'span');el.className='cal-pin';el.textContent=v[0];if(v[3])el.href=v[3];stage.append(el);v[4]=el;v[5]=new T.Vector3(x,sampleElev(x,y)+4,y);}
  let view='state';
  const offset=new T.Vector3(),select=document.querySelector('#cal-view');
+ const stateCenter=new T.Vector3();
+ let stateZoom=1;
  const now=()=>performance.now();
  let flight,dirty=true,wasMoving=false;
  function fit(){
@@ -55,6 +57,20 @@ try{
    }
    const size=Math.max(2*(y+54),2*(x+46)/ratio);
    camera.left=-size*ratio/2;camera.right=size*ratio/2;camera.top=size/2;camera.bottom=-size/2;
+   // Center the projected terrain bounds within the stage, independent of board framing.
+   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+   for(let i=0;i<terrainPositions.length;i+=3){
+     v.set(terrainPositions[i]-a,terrainPositions[i+1],terrainPositions[i+2]-z).applyMatrix4(probe.matrixWorldInverse);
+     minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);
+     minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y);
+   }
+   const insetX=narrow?20:40,insetY=58;
+   stateZoom=Math.min(
+     (w-2*Math.min(insetX,w*.12))*size*ratio/(w*(maxX-minX)),
+     (ht-2*Math.min(insetY,ht*.18))*size/(ht*(maxY-minY))
+   );
+   const center=v.set((minX+maxX)/2,(minY+maxY)/2,0).applyQuaternion(probe.quaternion);
+   stateCenter.set(a+center.x,center.y,z+center.z);
    camera.updateProjectionMatrix();renderer.setSize(w,ht);dirty=true;
  }
  function setPose(center,zoom){
@@ -62,9 +78,11 @@ try{
    camera.zoom=zoom;camera.updateProjectionMatrix();controls.update();dirty=true;
  }
  function home(which,initial=false){
-   view=which;select.value=which;
-   const [x,y]=which==='bay'?find(37.79,-122.24):[a,z],target=new T.Vector3(x,0,y);
-   const zoom=which==='bay'?Math.max(3.2,Math.min(5,camera.right/92)):1;
+   view=which;select.value=which;stage.dataset.view=which;
+   board.visible=which==='bay';
+   const [x,y]=find(37.79,-122.24);
+   const target=which==='bay'?new T.Vector3(x,0,y):stateCenter.clone();
+   const zoom=which==='bay'?Math.max(3.2,Math.min(5,camera.right/92)):stateZoom;
    if(initial)setPose(target,stopReduced.matches?zoom:.78);
    if(stopReduced.matches){flight=null;setPose(target,zoom);return;}
    const start=controls.target.clone(),pos=camera.position.clone().sub(start);
@@ -84,6 +102,7 @@ try{
  });
  new ResizeObserver(fit).observe(stage);
  select.addEventListener('change',()=>home(select.value));
+ document.querySelector('#cal-reset').addEventListener('click',()=>home(view));
  const menu=document.querySelector('#cal-destinations');
  document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});
  menu.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus();}});
