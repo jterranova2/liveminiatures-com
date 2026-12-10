@@ -613,6 +613,18 @@ try {
   stage.append(canvas);
 
   controls = new OrbitControls(camera, canvas);
+  controls.mouseButtons = { LEFT: T.MOUSE.PAN, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE };
+  controls.touches = { ONE: T.TOUCH.PAN, TWO: T.TOUCH.DOLLY_ROTATE };
+  canvas.addEventListener('lm:touchzoom', event => {
+    event.preventDefault();
+    const previous = controls.zoomToCursor;
+    controls.zoomToCursor = true;
+    try {
+      canvas.dispatchEvent(new WheelEvent('wheel', { ...event.detail, cancelable: true }));
+    } finally {
+      controls.zoomToCursor = previous;
+    }
+  });
   controls.enableDamping = !reducedMotion.matches;
   controls.dampingFactor = 0.08;
   controls.minZoom = 0.62;
@@ -2441,6 +2453,7 @@ try {
 
   function setCameraMode(mode, animate = true) {
     cameraMode = mode;
+    controls.enableRotate = mode === 'tilted';
     for (const btn of camModeButtons) {
       btn.setAttribute('aria-pressed', String(btn.dataset.camMode === mode));
     }
@@ -2470,6 +2483,7 @@ try {
   resetBtn.addEventListener('click', () => {
     searchFeedback.hidden = true;
     cameraMode = 'tilted';
+    controls.enableRotate = true;
     controls.minPolarAngle = 0.02;
     controls.maxPolarAngle = 1.24;
     for (const btn of camModeButtons) {
@@ -2554,6 +2568,7 @@ try {
     if (action === 'tilt-up' || action === 'tilt-down') {
       if (cameraMode === 'top' && action === 'tilt-down') {
         cameraMode = 'tilted';
+        controls.enableRotate = true;
         controls.minPolarAngle = 0.02;
         controls.maxPolarAngle = 1.24;
         for (const btn of camModeButtons) {
