@@ -107,6 +107,16 @@ try{
  }
  controls.addEventListener('change',()=>{dirty=true;});
  controls.addEventListener('start',()=>{flight=null;});
+ el.addEventListener('lm:touchzoom',event=>{
+   event.preventDefault();
+   const prior=controls.zoomToCursor;
+   controls.zoomToCursor=true;
+   try {
+     el.dispatchEvent(new WheelEvent('wheel',{...event.detail,cancelable:true}));
+   } finally {
+     controls.zoomToCursor=prior;
+   }
+ });
  new ResizeObserver(fit).observe(stage);
  select.addEventListener('change',()=>home(select.value));
  const menu=document.querySelector('#cal-destinations');

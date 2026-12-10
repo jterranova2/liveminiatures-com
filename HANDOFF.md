@@ -1,3 +1,9 @@
+## Dec 10 PT - Public map title menu and double-tap zoom
+
+Two quick, nearby taps on the touch map surface use its existing cursor-centered zoom, including on repeat. Pinch and the minus control still zoom out. The shared listener leaves single taps and existing mouse input alone and cancels a pending double tap during drag, pinch, or rotation. California temporarily enables cursor-centered zoom for the touch gesture only. Newark and San Jose load the same Gallery script inside their Portfolio-hosted frames.
+
+The map title menu shipped in `d250376` and lists the seven public maps only. The existing arrows remain available. Cloud Chromium touch emulation registered two tap-centered zoom inputs in portrait and landscape across the seven public surfaces, using local release assets and the Portfolio builds for the airports. California's projected marker spacing also increased after each double tap, and the San Francisco marker still opened its map. Verify both Portfolio-hosted frames through their Gallery routes after deploy. Physical iPhone Safari still needs a device check.
+
 ## Dec 8 PT - Homepage phone arrow tap targets (staged)
 
 The phone turntable arrows have 60 px tap targets above the stage. A 72 px gutter on either side cannot open a map from a tap, including when a finger starts there and slips inside. Arrow cycling, side swipes, intentional center taps and the separate Open button remain; desktop behavior is unchanged. Reproduce with node tools/phone-arrows/release.cjs ., test with tools/phone-arrows/check.cjs and a Chrome executable. No changes to the miniature pages.

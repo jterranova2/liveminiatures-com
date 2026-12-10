@@ -89,7 +89,7 @@ const lmPhoneLayout = '(max-width: 600px), ' + lmShortLandscape;
   }
 
   let tries = 0;
-  if (!document.body.matches(".lm-bay-page, .lm-sac-page") && !document.querySelector(".caption.lm-toolbar")) (function wait() {
+  if (!document.body.matches(".lm-bay-page, .lm-sac-page, .lm-cali-page") && !document.querySelector(".caption.lm-toolbar")) (function wait() {
     const a = find();
     if (a) { buttons(a); return; }
     if (++tries < 80) setTimeout(wait, 150);
@@ -194,4 +194,56 @@ const lmPhoneLayout = '(max-width: 600px), ' + lmShortLandscape;
   });
   phone.addEventListener('change', () => setOpen(false));
   setOpen(false);
+})();
+
+/* Two nearby, stationary touch taps on the same map surface zoom toward the tap. */
+(() => {
+  const pointers = new Set();
+  let start = null;
+  let first = null;
+  const maximumTapDuration = 250;
+  const maximumTapGap = 320;
+  const distance = (e, point) => Math.hypot(e.clientX - point.x, e.clientY - point.y);
+  function reset() { start = null; first = null; }
+
+  addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') return;
+    pointers.add(event.pointerId);
+    if (pointers.size !== 1 || !event.target.matches?.('canvas, #stage > .labels')) {
+      reset();
+      return;
+    }
+    start = {id: event.pointerId, surface: event.target, x: event.clientX, y: event.clientY, time: event.timeStamp};
+  }, {capture: true, passive: true});
+
+  addEventListener('pointermove', event => {
+    if (start?.id === event.pointerId && distance(event, start) > 12) reset();
+  }, {capture: true, passive: true});
+
+  addEventListener('pointerup', event => {
+    if (!pointers.delete(event.pointerId) || start?.id !== event.pointerId) return;
+    const tap = start;
+    start = null;
+    if (event.timeStamp - tap.time > maximumTapDuration || distance(event, tap) > 12) {
+      first = null;
+      return;
+    }
+    if (first?.surface !== tap.surface || event.timeStamp - first.time > maximumTapGap || distance(event, first) > 26) {
+      first = {surface: tap.surface, x: event.clientX, y: event.clientY, time: event.timeStamp};
+      return;
+    }
+    first = null;
+    // Let the map finish its existing pointerup handling before sending the wheel input.
+    const detail = {clientX: event.clientX, clientY: event.clientY, deltaY: -360};
+    requestAnimationFrame(() => {
+      if (!tap.surface.isConnected) return;
+      if (tap.surface.dispatchEvent(new CustomEvent('lm:touchzoom', {detail, cancelable: true}))) {
+        tap.surface.dispatchEvent(new WheelEvent('wheel', {...detail, bubbles: true, cancelable: true}));
+      }
+    });
+  }, {capture: true, passive: true});
+
+  addEventListener('pointercancel', event => { if (pointers.delete(event.pointerId)) reset(); }, {capture: true, passive: true});
+  addEventListener('resize', reset, {passive: true});
+  addEventListener('blur', () => { pointers.clear(); reset(); });
 })();
