@@ -222,8 +222,10 @@ export function createBayDetailController({
             const u0 = s / steps, u1 = (s + 1) / steps;
             const p0x = wax + dx * u0, p0z = waz + dz * u0;
             const p1x = wax + dx * u1, p1z = waz + dz * u1;
-            const y0 = Math.max(0.10, sampleElev(p0x, p0z)) + liftY;
-            const y1 = Math.max(0.10, sampleElev(p1x, p1z)) + liftY;
+            const e0 = sampleElev(p0x, p0z), e1 = sampleElev(p1x, p1z);
+            if (!checkSfLand && (e0 <= 0.05 || e1 <= 0.05)) continue;
+            const y0 = Math.max(0.14, e0, sampleElev(p0x + nx, p0z + nz), sampleElev(p0x - nx, p0z - nz)) + liftY;
+            const y1 = Math.max(0.14, e1, sampleElev(p1x + nx, p1z + nz), sampleElev(p1x - nx, p1z - nz)) + liftY;
             pos.push(
               p0x + nx, y0, p0z + nz,
               p0x - nx, y0, p0z - nz,
@@ -245,8 +247,8 @@ export function createBayDetailController({
         roughness: 0.90,
         metalness: 0.02,
         polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -4,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -6,
       });
       streetMats.push(mat);
       const mesh = new T.Mesh(geo, mat);
@@ -257,13 +259,9 @@ export function createBayDetailController({
 
     let totalStreets = 0;
     if (bayMap?.roads?.motorway) {
-      totalStreets += buildOsmStreets(bayMap.roads.motorway, 0.24, '#5e6268', 0.18, 3, false);
+      totalStreets += buildOsmStreets(bayMap.roads.motorway, 0.21, '#686259', 0.30, 4, false);
     }
-    totalStreets += buildOsmStreets(sfMap.roads.primary || [], 0.145, '#7e8188', 0.15, 4, true);
-    totalStreets += buildOsmStreets(sfMap.roads.secondary || [], 0.095, '#959592', 0.12, 3, true);
-    if (!isPhone) {
-      totalStreets += buildOsmStreets(sfMap.roads.tertiary || [], 0.068, '#a6a49d', 0.10, 2, true);
-    }
+    totalStreets += buildOsmStreets(sfMap.roads.primary || [], 0.105, '#868077', 0.24, 4, true);
     metrics.streetSegments = totalStreets;
 
     // ---- 2. Real public SF blocks (desktop: spatial-cell thinned from sf-blocks.bin + tall footprints)
@@ -431,8 +429,8 @@ export function createBayDetailController({
         const dd = Math.pow(rOut(), 0.72) * c.r;
         const wx = cx + Math.cos(a) * dd, wz = cz + Math.sin(a) * dd * 0.85;
         const elev = sampleElev(wx, wz);
-        // Stay off Bay water (elev < 0.04) and steep hills (elev > 1.55)
-        if (elev < 0.035 || elev > 1.55) continue;
+        // Stay off Bay water (elev < 0.04) and hillsides (elev > 0.65)
+        if (elev < 0.035 || elev > 0.65) continue;
         const core = Math.max(0, 1 - dd / (c.r * 0.55));
         const h = 0.075 + rOut() * 0.09 + core * core * (0.28 + rOut() * 0.35);
         const pal = core > 0.45 ? TONES_MID : TONES_LOW;

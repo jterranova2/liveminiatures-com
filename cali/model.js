@@ -361,8 +361,8 @@ const REGION_PRESETS = {
     ? { lat: 39.25, lon: -121.85, zoom: 1.85, polar: 0.44, azimuth: -0.10 }
     : { lat: 39.20, lon: -121.85, zoom: 2.05, polar: 0.48, azimuth: -0.16 },
   bay: IS_NARROW
-    ? { lat: 37.785, lon: -122.330, zoom: 9.2, polar: 0.82, azimuth: -0.34 }
-    : { lat: 37.785, lon: -122.315, zoom: 11.4, polar: 0.90, azimuth: -0.52 },
+    ? { lat: 37.785, lon: -122.330, zoom: 8.2, polar: 0.80, azimuth: -0.32 }
+    : { lat: 37.785, lon: -122.315, zoom: 9.8, polar: 0.86, azimuth: -0.48 },
   valley: IS_NARROW
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
@@ -616,7 +616,7 @@ try {
   controls.enableDamping = !reducedMotion.matches;
   controls.dampingFactor = 0.08;
   controls.minZoom = 0.62;
-  controls.maxZoom = 26;
+  controls.maxZoom = 14.0;
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = 1.24;
   controls.listenToKeyEvents(canvas);
@@ -995,19 +995,19 @@ try {
     skirtGeo.setAttribute('position', new T.Float32BufferAttribute(skirtVerts, 3));
     skirtGeo.computeVertexNormals();
     const skirtMat = new T.MeshStandardMaterial({
-      color: '#2c3534',
-      roughness: 0.96,
+      color: '#111516',
+      roughness: 0.98,
       metalness: 0.0,
       side: T.DoubleSide,
     });
     scene.add(new T.Mesh(skirtGeo, skirtMat));
   }
 
-  // --- Procedural 512x512 Continental-Shelf Pacific Bathymetry + Dark Archival Mat Board ---
+  // --- Floating-in-Space Fog-of-War Pacific Bathymetry (ZERO rectangular frame or box lines) ---
   const boardCenterX = (minX + maxX) / 2;
   const boardCenterZ = (minZ + maxZ) / 2;
-  const boardW = (maxX - minX) + 56;
-  const boardD = (maxZ - minZ) + 56;
+  const boardW = (maxX - minX) + 180;
+  const boardD = (maxZ - minZ) + 180;
 
   function buildBathymetryTexture() {
     const size = 512;
@@ -1040,48 +1040,43 @@ try {
         const dTop = distToLand[i00] + (distToLand[i10] - distToLand[i00]) * tx;
         const dBot = distToLand[i01] + (distToLand[i11] - distToLand[i01]) * tx;
         const distCells = dTop + (dBot - dTop) * tz;
+        // True offshore distance past the height.bin west/north/south margins so Eureka's ocean fades roundly with zero straight edge
+        const outX = gx < 0 ? -gx : (gx > FRAME.w - 1 ? gx - (FRAME.w - 1) : 0);
+        const outZ = gz < 0 ? -gz : (gz > FRAME.h - 1 ? gz - (FRAME.h - 1) : 0);
+        const trueDist = distCells + Math.hypot(outX, outZ);
 
         const pTop = isPacific[i00] + (isPacific[i10] - isPacific[i00]) * tx;
         const pBot = isPacific[i01] + (isPacific[i11] - isPacific[i01]) * tx;
         let oceanMask = pTop + (pBot - pTop) * tz;
 
-        // Soft feather right along the Oregon/Pacific and Baja/Pacific outer margin lines
+        // Soft north/south coastal ocean feather past Oregon & Baja so there is zero straight cutoff
+        const northFade = smoothstep(-24, 14, gz);
+        const southFade = 1 - smoothstep(600, 636, gz);
         if (gz <= 15) {
-          oceanMask = 1 - smoothstep(14.5, 19.5, gx);
+          oceanMask = (1 - smoothstep(12, 22, gx)) * northFade;
         } else if (gz >= 602) {
-          oceanMask = 1 - smoothstep(372.5, 377.5, gx);
+          oceanMask = (1 - smoothstep(370, 382, gx)) * southFade;
         }
 
-        // Luminous matte Pacific continental shelf (shallow coastal turquoise -> mid shelf -> deep oceanic indigo)
-        // distinctly separated from the warm matte charcoal archival mat board east of Oregon/Nevada/Arizona/Mexico.
-        const shallow = 1 - smoothstep(0.0, 9.0, distCells);
-        const shelf = 1 - smoothstep(4.5, 34.0, distCells);
-        const midSlope = 1 - smoothstep(20.0, 82.0, distCells);
-        const contourBand = (Math.abs(distCells - 10.0) < 0.7 || Math.abs(distCells - 26.0) < 0.85 || Math.abs(distCells - 50.0) < 0.95) ? 16 : 0;
+        // Organic fog-of-war fade: Pacific shelf glows out from California's coast, then dissolves seamlessly into pure #000 space
+        const fogNoise = fbm2(px * 0.025 + 3.1, py * 0.025 + 7.4) * 8 - 4;
+        const offshoreFog = 1 - smoothstep(12, 46, trueDist + fogNoise);
+        const shelfAlpha = oceanMask * offshoreFog * northFade * southFade;
 
-        const edgeX = Math.abs(px / (size - 1) - 0.5) * 2;
-        const edgeY = Math.abs(py / (size - 1) - 0.5) * 2;
-        const edgeFade = 1 - smoothstep(0.80, 1.0, Math.max(edgeX, edgeY)) * 0.24;
+        const shallow = 1 - smoothstep(0.0, 9.0, trueDist);
+        const shelf = 1 - smoothstep(4.5, 30.0, trueDist);
+        const midSlope = 1 - smoothstep(14.0, 52.0, trueDist);
+        const contourBand = (Math.abs(trueDist - 10.0) < 0.7 || Math.abs(trueDist - 24.0) < 0.85) ? 14 : 0;
 
-        const oceanR = 22 + midSlope * 20 + shelf * 34 + shallow * 46 + contourBand;
-        const oceanG = 58 + midSlope * 36 + shelf * 48 + shallow * 54 + contourBand;
-        const oceanB = 82 + midSlope * 40 + shelf * 46 + shallow * 44 + contourBand;
-
-        // Warm matte archival charcoal mat board along Oregon, Nevada, Arizona & Mexico borders
-        const inlandHalo = 1 - smoothstep(0.0, 12.0, distCells);
-        const landMatR = 21 + inlandHalo * 6;
-        const landMatG = 23 + inlandHalo * 6;
-        const landMatB = 24 + inlandHalo * 5;
-
-        const r = Math.round((landMatR + (oceanR - landMatR) * oceanMask) * edgeFade);
-        const g = Math.round((landMatG + (oceanG - landMatG) * oceanMask) * edgeFade);
-        const b = Math.round((landMatB + (oceanB - landMatB) * oceanMask) * edgeFade);
+        const oceanR = 16 + midSlope * 18 + shelf * 34 + shallow * 48 + contourBand;
+        const oceanG = 46 + midSlope * 34 + shelf * 50 + shallow * 58 + contourBand;
+        const oceanB = 70 + midSlope * 38 + shelf * 48 + shallow * 46 + contourBand;
 
         const o = (py * size + px) * 4;
-        data[o] = Math.min(255, r);
-        data[o + 1] = Math.min(255, g);
-        data[o + 2] = Math.min(255, b);
-        data[o + 3] = 255;
+        data[o] = Math.min(255, Math.round(oceanR));
+        data[o + 1] = Math.min(255, Math.round(oceanG));
+        data[o + 2] = Math.min(255, Math.round(oceanB));
+        data[o + 3] = Math.round(Math.max(0, Math.min(1, shelfAlpha)) * 255);
       }
     }
     ctx.putImageData(img, 0, 0);
@@ -1099,53 +1094,19 @@ try {
   const oceanMat = new T.MeshStandardMaterial({
     map: oceanTex,
     emissiveMap: oceanTex,
-    emissive: new T.Color('#5a92ac'),
+    emissive: new T.Color('#548ca6'),
     emissiveIntensity: 0.24,
     color: '#eef5f7',
     roughness: 0.90,
     metalness: 0.02,
+    transparent: true,
+    depthWrite: false,
   });
   const oceanPlane = new T.Mesh(new T.PlaneGeometry(boardW, boardD), oceanMat);
   oceanPlane.rotateX(-Math.PI / 2);
   oceanPlane.position.set(boardCenterX, -0.82, boardCenterZ);
   oceanPlane.renderOrder = 1;
   scene.add(oceanPlane);
-
-  const plinthThickness = 26;
-  const plinthGeo = new T.BoxGeometry(boardW + 24, plinthThickness, boardD + 24);
-  const plinthMat = new T.MeshStandardMaterial({
-    color: '#222828',
-    roughness: 0.94,
-    metalness: 0.02,
-    polygonOffset: true,
-    polygonOffsetFactor: 2,
-    polygonOffsetUnits: 2,
-  });
-  const plinthMesh = new T.Mesh(plinthGeo, plinthMat);
-  plinthMesh.position.set(boardCenterX, -1.25 - plinthThickness / 2, boardCenterZ);
-  scene.add(plinthMesh);
-
-  const rimMat = new T.LineBasicMaterial({ color: '#586460', transparent: true, opacity: 0.65 });
-  const rimLines = new T.LineSegments(new T.EdgesGeometry(plinthGeo), rimMat);
-  rimLines.position.copy(plinthMesh.position);
-  scene.add(rimLines);
-
-  const innerFramePts = [
-    new T.Vector3(boardCenterX - boardW / 2, -0.76, boardCenterZ - boardD / 2),
-    new T.Vector3(boardCenterX + boardW / 2, -0.76, boardCenterZ - boardD / 2),
-    new T.Vector3(boardCenterX + boardW / 2, -0.76, boardCenterZ + boardD / 2),
-    new T.Vector3(boardCenterX - boardW / 2, -0.76, boardCenterZ + boardD / 2),
-  ];
-  const innerRimMat = new T.LineBasicMaterial({ color: '#6b7873', transparent: true, opacity: 0.42 });
-  scene.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(innerFramePts), innerRimMat));
-
-  const tableShadow = new T.Mesh(
-    new T.PlaneGeometry(boardW + 76, boardD + 76),
-    new T.MeshBasicMaterial({ color: '#040607', transparent: true, opacity: 0.72 })
-  );
-  tableShadow.rotateX(-Math.PI / 2);
-  tableShadow.position.set(boardCenterX + 6, -1.25 - plinthThickness - 0.5, boardCenterZ + 10);
-  scene.add(tableShadow);
 
   // --- Statewide Night City Glow (subtle warm metropolitan illumination after dark; hidden by day) ---
   const nightCityGroup = new T.Group();
@@ -1309,8 +1270,6 @@ try {
     oceanMat.emissiveIntensity = 0.22 + dayFactor * 0.14;
     if (typeof syncFootprintOpacity === 'function') syncFootprintOpacity();
     if (bayDetail) bayDetail.setNight(nightGlow);
-    plinthMat.color.copy(cNightPlinth).lerp(cDayPlinth, twilightFactor);
-    rimMat.color.copy(cNightRim).lerp(cDayRim, twilightFactor);
 
     const skyPhase = solar.altDeg <= -3 ? 'night' : (solar.altDeg < 13 ? 'golden' : 'day');
     document.body.dataset.sky = skyPhase;
@@ -1360,8 +1319,12 @@ try {
         const rx = p.x - nx;
         const rz = p.z - nz;
 
-        pos.push(lx, sampleElev(lx, lz) + lift, lz);
-        pos.push(rx, sampleElev(rx, rz) + lift, rz);
+        // Sample center + edges + slight lookahead so highways hug mountain passes with zero clipping gaps
+        const hCenter = sampleElev(p.x, p.z);
+        const hL = Math.max(hCenter, sampleElev(lx, lz));
+        const hR = Math.max(hCenter, sampleElev(rx, rz));
+        pos.push(lx, hL + lift, lz);
+        pos.push(rx, hR + lift, rz);
 
         if (i > 0) {
           const a = vertOffset + (i - 1) * 2;
@@ -1385,38 +1348,41 @@ try {
       side: T.DoubleSide,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -1,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -6,
     });
-    return new T.Mesh(geo, mat);
+    const mesh = new T.Mesh(geo, mat);
+    mesh.renderOrder = 3;
+    return mesh;
   }
 
   const roadTier1Casing = buildRoadTierRibbon(ROAD_TIER_1, {
-    halfWidth: 1.85,
-    lift: 0.78,
-    color: '#11171a',
-    opacity: 0.56,
-    samplesPerSeg: 5,
+    halfWidth: 1.05,
+    lift: 1.32,
+    color: '#111618',
+    opacity: 0.52,
+    samplesPerSeg: 16,
   });
   const roadTier1Mesh = buildRoadTierRibbon(ROAD_TIER_1, {
-    halfWidth: 1.12,
-    lift: 0.96,
-    color: '#e8bf7a',
-    opacity: 0.88,
-    samplesPerSeg: 5,
+    halfWidth: 0.62,
+    lift: 1.46,
+    color: '#d6b272',
+    opacity: 0.85,
+    samplesPerSeg: 16,
   });
   const roadTier2Mesh = buildRoadTierRibbon(ROAD_TIER_2, {
-    halfWidth: 0.66,
-    lift: 0.90,
-    color: '#d2dfda',
+    halfWidth: 0.38,
+    lift: 1.40,
+    color: '#b9afa0',
     opacity: 0,
-    samplesPerSeg: 6,
+    samplesPerSeg: 14,
   });
   const roadTier3Mesh = buildRoadTierRibbon(ROAD_TIER_3, {
-    halfWidth: 0.42,
-    lift: 0.84,
-    color: '#9ad8c6',
+    halfWidth: 0.25,
+    lift: 1.34,
+    color: '#9aa5a2',
     opacity: 0,
-    samplesPerSeg: 5,
+    samplesPerSeg: 12,
   });
   roadsGroup.add(roadTier1Casing, roadTier1Mesh, roadTier2Mesh, roadTier3Mesh);
 
@@ -1425,8 +1391,8 @@ try {
     const z = camera.zoom;
     const wxDim = activeUseCase === 'weather' ? 0.55 : 1.0;
 
-    roadTier1Casing.material.opacity = 0.56 * wxDim;
-    roadTier1Mesh.material.opacity = 0.88 * wxDim;
+    roadTier1Casing.material.opacity = 0.52 * wxDim;
+    roadTier1Mesh.material.opacity = 0.85 * wxDim;
 
     const t2 = smoothstep(2.05, 2.45, z);
     roadTier2Mesh.visible = t2 > 0.01;
@@ -1461,7 +1427,7 @@ try {
 
   function syncFootprintOpacity() {
     const boostExhibits = typeof activeUseCase !== 'undefined' && activeUseCase === 'exhibits';
-    const bayCloseFade = camera.zoom >= 3.2 ? 0.15 : 1;
+    const bayCloseFade = camera.zoom >= 3.2 ? 0 : 1;
     const nightDim = (boostExhibits ? 1 : (1 - 0.58 * currentNightGlow)) * bayCloseFade;
     for (const fp of footprintEntries) {
       if (fp.item.dashed) {
@@ -1854,7 +1820,11 @@ try {
         const edgeMask = smoothstep(0.0, 0.08, Math.min(edgeX, edgeY));
 
         const dLand = sampleDistToLand(wx, wz);
-        const stateAirMask = (1 - smoothstep(10, 46, dLand)) * edgeMask;
+        const wxGx = Math.max(0, Math.min(FRAME.w - 1, Math.round((wx - FRAME.x) / FRAME.step)));
+        const wxGz = Math.max(0, Math.min(FRAME.h - 1, Math.round((wz - FRAME.z) / FRAME.step)));
+        const overPac = isPacific[wxGz * FRAME.w + wxGx] > 0;
+        // Keep clouds strictly over California + immediate Pacific coast (zero ghostly overhang into black Nevada/Oregon void)
+        const stateAirMask = (overPac ? (1 - smoothstep(2, 22, dLand)) : (1 - smoothstep(0, 2.5, dLand))) * edgeMask;
         if (stateAirMask <= 0.005) {
           const o = (py * size + px) * 4;
           data[o + 3] = 0;
@@ -1885,33 +1855,38 @@ try {
         const snow = snowSum / wSum;
         const tempF = tempSum / wSum;
 
-        // Base regional air-mass temperature tint (unmistakable even on clear days!)
-        const noise = fbm2(u * 7.8 + 1.3, v * 7.8 + 2.1);
-        const [airR, airG, airB] = sampleAirMassColor(tempF);
-        const airAlpha = (0.28 + 0.08 * noise);
+        // Realistic live sky in Default mode (clear skies stay 100% clear; real cloud cover, rain & snow render where they actually are!).
+        // Full thermal air-mass color wash activates when the user picks Use: Weather.
+        const noise = fbm2(u * 8.2 + 1.3, v * 8.2 + 2.1);
+        const thermalMode = typeof activeUseCase !== 'undefined' && activeUseCase === 'weather';
+        let r = 232;
+        let g = 240;
+        let b = 248;
+        let a = 0;
 
-        let r = airR;
-        let g = airG;
-        let b = airB;
-        let a = airAlpha;
-
-        // Subtle isotherm shimmer lines every 8°F for cartographic clarity
-        const isoFrac = Math.abs(((tempF % 8) + 8) % 8 - 4);
-        if (isoFrac < 0.24) {
-          r = r * 0.85 + 240 * 0.15;
-          g = g * 0.85 + 246 * 0.15;
-          b = b * 0.85 + 250 * 0.15;
-          a = Math.min(0.46, a + 0.07);
+        if (thermalMode) {
+          const [airR, airG, airB] = sampleAirMassColor(tempF);
+          r = airR;
+          g = airG;
+          b = airB;
+          a = 0.24 + 0.06 * noise;
+          const isoFrac = Math.abs(((tempF % 8) + 8) % 8 - 4);
+          if (isoFrac < 0.24) {
+            r = r * 0.85 + 240 * 0.15;
+            g = g * 0.85 + 246 * 0.15;
+            b = b * 0.85 + 250 * 0.15;
+            a = Math.min(0.42, a + 0.06);
+          }
         }
 
-        // Organic marine-layer & cloud canopy blended over the air-mass field
-        const cloudMask = smoothstep(14, 96, cloud) * (0.56 + 0.56 * noise);
-        const cloudAlpha = Math.min(0.56, cloudMask * 0.54);
-        if (cloudAlpha > 0.01) {
+        // Organic live cloud & marine-layer banks — visible wherever real cloud cover exists right now
+        const cloudMask = smoothstep(16, 94, cloud) * (0.48 + 0.68 * noise);
+        const cloudAlpha = Math.min(0.74, cloudMask * 0.72);
+        if (cloudAlpha > 0.015) {
           const mix = cloudAlpha / (cloudAlpha + a * (1 - cloudAlpha) + 1e-4);
-          r = r * (1 - mix) + 230 * mix;
-          g = g * (1 - mix) + 240 * mix;
-          b = b * (1 - mix) + 248 * mix;
+          r = r * (1 - mix) + 236 * mix;
+          g = g * (1 - mix) + 243 * mix;
+          b = b * (1 - mix) + 250 * mix;
           a = Math.max(a, a + cloudAlpha * (1 - a));
         }
 
@@ -2236,16 +2211,17 @@ try {
     searchList.append(opt);
   }
 
-  // --- Layer & Use Case State ---
+  // --- Layer & Use Case State (live weather ON by default so California reflects real conditions!) ---
   const layerState = {
     roads: true,
     footprints: true,
     cities: true,
     landmarks: true,
-    weather: false,
+    weather: true,
   };
   let activeUseCase = 'default';
   let featuredPinId = null;
+  let lastWeatherThermalMode = false;
 
   function applyVisualMode() {
     footprintsGroup.visible = layerState.footprints;
@@ -2267,6 +2243,11 @@ try {
 
     if (layerState.weather) {
       ensureLiveWeather();
+      const wantThermal = activeUseCase === 'weather';
+      if (weatherState.stations && wantThermal !== lastWeatherThermalMode) {
+        lastWeatherThermalMode = wantThermal;
+        paintSpatialWeather(weatherState.stations);
+      }
       weatherGroup.visible = Boolean(weatherState.stations) && !weatherState.error;
     } else {
       weatherGroup.visible = false;
@@ -2295,7 +2276,7 @@ try {
       layerState.footprints = true;
       layerState.cities = true;
       layerState.landmarks = true;
-      layerState.weather = false;
+      layerState.weather = true;
     } else if (activeUseCase === 'exhibits') {
       layerState.roads = true;
       layerState.footprints = true;
@@ -2815,8 +2796,8 @@ try {
       return true;
     };
 
-    // 1. Live weather microclimate pills take priority when Weather layer is active & loaded
-    const showWxPins = layerState.weather && Boolean(weatherState.stations) && !weatherState.error;
+    // 1. Live weather microclimate pills show in Use: Weather mode (Default keeps live clouds/wind uncluttered!)
+    const showWxPins = layerState.weather && activeUseCase === 'weather' && Boolean(weatherState.stations) && !weatherState.error;
     for (const st of weatherStationMeta) {
       if (!st.el) continue;
       if (!showWxPins) {
