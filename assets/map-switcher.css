@@ -1,0 +1,32 @@
+
+.lm-can-switch { position: relative; }
+.lm-cycle-header:has(.lm-can-switch) { overflow: visible; }
+.lm-cycle-header .lm-map-choice {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 0; min-height: 44px; margin: 0; padding: 0 3px;
+  background: none; border: 0; color: inherit; cursor: pointer;
+  touch-action: manipulation;
+}
+.lm-map-chevron {
+  width: 5px; height: 5px; flex: none;
+  border-right: 1px solid #dfb977; border-bottom: 1px solid #dfb977;
+  transform: translateY(-2px) rotate(45deg);
+}
+.lm-map-choice[aria-expanded="true"] .lm-map-chevron { transform: rotate(225deg); }
+#lm-public-maps {
+  position: absolute; z-index: 100; inset: calc(100% + 2px) auto auto 50%;
+  transform: translateX(-50%); box-sizing: border-box;
+  width: min(240px, calc(100vw - 32px));
+  max-height: calc(100dvh - 68px - env(safe-area-inset-bottom));
+  margin: 0; padding: 4px; list-style: none; overflow: auto;
+  overscroll-behavior: contain; background: #142023;
+  border: 1px solid #617272; border-radius: 10px; box-shadow: 0 6px 18px #0008;
+}
+#lm-public-maps[hidden] { display: none; }
+#lm-public-maps a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 10px;
+  color: #f5f3e9; border-radius: 6px; text-decoration: none; font: 500 13px system-ui;
+}
+#lm-public-maps a[aria-current="page"] { color: #f6ca87; background: #ffffff13; }
+#lm-public-maps a:hover { background: #ffffff1f; }
+#lm-public-maps a:focus-visible, .lm-map-choice:focus-visible { outline: 2px solid #e9c189; outline-offset: -2px; }
