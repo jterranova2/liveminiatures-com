@@ -17,6 +17,10 @@ function bayKmToLatLon(bx, by) {
   return [BAY_LAT0 + by / BAY_KY, BAY_LON0 + bx / BAY_KX];
 }
 
+function latLonToBayKm(lat, lon) {
+  return [(lon - BAY_LON0) * BAY_KX, (lat - BAY_LAT0) * BAY_KY];
+}
+
 function makeRng(seed) {
   let s = seed >>> 0;
   return () => {
@@ -36,6 +40,24 @@ function makeGlowTexture() {
   g.fillStyle = grd;
   g.fillRect(0, 0, 64, 64);
   return new T.CanvasTexture(c);
+}
+
+function makeUrbanPadTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, 128, 128);
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, '#ffffff');
+  grd.addColorStop(0.56, '#ebebeb');
+  grd.addColorStop(0.80, '#6c6c6c');
+  grd.addColorStop(1, '#000000');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  const tex = new T.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
 }
 
 export function createBayDetailController({
@@ -83,17 +105,17 @@ export function createBayDetailController({
       item.mat.visible = n > 0.02;
     }
     for (const mat of buildingMats) {
-      mat.emissive.set('#465066');
-      mat.emissiveIntensity = n * 0.16;
+      mat.emissive.set('#4c5a72');
+      mat.emissiveIntensity = n * 0.17;
     }
     for (const mat of streetMats) {
       mat.emissive.set('#ffbe70');
       mat.emissiveIntensity = n * 0.14;
     }
     if (bayWaterMat) {
-      bayWaterMat.color.set('#ffffff').lerp(new T.Color('#1c3a4c'), n * 0.62);
-      bayWaterMat.emissive.set('#143548');
-      bayWaterMat.emissiveIntensity = 0.18 + (1 - n) * 0.08;
+      bayWaterMat.color.set('#ffffff').lerp(new T.Color('#193a4d'), n * 0.72);
+      bayWaterMat.emissive.set('#0e2736');
+      bayWaterMat.emissiveIntensity = 0.08 + n * 0.22;
     }
   }
 
@@ -114,6 +136,7 @@ export function createBayDetailController({
       return { sdf: sfSdf[k], cover: sfCover[k], hM: Math.max(0, sfH[k] / 10) };
     };
 
+    let baySampleSdf = () => 127;
     const inSfBlocks = (bx, by) => (
       bx > -30.55 && bx < -15.85 && by > -8.42 && by < 6.3 && !(by > 4.75 && bx < -26.4)
     );
@@ -123,15 +146,20 @@ export function createBayDetailController({
     const bridgeDeckLights = [];
     const bridgeBeacons = [];
 
-    // ---- 0. Matte San Francisco Bay / San Pablo Bay / Suisun Bay water mask from public OSM bay-terrain.bin (250 m)
-    // California's statewide land.webp paints SF Bay as flat beige lowland; draping ONLY inland Bay estuary cells
-    // (sdf <= 0 east of the open Pacific coast) reveals the crisp Bay shoreline seamlessly on California's terrain!
+    // ---- 0. Deep matte San Francisco Bay / San Pablo Bay / Suisun Bay estuary water sheet
+    // Deep rich matte estuary teal (#113b50 deep -> #215f77 mid -> #4a949a crisp shallow shoreline rim)
     if (bayMap && bayTerrainBuf) {
       const bg = bayMap.meta.grid;
       const bn = bg.nx * bg.ny;
       const bSdf = new Int8Array(bayTerrainBuf, bn * 2, bn);
       const bX = (i) => bg.x0 + i * bg.cell;
       const bY = (j) => bg.y0 + j * bg.cell;
+      baySampleSdf = (bx, by) => {
+        const i = Math.round((bx - bg.x0) / bg.cell);
+        const j = Math.round((by - bg.y0) / bg.cell);
+        if (i < 1 || j < 1 || i >= bg.nx - 1 || j >= bg.ny - 1) return 127;
+        return bSdf[j * bg.nx + i];
+      };
       // Keep strictly inside the Bay estuary (inset 3 cells from grid border, east of Pacific coast, and at lowland sea-level elevation)
       const isInlandBayWater = (i, j) => {
         if (i < 3 || i >= bg.nx - 3 || j < 3 || j >= bg.ny - 3) return false;
@@ -149,7 +177,9 @@ export function createBayDetailController({
       };
       const wp = [], wc = [], wi = [];
       const vmap = new Int32Array(bn).fill(-1);
-      const cAbyss = new T.Color('#133c50'), cDeep = new T.Color('#1d566d'), cMid = new T.Color('#30768b'), cShal = new T.Color('#589ea3');
+      const cDeep = new T.Color('#113b50');
+      const cMid = new T.Color('#215f77');
+      const cShal = new T.Color('#4a949a');
       const col = new T.Color();
       const getV = (i, j) => {
         const k = j * bg.nx + i;
@@ -158,9 +188,9 @@ export function createBayDetailController({
         const [wx, wz] = bayKmToCal(bx, by);
         const wy = Math.max(0.06, sampleElev(wx, wz)) + 0.08;
         const off = Math.min(508, Math.max(0, -bSdf[k] * 4));
-        const near = 1 - Math.min(1, off / 440);
-        const deep = Math.min(1, off / 480);
-        col.copy(cMid).lerp(cDeep, deep * 0.85).lerp(cAbyss, deep * deep * 0.45).lerp(cShal, near * near * 0.55);
+        const shal = Math.pow(1 - Math.min(1, off / 320), 1.9);
+        const deep = Math.min(1, off / 440);
+        col.copy(cMid).lerp(cDeep, Math.pow(deep, 0.85)).lerp(cShal, shal * 0.88);
         vmap[k] = wp.length / 3;
         wp.push(wx, wy, wz);
         wc.push(col.r, col.g, col.b);
@@ -198,7 +228,86 @@ export function createBayDetailController({
       }
     }
 
-    // ---- 1. Real public OSM motorways (bay-map.json) + streets (sf-map.json primary/secondary/tertiary) draped on California terrain
+    // ---- 0b. Subtle warm-slate matte urban ground pads under dense Bay urban cores
+    // Anchors SF Downtown/SoMa/Mission, Oakland, Berkeley, San Jose & San Mateo as cohesive architectural districts.
+    {
+      const urbanPadMat = new T.MeshStandardMaterial({
+        color: '#6c7073',
+        alphaMap: makeUrbanPadTexture(),
+        transparent: true,
+        opacity: 0.36,
+        roughness: 0.96,
+        metalness: 0.0,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -2,
+      });
+      const URBAN_PADS = [
+        { lat: 37.7895, lon: -122.4005, rx: 1.85, rz: 1.55, rot: 0.14, segs: 14 }, // SF Downtown / FiDi / SoMa
+        { lat: 37.7675, lon: -122.4185, rx: 1.55, rz: 1.90, rot: 0.05, segs: 14 }, // SF Mission / Civic Center
+        { lat: 37.8065, lon: -122.2700, rx: 1.80, rz: 1.55, rot: 0.36, segs: 14 }, // Downtown / Uptown Oakland
+        { lat: 37.8705, lon: -122.2650, rx: 1.55, rz: 1.35, rot: 0.18, segs: 12 }, // Downtown Berkeley / UC Berkeley
+        { lat: 37.3350, lon: -121.8905, rx: 2.35, rz: 1.95, rot: 0.48, segs: 14 }, // Downtown San Jose
+        { lat: 37.5625, lon: -122.3235, rx: 1.65, rz: 1.40, rot: 0.56, segs: 12 }, // San Mateo
+      ];
+      for (const pad of URBAN_PADS) {
+        const segs = pad.segs;
+        const nSide = segs + 1;
+        const pos = [];
+        const uvs = [];
+        const valid = new Uint8Array(nSide * nSide);
+        const cs = Math.cos(pad.rot), sn = Math.sin(pad.rot);
+        const cosLat = Math.cos(pad.lat * DEG);
+        for (let j = 0; j < nSide; j++) {
+          const v = (j / segs) * 2 - 1;
+          for (let i = 0; i < nSide; i++) {
+            const u = (i / segs) * 2 - 1;
+            const lx = u * pad.rx;
+            const lz = v * pad.rz;
+            const rlx = lx * cs - lz * sn;
+            const rlz = lx * sn + lz * cs;
+            const pLat = pad.lat + (-rlz) / BAY_KY;
+            const pLon = pad.lon + rlx / (111.32 * cosLat);
+            const [wx, wz] = latLonToWorld(pLat, pLon);
+            const [bx, by] = latLonToBayKm(pLat, pLon);
+            const elev = sampleElev(wx, wz);
+            const inSfGrid = bx > sx0 + 0.15 && bx < sx1 - 0.15 && by > sy0 + 0.15 && by < sy1 - 0.15;
+            const isLand = inSfGrid
+              ? sfSample(bx, by).sdf > 1
+              : (baySampleSdf(bx, by) > 0 && elev > 0.04);
+            valid[j * nSide + i] = isLand ? 1 : 0;
+            pos.push(wx, Math.max(0.06, elev) + 0.05, wz);
+            uvs.push(i / segs, j / segs);
+          }
+        }
+        const idx = [];
+        for (let j = 0; j < segs; j++) {
+          for (let i = 0; i < segs; i++) {
+            const a = j * nSide + i;
+            const b = a + 1;
+            const c = a + nSide + 1;
+            const d = a + nSide;
+            if (valid[a] && valid[b] && valid[c] && valid[d]) {
+              idx.push(a, c, b, a, d, c);
+            }
+          }
+        }
+        if (idx.length) {
+          const pGeo = new T.BufferGeometry();
+          pGeo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+          pGeo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+          pGeo.setIndex(idx);
+          pGeo.computeVertexNormals();
+          const pMesh = new T.Mesh(pGeo, urbanPadMat);
+          pMesh.renderOrder = 3;
+          group.add(pMesh);
+        }
+      }
+    }
+
+    // ---- 1. Real public OSM motorways (bay-map.json) + primary streets (sf-map.json) draped cleanly on California terrain
+    // Strictly motorway + primary only, clipped off Bay water and lifted cleanly over hill crests.
     const buildOsmStreets = (lines, widthKm, colorHex, liftY, maxPerSeg, checkSfLand = true) => {
       const pos = [];
       let segCount = 0;
@@ -208,24 +317,34 @@ export function createBayDetailController({
           const bx = line[q] / 1000, by = line[q + 1] / 1000;
           if (checkSfLand) {
             const sa = sfSample(ax, ay), sb = sfSample(bx, by);
-            if (sa.sdf <= 0 && sb.sdf <= 0) continue;
+            if (sa.sdf <= 1 && sb.sdf <= 1) continue;
+          } else {
+            if (baySampleSdf(ax, ay) <= 0 && baySampleSdf(bx, by) <= 0) continue;
           }
           const [wax, waz] = bayKmToCal(ax, ay);
           const [wbx, wbz] = bayKmToCal(bx, by);
           const dx = wbx - wax, dz = wbz - waz;
           const len = Math.hypot(dx, dz);
           if (len < 0.02) continue;
-          const steps = Math.max(1, Math.min(maxPerSeg, Math.ceil(len / 0.45)));
+          const steps = Math.max(1, Math.min(maxPerSeg, Math.ceil(len / 0.35)));
           const nx = (-dz / len) * (widthKm * 0.5);
           const nz = (dx / len) * (widthKm * 0.5);
           for (let s = 0; s < steps; s++) {
             const u0 = s / steps, u1 = (s + 1) / steps;
+            const um = (u0 + u1) * 0.5;
+            const mbx = ax + (bx - ax) * um, mby = ay + (by - ay) * um;
+            if (checkSfLand) {
+              if (sfSample(mbx, mby).sdf <= 1) continue;
+            } else {
+              if (baySampleSdf(mbx, mby) <= 1.8) continue;
+            }
             const p0x = wax + dx * u0, p0z = waz + dz * u0;
             const p1x = wax + dx * u1, p1z = waz + dz * u1;
             const e0 = sampleElev(p0x, p0z), e1 = sampleElev(p1x, p1z);
-            if (!checkSfLand && (e0 <= 0.05 || e1 <= 0.05)) continue;
-            const y0 = Math.max(0.14, e0, sampleElev(p0x + nx, p0z + nz), sampleElev(p0x - nx, p0z - nz)) + liftY;
-            const y1 = Math.max(0.14, e1, sampleElev(p1x + nx, p1z + nz), sampleElev(p1x - nx, p1z - nz)) + liftY;
+            const em = sampleElev((p0x + p1x) * 0.5, (p0z + p1z) * 0.5);
+            if (!checkSfLand && (e0 <= 0.14 || e1 <= 0.14 || em <= 0.14)) continue;
+            const y0 = Math.max(0.14, e0, em * 0.98, sampleElev(p0x + nx, p0z + nz), sampleElev(p0x - nx, p0z - nz)) + liftY;
+            const y1 = Math.max(0.14, e1, em * 0.98, sampleElev(p1x + nx, p1z + nz), sampleElev(p1x - nx, p1z - nz)) + liftY;
             pos.push(
               p0x + nx, y0, p0z + nz,
               p0x - nx, y0, p0z - nz,
@@ -252,31 +371,56 @@ export function createBayDetailController({
       });
       streetMats.push(mat);
       const mesh = new T.Mesh(geo, mat);
-      mesh.renderOrder = 3;
+      mesh.renderOrder = 4;
       group.add(mesh);
       return segCount;
     };
 
     let totalStreets = 0;
     if (bayMap?.roads?.motorway) {
-      totalStreets += buildOsmStreets(bayMap.roads.motorway, 0.21, '#686259', 0.30, 4, false);
+      totalStreets += buildOsmStreets(bayMap.roads.motorway, 0.195, '#59554f', 0.28, 6, false);
     }
-    totalStreets += buildOsmStreets(sfMap.roads.primary || [], 0.105, '#868077', 0.24, 4, true);
+    totalStreets += buildOsmStreets(sfMap.roads.primary || [], 0.10, '#78736c', 0.22, 6, true);
     metrics.streetSegments = totalStreets;
 
     // ---- 2. Real public SF blocks (desktop: spatial-cell thinned from sf-blocks.bin + tall footprints)
-    const sfKeep = [
-      [37.7952, -122.4028, 0.25], // Transamerica Pyramid
-      [37.7897, -122.3968, 0.26], // Salesforce Tower
-      [37.7923, -122.4038, 0.22], // 555 California
-      [37.8024, -122.4058, 0.16], // Coit Tower
+    const heroKeep = [
+      [37.7952, -122.4028, 0.27], // Transamerica Pyramid
+      [37.7897, -122.3968, 0.28], // Salesforce Tower
+      [37.7923, -122.4038, 0.25], // 555 California
+      [37.7948, -122.3975, 0.26], // Embarcadero Center
+      [37.8024, -122.4058, 0.18], // Coit Tower
+      [37.7552, -122.4528, 0.24], // Sutro Tower
+      [37.8086, -122.2642, 0.22], // Ordway
+      [37.8098, -122.2618, 0.34], // Kaiser Center
+      [37.8035, -122.2712, 0.20], // Tribune Tower
+      [37.8044, -122.2742, 0.26], // Oakland Federal Towers
+      [37.8721, -122.2578, 0.24], // UC Berkeley Campanile
+      [37.3345, -121.8900, 0.62], // Downtown San Jose hero cluster
     ].map(([lat, lon, r]) => [...latLonToWorld(lat, lon), r]);
-    const clearSfHero = (wx, wz) => sfKeep.every(([kx, kz, kr]) => Math.hypot(wx - kx, wz - kz) > kr);
+    const clearHero = (wx, wz) => heroKeep.every(([kx, kz, kr]) => Math.hypot(wx - kx, wz - kz) > kr);
+
+    // Rich architectural paper-craft palettes: warm limestone, cool slate-glass, warm sandstone, dark bronze/granite, subtle terracotta roofs
+    const TONES_HIGH = ['#7a93a1', '#97adb8', '#e6decc', '#585c62', '#d4c4aa', '#849ba8', '#687985'];
+    const TONES_MID = ['#e6decc', '#d4c4aa', '#97adb8', '#7a93a1', '#585c62', '#cfc1a8', '#e2d9c5'];
+    const TONES_LOW_URBAN = ['#e6decc', '#d4c4aa', '#c9baa2', '#8f9fa8', '#7a93a1', '#585c62'];
+    const TONES_RESIDENTIAL = ['#e6decc', '#d4c4aa', '#be7960', '#c7856b', '#d9ccb6', '#97adb8', '#c6b49a'];
+
+    const isResidentialBay = (bx, by) => {
+      // SF Marina / Pacific Heights / Sunset / Richmond / Mission / Noe / Bernal
+      if (bx > -24.8 && bx < -20.8 && by > 1.7 && by < 4.2) return true;
+      if (bx > -30.2 && bx < -23.2 && by > -5.2 && by < 2.2) return true;
+      if (bx > -23.5 && bx < -19.6 && by > -4.6 && by < 0.4) return true;
+      // Berkeley residential flats & hills
+      if (bx > -11.4 && bx < -5.6 && by > 8.0 && by < 13.8) return true;
+      // Oakland residential districts outside the immediate downtown core
+      if (bx > -10.8 && bx < -3.0 && by > 1.2 && by < 8.0 && Math.hypot(bx + 8.4, by - 3.3) > 1.45) return true;
+      // Peninsula & Marin residential neighborhoods
+      if (by < -7.5 || by > 14.5) return true;
+      return false;
+    };
 
     const allBlocks = []; // { wx, wz, w, d, h, rot, tone }
-    const TONES_HIGH = ['#f2ede2', '#e4dfd4', '#d8d9d6', '#ece5d6', '#cfd4d6'];
-    const TONES_MID = ['#f5f1e7', '#ebe4d6', '#e2ddd2', '#dad5cb', '#eee7da'];
-    const TONES_LOW = ['#f3eee4', '#eae3d6', '#e3dcd0', '#dcd5c8', '#efe8db', '#e6dfd3'];
     const rMain = makeRng(20261209);
 
     if (sfBlocksBuf && !isPhone) {
@@ -293,14 +437,18 @@ export function createBayDetailController({
         if (sfGrid.has(key)) continue;
         sfGrid.add(key);
         const [wx, wz] = bayKmToCal(bx, by);
-        if (!clearSfHero(wx, wz)) continue;
+        if (!clearHero(wx, wz)) continue;
         const rawW = dv.getUint8(nB * 4 + i) / 2000;
         const rawD = dv.getUint8(nB * 5 + i) / 2000;
         const ang = (dv.getUint8(nB * 6 + i) / 256) * Math.PI;
         const w = Math.max(0.065, Math.min(0.18, rawW * 1.45));
         const d = Math.max(0.055, Math.min(0.16, rawD * 1.45));
         const h = Math.max(0.09, Math.min(1.65, hM * 0.0072 + (hM < 18 ? 0.04 : 0.08)));
-        const pal = hM >= 40 ? TONES_HIGH : hM >= 18 ? TONES_MID : TONES_LOW;
+        const pal = hM >= 40
+          ? TONES_HIGH
+          : hM >= 18
+            ? TONES_MID
+            : (isResidentialBay(bx, by) ? TONES_RESIDENTIAL : TONES_LOW_URBAN);
         allBlocks.push({ wx, wz, w, d, h, rot: ang, tone: pal[Math.floor(rMain() * pal.length)] });
         if (hM >= 26 || rMain() < 0.07) {
           bayLightPts.push(new T.Vector3(wx, Math.max(0.08, sampleElev(wx, wz)) + h + 0.06, wz));
@@ -314,7 +462,7 @@ export function createBayDetailController({
         for (let q = 0; q < t.p.length; q += 2) { cx += t.p[q] / 1000; cy += t.p[q + 1] / 1000; }
         cx /= m; cy /= m;
         const [wx, wz] = bayKmToCal(cx, cy);
-        if (!clearSfHero(wx, wz)) continue;
+        if (!clearHero(wx, wz)) continue;
         const h = Math.max(0.18, Math.min(1.85, (t.h || 35) * 0.0072));
         const pal = t.h >= 40 ? TONES_HIGH : TONES_MID;
         allBlocks.push({ wx, wz, w: 0.11, d: 0.10, h, rot: 0.14, tone: pal[Math.floor(rMain() * pal.length)] });
@@ -325,12 +473,12 @@ export function createBayDetailController({
     }
     metrics.sfBlocks = allBlocks.length;
 
-    // ---- 3. Real public OSM street-aligned East Bay, Peninsula & Marin massing (same Pass 2 algorithm!)
+    // ---- 3. Real public OSM street-aligned East Bay, Peninsula & Marin massing
     const startEastCount = allBlocks.length;
     const HUBS = [
-      [-8.4, 3.3, 2.8, 0.34],    // Downtown / Uptown Oakland
+      [-8.4, 3.3, 2.8, 0.36],    // Downtown / Uptown Oakland
       [-10.2, 6.4, 1.8, 0.22],   // Emeryville
-      [-8.3, 10.5, 2.5, 0.26],   // Downtown Berkeley / UC Berkeley
+      [-8.3, 10.5, 2.5, 0.27],   // Downtown Berkeley / UC Berkeley
       [-6.5, -0.8, 2.6, 0.13],   // Alameda & East Oakland
       [-13.5, 17.5, 2.2, 0.13],  // Richmond
       [-24.2, -10.0, 2.8, 0.15], // Daly City / Colma
@@ -356,7 +504,7 @@ export function createBayDetailController({
       occupied.add(key);
 
       const [wx, wz] = bayKmToCal(bx, by);
-      if (!clearSfHero(wx, wz)) return;
+      if (!clearHero(wx, wz)) return;
 
       let hubBoost = 0;
       for (const [hx, hy, hr, hb] of HUBS) {
@@ -368,7 +516,11 @@ export function createBayDetailController({
       const d = isInd ? 0.080 + rStreet() * 0.075 : 0.055 + rStreet() * 0.052 + (roadRank === 0 ? 0.015 : 0);
       const h = (isInd ? 0.085 + rStreet() * 0.07 : 0.078 + rStreet() * 0.095 + hubBoost * (0.45 + 0.85 * rStreet()))
         * (s.hM > 70 ? 0.72 : 1);
-      const pal = h > 0.24 ? TONES_MID : TONES_LOW;
+      const pal = h > 0.34
+        ? TONES_HIGH
+        : h > 0.22
+          ? TONES_MID
+          : (!isInd && isResidentialBay(bx, by) ? TONES_RESIDENTIAL : TONES_LOW_URBAN);
       allBlocks.push({ wx, wz, w, d, h, rot: ang, tone: pal[Math.floor(rStreet() * pal.length)] });
       if (rStreet() < (hubBoost > 0.08 ? 0.16 : 0.055)) {
         bayLightPts.push(new T.Vector3(wx, Math.max(0.08, sampleElev(wx, wz)) + h + 0.05, wz));
@@ -412,10 +564,10 @@ export function createBayDetailController({
       { at: [37.724, -122.156], r: 3.8, n: 120, rot: 0.42 }, // San Leandro
       { at: [37.668, -122.082], r: 4.2, n: 130, rot: 0.44 }, // Hayward
       { at: [37.592, -122.368], r: 3.6, n: 120, rot: 0.58 }, // Burlingame / Millbrae
-      { at: [37.560, -122.320], r: 4.2, n: 165, rot: 0.56 }, // San Mateo
+      { at: [37.560, -122.320], r: 4.2, n: 175, rot: 0.56 }, // San Mateo
       { at: [37.486, -122.228], r: 3.9, n: 130, rot: 0.58 }, // Redwood City
-      { at: [37.440, -122.140], r: 4.0, n: 130, rot: 0.58 }, // Palo Alto
-      { at: [37.335, -121.890], r: 5.8, n: 210, rot: 0.48 }, // San Jose
+      { at: [37.440, -122.140], r: 4.0, n: 135, rot: 0.58 }, // Palo Alto
+      { at: [37.335, -121.890], r: 5.8, n: 235, rot: 0.48 }, // San Jose
       { at: [37.550, -121.980], r: 4.2, n: 120, rot: 0.44 }, // Fremont
       { at: [37.905, -122.065], r: 3.6, n: 115, rot: 0.15 }, // Walnut Creek
       { at: [38.104, -122.256], r: 3.2, n: 85, rot: 0.10 },  // Vallejo
@@ -428,12 +580,13 @@ export function createBayDetailController({
         const a = rOut() * Math.PI * 2;
         const dd = Math.pow(rOut(), 0.72) * c.r;
         const wx = cx + Math.cos(a) * dd, wz = cz + Math.sin(a) * dd * 0.85;
+        if (!clearHero(wx, wz)) continue;
         const elev = sampleElev(wx, wz);
         // Stay off Bay water (elev < 0.04) and hillsides (elev > 0.65)
         if (elev < 0.035 || elev > 0.65) continue;
         const core = Math.max(0, 1 - dd / (c.r * 0.55));
-        const h = 0.075 + rOut() * 0.09 + core * core * (0.28 + rOut() * 0.35);
-        const pal = core > 0.45 ? TONES_MID : TONES_LOW;
+        const h = 0.075 + rOut() * 0.09 + core * core * (0.28 + rOut() * 0.36);
+        const pal = core > 0.68 ? TONES_HIGH : core > 0.38 ? TONES_MID : TONES_RESIDENTIAL;
         allBlocks.push({
           wx, wz,
           w: 0.11 + rOut() * 0.12,
@@ -442,13 +595,13 @@ export function createBayDetailController({
           rot: c.rot + (rOut() < 0.5 ? 0 : Math.PI / 2),
           tone: pal[Math.floor(rOut() * pal.length)],
         });
-        if (rOut() < 0.08) bayLightPts.push(new T.Vector3(wx, elev + h + 0.05, wz));
+        if (rOut() < 0.085) bayLightPts.push(new T.Vector3(wx, elev + h + 0.05, wz));
       }
     }
     metrics.eastBayPeninsulaBlocks = allBlocks.length - startEastCount;
 
     if (allBlocks.length) {
-      const blockMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.90, metalness: 0.02 });
+      const blockMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.84, metalness: 0.04 });
       buildingMats.push(blockMat);
       const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), blockMat, allBlocks.length);
       const o = new T.Object3D();
@@ -469,16 +622,19 @@ export function createBayDetailController({
       group.add(mesh);
     }
 
-    // ---- 5. Iconic SF, Oakland & UC Berkeley silhouettes + Port of Oakland waterfront cranes
+    // ---- 5. Iconic SF, Oakland, UC Berkeley & Downtown San Jose silhouettes + Bay Islands + Port of Oakland
     const heroGroup = new T.Group();
-    const mIvory = new T.MeshStandardMaterial({ color: '#f3eee3', roughness: 0.88, metalness: 0.03 });
-    const mGlass = new T.MeshStandardMaterial({ color: '#b4c4cb', roughness: 0.82, metalness: 0.06 });
-    const mDark = new T.MeshStandardMaterial({ color: '#7a7571', roughness: 0.90, metalness: 0.04 });
-    const mWarm = new T.MeshStandardMaterial({ color: '#dfd1b8', roughness: 0.88, metalness: 0.02 });
-    const mSlate = new T.MeshStandardMaterial({ color: '#8f9ea6', roughness: 0.86, metalness: 0.04 });
-    const mCopper = new T.MeshStandardMaterial({ color: '#6f9687', roughness: 0.85, metalness: 0.05 });
-    const mRed = new T.MeshStandardMaterial({ color: '#c8553a', roughness: 0.85, metalness: 0.03 });
-    buildingMats.push(mIvory, mGlass, mDark, mWarm, mSlate, mCopper);
+    const mLimestone = new T.MeshStandardMaterial({ color: '#e6decc', roughness: 0.84, metalness: 0.03 });
+    const mBrightStone = new T.MeshStandardMaterial({ color: '#f0eadb', roughness: 0.82, metalness: 0.03 });
+    const mGlass = new T.MeshStandardMaterial({ color: '#7a93a1', roughness: 0.72, metalness: 0.12 });
+    const mGlassBright = new T.MeshStandardMaterial({ color: '#97adb8', roughness: 0.70, metalness: 0.14 });
+    const mBronze = new T.MeshStandardMaterial({ color: '#585c62', roughness: 0.84, metalness: 0.08 });
+    const mSandstone = new T.MeshStandardMaterial({ color: '#d4c4aa', roughness: 0.85, metalness: 0.03 });
+    const mTerra = new T.MeshStandardMaterial({ color: '#be7960', roughness: 0.86, metalness: 0.03 });
+    const mCopper = new T.MeshStandardMaterial({ color: '#5c8f7d', roughness: 0.80, metalness: 0.08 });
+    const mRed = new T.MeshStandardMaterial({ color: '#d15236', roughness: 0.80, metalness: 0.05 });
+    const mCrown = new T.MeshStandardMaterial({ color: '#dde9ef', roughness: 0.64, metalness: 0.16 });
+    buildingMats.push(mLimestone, mBrightStone, mGlass, mGlassBright, mBronze, mSandstone, mTerra, mCopper, mCrown);
 
     const addHeroBox = (lat, lon, w, h, d, rot, mat, lit = true) => {
       const [wx, wz] = latLonToWorld(lat, lon);
@@ -490,53 +646,349 @@ export function createBayDetailController({
       if (lit) bayLightPts.push(new T.Vector3(wx, g0 + h + 0.22, wz));
       return { wx, wz, g0 };
     };
-    const addHeroCyl = (lat, lon, rTop, rBot, h, segs, mat, rot = 0) => {
+    const addHeroCyl = (lat, lon, rTop, rBot, h, segs, mat, rot = 0, lit = true) => {
       const [wx, wz] = latLonToWorld(lat, lon);
       const g0 = Math.max(0.06, sampleElev(wx, wz)) - 0.16;
       const m = new T.Mesh(new T.CylinderGeometry(rTop, rBot, h + 0.16, segs), mat);
       m.position.set(wx, g0 + (h + 0.16) * 0.5, wz);
       m.rotation.y = rot;
       heroGroup.add(m);
-      bayLightPts.push(new T.Vector3(wx, g0 + h + 0.22, wz));
+      if (lit) bayLightPts.push(new T.Vector3(wx, g0 + h + 0.22, wz));
       return { wx, wz, g0 };
     };
 
-    // San Francisco hero silhouettes
-    addHeroCyl(37.7897, -122.3968, 0.09, 0.20, 2.35, 12, mGlass);               // Salesforce Tower
-    addHeroCyl(37.7952, -122.4028, 0.015, 0.21, 2.02, 4, mIvory, Math.PI / 4);  // Transamerica Pyramid
-    addHeroBox(37.7923, -122.4038, 0.30, 1.55, 0.26, 0.14, mDark);              // 555 California
-    addHeroBox(37.7945, -122.3970, 0.38, 1.12, 0.22, 0.14, mIvory);             // Embarcadero Center
-    addHeroBox(37.7905, -122.4015, 0.28, 1.28, 0.24, 0.14, mGlass);             // FiDi core
-    addHeroBox(37.7868, -122.3985, 0.28, 1.18, 0.24, 0.14, mIvory);             // SoMa core
-    addHeroCyl(37.8024, -122.4058, 0.055, 0.068, 0.56, 10, mIvory);             // Coit Tower
-    const sutro = addHeroCyl(37.7552, -122.4528, 0.028, 0.095, 1.75, 3, mRed);  // Sutro Tower
-    bridgeBeacons.push(new T.Vector3(sutro.wx, sutro.g0 + 1.94, sutro.wz));
+    // -- 5a. San Francisco Downtown & Landmarks --
+    // Salesforce Tower: bright tapered glass obelisk + podium collar + crown ring + night crown glow
+    {
+      const sfT = addHeroCyl(37.7897, -122.3968, 0.115, 0.225, 2.58, 16, mGlassBright);
+      const podium = new T.Mesh(new T.CylinderGeometry(0.232, 0.242, 0.44, 16), mGlass);
+      podium.position.set(sfT.wx, sfT.g0 + 0.22, sfT.wz);
+      heroGroup.add(podium);
+      const crownCap = new T.Mesh(new T.CylinderGeometry(0.105, 0.122, 0.24, 16), mCrown);
+      crownCap.position.set(sfT.wx, sfT.g0 + 2.58 + 0.16 - 0.12, sfT.wz);
+      heroGroup.add(crownCap);
+      const crownRing = new T.Mesh(new T.TorusGeometry(0.118, 0.015, 8, 20), mBrightStone);
+      crownRing.rotation.x = Math.PI / 2;
+      crownRing.position.set(sfT.wx, sfT.g0 + 2.58 + 0.14, sfT.wz);
+      heroGroup.add(crownRing);
+      const crownGlowMat = new T.MeshBasicMaterial({
+        color: '#b8e8ff',
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        toneMapped: false,
+      });
+      crownGlowMat.visible = false;
+      nightAddMats.push({ mat: crownGlowMat, k: 0.72 });
+      const crownGlow = new T.Mesh(new T.CylinderGeometry(0.118, 0.132, 0.28, 16), crownGlowMat);
+      crownGlow.position.set(sfT.wx, sfT.g0 + 2.58 + 0.04, sfT.wz);
+      heroGroup.add(crownGlow);
+    }
 
-    // Oakland hero silhouettes
-    addHeroBox(37.8086, -122.2642, 0.28, 1.48, 0.24, 0.25, mIvory);             // Ordway Building
-    addHeroBox(37.8098, -122.2618, 0.64, 1.05, 0.18, 0.42, mWarm);              // Kaiser Center crescent
-    const trib = addHeroBox(37.8035, -122.2712, 0.22, 0.96, 0.22, 0.36, mWarm); // Tribune Tower
-    const tribTop = new T.Mesh(new T.CylinderGeometry(0.018, 0.095, 0.54, 4).rotateY(Math.PI / 4), mCopper);
-    tribTop.position.set(trib.wx, trib.g0 + 1.12 + 0.27, trib.wz);
-    heroGroup.add(tribTop);
-    bridgeBeacons.push(new T.Vector3(trib.wx, trib.g0 + 1.70, trib.wz));
-    addHeroBox(37.8048, -122.2748, 0.21, 1.22, 0.20, 0.36, mSlate);             // Federal Building N
-    addHeroBox(37.8040, -122.2735, 0.21, 1.22, 0.20, 0.36, mSlate);             // Federal Building S
-    addHeroBox(37.8032, -122.2730, 0.27, 1.28, 0.24, 0.36, mSlate);             // 1111 Broadway
-    addHeroBox(37.8058, -122.2716, 0.25, 1.14, 0.22, 0.36, mIvory);             // City Center
+    // Transamerica Pyramid: sharp 4-sided warm limestone pyramid + unmistakable side elevator/stair wings + spire
+    {
+      const tp = addHeroCyl(37.7952, -122.4028, 0.014, 0.235, 2.22, 4, mBrightStone, Math.PI / 4);
+      const wingRot = 0.14;
+      const cs = Math.cos(wingRot), sn = Math.sin(wingRot);
+      for (const s of [-1, 1]) {
+        const wing = new T.Mesh(new T.BoxGeometry(0.088, 1.24, 0.105), mLimestone);
+        wing.position.set(tp.wx + cs * s * 0.145, tp.g0 + 0.16 + 0.62, tp.wz - sn * s * 0.145);
+        wing.rotation.y = wingRot;
+        heroGroup.add(wing);
+      }
+      const spire = new T.Mesh(new T.CylinderGeometry(0.005, 0.018, 0.24, 4), mCrown);
+      spire.position.set(tp.wx, tp.g0 + 2.22 + 0.24, tp.wz);
+      spire.rotation.y = Math.PI / 4;
+      heroGroup.add(spire);
+      bridgeBeacons.push(new T.Vector3(tp.wx, tp.g0 + 2.56, tp.wz));
+    }
 
-    // UC Berkeley Campanile (Sather Tower) + Downtown Berkeley
-    const camp = addHeroBox(37.8721, -122.2578, 0.13, 0.92, 0.13, 0.18, mIvory);
-    const campCap = new T.Mesh(new T.CylinderGeometry(0.01, 0.072, 0.25, 4).rotateY(Math.PI / 4), mIvory);
-    campCap.position.set(camp.wx, camp.g0 + 1.08 + 0.125, camp.wz);
-    heroGroup.add(campCap);
-    bridgeBeacons.push(new T.Vector3(camp.wx, camp.g0 + 1.38, camp.wz));
-    addHeroBox(37.8703, -122.2682, 0.24, 0.66, 0.20, 0.20, mWarm);
-    addHeroBox(37.8686, -122.2672, 0.22, 0.60, 0.18, 0.20, mSlate);
+    // 555 California: dark granite stepped monolith
+    {
+      const c555 = addHeroBox(37.7923, -122.4038, 0.34, 1.72, 0.28, 0.14, mBronze);
+      const step = new T.Mesh(new T.BoxGeometry(0.26, 0.16, 0.22), mBronze);
+      step.position.set(c555.wx, c555.g0 + 1.72 + 0.22, c555.wz);
+      step.rotation.y = 0.14;
+      heroGroup.add(step);
+    }
 
-    // Port of Oakland container stacks + 8 gantry cranes
+    // Embarcadero Center: 4 unmistakable stepped limestone/glass slabs aligned along Sacramento St
+    for (const [lat, lon, h, mat] of [
+      [37.7945, -122.3996, 1.22, mLimestone],
+      [37.7946, -122.3982, 1.12, mSandstone],
+      [37.7948, -122.3968, 1.14, mLimestone],
+      [37.7950, -122.3954, 1.32, mBrightStone],
+    ]) {
+      addHeroBox(lat, lon, 0.13, h, 0.25, 0.14, mat);
+    }
+
+    // Supporting SF FiDi / SoMa iconic towers (181 Fremont, 101 California drum, Millennium, One Rincon)
+    {
+      const f181 = addHeroBox(37.7896, -122.3954, 0.20, 1.74, 0.20, 0.14, mGlass);
+      const f181Spire = new T.Mesh(new T.CylinderGeometry(0.004, 0.014, 0.42, 6), mCrown);
+      f181Spire.position.set(f181.wx, f181.g0 + 1.74 + 0.34, f181.wz);
+      heroGroup.add(f181Spire);
+      addHeroCyl(37.7929, -122.3980, 0.15, 0.15, 1.48, 16, mGlassBright);        // 101 California
+      addHeroBox(37.7905, -122.4015, 0.28, 1.38, 0.24, 0.14, mGlass);            // FiDi core
+      addHeroBox(37.7904, -122.3962, 0.22, 1.56, 0.20, 0.14, mGlassBright);      // Millennium Tower
+      addHeroBox(37.7862, -122.3924, 0.24, 1.34, 0.22, 0.14, mSandstone);        // One Rincon Hill
+      addHeroBox(37.7868, -122.3985, 0.28, 1.24, 0.24, 0.14, mLimestone);        // SoMa core
+    }
+
+    // Coit Tower: fluted Art Deco pale limestone cylinder + base plinth + observation lantern
+    {
+      const coit = addHeroCyl(37.8024, -122.4058, 0.052, 0.068, 0.62, 12, mBrightStone);
+      const base = new T.Mesh(new T.BoxGeometry(0.18, 0.14, 0.18), mLimestone);
+      base.position.set(coit.wx, coit.g0 + 0.20, coit.wz);
+      heroGroup.add(base);
+      const lantern = new T.Mesh(new T.CylinderGeometry(0.042, 0.046, 0.10, 12), mCrown);
+      lantern.position.set(coit.wx, coit.g0 + 0.62 + 0.18, coit.wz);
+      heroGroup.add(lantern);
+    }
+
+    // Sutro Tower: unmistakable red-and-white hourglass tripod + 2 triangular platforms + 3 antenna masts
+    {
+      const [wx, wz] = latLonToWorld(37.7552, -122.4528);
+      const g0 = Math.max(0.06, sampleElev(wx, wz)) - 0.10;
+      const sg = new T.Group();
+      sg.position.set(wx, g0, wz);
+      const H = 1.66;
+      const yW = H * 0.56;
+      const r0 = 0.17, rW = 0.072, rT = 0.105;
+      const addStrut = (pA, pB, rad, mat) => {
+        const len = pA.distanceTo(pB);
+        const cyl = new T.Mesh(new T.CylinderGeometry(rad, rad, len, 6), mat);
+        cyl.position.copy(pA).lerp(pB, 0.5);
+        cyl.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), pB.clone().sub(pA).normalize());
+        sg.add(cyl);
+      };
+      const basePts = [], waistPts = [], topPts = [];
+      for (let i = 0; i < 3; i++) {
+        const a = (i * 2 * Math.PI) / 3 + 0.35;
+        const p0 = new T.Vector3(Math.cos(a) * r0, 0, Math.sin(a) * r0);
+        const pM1 = new T.Vector3(Math.cos(a) * ((r0 + rW) * 0.5), yW * 0.5, Math.sin(a) * ((r0 + rW) * 0.5));
+        const pW = new T.Vector3(Math.cos(a) * rW, yW, Math.sin(a) * rW);
+        const pM2 = new T.Vector3(Math.cos(a) * ((rW + rT) * 0.5), (yW + H) * 0.5, Math.sin(a) * ((rW + rT) * 0.5));
+        const pT = new T.Vector3(Math.cos(a) * rT, H, Math.sin(a) * rT);
+        basePts.push(p0); waistPts.push(pW); topPts.push(pT);
+        // Alternating red-and-white banded legs
+        addStrut(p0, pM1, 0.022, mRed);
+        addStrut(pM1, pW, 0.020, mBrightStone);
+        addStrut(pW, pM2, 0.019, mRed);
+        addStrut(pM2, pT, 0.018, mBrightStone);
+        // Vertical red-and-white antenna mast rising above each corner
+        const mastMid = pT.clone().add(new T.Vector3(0, 0.22, 0));
+        const mastTop = pT.clone().add(new T.Vector3(0, 0.44, 0));
+        addStrut(pT, mastMid, 0.011, mRed);
+        addStrut(mastMid, mastTop, 0.008, mBrightStone);
+        bridgeBeacons.push(new T.Vector3(wx + mastTop.x, g0 + mastTop.y + 0.04, wz + mastTop.z));
+      }
+      // Two triangular horizontal truss collars (waist + upper platform)
+      for (let i = 0; i < 3; i++) {
+        const j = (i + 1) % 3;
+        addStrut(waistPts[i], waistPts[j], 0.018, mBrightStone);
+        addStrut(topPts[i], topPts[j], 0.020, mRed);
+      }
+      heroGroup.add(sg);
+    }
+
+    // -- 5b. Oakland Downtown / Uptown Hero Silhouettes --
+    // Ordway Building: tall bright limestone tower with dark crown band
+    {
+      const ord = addHeroBox(37.8086, -122.2642, 0.30, 1.56, 0.24, 0.25, mBrightStone);
+      const cap = new T.Mesh(new T.BoxGeometry(0.305, 0.12, 0.245), mBronze);
+      cap.position.set(ord.wx, ord.g0 + 1.56 + 0.08, ord.wz);
+      cap.rotation.y = 0.25;
+      heroGroup.add(cap);
+    }
+
+    // Curved Kaiser Center: 3-segment warm sandstone crescent arc overlooking Lake Merritt
+    {
+      const [kx, kz] = latLonToWorld(37.8098, -122.2618);
+      const kg0 = Math.max(0.06, sampleElev(kx, kz)) - 0.16;
+      const kg = new T.Group();
+      kg.position.set(kx, kg0, kz);
+      kg.rotation.y = 0.42;
+      const arcR = 0.62;
+      for (const a of [-0.38, 0, 0.38]) {
+        const seg = new T.Mesh(new T.BoxGeometry(0.25, 1.12 + 0.16, 0.17), mSandstone);
+        seg.position.set(Math.sin(a) * arcR, (1.12 + 0.16) * 0.5, (Math.cos(a) - 1) * arcR);
+        seg.rotation.y = -a;
+        kg.add(seg);
+        const trim = new T.Mesh(new T.BoxGeometry(0.255, 0.08, 0.175), mBronze);
+        trim.position.set(Math.sin(a) * arcR, 1.12 + 0.12, (Math.cos(a) - 1) * arcR);
+        trim.rotation.y = -a;
+        kg.add(trim);
+      }
+      heroGroup.add(kg);
+      bayLightPts.push(new T.Vector3(kx, kg0 + 1.32, kz));
+    }
+
+    // Tribune Tower: warm sandstone tower + unmistakable oxidized copper-green pyramidal spire
+    {
+      const trib = addHeroBox(37.8035, -122.2712, 0.23, 0.98, 0.23, 0.36, mSandstone);
+      const tribNeck = new T.Mesh(new T.BoxGeometry(0.15, 0.20, 0.15), mLimestone);
+      tribNeck.position.set(trib.wx, trib.g0 + 0.98 + 0.22, trib.wz);
+      tribNeck.rotation.y = 0.36;
+      heroGroup.add(tribNeck);
+      const tribTop = new T.Mesh(new T.CylinderGeometry(0.015, 0.10, 0.56, 4).rotateY(Math.PI / 4), mCopper);
+      tribTop.position.set(trib.wx, trib.g0 + 0.98 + 0.30 + 0.28, trib.wz);
+      heroGroup.add(tribTop);
+      bridgeBeacons.push(new T.Vector3(trib.wx, trib.g0 + 1.88, trib.wz));
+    }
+
+    // Twin Federal Towers (Ronald V. Dellums) + elevated connecting skybridge
+    {
+      const fedN = addHeroBox(37.8049, -122.2749, 0.22, 1.30, 0.21, 0.36, mGlass);
+      const fedS = addHeroBox(37.8039, -122.2734, 0.22, 1.30, 0.21, 0.36, mGlass);
+      const dx = fedS.wx - fedN.wx, dz = fedS.wz - fedN.wz;
+      const span = Math.hypot(dx, dz);
+      const sky = new T.Mesh(new T.BoxGeometry(0.09, 0.11, span), mGlassBright);
+      sky.position.set((fedN.wx + fedS.wx) * 0.5, Math.max(fedN.g0, fedS.g0) + 0.92, (fedN.wz + fedS.wz) * 0.5);
+      sky.rotation.y = Math.atan2(dx, dz);
+      heroGroup.add(sky);
+    }
+
+    // 1111 Broadway (dark bronze/granite terraced tower) + City Center
+    {
+      const b1111 = addHeroBox(37.8032, -122.2730, 0.28, 1.34, 0.24, 0.36, mBronze);
+      const b1111Top = new T.Mesh(new T.BoxGeometry(0.20, 0.18, 0.18), mGlassBright);
+      b1111Top.position.set(b1111.wx, b1111.g0 + 1.34 + 0.20, b1111.wz);
+      b1111Top.rotation.y = 0.36;
+      heroGroup.add(b1111Top);
+      addHeroBox(37.8058, -122.2716, 0.26, 1.18, 0.22, 0.36, mLimestone);        // City Center
+      addHeroBox(37.8080, -122.2672, 0.24, 1.06, 0.22, 0.30, mGlassBright);      // Uptown / 1999 Harrison
+    }
+
+    // -- 5c. UC Berkeley Campanile (Sather Tower) + Campus Quads + Downtown Berkeley --
+    {
+      const camp = addHeroBox(37.8721, -122.2578, 0.135, 1.04, 0.135, 0.18, mBrightStone);
+      const belfry = new T.Mesh(new T.BoxGeometry(0.115, 0.14, 0.115), mGlassBright);
+      belfry.position.set(camp.wx, camp.g0 + 1.04 + 0.18, camp.wz);
+      belfry.rotation.y = 0.18;
+      heroGroup.add(belfry);
+      const campCap = new T.Mesh(new T.CylinderGeometry(0.01, 0.082, 0.30, 4).rotateY(Math.PI / 4), mBrightStone);
+      campCap.position.set(camp.wx, camp.g0 + 1.04 + 0.24 + 0.15, camp.wz);
+      heroGroup.add(campCap);
+      bridgeBeacons.push(new T.Vector3(camp.wx, camp.g0 + 1.56, camp.wz));
+
+      // Surrounding UC Berkeley academic quads (limestone walls + terracotta roof caps)
+      const addQuad = (lat, lon, w, h, d, rot) => {
+        const q = addHeroBox(lat, lon, w, h, d, rot, mLimestone, false);
+        const roof = new T.Mesh(new T.BoxGeometry(w * 0.94, 0.045, d * 0.94), mTerra);
+        roof.position.set(q.wx, q.g0 + h + 0.18, q.wz);
+        roof.rotation.y = rot;
+        heroGroup.add(roof);
+      };
+      addQuad(37.8722, -122.2596, 0.26, 0.28, 0.19, 0.18); // Doe Memorial Library
+      addQuad(37.8711, -122.2591, 0.22, 0.25, 0.16, 0.18); // Wheeler Hall
+      addQuad(37.8716, -122.2623, 0.30, 0.28, 0.20, 0.18); // Valley Life Sciences Building
+      addQuad(37.8742, -122.2574, 0.26, 0.26, 0.18, 0.18); // Hearst Mining / Engineering Quad
+      addQuad(37.8732, -122.2554, 0.22, 0.24, 0.18, 0.18); // Evans / East Campus
+      // California Memorial Stadium bowl
+      addHeroCyl(37.8710, -122.2508, 0.24, 0.26, 0.22, 16, mSandstone, 0.18, false);
+
+      // Downtown Berkeley mid-rise core
+      addHeroBox(37.8703, -122.2682, 0.24, 0.72, 0.20, 0.20, mSandstone);
+      addHeroBox(37.8686, -122.2672, 0.22, 0.66, 0.18, 0.20, mGlass);
+      addHeroBox(37.8718, -122.2676, 0.22, 0.60, 0.18, 0.20, mBronze);
+    }
+
+    // -- 5d. Downtown San Jose Crisp Cluster of 10 Recognizable Mid-Rise Glass & Limestone Towers --
+    {
+      const sjRot = 0.50;
+      const SJ_TOWERS = [
+        [37.3372, -121.8866, 0.22, 1.06, 0.18, mGlassBright], // Miro East Tower
+        [37.3369, -121.8879, 0.22, 1.02, 0.18, mGlassBright], // Miro West Tower
+        [37.3358, -121.8877, 0.24, 0.96, 0.20, mLimestone],   // 88 The Residences
+        [37.3338, -121.8902, 0.28, 0.94, 0.24, mGlass],       // CityView Plaza / Park Center
+        [37.3311, -121.8942, 0.28, 1.00, 0.22, mBronze],      // Adobe Founders Tower
+        [37.3324, -121.8935, 0.25, 0.88, 0.21, mSandstone],   // Adobe Almaden Tower
+        [37.3304, -121.8915, 0.26, 0.94, 0.22, mGlass],       // Riverpark Tower
+        [37.3365, -121.8926, 0.24, 0.92, 0.20, mLimestone],   // Axis Tower
+        [37.3348, -121.8919, 0.26, 0.90, 0.22, mBronze],      // One South Market / 200 Park
+      ];
+      for (const [lat, lon, w, h, d, mat] of SJ_TOWERS) {
+        const t = addHeroBox(lat, lon, w, h, d, sjRot, mat);
+        const trim = new T.Mesh(new T.BoxGeometry(w * 0.84, 0.06, d * 0.84), mat === mBronze ? mGlassBright : mLimestone);
+        trim.position.set(t.wx, t.g0 + h + 0.17, t.wz);
+        trim.rotation.y = sjRot;
+        heroGroup.add(trim);
+      }
+      // 10th San Jose landmark: San Jose City Hall (slender glass tower + iconic glass rotunda dome)
+      const sjCh = addHeroBox(37.3379, -121.8854, 0.30, 0.88, 0.14, sjRot, mGlassBright);
+      const rotunda = new T.Mesh(new T.CylinderGeometry(0.125, 0.132, 0.34, 16), mCrown);
+      rotunda.position.set(sjCh.wx - 0.17, sjCh.g0 + 0.32, sjCh.wz + 0.10);
+      heroGroup.add(rotunda);
+      const dome = new T.Mesh(new T.SphereGeometry(0.125, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mGlassBright);
+      dome.position.set(sjCh.wx - 0.17, sjCh.g0 + 0.49, sjCh.wz + 0.10);
+      heroGroup.add(dome);
+    }
+
+    // -- 5e. Iconic Central Bay Islands (Yerba Buena + Treasure Island, Alcatraz, Angel Island) --
+    {
+      const mIslandRock = new T.MeshStandardMaterial({ color: '#7d786d', roughness: 0.94, metalness: 0.02 });
+      const mIslandWood = new T.MeshStandardMaterial({ color: '#4c6b46', roughness: 0.93, metalness: 0.02 });
+      const mIslandWoodLight = new T.MeshStandardMaterial({ color: '#5c7d53', roughness: 0.93, metalness: 0.02 });
+      const mIslandWoodDark = new T.MeshStandardMaterial({ color: '#3f5c3b', roughness: 0.94, metalness: 0.02 });
+      const mIslandFlat = new T.MeshStandardMaterial({ color: '#b4afa0', roughness: 0.90, metalness: 0.02 });
+
+      const addMound = (lat, lon, rx, h, rz, rot, mat, baseY = 0.02) => {
+        const [wx, wz] = latLonToWorld(lat, lon);
+        const geo = new T.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56);
+        const m = new T.Mesh(geo, mat);
+        m.scale.set(rx, h, rz);
+        m.position.set(wx, baseY, wz);
+        m.rotation.y = rot;
+        heroGroup.add(m);
+        return { wx, wz };
+      };
+
+      // Yerba Buena Island ([37.810, -122.366]) rising green under the Bay Bridge + flat Treasure Island north
+      addMound(37.8100, -122.3660, 0.84, 0.30, 0.68, 0.25, mIslandRock, 0.0);
+      addMound(37.8096, -122.3664, 0.72, 0.78, 0.56, 0.25, mIslandWood, 0.04);
+      addMound(37.8116, -122.3652, 0.56, 0.58, 0.44, 0.15, mIslandWoodLight, 0.04);
+      // Treasure Island low flat pad just north of Yerba Buena
+      {
+        const [tx, tz] = latLonToWorld(37.8232, -122.3705);
+        const ti = new T.Mesh(new T.BoxGeometry(0.92, 0.24, 1.32), mIslandFlat);
+        ti.position.set(tx, 0.08, tz);
+        ti.rotation.y = -0.18;
+        heroGroup.add(ti);
+        const tiPark = new T.Mesh(new T.BoxGeometry(0.56, 0.05, 0.82), mIslandWoodLight);
+        tiPark.position.set(tx, 0.21, tz);
+        tiPark.rotation.y = -0.18;
+        heroGroup.add(tiPark);
+      }
+
+      // Alcatraz Island ([37.8270, -122.4230]): rocky mound + pale cellhouse + lighthouse + water tower
+      {
+        const alc = addMound(37.8270, -122.4230, 0.44, 0.32, 0.21, 0.52, mIslandRock, 0.0);
+        addMound(37.8270, -122.4230, 0.35, 0.36, 0.15, 0.52, mIslandWoodLight, 0.02);
+        const cellhouse = new T.Mesh(new T.BoxGeometry(0.24, 0.13, 0.085), mBrightStone);
+        cellhouse.position.set(alc.wx, 0.39, alc.wz);
+        cellhouse.rotation.y = 0.52;
+        heroGroup.add(cellhouse);
+        const lh = new T.Mesh(new T.CylinderGeometry(0.017, 0.026, 0.28, 10), mBrightStone);
+        lh.position.set(alc.wx + 0.09, 0.49, alc.wz + 0.04);
+        heroGroup.add(lh);
+        const wt = new T.Mesh(new T.CylinderGeometry(0.024, 0.024, 0.13, 8), mSandstone);
+        wt.position.set(alc.wx - 0.13, 0.40, alc.wz - 0.06);
+        heroGroup.add(wt);
+        bridgeBeacons.push(new T.Vector3(alc.wx + 0.09, 0.66, alc.wz + 0.04));
+      }
+
+      // Angel Island ([37.861, -122.432]): iconic wooded green Central Bay island
+      addMound(37.8610, -122.4320, 1.24, 0.28, 1.08, 0.15, mIslandRock, 0.0);
+      addMound(37.8610, -122.4320, 1.06, 0.90, 0.92, 0.15, mIslandWood, 0.04);
+      addMound(37.8602, -122.4248, 0.64, 0.62, 0.56, 0.40, mIslandWoodLight, 0.04);
+      addMound(37.8652, -122.4372, 0.62, 0.56, 0.52, -0.20, mIslandWoodDark, 0.04);
+    }
+
+    // -- 5f. Port of Oakland container stacks + 8 gantry cranes --
     const rPort = makeRng(37812);
-    const boxTones = ['#c47b63', '#6b828e', '#d6cbb5', '#83998c', '#b3715c', '#e0d8c8'];
+    const boxTones = ['#be7960', '#7a93a1', '#d4c4aa', '#5c8f7d', '#a8644f', '#e6decc'];
     const yardSpecs = [
       { lat: 37.8135, lon: -122.3075, rows: 3, cols: 5, stepX: 0.26, stepY: 0.15, rot: 0.68 },
       { lat: 37.8045, lon: -122.3135, rows: 3, cols: 4, stepX: 0.26, stepY: 0.15, rot: 0.05 },
@@ -564,7 +1016,7 @@ export function createBayDetailController({
       }
     }
     if (stacks.length) {
-      const smat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.90, metalness: 0.02 });
+      const smat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, metalness: 0.03 });
       const smesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), smat, stacks.length);
       const o = new T.Object3D();
       const col = new T.Color();
@@ -581,8 +1033,8 @@ export function createBayDetailController({
       if (smesh.instanceColor) smesh.instanceColor.needsUpdate = true;
       heroGroup.add(smesh);
     }
-    const craneSlate = new T.MeshStandardMaterial({ color: '#6c7f89', roughness: 0.86, metalness: 0.04 });
-    const craneTerra = new T.MeshStandardMaterial({ color: '#bf7059', roughness: 0.86, metalness: 0.04 });
+    const craneSlate = new T.MeshStandardMaterial({ color: '#6b8290', roughness: 0.84, metalness: 0.06 });
+    const craneTerra = new T.MeshStandardMaterial({ color: '#be7960', roughness: 0.84, metalness: 0.05 });
     const CRANES = [
       [37.8168, -122.3128, -0.78, -0.62, true],
       [37.8148, -122.3148, -0.78, -0.62, false],
@@ -619,11 +1071,18 @@ export function createBayDetailController({
 
     // ---- 6. All 6 Grounded Bay Bridges (exact WGS84 coordinates seated into California terrain)
     const bridges = new T.Group();
-    const deckMat = new T.MeshStandardMaterial({ color: '#e5dcc8', roughness: 0.88, metalness: 0.03 });
-    const pierMat = new T.MeshStandardMaterial({ color: '#cec3ae', roughness: 0.90, metalness: 0.02 });
-    const towerMat = new T.MeshStandardMaterial({ color: '#dad0bc', roughness: 0.88, metalness: 0.04 });
-    const cableMat = new T.MeshStandardMaterial({ color: '#c5bba8', roughness: 0.86, metalness: 0.04 });
-    const ggMat = new T.MeshStandardMaterial({ color: '#c8553a', roughness: 0.84, metalness: 0.04 });
+    const deckMat = new T.MeshStandardMaterial({ color: '#dfd6c4', roughness: 0.86, metalness: 0.04 });
+    const pierMat = new T.MeshStandardMaterial({ color: '#c7bca8', roughness: 0.90, metalness: 0.02 });
+    const towerMat = new T.MeshStandardMaterial({ color: '#d7cebb', roughness: 0.86, metalness: 0.05 });
+    const cableMat = new T.MeshStandardMaterial({ color: '#c5bba8', roughness: 0.84, metalness: 0.06 });
+    // Golden Gate International Orange (#d15236)
+    const ggMat = new T.MeshStandardMaterial({ color: '#d15236', roughness: 0.78, metalness: 0.06 });
+    const ggCableMat = new T.MeshStandardMaterial({ color: '#b9442a', roughness: 0.80, metalness: 0.06 });
+    // Bay Bridge bright warm silver (#e8e1d3)
+    const bbDeckMat = new T.MeshStandardMaterial({ color: '#e8e1d3', roughness: 0.80, metalness: 0.08 });
+    const bbTowerMat = new T.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.78, metalness: 0.10 });
+    const bbPierMat = new T.MeshStandardMaterial({ color: '#d6cec0', roughness: 0.86, metalness: 0.04 });
+    const bbCableMat = new T.MeshStandardMaterial({ color: '#e0d8c8', roughness: 0.78, metalness: 0.10 });
 
     const pierBase = -0.35;
     const to3 = (ll, y) => { const [wx, wz] = latLonToWorld(ll[0], ll[1]); return new T.Vector3(wx, y, wz); };
@@ -661,69 +1120,141 @@ export function createBayDetailController({
       }
     };
 
-    const addPortal = (at, yaw, deckW, topY, legW = 0.055, mat = towerMat) => {
+    const addPortal = (at, yaw, deckW, topY, legW = 0.055, mat = towerMat, struts = [0.62, 0.94], xBrace = false) => {
       const side = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const halfSpan = deckW * 0.60;
       const h = topY - pierBase;
       for (const s of [-1, 1]) {
         const leg = new T.Mesh(new T.BoxGeometry(legW, h, legW * 1.15), mat);
-        leg.position.set(at.x + side.x * s * (deckW * 0.58), pierBase + h * 0.5, at.z + side.z * s * (deckW * 0.58));
+        leg.position.set(at.x + side.x * s * halfSpan, pierBase + h * 0.5, at.z + side.z * s * halfSpan);
         leg.rotation.y = yaw;
         bridges.add(leg);
       }
-      for (const f of [0.62, 0.94]) {
-        const beam = new T.Mesh(new T.BoxGeometry(deckW * 1.24 + legW, legW * 0.72, legW * 0.85), mat);
-        beam.position.set(at.x, at.y + (topY - at.y) * f, at.z);
+      const ys = struts.map((f) => at.y + (topY - at.y) * f);
+      for (const sy of ys) {
+        const beam = new T.Mesh(new T.BoxGeometry(halfSpan * 2 + legW, legW * 0.72, legW * 0.85), mat);
+        beam.position.set(at.x, sy, at.z);
         beam.rotation.y = yaw;
         bridges.add(beam);
+      }
+      if (xBrace && ys.length >= 2) {
+        for (let k = 0; k < ys.length - 1; k++) {
+          const y0 = ys[k], y1 = ys[k + 1];
+          for (const dir of [-1, 1]) {
+            const pA = new T.Vector3(at.x - side.x * dir * halfSpan, y0, at.z - side.z * dir * halfSpan);
+            const pB = new T.Vector3(at.x + side.x * dir * halfSpan, y1, at.z + side.z * dir * halfSpan);
+            const len = pA.distanceTo(pB);
+            const bar = new T.Mesh(new T.BoxGeometry(legW * 0.36, len, legW * 0.36), mat);
+            bar.position.copy(pA).lerp(pB, 0.5);
+            bar.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), pB.clone().sub(pA).normalize());
+            bridges.add(bar);
+          }
+        }
       }
       bridgeBeacons.push(new T.Vector3(at.x, topY + 0.05, at.z));
     };
 
-    const addCables = (anchors, yaw, deckW, mat = cableMat) => {
+    const addCables = (anchors, yaw, deckW, mat = cableMat, opts = {}) => {
+      const { radius = 0.017, deckY = 0.72, suspenders = false, midDropFactor = 0.68 } = opts;
       const side = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
       const sag = (p, q, drop, n = 10) => Array.from({ length: n + 1 }, (_, i) => {
         const u = i / n;
         return p.clone().lerp(q, u).add(new T.Vector3(0, -4 * drop * u * (1 - u), 0));
       });
       for (const s of [-1, 1]) {
-        const off = side.clone().multiplyScalar(s * deckW * 0.56);
+        const off = side.clone().multiplyScalar(s * deckW * 0.58);
         const curvePts = [];
         for (let i = 0; i < anchors.length - 1; i++) {
           const p = anchors[i].clone().add(off), q = anchors[i + 1].clone().add(off);
           const midSpan = i === 1 && anchors.length === 4;
-          const drop = midSpan ? (Math.max(p.y, q.y) - 0.65) * 0.68 : 0.06;
-          const seg = sag(p, q, drop);
+          const drop = midSpan
+            ? (Math.max(p.y, q.y) - deckY) * midDropFactor
+            : Math.max(0.06, Math.abs(p.y - q.y) * 0.16);
+          const seg = sag(p, q, drop, midSpan ? 12 : 8);
+          if (suspenders) {
+            for (let k = 2; k < seg.length - 1; k += 2) {
+              const cp = seg[k];
+              const hHang = cp.y - deckY;
+              if (hHang > 0.08) {
+                const hanger = new T.Mesh(new T.BoxGeometry(0.011, hHang, 0.011), mat);
+                hanger.position.set(cp.x, deckY + hHang * 0.5, cp.z);
+                bridges.add(hanger);
+              }
+            }
+          }
           curvePts.push(...(i ? seg.slice(1) : seg));
         }
-        const tube = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(curvePts), 36, 0.016, 5), mat);
+        const tube = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(curvePts), 40, radius, 6), mat);
         bridges.add(tube);
       }
     };
 
-    // 1. Golden Gate Bridge (Presidio -> Marin Headlands)
+    // 1. Golden Gate Bridge (Presidio -> Marin Headlands): bold International Orange #d15236 towers, cross-bracing & cables
     {
       const gS0 = [37.8058, -122.4766], gS = [37.8105, -122.4775], gN = [37.8265, -122.4790], gN0 = [37.8328, -122.4800];
       const GS0 = to3(gS0, groundY(gS0)), GS = to3(gS, 0.72), GN = to3(gN, 0.72), GN0 = to3(gN0, groundY(gN0));
-      addRibbon([GS0, GS, GN, GN0], 0.19, 0.065, 0.65, ggMat, ggMat);
+      addRibbon([GS0, GS, GN, GN0], 0.21, 0.070, 0.65, ggMat, ggMat);
       const yaw = Math.atan2(GN.x - GS.x, GN.z - GS.z);
       const t1 = GS.clone().lerp(GN, 0.24), t2 = GS.clone().lerp(GN, 0.76);
-      addPortal(t1, yaw, 0.19, 2.05, 0.072, ggMat);
-      addPortal(t2, yaw, 0.19, 2.05, 0.072, ggMat);
-      addCables([GS.clone().setY(0.75), t1.clone().setY(2.03), t2.clone().setY(2.03), GN.clone().setY(0.75)], yaw, 0.19, ggMat);
+      addPortal(t1, yaw, 0.21, 2.22, 0.078, ggMat, [0.22, 0.48, 0.73, 0.95], true);
+      addPortal(t2, yaw, 0.21, 2.22, 0.078, ggMat, [0.22, 0.48, 0.73, 0.95], true);
+      addCables(
+        [GS.clone().setY(0.76), t1.clone().setY(2.20), t2.clone().setY(2.20), GN.clone().setY(0.76)],
+        yaw,
+        0.21,
+        ggCableMat,
+        { radius: 0.022, deckY: 0.73, suspenders: true, midDropFactor: 0.72 },
+      );
     }
 
-    // 2. SF-Oakland Bay Bridge (SoMa -> Yerba Buena Island -> Oakland Mole)
+    // 2. SF-Oakland Bay Bridge (bright warm silver #e8e1d3 west double suspension + YBI + east SAS spire)
     {
       const bW0 = [37.7835, -122.3960], bW = [37.7890, -122.3890], bY = [37.8125, -122.3655], bE = [37.8240, -122.3150], bE0 = [37.8248, -122.2995];
       const BW0 = to3(bW0, groundY(bW0)), BW = to3(bW, 0.72), BY = to3(bY, 0.74), BE = to3(bE, 0.68), BE0 = to3(bE0, groundY(bE0));
-      addRibbon([BW0, BW, BY, BE, BE0], 0.18, 0.06, 0.85);
+      addRibbon([BW0, BW, BY, BE, BE0], 0.19, 0.065, 0.85, bbDeckMat, bbPierMat);
+
+      // West Span: authentic double suspension with central concrete anchorage pier
       const wYaw = Math.atan2(BY.x - BW.x, BY.z - BW.z);
-      const wt1 = BW.clone().lerp(BY, 0.26), wt2 = BW.clone().lerp(BY, 0.74);
-      addPortal(wt1, wYaw, 0.18, 1.68, 0.056);
-      addPortal(wt2, wYaw, 0.18, 1.68, 0.056);
-      addCables([BW.clone().setY(0.75), wt1.clone().setY(1.66), wt2.clone().setY(1.66), BY.clone().setY(0.76)], wYaw, 0.18);
+      const wMid = BW.clone().lerp(BY, 0.50);
+      const anchH = wMid.y - pierBase + 0.14;
+      const anch = new T.Mesh(new T.BoxGeometry(0.26, anchH, 0.28), bbPierMat);
+      anch.position.set(wMid.x, pierBase + anchH * 0.5, wMid.z);
+      anch.rotation.y = wYaw;
+      bridges.add(anch);
+
+      const wt1 = BW.clone().lerp(BY, 0.15), wt2 = BW.clone().lerp(BY, 0.37);
+      const wt3 = BW.clone().lerp(BY, 0.63), wt4 = BW.clone().lerp(BY, 0.85);
+      for (const wt of [wt1, wt2, wt3, wt4]) {
+        addPortal(wt, wYaw, 0.19, 1.72, 0.056, bbTowerMat, [0.35, 0.66, 0.94], true);
+      }
+      addCables(
+        [BW.clone().setY(0.75), wt1.clone().setY(1.70), wt2.clone().setY(1.70), wMid.clone().setY(0.76)],
+        wYaw, 0.19, bbCableMat, { radius: 0.017, deckY: 0.73, suspenders: true, midDropFactor: 0.68 },
+      );
+      addCables(
+        [wMid.clone().setY(0.76), wt3.clone().setY(1.70), wt4.clone().setY(1.70), BY.clone().setY(0.76)],
+        wYaw, 0.19, bbCableMat, { radius: 0.017, deckY: 0.73, suspenders: true, midDropFactor: 0.68 },
+      );
+
+      // East Span: sleek white/warm-silver SAS single spire tower + asymmetric swept suspension cables
       const eYaw = Math.atan2(BE.x - BY.x, BE.z - BY.z);
-      addPortal(BY.clone().lerp(BE, 0.18), eYaw, 0.18, 1.78, 0.058);
+      const sasAt = BY.clone().lerp(BE, 0.16);
+      const sasTopY = 2.04;
+      const sasH = sasTopY - pierBase;
+      const sasShaft = new T.Mesh(new T.CylinderGeometry(0.036, 0.068, sasH, 8), bbTowerMat);
+      sasShaft.position.set(sasAt.x, pierBase + sasH * 0.5, sasAt.z);
+      bridges.add(sasShaft);
+      const sasTip = new T.Mesh(new T.CylinderGeometry(0.014, 0.036, 0.18, 8), mBrightStone);
+      sasTip.position.set(sasAt.x, sasTopY + 0.08, sasAt.z);
+      bridges.add(sasTip);
+      bridgeBeacons.push(new T.Vector3(sasAt.x, sasTopY + 0.22, sasAt.z));
+
+      const sasWest = BY.clone().lerp(BE, 0.04).setY(0.76);
+      const sasEast = BY.clone().lerp(BE, 0.44).setY(0.73);
+      addCables(
+        [sasWest, sasAt.clone().setY(sasTopY - 0.04), sasEast],
+        eYaw, 0.19, bbCableMat, { radius: 0.016, deckY: 0.72, suspenders: true },
+      );
     }
 
     // 3. Richmond-San Rafael Bridge
@@ -774,7 +1305,7 @@ export function createBayDetailController({
     group.add(bridges);
     metrics.bridges = 6;
 
-    // ---- 7. Synchronized Night Lights (bridge decks, aviation beacons, SF/Oakland/Berkeley street sparkle)
+    // ---- 7. Synchronized Night Lights (bridge decks, aviation beacons, SF/Oakland/Berkeley/San Jose street sparkle)
     const addPoints = (pts, radius, color, k) => {
       if (!pts.length) return;
       const mat = new T.MeshBasicMaterial({
@@ -799,13 +1330,14 @@ export function createBayDetailController({
     addPoints(bridgeDeckLights, 0.052, '#ffbe62', 0.92);
     addPoints(bridgeBeacons, 0.072, '#ff5640', 0.98);
 
-    // Subtle warm pools under Oakland, Berkeley & SF when zoomed into Bay Area at night
+    // Subtle warm pools under SF, Oakland, Berkeley, San Mateo & San Jose when zoomed into Bay Area at night
     const glowTex = makeGlowTexture();
     for (const [lat, lon, rad, k] of [
-      [37.791, -122.402, 4.2, 0.34],
-      [37.805, -122.271, 3.8, 0.30],
-      [37.870, -122.270, 2.5, 0.22],
-      [37.560, -122.320, 2.4, 0.18],
+      [37.791, -122.402, 4.2, 0.36],
+      [37.805, -122.271, 3.8, 0.32],
+      [37.870, -122.270, 2.5, 0.24],
+      [37.560, -122.320, 2.4, 0.20],
+      [37.335, -121.890, 4.0, 0.30],
     ]) {
       const [wx, wz] = latLonToWorld(lat, lon);
       const mat = new T.MeshBasicMaterial({

@@ -504,12 +504,15 @@ body[data-sky="night"] #cal-stage {
   min-width: 174px;
 }
 
-.sf-details-links a {
+.sf-details-links a,
+.sf-details-links button {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 6px 10px;
+  cursor: pointer;
+  text-align: left;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--glass-soft);
@@ -520,7 +523,8 @@ body[data-sky="night"] #cal-stage {
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
-.sf-details-links a:hover {
+.sf-details-links a:hover,
+.sf-details-links button:hover {
   background: var(--mint-bg);
   border-color: var(--mint-border);
   color: var(--mint);
@@ -737,6 +741,7 @@ body[data-sky="night"] #cal-stage {
 
 .cal-pin--exhibit {
   pointer-events: auto;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1085,7 +1090,8 @@ body[data-sky="night"] #cal-stage {
     margin-bottom: 2px;
   }
 
-  .sf-details-links a {
+  .sf-details-links a,
+  .sf-details-links button {
     flex: 1 1 auto;
     font-size: 12px;
     padding: 5px 8px;
@@ -1200,3 +1206,16 @@ body[data-sky="night"] #cal-stage {
 .cal-alert-actions button:disabled{opacity:.45}
 .cal-alert-panel.cal-alert-expanded{position:fixed;inset:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));width:auto;max-height:none;z-index:1200;background:#131918}
 .cal-alert-expanded img{max-height:calc(100dvh - 152px);object-fit:contain}
+
+/* Terrain is the star; marker art is smaller than its tap area. */
+.cal-alert-pin,.cal-alert-pin:hover,.cal-alert-pin:focus-visible,.cal-alert-pin[aria-pressed=true]{width:36px;height:36px;border:0;background:transparent;box-shadow:none;color:#f9d49a}
+.cal-alert-pin svg{position:relative;z-index:1;width:12px;height:12px;opacity:.83;pointer-events:none}
+.cal-alert-pin::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#181e1d8b;border:1px solid #efc18584}
+.cal-alert-pin:is(:hover,:focus-visible,[aria-pressed=true])::before{background:#332c22df;border-color:#f6d8a9}
+.cal-alert-pin:is(:hover,:focus-visible,[aria-pressed=true]) svg{opacity:1}
+.cal-pin--city{background:rgb(10 15 17 / 46%);border-color:#d0e5dc21}
+.cal-pin--exhibit{background:rgb(18 25 23 / 55%);box-shadow:none}
+.cal-pin--landmark{opacity:.82}
+.cal-pin--landmark.cal-pin--dimmed{opacity:.42}
+.cal-shield{opacity:.70}
+.cal-wx-pin{opacity:.84}

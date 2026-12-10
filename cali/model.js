@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js';
+import { createBayDetailController } from './bay-detail.js?v=terrain-pass1-dec11';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
+import { createStatewideCitiesController } from './statewide-cities.js';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -80,15 +81,16 @@ const DETAIL_CATALOG = [
     center: [38.5816, -121.4944],
     labelPos: [38.5816, -121.4944],
     bounds: [[38.48, -121.60], [38.68, -121.38]],
-    url: '/sacramento/',
+    url: null,
+    inMapPreset: 'sacramento',
     enterZoom: 2.8,
     enterRadiusKm: 48,
-    cameraZoom: 4.5,
+    cameraZoom: 54.0,
     accent: 'gold',
     accentHex: '#f2ce94',
     dashed: false,
-    note: 'Nested city miniature · American & Sacramento river confluence',
-    aliases: ['sac', 'sacramento', 'capitol', 'american river'],
+    note: 'In-map Sacramento close-up · Capitol, Tower Bridge & river confluence',
+    aliases: ['sac', 'sacramento', 'capitol', 'state capitol', 'tower bridge', 'golden 1', 'american river'],
   },
   {
     id: 'sjc',
@@ -132,23 +134,23 @@ const DETAIL_CATALOG = [
 
 // Public statewide California cities & iconic natural landmarks (WGS84)
 const REGIONAL_PLACES = [
-  { name: 'Los Angeles', lat: 34.0522, lon: -118.2437, layer: 'cities', kind: 'city', priority: 1.1, zoom: 3.4, note: 'Los Angeles Basin · Southern California', aliases: ['la', 'los angeles', 'socal', 'hollywood'] },
-  { name: 'San Diego', lat: 32.7157, lon: -117.1611, layer: 'cities', kind: 'city', priority: 1.2, zoom: 3.6, note: 'San Diego Bay · South Coast', aliases: ['sd', 'san diego'] },
-  { name: 'Fresno', lat: 36.7378, lon: -119.7871, layer: 'cities', kind: 'city', priority: 1.5, zoom: 3.2, note: 'Central San Joaquin Valley', aliases: ['fresno'] },
-  { name: 'Redding', lat: 40.5865, lon: -122.3917, layer: 'cities', kind: 'city', priority: 1.6, zoom: 3.4, note: 'Upper Sacramento River · Shasta Cascade', aliases: ['redding'] },
-  { name: 'Eureka', lat: 40.8021, lon: -124.1637, layer: 'cities', kind: 'city', priority: 1.7, zoom: 3.5, note: 'Humboldt Bay · North Coast', aliases: ['eureka', 'humboldt', 'arcata'] },
-  { name: 'Bakersfield', lat: 35.3733, lon: -119.0187, layer: 'cities', kind: 'city', priority: 1.9, zoom: 3.4, note: 'Southern San Joaquin Valley', aliases: ['bakersfield', 'kern'] },
-  { name: 'Santa Barbara', lat: 34.4208, lon: -119.6982, layer: 'cities', kind: 'city', priority: 1.95, zoom: 3.7, note: 'Santa Barbara Channel · South Central Coast', aliases: ['santa barbara', 'sb'] },
-  { name: 'Monterey', lat: 36.6002, lon: -121.8947, layer: 'cities', kind: 'city', priority: 2.0, zoom: 3.7, note: 'Monterey Bay · Central Coast', aliases: ['monterey', 'monterey bay', 'carmel'] },
-  { name: 'Palm Springs', lat: 33.8303, lon: -116.5453, layer: 'cities', kind: 'city', priority: 2.0, zoom: 3.6, note: 'Coachella Valley · Colorado Desert', aliases: ['palm springs', 'coachella', 'indio'] },
-  { name: 'San Jose', lat: 37.3382, lon: -121.8863, layer: 'cities', kind: 'city', priority: 2.3, zoom: 4.2, note: 'Santa Clara Valley · South Bay', aliases: ['san jose', 'sj', 'south bay'] },
-  { name: 'Oakland', lat: 37.8044, lon: -122.2712, layer: 'cities', kind: 'city', priority: 2.1, zoom: 10.5, minZoom: 4.5, note: 'East Bay shoreline', aliases: ['oakland', 'east bay'] },
-  { name: 'Berkeley', lat: 37.8715, lon: -122.2730, layer: 'cities', kind: 'city', priority: 2.2, zoom: 11.2, minZoom: 5.5, note: 'East Bay · UC Berkeley & Campanile', aliases: ['berkeley', 'uc berkeley', 'campanile'] },
-  { name: 'San Mateo', lat: 37.5630, lon: -122.3255, layer: 'cities', kind: 'city', priority: 2.4, zoom: 10.2, minZoom: 5.5, note: 'Mid-Peninsula shoreline', aliases: ['san mateo', 'peninsula'] },
-  { name: 'Santa Rosa', lat: 38.4404, lon: -122.7141, layer: 'cities', kind: 'city', priority: 2.5, zoom: 3.7, note: 'Sonoma County · North Bay', aliases: ['santa rosa', 'sonoma', 'north bay'] },
-  { name: 'San Luis Obispo', lat: 35.2828, lon: -120.6596, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.8, note: 'Central Coast', aliases: ['san luis obispo', 'slo'] },
-  { name: 'Riverside', lat: 33.9806, lon: -117.3755, layer: 'cities', kind: 'city', priority: 2.7, zoom: 3.9, note: 'Inland Empire', aliases: ['riverside', 'san bernardino', 'inland empire'] },
-  { name: 'Stockton', lat: 37.9577, lon: -121.2908, layer: 'cities', kind: 'city', priority: 2.7, zoom: 3.9, note: 'San Joaquin Delta gateway', aliases: ['stockton'] },
+  { name: 'Los Angeles', lat: 34.0522, lon: -118.2437, layer: 'cities', kind: 'city', priority: 1.1, zoom: 7.2, note: 'Los Angeles Basin · Southern California', aliases: ['la', 'los angeles', 'socal', 'hollywood'] },
+  { name: 'San Diego', lat: 32.7157, lon: -117.1611, layer: 'cities', kind: 'city', priority: 1.2, zoom: 8.2, note: 'San Diego Bay · South Coast', aliases: ['sd', 'san diego'] },
+  { name: 'Fresno', lat: 36.7378, lon: -119.7871, layer: 'cities', kind: 'city', priority: 1.5, zoom: 7.5, note: 'Central San Joaquin Valley', aliases: ['fresno'] },
+  { name: 'Redding', lat: 40.5865, lon: -122.3917, layer: 'cities', kind: 'city', priority: 1.6, zoom: 7.5, note: 'Upper Sacramento River · Shasta Cascade', aliases: ['redding'] },
+  { name: 'Eureka', lat: 40.8021, lon: -124.1637, layer: 'cities', kind: 'city', priority: 1.7, zoom: 7.0, note: 'Humboldt Bay · North Coast', aliases: ['eureka', 'humboldt', 'arcata'] },
+  { name: 'Bakersfield', lat: 35.3733, lon: -119.0187, layer: 'cities', kind: 'city', priority: 1.9, zoom: 7.5, note: 'Southern San Joaquin Valley', aliases: ['bakersfield', 'kern'] },
+  { name: 'Santa Barbara', lat: 34.4208, lon: -119.6982, layer: 'cities', kind: 'city', priority: 1.95, zoom: 7.5, note: 'Santa Barbara Channel · South Central Coast', aliases: ['santa barbara', 'sb'] },
+  { name: 'Monterey', lat: 36.6002, lon: -121.8947, layer: 'cities', kind: 'city', priority: 2.0, zoom: 7.5, note: 'Monterey Bay · Central Coast', aliases: ['monterey', 'monterey bay', 'carmel'] },
+  { name: 'Palm Springs', lat: 33.8303, lon: -116.5453, layer: 'cities', kind: 'city', priority: 2.0, zoom: 7.5, note: 'Coachella Valley · Colorado Desert', aliases: ['palm springs', 'coachella', 'indio'] },
+  { name: 'San Jose', lat: 37.3382, lon: -121.8863, layer: 'cities', kind: 'city', priority: 2.3, zoom: 11.5, note: 'Santa Clara Valley · South Bay', aliases: ['san jose', 'sj', 'south bay'] },
+  { name: 'Oakland', lat: 37.8044, lon: -122.2712, layer: 'cities', kind: 'city', priority: 2.1, zoom: 13.5, minZoom: 4.5, note: 'East Bay shoreline', aliases: ['oakland', 'east bay'] },
+  { name: 'Berkeley', lat: 37.8715, lon: -122.2730, layer: 'cities', kind: 'city', priority: 2.2, zoom: 14.5, minZoom: 5.5, note: 'East Bay · UC Berkeley & Campanile', aliases: ['berkeley', 'uc berkeley', 'campanile'] },
+  { name: 'San Mateo', lat: 37.5630, lon: -122.3255, layer: 'cities', kind: 'city', priority: 2.4, zoom: 12.5, minZoom: 5.5, note: 'Mid-Peninsula shoreline', aliases: ['san mateo', 'peninsula'] },
+  { name: 'Santa Rosa', lat: 38.4404, lon: -122.7141, layer: 'cities', kind: 'city', priority: 2.5, zoom: 7.5, note: 'Sonoma County · North Bay', aliases: ['santa rosa', 'sonoma', 'north bay'] },
+  { name: 'San Luis Obispo', lat: 35.2828, lon: -120.6596, layer: 'cities', kind: 'city', priority: 2.6, zoom: 7.5, note: 'Central Coast', aliases: ['san luis obispo', 'slo'] },
+  { name: 'Riverside', lat: 33.9806, lon: -117.3755, layer: 'cities', kind: 'city', priority: 2.7, zoom: 7.5, note: 'Inland Empire', aliases: ['riverside', 'san bernardino', 'inland empire'] },
+  { name: 'Stockton', lat: 37.9577, lon: -121.2908, layer: 'cities', kind: 'city', priority: 2.7, zoom: 7.5, note: 'San Joaquin Delta gateway', aliases: ['stockton'] },
   { name: 'Chico', lat: 39.7285, lon: -121.8375, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.6, note: 'Northern Sacramento Valley', aliases: ['chico'] },
   { name: 'El Centro', lat: 32.7920, lon: -115.5631, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.7, note: 'Imperial Valley', aliases: ['el centro', 'imperial valley'] },
 
@@ -364,6 +366,9 @@ const REGION_PRESETS = {
   bay: IS_NARROW
     ? { lat: 37.785, lon: -122.330, zoom: 8.2, polar: 0.80, azimuth: -0.32 }
     : { lat: 37.785, lon: -122.315, zoom: 9.8, polar: 0.86, azimuth: -0.48 },
+  sacramento: IS_NARROW
+    ? { lat: 38.5795, lon: -121.4975, zoom: 44.0, polar: 0.92, azimuth: -0.26 }
+    : { lat: 38.5795, lon: -121.4975, zoom: 54.0, polar: 0.96, azimuth: -0.34 },
   valley: IS_NARROW
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
@@ -376,6 +381,7 @@ const REGION_PRESETS = {
 const REGION_FOCUS_BOUNDS = {
   norcal: { minLat: 36.3, maxLat: 42.3, minLon: -125.0, maxLon: -118.4 },
   bay: { minLat: 37.15, maxLat: 38.45, minLon: -123.1, maxLon: -121.55 },
+  sacramento: { minLat: 38.28, maxLat: 38.86, minLon: -121.86, maxLon: -121.08 },
   valley: { minLat: 34.8, maxLat: 39.4, minLon: -122.2, maxLon: -117.8 },
   socal: { minLat: 32.3, maxLat: 35.8, minLon: -121.1, maxLon: -114.0 },
 };
@@ -629,7 +635,7 @@ try {
   controls.enableDamping = !reducedMotion.matches;
   controls.dampingFactor = 0.08;
   controls.minZoom = 0.62;
-  controls.maxZoom = 14.0;
+  controls.maxZoom = 72.0;
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = 1.24;
   controls.listenToKeyEvents(canvas);
@@ -1126,6 +1132,7 @@ try {
   const nightCityMats = [];
   let currentNightGlow = 0;
   let bayDetail = null;
+  let statewideCities = null;
   {
     const glowC = document.createElement('canvas');
     glowC.width = glowC.height = 64;
@@ -1173,8 +1180,8 @@ try {
         blending: T.AdditiveBlending,
         toneMapped: false,
       });
-      nightCityMats.push({ mat, k });
-      const pool = new T.Mesh(new T.PlaneGeometry(rad * 2.1, rad * 2.1), mat);
+      nightCityMats.push({ mat, k:k * 0.43 });
+      const pool = new T.Mesh(new T.PlaneGeometry(rad * 1.30, rad * 1.30), mat);
       pool.rotation.x = -Math.PI / 2;
       pool.position.set(mx, my, mz);
       pool.renderOrder = 3;
@@ -1188,7 +1195,7 @@ try {
         const gx = Math.round((px - FRAME.x) / FRAME.step);
         const gz = Math.round((pz - FRAME.z) / FRAME.step);
         if (gx < 0 || gx >= FRAME.w || gz < 0 || gz >= FRAME.h || readCell(gx, gz) === -32768) continue;
-        const sz = 4.5 + nrnd() * 5.5;
+        const sz = 2.4 + nrnd() * 3.0;
         const dot = new T.Mesh(new T.PlaneGeometry(sz, sz), mat);
         dot.rotation.x = -Math.PI / 2;
         dot.position.set(px, sampleElev(px, pz) + 1.45, pz);
@@ -1283,6 +1290,7 @@ try {
     oceanMat.emissiveIntensity = 0.22 + dayFactor * 0.14;
     if (typeof syncFootprintOpacity === 'function') syncFootprintOpacity();
     if (bayDetail) bayDetail.setNight(nightGlow);
+    if (statewideCities) statewideCities.setNight(nightGlow);
 
     const skyPhase = solar.altDeg <= -3 ? 'night' : (solar.altDeg < 13 ? 'golden' : 'day');
     document.body.dataset.sky = skyPhase;
@@ -1370,16 +1378,16 @@ try {
   }
 
   const roadTier1Casing = buildRoadTierRibbon(ROAD_TIER_1, {
-    halfWidth: 1.05,
+    halfWidth: 0.66,
     lift: 1.32,
     color: '#111618',
     opacity: 0.52,
     samplesPerSeg: 16,
   });
   const roadTier1Mesh = buildRoadTierRibbon(ROAD_TIER_1, {
-    halfWidth: 0.62,
+    halfWidth: 0.41,
     lift: 1.46,
-    color: '#d6b272',
+    color: '#bcb69e',
     opacity: 0.85,
     samplesPerSeg: 16,
   });
@@ -1403,17 +1411,18 @@ try {
   function updateRoadDetailForZoom() {
     const z = camera.zoom;
     const wxDim = activeUseCase === 'weather' ? 0.55 : 1.0;
+    const close = smoothstep(1.1, 3.8, z);
 
-    roadTier1Casing.material.opacity = 0.52 * wxDim;
-    roadTier1Mesh.material.opacity = 0.85 * wxDim;
+    roadTier1Casing.material.opacity = (0.11 + 0.13 * close) * wxDim;
+    roadTier1Mesh.material.opacity = (0.40 + 0.29 * close) * wxDim;
 
     const t2 = smoothstep(2.05, 2.45, z);
     roadTier2Mesh.visible = t2 > 0.01;
-    roadTier2Mesh.material.opacity = t2 * 0.78 * wxDim;
+    roadTier2Mesh.material.opacity = t2 * 0.53 * wxDim;
 
     const t3 = smoothstep(3.45, 3.95, z);
     roadTier3Mesh.visible = t3 > 0.01;
-    roadTier3Mesh.material.opacity = t3 * 0.74 * wxDim;
+    roadTier3Mesh.material.opacity = t3 * 0.49 * wxDim;
 
     const levelText = z >= 3.6
       ? 'Highways + State routes + Regional roads'
@@ -1438,10 +1447,19 @@ try {
     onDirty: () => { dirty = true; },
   });
 
+  statewideCities = createStatewideCitiesController({
+    scene,
+    latLonToWorld,
+    sampleElev,
+    isPhone: IS_NARROW,
+    onDirty: () => { dirty = true; },
+  });
+
   function syncFootprintOpacity() {
     const boostExhibits = typeof activeUseCase !== 'undefined' && activeUseCase === 'exhibits';
     const bayCloseFade = camera.zoom >= 3.2 ? 0 : 1;
     const nightDim = (boostExhibits ? 1 : (1 - 0.58 * currentNightGlow)) * bayCloseFade;
+    footprintsGroup.visible = layerState.footprints && (boostExhibits || bayCloseFade > 0);
     for (const fp of footprintEntries) {
       if (fp.item.dashed) {
         fp.lineMat.opacity = (boostExhibits ? 0.90 : 0.48) * nightDim;
@@ -1894,12 +1912,15 @@ try {
 
         // Organic live cloud & marine-layer banks — visible wherever real cloud cover exists right now
         const cloudMask = smoothstep(16, 94, cloud) * (0.48 + 0.68 * noise);
-        const cloudAlpha = Math.min(0.74, cloudMask * 0.72);
+        // Keep cloud readable without flattening ridge-to-valley relief. Weather mode retains stronger coverage.
+        const night = document.body.dataset.sky === 'night';
+        const cloudAlpha = Math.min(thermalMode ? 0.55 : (night ? 0.23 : 0.32),
+          cloudMask * (thermalMode ? 0.56 : (night ? 0.28 : 0.36)));
         if (cloudAlpha > 0.015) {
           const mix = cloudAlpha / (cloudAlpha + a * (1 - cloudAlpha) + 1e-4);
-          r = r * (1 - mix) + 236 * mix;
-          g = g * (1 - mix) + 243 * mix;
-          b = b * (1 - mix) + 250 * mix;
+          r = r * (1 - mix) + (night ? 130 : 236) * mix;
+          g = g * (1 - mix) + (night ? 153 : 243) * mix;
+          b = b * (1 - mix) + (night ? 174 : 250) * mix;
           a = Math.max(a, a + cloudAlpha * (1 - a));
         }
 
@@ -1907,7 +1928,7 @@ try {
         const precipIntensity = smoothstep(0.002, 0.14, precip + snow * 0.25);
         const isSnow = snow > 0.002 || (precip > 0.002 && tempF <= 35);
         if (precipIntensity > 0.01) {
-          const pAlpha = Math.min(0.72, precipIntensity * (0.58 + 0.42 * noise));
+          const pAlpha = Math.min(thermalMode ? 0.64 : 0.36, precipIntensity * (0.48 + 0.38 * noise));
           if (isSnow) {
             r = r * (1 - precipIntensity) + 230 * precipIntensity;
             g = g * (1 - precipIntensity) + 246 * precipIntensity;
@@ -2105,17 +2126,28 @@ try {
       url: item.url,
       note: item.note,
       aliases: item.aliases || [],
-      presetKey: item.id === 'bay-area' ? 'bay' : null,
+      presetKey: item.inMapPreset || (item.id === 'bay-area' ? 'bay' : null),
       ensureLayer: 'cities',
     });
 
-    if (!item.url) continue;
+    if (!item.url && !item.inMapPreset) continue;
     const [lx, lz] = latLonToWorld(item.labelPos[0], item.labelPos[1]);
-    const a = document.createElement('a');
+    const a = document.createElement(item.url ? 'a' : 'button');
     a.className = 'cal-pin cal-pin--exhibit';
     if (item.accent === 'gold') a.dataset.accent = 'gold';
-    a.href = item.url;
-    a.setAttribute('aria-label', `Open ${item.name} miniature`);
+    if (item.url) {
+      a.href = item.url;
+      a.setAttribute('aria-label', `Open ${item.name} miniature`);
+    } else {
+      a.type = 'button';
+      a.dataset.inmapPreset = item.inMapPreset;
+      a.setAttribute('aria-label', `Focus ${item.name} close-up`);
+      a.addEventListener('click', () => {
+        goToPreset(item.inMapPreset);
+        detailsEl.hidden = true;
+        infoToggle.setAttribute('aria-expanded', 'false');
+      });
+    }
 
     const dot = document.createElement('span');
     dot.className = 'cal-pin-dot';
@@ -2456,6 +2488,9 @@ try {
     if (key === 'bay' && bayDetail) {
       void bayDetail.ensureLoaded();
     }
+    if (key === 'sacramento' && statewideCities) {
+      void statewideCities.ensureSacramentoLoaded();
+    }
     if (arrival && !reducedMotion.matches) {
       setCameraPose(tx, tz, zoom * 0.80, 0.22, preset.azimuth, false);
       flyTo({ tx, tz, zoom, polar, azimuth: preset.azimuth, duration: 960, instant: false });
@@ -2701,13 +2736,17 @@ try {
       applyVisualMode();
     }
 
-    setPresetState(match.presetKey || '');
-    flyTo({
-      tx: match.wx,
-      tz: match.wz,
-      zoom: match.zoom,
-      polar: cameraMode === 'top' ? 0.006 : 0.42,
-    });
+    if (match.presetKey && REGION_PRESETS[match.presetKey]) {
+      goToPreset(match.presetKey);
+    } else {
+      setPresetState(match.presetKey || '');
+      flyTo({
+        tx: match.wx,
+        tz: match.wz,
+        zoom: match.zoom,
+        polar: cameraMode === 'top' ? 0.006 : 0.48,
+      });
+    }
     showSearchToast(
       match.name,
       match.note,
@@ -2836,6 +2875,8 @@ try {
     }
 
     // 2. Exhibit, city, and natural landmark pins
+    let visibleCameras=0;
+    const cameraCap=camera.zoom<1.45?(w<760?9:17):camera.zoom<2.75?(w<760?15:27):80;
     const ordered = [...pinItems].sort((a, b) => {
       const fa = a.id === featuredPinId ? -10 : 0;
       const fb = b.id === featuredPinId ? -10 : 0;
@@ -2850,17 +2891,23 @@ try {
         pin.el.hidden = true;
         continue;
       }
+      if (pin.id === 'sacramento' && activePreset === 'sacramento' && camera.zoom >= 16) {
+        pin.el.hidden = true;
+        continue;
+      }
       if (focusBox && pin.id !== featuredPinId && (pin.lat < focusBox.minLat || pin.lat > focusBox.maxLat || pin.lon < focusBox.minLon || pin.lon > focusBox.maxLon)) {
         pin.el.hidden = true;
         continue;
       }
-      tryPlace(pin.pos, pin.el, pin.estW, pin.estH, 8, 5, false);
+      if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.el.hidden=true;continue;}
+      if(tryPlace(pin.pos, pin.el, pin.estW, pin.estH, 8, 5, false)&&pin.kind==='camera')visibleCameras++;
     }
 
     alertCameras.draw();
 
-    // 3. Highway shields appear in clean open gaps along major corridors when Roads layer is ON (hidden when Bay detail hands off)
-    const hideStateShields = activePreset === 'bay' || (bayDetail && bayDetail.group.visible && camera.zoom >= 6.5);
+    // 3. Highway shields appear in clean open gaps along major corridors when Roads layer is ON (hidden when close city detail hands off)
+    const sacActive = Boolean(statewideCities && statewideCities.getMetrics().sacVisible && camera.zoom >= 6.0);
+    const hideStateShields = camera.zoom < 1.65 || activePreset === 'bay' || activePreset === 'sacramento' || sacActive || (bayDetail && bayDetail.group.visible && camera.zoom >= 6.5);
     for (const sh of shieldItems) {
       if (!layerState.roads || hideStateShields) {
         sh.el.hidden = true;
@@ -2883,9 +2930,12 @@ try {
 
   applyVisualMode();
   fitViewport();
-  const initialPreset = new URLSearchParams(location.search).get('preset');
-  if (initialPreset && REGION_PRESETS[initialPreset]) {
-    goToPreset(initialPreset, { instant: true });
+  const qp = new URLSearchParams(location.search);
+  const rawHash = location.hash.replace(/^#/, '').trim().toLowerCase();
+  const initialPreset = (qp.get('preset') || qp.get('place') || qp.get('view') || rawHash || '').trim().toLowerCase();
+  const presetAlias = initialPreset === 'sac' ? 'sacramento' : (initialPreset === 'bay-area' ? 'bay' : initialPreset);
+  if (presetAlias && REGION_PRESETS[presetAlias]) {
+    goToPreset(presetAlias, { instant: true });
   } else {
     goToPreset('state', { arrival: true });
   }
@@ -2895,6 +2945,7 @@ try {
     zoom: () => camera.zoom,
     target: () => [controls.target.x, controls.target.z],
     bayMetrics: () => (bayDetail ? bayDetail.getMetrics() : null),
+    cityMetrics: () => (statewideCities ? statewideCities.getMetrics() : null),
     goToPreset: (k, opts) => goToPreset(k, opts),
   };
 
@@ -2942,6 +2993,7 @@ try {
     if (layerState.roads) {
       updateRoadDetailForZoom();
     }
+    let closeDetailHandOff = false;
     if (bayDetail) {
       bayDetail.update({
         zoom: camera.zoom,
@@ -2949,14 +3001,22 @@ try {
         targetZ: controls.target.z,
         activePreset,
       });
-      // Hand off smoothly from wide statewide 3 km highway ribbons & coarse statewide night blobs to crisp Bay detail
-      const bayHandOff = bayDetail.group.visible && camera.zoom >= 6.5;
-      roadsGroup.visible = layerState.roads && !bayHandOff;
-      if (nightCityGroup.visible) {
-        const statePoolScale = bayHandOff ? 0.16 : 1;
-        for (const item of nightCityMats) {
-          item.mat.opacity = currentNightGlow * item.k * statePoolScale;
-        }
+      if (bayDetail.group.visible && camera.zoom >= 6.5) closeDetailHandOff = true;
+    }
+    if (statewideCities) {
+      statewideCities.update({
+        zoom: camera.zoom,
+        targetX: controls.target.x,
+        targetZ: controls.target.z,
+        activePreset,
+      });
+      if (statewideCities.getMetrics().sacVisible && camera.zoom >= 6.0) closeDetailHandOff = true;
+    }
+    roadsGroup.visible = layerState.roads && !closeDetailHandOff;
+    if (nightCityGroup.visible) {
+      const statePoolScale = closeDetailHandOff ? 0.16 : 1;
+      for (const item of nightCityMats) {
+        item.mat.opacity = currentNightGlow * item.k * statePoolScale;
       }
     }
     syncFootprintOpacity();
