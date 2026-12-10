@@ -1,0 +1,11 @@
+.sf-parcel-card .sf-utility-card {pointer-events:auto;margin-top:4px;border-top:1px solid #526168;padding-top:4px}
+.sf-utility-card > summary,.sf-utility-card li summary {cursor:pointer;line-height:1.4}
+.sf-utility-body {max-height:min(37dvh,325px);overflow:auto;overscroll-behavior:contain;padding:4px 2px}
+.sf-utility-body label {display:grid;gap:2px;margin:3px 0}
+.sf-utility-body [hidden] {display:none}
+.sf-utility-body :is(input,select,button) {max-width:100%;box-sizing:border-box;min-height:29px;background:#142126;color:#e5f0ef;border:1px solid #60727a;border-radius:5px;padding:3px 5px;font:inherit}
+.sf-utility-body button {cursor:pointer}
+.sf-utility-body ol {padding:0;margin:4px 0;list-style:none}
+.sf-utility-body li {border-top:1px solid #3d535b;padding:3px 0}
+.sf-utility-body footer {display:flex;gap:5px;margin:4px 0}
+@media(max-width:640px){.sf-utility-body input {font-size:16px}}
