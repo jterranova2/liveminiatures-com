@@ -1190,3 +1190,13 @@ body[data-sky="night"] #cal-stage {
 .cal-alert-panel img{display:block;width:100%;height:auto;object-fit:contain;background:#0d1110}
 .cal-alert-panel a{color:#f4d291}
 .cal-alert-disclaimer{color:#ddd1ba}
+
+.cal-alert-fan{position:absolute;inset:0;width:100%;height:100%;z-index:9;overflow:hidden;pointer-events:none}
+.cal-alert-fan path{fill:#ffbf5d2b;stroke:#ffd38d95;stroke-width:1}
+.cal-alert-pin[aria-pressed=true]{border-color:#ffe2ae;box-shadow:0 0 0 3px #ffc16b48}
+.cal-alert-actions{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0}
+.cal-alert-actions button{width:auto;height:auto;min-height:34px;padding:4px 8px;font:600 12px/1.2 system-ui,sans-serif}
+.cal-alert-actions button[aria-pressed=true]{background:#59442b}
+.cal-alert-actions button:disabled{opacity:.45}
+.cal-alert-panel.cal-alert-expanded{position:fixed;inset:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));width:auto;max-height:none;z-index:1200;background:#131918}
+.cal-alert-expanded img{max-height:calc(100dvh - 152px);object-fit:contain}

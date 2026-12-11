@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { createBayDetailController } from './bay-detail.js';
-import { installAlertCameras } from './alert-cameras.js?v=dec11';
+import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -2237,7 +2237,11 @@ try {
     const [wx,wz]=latLonToWorld(lat,lon);
     pinItems.push({id:'alert-'+id,name,lat,lon,minZoom:0,layer:'alertCameras',kind:'camera',
       priority:6,el:button,pos:new T.Vector3(wx,sampleElev(wx,wz)+5,wz),estW:30,estH:30});
-  },()=>{dirty=true;});
+  },()=>{dirty=true;},(lat,lon)=>{
+    const [x,z]=latLonToWorld(lat,lon);
+    const point=new T.Vector3(x,sampleElev(x,z)+5,z).project(camera);
+    return {x:(1+point.x)*stage.clientWidth/2,y:(1-point.y)*stage.clientHeight/2,visible:Math.abs(point.z)<1};
+  });
   let activeUseCase = 'default';
   let featuredPinId = null;
   let lastWeatherThermalMode = false;
@@ -2852,6 +2856,8 @@ try {
       }
       tryPlace(pin.pos, pin.el, pin.estW, pin.estH, 8, 5, false);
     }
+
+    alertCameras.draw();
 
     // 3. Highway shields appear in clean open gaps along major corridors when Roads layer is ON (hidden when Bay detail hands off)
     const hideStateShields = activePreset === 'bay' || (bayDetail && bayDetail.group.visible && camera.zoom >= 6.5);
