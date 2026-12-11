@@ -1,3 +1,14 @@
+## Dec 10 PT - Visual polish batch 3: SF framing, hint fade, compact 1440/390 toolbars & Port compact 1440 pill (local branch `gemini/polish-dec10`, owner: Gemini)
+
+Branched fresh from `origin/main` (`dcfceeb`) in worktree `C:\Users\jterr\Projects\lm-gemini-polish-dec10` (`cali/`, homepage, and `C:\Users\jterr\Projects\liveminiatures-com` untouched). Each fix is one small commit verified in Chrome at 1440×900 and 390×844 (screenshots kept outside the repo):
+
+- **`73e237d` — (2) SF 1440 Golden Gate framing (`sf/assets/sf-opening-5a9733c1fed4.js`):** Adjusted desktop opening anchor/zoom gently (`180.7`→`172`, Alcatraz X `629`→`720`) so both towers of the Golden Gate Bridge sit cleanly inside the left edge while keeping downtown Financial District and the Bay Bridge as the focal center. Kept 390px portrait `crop(6.25)` untouched so downtown remains large and focal on phones.
+- **`efe4358` — (6) SF `Drag · tilt · zoom` auto-fade (`sf/assets/sf-opening-5a9733c1fed4.js`):** Auto-fades `#gesture` via `.gone` after 4.5s (and immediately on first `pointerdown`, `wheel`, or `keydown`).
+- **`571342b` — (3a) SF compact 1440px toolbar (`sf/assets/sf-toolbar-width-e27a80d9b402.css`):** Changed desktop (`≥1000px`) `#caption.sf-map-menu` from full-width (`1420px`) to a content-hugging left pill (`974px` Default, `1075px` Construction), uncovering Treasure Island and the Bay Bridge East Span.
+- **`28d8017` — (3b) Port compact 1440px toolbar (`port/assets/port-toolbar-v1.css`):** Changed desktop (`≥901px`) `#side` / `#card.port-toolbar` from full-width (`1420px`) to a left-anchored content-hugging pill (`1039px`) with a clean hairline separator before the live weather/tide readout.
+- **`bc0554c` — (4) SF 390px compact collapsed pill, Live badge & lower OSM credit (`sf/assets/sf-scene-details-ce15309e312c.css`, `sf/assets/sf-map-credit-9297f310b24c.css`):** Compacted `#caption.sf-map-menu.lm-phone-closed` to a Newark-style left pill (`240px` wide) displaying `● Live` (`#mode.live`), and anchored `#sf-osm-credit` cleanly 6px above the bottom-left camera dock (`bottom: 68px`) instead of floating at `109px` on the right.
+- **Next step:** Claude review and push. **Blocker:** None.
+
 ## Dec 10 PT - Visual bug fixes batch 2: Port night UI/labels, SF night lighting, EWR/SJC 390px footer credit (local branch `gemini/port-night-dec10`, owner: Gemini)
 
 Branched fresh from `origin/main` (`8df9b2b`) in worktree `C:\Users\jterr\Projects\lm-gemini-visual-fixes-dec10` (`cali/`, homepage, and `C:\Users\jterr\Projects\liveminiatures-com` untouched). Each fix is one small commit verified in Chrome at 1440×900 and 390×844 (before/after screenshots kept outside the repo):
