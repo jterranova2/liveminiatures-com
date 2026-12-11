@@ -1085,11 +1085,11 @@ try {
         const shallow = 1 - smoothstep(0.0, 9.0, trueDist);
         const shelf = 1 - smoothstep(4.5, 30.0, trueDist);
         const midSlope = 1 - smoothstep(14.0, 52.0, trueDist);
-        const contourBand = (Math.abs(trueDist - 10.0) < 0.7 || Math.abs(trueDist - 24.0) < 0.85) ? 14 : 0;
+        const contourBand = 2.5 * Math.exp(-Math.pow((trueDist - 12) / 4.5, 2));
 
-        const oceanR = 16 + midSlope * 18 + shelf * 34 + shallow * 48 + contourBand;
-        const oceanG = 46 + midSlope * 34 + shelf * 50 + shallow * 58 + contourBand;
-        const oceanB = 70 + midSlope * 38 + shelf * 48 + shallow * 46 + contourBand;
+        const oceanR = 15 + midSlope * 14 + shelf * 24 + shallow * 35 + contourBand;
+        const oceanG = 32 + midSlope * 20 + shelf * 31 + shallow * 42 + contourBand;
+        const oceanB = 45 + midSlope * 27 + shelf * 36 + shallow * 44 + contourBand;
 
         const o = (py * size + px) * 4;
         data[o] = Math.min(255, Math.round(oceanR));
@@ -1113,7 +1113,7 @@ try {
   const oceanMat = new T.MeshStandardMaterial({
     map: oceanTex,
     emissiveMap: oceanTex,
-    emissive: new T.Color('#548ca6'),
+    emissive: new T.Color('#3a586a'),
     emissiveIntensity: 0.24,
     color: '#eef5f7',
     roughness: 0.90,
@@ -1287,7 +1287,7 @@ try {
     }
 
     oceanMat.color.copy(cNightOceanTint).lerp(cDayOceanTint, twilightFactor).lerp(cGoldenOceanTint, goldenFactor * 0.50);
-    oceanMat.emissiveIntensity = 0.22 + dayFactor * 0.14;
+    oceanMat.emissiveIntensity = 0.10 + dayFactor * 0.07;
     if (typeof syncFootprintOpacity === 'function') syncFootprintOpacity();
     if (bayDetail) bayDetail.setNight(nightGlow);
     if (statewideCities) statewideCities.setNight(nightGlow);
@@ -2296,6 +2296,7 @@ try {
       pin.el.classList.toggle('cal-pin--featured', pin.id === featuredPinId);
     }
 
+    windLines.visible=layerState.weather&&activeUseCase==='weather';
     if (layerState.weather) {
       ensureLiveWeather();
       const wantThermal = activeUseCase === 'weather';
@@ -2977,7 +2978,7 @@ try {
       moved = controls.update();
     }
 
-    const animateWeather = layerState.weather
+    const animateWeather = windLines.visible
       && Boolean(weatherState.stations)
       && !weatherState.error
       && !reducedMotion.matches;
