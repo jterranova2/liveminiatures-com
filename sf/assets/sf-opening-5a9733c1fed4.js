@@ -296,16 +296,16 @@ function fitSfPreset(view, close = false) {
     }
   }
   if (scenic && !close && !phone && !split) {
-    // Match the reference photo's rotation, scale, and Alcatraz placement.
+    // Keep downtown as the focal point while bringing the full Golden Gate Bridge inside the left edge.
     const w = innerWidth, h = innerHeight;
     const scale = Math.min(w / 1920, h / 912);
-    X.zoom = (X.right - X.left) / w * 180.7 * scale;
+    X.zoom = (X.right - X.left) / w * 172 * scale;
     X.updateProjectionMatrix();
     X.updateMatrixWorld();
     const anchor = m([37.8235, -122.4228]);
     anchor.y = .308;
     anchor.project(X);
-    const desiredX = w * .5 + (629 - 960) * scale;
+    const desiredX = w * .5 + (720 - 960) * scale;
     const desiredY = h * .5 + (216 - 456) * scale;
     const shift = new r().setFromMatrixColumn(X.matrixWorld, 0)
       .multiplyScalar(((anchor.x + 1) * w / 2 - desiredX) * (X.right - X.left) / (X.zoom * w));
