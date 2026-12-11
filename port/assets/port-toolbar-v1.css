@@ -166,6 +166,22 @@ html.tv .port-toolbar-page #side { display: none; }
   max-width: min(460px, calc(100vw - 83px));
   margin: 0;
 }
+@media (min-width: 901px) {
+  .port-toolbar-page #side,
+  html .port-toolbar-page.wide #side {
+    right: auto;
+    width: max-content;
+    max-width: calc(100vw - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)));
+  }
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) {
+    grid-template-columns: auto auto auto;
+    gap: 6px 10px;
+  }
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #ops {
+    padding-left: 8px;
+    border-left: 1px solid var(--port-rule);
+  }
+}
 @media (max-width: 900px) {
   .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) { grid-template-columns: auto minmax(0, 1fr); }
   .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #ops { display: none; }
