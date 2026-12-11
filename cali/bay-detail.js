@@ -161,7 +161,7 @@ export function createBayDetailController({
         return bSdf[j * bg.nx + i];
       };
       // Keep strictly inside the Bay estuary (inset 3 cells from grid border, east of Pacific coast, and at lowland sea-level elevation)
-      const isInlandBayWater = (i, j) => {
+      const isInlandBayWaterRaw = (i, j) => {
         if (i < 3 || i >= bg.nx - 3 || j < 3 || j >= bg.ny - 3) return false;
         const k = j * bg.nx + i;
         if (bSdf[k] > 0) return false;
@@ -175,11 +175,35 @@ export function createBayDetailController({
         if (sampleElev(wx, wz) > 0.42) return false;
         return true;
       };
+      // keep the connected estuary (bays, straits, river channels) and drop the scatter of ponds and marsh specks
+      const wetKeep = new Uint8Array(bn);
+      {
+        const wet = new Uint8Array(bn);
+        for (let j = 0; j < bg.ny; j++) for (let i = 0; i < bg.nx; i++) if (isInlandBayWaterRaw(i, j)) wet[j * bg.nx + i] = 1;
+        const seen = new Uint8Array(bn), stack = new Int32Array(bn);
+        const minCells = Math.max(40, Math.round(60 / (bg.cell * bg.cell)));
+        for (let k0 = 0; k0 < bn; k0++) {
+          if (!wet[k0] || seen[k0]) continue;
+          let top = 0, n = 0; stack[top++] = k0; seen[k0] = 1;
+          const comp = [];
+          while (top) {
+            const k = stack[--top]; comp.push(k); n++;
+            const i = k % bg.nx;
+            if (i > 0 && wet[k - 1] && !seen[k - 1]) { seen[k - 1] = 1; stack[top++] = k - 1; }
+            if (i < bg.nx - 1 && wet[k + 1] && !seen[k + 1]) { seen[k + 1] = 1; stack[top++] = k + 1; }
+            if (k >= bg.nx && wet[k - bg.nx] && !seen[k - bg.nx]) { seen[k - bg.nx] = 1; stack[top++] = k - bg.nx; }
+            if (k < bn - bg.nx && wet[k + bg.nx] && !seen[k + bg.nx]) { seen[k + bg.nx] = 1; stack[top++] = k + bg.nx; }
+          }
+          if (n >= minCells) for (const k of comp) wetKeep[k] = 1;
+        }
+      }
+      const isInlandBayWater = (i, j) => wetKeep[j * bg.nx + i] === 1;
       const wp = [], wc = [], wi = [];
       const vmap = new Int32Array(bn).fill(-1);
-      const cDeep = new T.Color('#113b50');
-      const cMid = new T.Color('#215f77');
-      const cShal = new T.Color('#4a949a');
+      // the same blues as the Pacific sheet beside it, so the Bay and the ocean read as one water
+      const cDeep = new T.Color('#2f6386');
+      const cMid = new T.Color('#3f7896');
+      const cShal = new T.Color('#6aa3b4');
       const col = new T.Color();
       const getV = (i, j) => {
         const k = j * bg.nx + i;
@@ -201,7 +225,7 @@ export function createBayDetailController({
           const c0 = isInlandBayWater(i, j), c1 = isInlandBayWater(i + 1, j), c2 = isInlandBayWater(i + 1, j + 1), c3 = isInlandBayWater(i, j + 1);
           if (!c0 && !c1 && !c2 && !c3) continue;
           const cnt = (c0 ? 1 : 0) + (c1 ? 1 : 0) + (c2 ? 1 : 0) + (c3 ? 1 : 0);
-          if (cnt < 2) continue;
+          if (cnt < 3) continue;
           const a = getV(i, j), b = getV(i + 1, j), c = getV(i + 1, j + 1), d = getV(i, j + 1);
           wi.push(a, c, b, a, d, c);
         }

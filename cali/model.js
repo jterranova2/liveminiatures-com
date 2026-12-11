@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=terrain-pass1-dec11';
+import { createBayDetailController } from './bay-detail.js?v=coast-dec10';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
 import { createStatewideCitiesController } from './statewide-cities.js';
 
@@ -358,8 +358,8 @@ const REGION_PRESETS = {
   state: USE_PREV_OPENING
     ? { lat: 37.15, lon: -119.45, zoom: 1.0, polar: 0.36, azimuth: 0 }
     : (IS_NARROW
-      ? { lat: 37.20, lon: -119.40, zoom: 0.88, polar: 0.44, azimuth: -0.10 }
-      : { lat: 37.30, lon: -119.35, zoom: 0.90, polar: 0.46, azimuth: -0.15 }),
+      ? { lat: 38.20, lon: -121.20, zoom: 1.04, polar: 0.44, azimuth: 0.60 }
+      : { lat: 37.25, lon: -119.45, zoom: 1.08, polar: 0.46, azimuth: -0.15 }),
   norcal: IS_NARROW
     ? { lat: 39.25, lon: -121.85, zoom: 1.85, polar: 0.44, azimuth: -0.10 }
     : { lat: 39.20, lon: -121.85, zoom: 2.05, polar: 0.48, azimuth: -0.16 },
@@ -642,7 +642,7 @@ try {
 
   const [res, land] = await Promise.all([
     fetch('./height.bin'),
-    new T.TextureLoader().loadAsync('./land.webp'),
+    new T.TextureLoader().loadAsync('./land-coast-dec10.webp'),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -710,10 +710,48 @@ try {
     }
   }
 
+  // --- Water cells read from the land picture's own shoreline (its alpha): the Bay and inlets count as water ---
+  const waterCell = new Uint8Array(totalCells);
+  {
+    const wc = document.createElement('canvas');
+    wc.width = FRAME.w; wc.height = FRAME.h;
+    const wctx = wc.getContext('2d', { willReadFrequently: true });
+    wctx.drawImage(land.image, 0, 0, FRAME.texW / FRAME.step, FRAME.texH / FRAME.step);
+    const wa = wctx.getImageData(0, 0, FRAME.w, FRAME.h).data;
+    for (let k = 0; k < totalCells; k++) {
+      waterCell[k] = (isPacific[k] || (height[k] !== -32768 && wa[k * 4 + 3] < 96)) ? 1 : 0;
+    }
+  }
+  // where the sea sheet is painted: water, and land within a few cells of it (hidden under the land, so the
+  // shoreline can be cut per pixel), but never under land that touches the mat board beyond the state line
+  const seaSheet = new Uint8Array(totalCells);
+  {
+    let cur = Uint8Array.from(waterCell);
+    for (let pass = 0; pass < 4; pass++) {
+      const nxt = Uint8Array.from(cur);
+      for (let y = 1; y < FRAME.h - 1; y++) for (let x = 1; x < FRAME.w - 1; x++) {
+        const k = y * FRAME.w + x;
+        if (!cur[k] && height[k] !== -32768 && (cur[k - 1] || cur[k + 1] || cur[k - FRAME.w] || cur[k + FRAME.w])) nxt[k] = 1;
+      }
+      cur = nxt;
+    }
+    for (let y = 1; y < FRAME.h - 1; y++) for (let x = 1; x < FRAME.w - 1; x++) {
+      const k = y * FRAME.w + x;
+      if (!cur[k]) continue;
+      let edge = false;
+      for (let dy = -1; dy <= 1 && !edge; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const n = k + dy * FRAME.w + dx;
+        if (height[n] === -32768 && !isPacific[n]) { edge = true; break; }
+      }
+      seaSheet[k] = edge && !waterCell[k] ? 0 : 1;
+    }
+    for (let k = 0; k < totalCells; k++) if (isPacific[k]) seaSheet[k] = 1;
+  }
+
   // --- Smooth Coastal Distance Field (Chamfer transform) ---
   const distToLand = new Float32Array(totalCells);
   for (let k = 0; k < totalCells; k++) {
-    distToLand[k] = height[k] === -32768 ? 999 : 0;
+    distToLand[k] = (height[k] === -32768 || waterCell[k]) ? 999 : 0;
   }
   const relaxChamfer = (idx, nIdx, stepCost) => {
     const cand = distToLand[nIdx] + stepCost;
@@ -895,9 +933,9 @@ try {
           const wz = FRAME.z + gz * FRAME.step;
           ids[gridIdx] = verts.length / 3;
           // Tuck fringe cleanly below the ocean plane (-0.92) for a silky coastline intersection
-          verts.push(wx, -1.14, wz);
-          uvs.push((nearGx * FRAME.step) / FRAME.texW, (nearGz * FRAME.step) / FRAME.texH);
-          colors.push(0.54, 0.71, 0.76);
+          verts.push(wx, 0.0, wz);
+          uvs.push((gx * FRAME.step) / FRAME.texW, (gz * FRAME.step) / FRAME.texH);
+          colors.push(-1, nearGx, nearGz);
           normals.push(0, 1, 0);
         }
       }
@@ -921,7 +959,15 @@ try {
       }
     }
   }
-  for (let pass = 0; pass < 2; pass++) {
+  // fringe vertices take the tint of their nearest land vertex (marked above with -1, gx, gz)
+  for (let k = 0; k < colors.length; k += 3) {
+    if (colors[k] !== -1) continue;
+    const lv = ids[Math.round(colors[k + 2] / stride) * cols + Math.round(colors[k + 1] / stride)];
+    if (lv >= 0 && colors[lv * 3] !== -1) { colors[k] = colors[lv * 3]; colors[k + 1] = colors[lv * 3 + 1]; colors[k + 2] = colors[lv * 3 + 2]; }
+    else { colors[k] = 0.9; colors[k + 1] = 0.9; colors[k + 2] = 0.86; }
+  }
+  // (the old sideways smoothing of shore vertices is off: the shoreline is now cut per pixel by the picture)
+  for (let pass = 0; pass < 0; pass++) {
     const nextPos = [];
     for (const [i, j, vid] of coastalBoundaryVerts) {
       let sx = verts[vid * 3] * 2;
@@ -972,6 +1018,7 @@ try {
 
   const terrainMat = new T.MeshStandardMaterial({
     map: land,
+    alphaTest: 0.5,
     vertexColors: true,
     roughness: 0.94,
     metalness: 0.01,
@@ -1029,7 +1076,7 @@ try {
   const boardD = (maxZ - minZ) + 180;
 
   function buildBathymetryTexture() {
-    const size = 512;
+    const size = 1024;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
@@ -1064,8 +1111,8 @@ try {
         const outZ = gz < 0 ? -gz : (gz > FRAME.h - 1 ? gz - (FRAME.h - 1) : 0);
         const trueDist = distCells + Math.hypot(outX, outZ);
 
-        const pTop = isPacific[i00] + (isPacific[i10] - isPacific[i00]) * tx;
-        const pBot = isPacific[i01] + (isPacific[i11] - isPacific[i01]) * tx;
+        const pTop = seaSheet[i00] + (seaSheet[i10] - seaSheet[i00]) * tx;
+        const pBot = seaSheet[i01] + (seaSheet[i11] - seaSheet[i01]) * tx;
         let oceanMask = pTop + (pBot - pTop) * tz;
 
         // Soft north/south coastal ocean feather past Oregon & Baja so there is zero straight cutoff
@@ -1078,8 +1125,8 @@ try {
         }
 
         // Organic fog-of-war fade: Pacific shelf glows out from California's coast, then dissolves seamlessly into pure #000 space
-        const fogNoise = fbm2(px * 0.025 + 3.1, py * 0.025 + 7.4) * 8 - 4;
-        const offshoreFog = 1 - smoothstep(12, 46, trueDist + fogNoise);
+        const fogNoise = fbm2(px * 0.0125 + 3.1, py * 0.0125 + 7.4) * 8 - 4;
+        const offshoreFog = 1 - smoothstep(14, 74, trueDist + fogNoise);
         const shelfAlpha = oceanMask * offshoreFog * northFade * southFade;
 
         const shallow = 1 - smoothstep(0.0, 9.0, trueDist);
@@ -1087,9 +1134,9 @@ try {
         const midSlope = 1 - smoothstep(14.0, 52.0, trueDist);
         const contourBand = 2.5 * Math.exp(-Math.pow((trueDist - 12) / 4.5, 2));
 
-        const oceanR = 15 + midSlope * 14 + shelf * 24 + shallow * 35 + contourBand;
-        const oceanG = 32 + midSlope * 20 + shelf * 31 + shallow * 42 + contourBand;
-        const oceanB = 45 + midSlope * 27 + shelf * 36 + shallow * 44 + contourBand;
+        const oceanR = 17 + midSlope * 14 + shelf * 24 + shallow * 35 + contourBand;
+        const oceanG = 38 + midSlope * 20 + shelf * 31 + shallow * 42 + contourBand;
+        const oceanB = 56 + midSlope * 27 + shelf * 36 + shallow * 44 + contourBand;
 
         const o = (py * size + px) * 4;
         data[o] = Math.min(255, Math.round(oceanR));
@@ -1123,7 +1170,7 @@ try {
   });
   const oceanPlane = new T.Mesh(new T.PlaneGeometry(boardW, boardD), oceanMat);
   oceanPlane.rotateX(-Math.PI / 2);
-  oceanPlane.position.set(boardCenterX, -0.82, boardCenterZ);
+  oceanPlane.position.set(boardCenterX, -0.1, boardCenterZ);
   oceanPlane.renderOrder = 1;
   scene.add(oceanPlane);
 
@@ -1324,6 +1371,8 @@ try {
       const curve = new T.CatmullRomCurve3(ctrlPts, false, 'centripetal', 0.45);
       const count = Math.max(8, (waypoints.length - 1) * samplesPerSeg);
       const sampled = curve.getPoints(count);
+      // a ribbon stops at the state line: no stretch is drawn past the land onto the black mat
+      const inState = sampled.map((q) => readCell(Math.round((q.x - FRAME.x) / FRAME.step), Math.round((q.z - FRAME.z) / FRAME.step)) !== -32768);
 
       for (let i = 0; i < sampled.length; i++) {
         const p = sampled[i];
@@ -1347,7 +1396,7 @@ try {
         pos.push(lx, hL + lift, lz);
         pos.push(rx, hR + lift, rz);
 
-        if (i > 0) {
+        if (i > 0 && inState[i] && inState[i - 1]) {
           const a = vertOffset + (i - 1) * 2;
           const b = a + 1;
           const c = a + 2;
