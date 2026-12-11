@@ -72,3 +72,8 @@ html.fallback #sf-scene-slot{display:none!important}
  #caption .sf-location-tools .sf-work-ahead summary small {font-size:10px}
  #caption .sf-location-tools .sf-date-label {display:none}
 }
+@media(max-width:600px){
+ body.exhibit #caption.sf-map-menu.lm-phone-closed {right:auto;width:max-content;max-width:calc(100vw - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right)));padding:5px 8px}
+ #caption.lm-phone-closed .sf-toolbar-row .bar {gap:8px}
+ #caption.lm-phone-closed .sf-toolbar-row .bar #mode.live {display:inline-flex}
+}
