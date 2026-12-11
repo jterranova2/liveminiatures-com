@@ -206,6 +206,11 @@ html.tv .port-toolbar-page #side { display: none; }
   }
   .port-toolbar-page #card.port-toolbar.lm-phone-closed { padding: 5px 8px; }
   .port-toolbar-page #card.port-toolbar.lm-phone-closed h1 { font-size: 14.5px; }
+  .port-toolbar-page #osm .port-phone-credit { display: inline; }
+  .port-toolbar-page #osm .simnote { display: none; }
+}
+@media (min-width: 601px) {
+  .port-toolbar-page #osm .port-phone-credit { display: none; }
 }
 @media (max-width: 360px) {
   .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) { padding-inline: 6px; }
