@@ -1,3 +1,14 @@
+## Dec 10 PT - Round 2 Day/Night visual polish (local branch `gemini/round2-dec10`, owner: Gemini)
+
+Fresh Day + Night 1440×900 & 390×844 audit (`review-dec10/VISUAL-BUGS-ROUND2.md` saved outside committed repos). Branched fresh from `origin/main` (`c7f720d`) in worktree `C:\Users\jterr\Projects\lm-gemini-round2-dec10` (`cali/`, homepage, and `C:\Users\jterr\Projects\liveminiatures-com` untouched). All 5 commits below verified in Chrome at 1440 and 390 (Day & Night, screenshots kept outside repo):
+
+- **`3a2fa9f` — (2.2, CSS) SF crisp cartographic labels (`sf/assets/scene-CRRmgZl7.css`):** Replaced the 10px white blur cloud on daytime `.tag.place` labels over dark-teal water (`Financial District`, `Alcatraz`, `Yerba Buena Island`) with crisp `paint-order: stroke fill; -webkit-text-stroke: 2.6px #f4f1e9`, plus matching tight dark stroke at night.
+- **`97e4861` — (2.3, HTML/CSS) SF visible creator credit (`sf/index.html`, `sf/assets/sf-map-credit-9297f310b24c.css`):** Added `Created by Justin Terranova · © OpenStreetMap` visibly on opening 1440 & 390 viewports with zero overlap against zoom or camera dock.
+- **`89646d7` — (2.4, CSS) Port 390px compact collapsed pill & Day/Night toast parity (`port/assets/port-toolbar-v1.css`, `port/index.html`):** Compacted Port's collapsed 390px bar to a Newark-style left pill (`330px`) and scoped dark `#alert.now` colors to `body.night` so daytime 390px matches warm daytime paper.
+- **`2397f19` — (2.5, CSS) Port crisp daytime area labels & softer daytime vignette (`port/assets/port-night-dec10.css`):** Removed the cloudy white radial-gradient blob behind daytime `.label.area` in favor of a tight `#fbf5e8` cartographic stroke and softened daytime `#vignette` opacity (`0.42`) to match Newark's bright daytime edges.
+- **`239c51d` — (2.6, built bundle `sf/assets/sf-opening-5a9733c1fed4.js`) SF 390 portrait lift & 1440 Golden Gate left margin:** Lifted 390px portrait anchor (`y: .49`→`.42`) to remove the empty top water void and nudged 1440px desktop framing (`desiredX` `720`→`748`, zoom `172`→`169`) so the entire Golden Gate Bridge including its left cable fits cleanly inside the viewport while keeping downtown focal.
+- **Next step:** Claude review and push (along with `justinterranova-com` `gemini/round2-dec10` commit `5bf78d2`). **Blocker:** None.
+
 ## Dec 10 PT - Visual polish batch 3: SF framing, hint fade, compact 1440/390 toolbars & Port compact 1440 pill (local branch `gemini/polish-dec10`, owner: Gemini)
 
 Branched fresh from `origin/main` (`dcfceeb`) in worktree `C:\Users\jterr\Projects\lm-gemini-polish-dec10` (`cali/`, homepage, and `C:\Users\jterr\Projects\liveminiatures-com` untouched). Each fix is one small commit verified in Chrome at 1440×900 and 390×844 (screenshots kept outside the repo):
