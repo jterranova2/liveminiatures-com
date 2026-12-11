@@ -1179,3 +1179,14 @@ body[data-sky="night"] #cal-stage {
     animation-duration: 0.01ms !important;
   }
 }
+
+.cal-alert-pin[hidden],.cal-alert-panel[hidden],.cal-alert-panel img[hidden]{display:none!important}
+.cal-alert-pin{position:absolute;top:0;left:0;z-index:10;width:34px;height:34px;display:grid;place-items:center;padding:0;border:1px solid #efbe78;background:#272522ec;color:#ffdb9f;border-radius:50%;cursor:pointer;touch-action:manipulation}
+.cal-alert-pin:hover,.cal-alert-pin:focus-visible{background:#55412b}
+.cal-alert-panel{position:absolute;right:12px;bottom:72px;z-index:18;box-sizing:border-box;width:min(360px,calc(100% - 24px));max-height:min(65dvh,470px);overflow:auto;padding:10px;border:1px solid #d6b47775;border-radius:10px;background:#18201ff7;color:#f2e9d6;font:12px/1.4 system-ui,sans-serif;overscroll-behavior:contain}
+.cal-alert-panel header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cal-alert-panel button{width:36px;height:36px;border:1px solid #d6b47775;border-radius:6px;background:#242d29;color:#f2e9d6;font-size:20px;cursor:pointer}
+.cal-alert-panel p{margin:4px 0}
+.cal-alert-panel img{display:block;width:100%;height:auto;object-fit:contain;background:#0d1110}
+.cal-alert-panel a{color:#f4d291}
+.cal-alert-disclaimer{color:#ddd1ba}

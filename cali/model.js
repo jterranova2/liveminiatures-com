@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { createBayDetailController } from './bay-detail.js';
+import { installAlertCameras } from './alert-cameras.js?v=dec11';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -2230,7 +2231,13 @@ try {
     cities: true,
     landmarks: true,
     weather: true,
+    alertCameras: false,
   };
+  const alertCameras=installAlertCameras(stage,({id,name,lat,lon,button})=>{
+    const [wx,wz]=latLonToWorld(lat,lon);
+    pinItems.push({id:'alert-'+id,name,lat,lon,minZoom:0,layer:'alertCameras',kind:'camera',
+      priority:6,el:button,pos:new T.Vector3(wx,sampleElev(wx,wz)+5,wz),estW:30,estH:30});
+  },()=>{dirty=true;});
   let activeUseCase = 'default';
   let featuredPinId = null;
   let lastWeatherThermalMode = false;
@@ -2271,6 +2278,7 @@ try {
 
     updateRoadDetailForZoom();
     updateLayersCount(layerState);
+    alertCameras.set(layerState.alertCameras);
     dirty = true;
   }
 
@@ -2432,6 +2440,7 @@ try {
   }
 
   function goToPreset(key, { instant = false, arrival = false } = {}) {
+    alertCameras.close();
     const preset = REGION_PRESETS[key] || REGION_PRESETS.state;
     const [tx, tz] = latLonToWorld(preset.lat, preset.lon);
     const zoom = preset.zoom;
