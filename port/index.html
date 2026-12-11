@@ -171,6 +171,7 @@ body #full{display:none}
   }
   html body.port-toolbar-page #alert.now:not([hidden]) :is(b, span, small) { margin: 0; line-height: 1.15; }
   html body.port-toolbar-page #alert.now:not([hidden]) :is(b, span) { display: inline; font-size: 11px; }
+  html body.port-toolbar-page #alert.now:not([hidden]) b::after { content: " · "; font-weight: 400; color: #9fb0a8; }
   html body.port-toolbar-page #alert.now:not([hidden]) small { display: block; color: #c9dbd2; font-size: 10px; }
   html body.port-toolbar-page #alert.now:not([hidden]) button {
     min-width: 44px; min-height: 44px; padding: 0 6px;
@@ -204,7 +205,7 @@ body #full{display:none}
       <p id="feed" role="status" data-state="backup"><span id="feedline">Simulated ship traffic · not live positions</span></p>
     </main>
   </div>
-  <aside id="alert" class="sheet now" hidden aria-live="polite"><div><b>Next arrival</b><span id="nowline">Silver Tern, inbound up the channel</span><small>Simulated ship, not a live position</small></div><button id="nowgo" type="button">Show</button></aside>
+  <aside id="alert" class="sheet now" hidden aria-live="polite"><div><b>Next arrival</b> <span id="nowline">Silver Tern, inbound up the channel</span><small>Simulated ship, not a live position</small></div><button id="nowgo" type="button">Show</button></aside>
   <button id="compass" class="sheet" type="button" aria-label="Turn the map north-up"><span>N</span></button>
   <p id="osm"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><span class="wxc"> · <span class="long">Weather: </span>NWS, NOAA</span><span class="simnote"> · Simulated ships<span class="long"> · not live positions</span></span></p>
   <p id="status" role="status"><span class="wait">Unfolding the harbor…</span><span class="bad">The map could not load. Please refresh.</span></p>
