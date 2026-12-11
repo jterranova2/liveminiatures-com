@@ -1,0 +1,112 @@
+/* Port Newark & Elizabeth: Newark-aligned night UI styling for chrome, ship labels, controls and attribution. */
+body.night {
+  --ink: #f4ead8;
+  --soft: #b9b3b4;
+  --paper: #1b2036;
+  --line: #363c59;
+  --coral: #ff9474;
+  --raise: #262c47;
+  --hover: #2f3655;
+  --press: #3a4268;
+  --label: #d8b98a;
+  color-scheme: dark;
+}
+body.night .sheet {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: #3b4267 #3b4267 #2b3152;
+  box-shadow: inset 0 1px #ffe2b41a, 0 8px 26px #0204108c;
+}
+body.night #alert.now {
+  background: #172120ed;
+  color: #f2f5ef;
+  border-color: #59696399;
+  border-left-color: #e8b867;
+  box-shadow: inset 0 1px #ffe2b414, 0 8px 24px #0204108c;
+}
+body.night #alert.now small { color: #c9dbd2; }
+body.night #alert.now button {
+  background: #ffffff0f;
+  border-color: #ffffff2e;
+  color: #f2f5ef;
+}
+body.night #alert.now button:hover { background: #ffffff1f; }
+body.night #alert.now button:active { background: #ffffff2b; }
+body.night .label.plane,
+body.night .label.ship,
+body.night .label.ship.focus {
+  --bg: #171c32e6;
+  color: #f4ead8;
+  box-shadow: 0 0 0 1px #ffebc829, 0 1px 5px #02041099;
+}
+body.night .label.plane.parked:not(.chosen),
+body.night .label.ship.parked:not(.chosen) {
+  --bg: #1e233adb;
+  color: #cfc8bf;
+  box-shadow: 0 0 0 1px #ffebc81a, 0 1px 4px #02041080;
+}
+body.night .label.plane.kept:not(.chosen),
+body.night .label.ship.kept:not(.chosen) {
+  --bg: #1e233ab8;
+  color: #a8a29c;
+  box-shadow: none;
+  outline-color: #ffebc84d;
+}
+body.night .label.plane.chosen,
+body.night .label.ship.chosen {
+  --bg: #c4472a;
+  color: #fff;
+}
+body.night #compass {
+  background: #1b2036;
+  color: #f4ead8;
+  border-color: #3b4267 #3b4267 #2b3152;
+}
+body.night #compass:hover { background: #2f3655; }
+body.night #compass:active { background: #3a4268; }
+body.night #compass span:before {
+  background: radial-gradient(circle, #1b2036 1.5px, #0000 2.1px), linear-gradient(#ff9474 50%, #7d829c 0);
+}
+body.night .lm-zoom {
+  background: #1b2036 !important;
+  color: #f4ead8 !important;
+  border: 1px solid #3b4267 !important;
+  box-shadow: inset 0 1px #ffe2b41a, 0 8px 26px #0204108c !important;
+}
+body.night .lm-zoom button { color: #f4ead8 !important; }
+body.night .lm-zoom button + button { border-top-color: rgba(255, 226, 180, .14) !important; }
+body:not(.night) .lm-zoom {
+  background: #fffaf0 !important;
+  color: #3b332b !important;
+  border: 1px solid #e8dcc6 !important;
+  box-shadow: inset 0 1px #fff, 0 6px 18px #5032142e !important;
+}
+body:not(.night) .lm-zoom button { color: #3b332b !important; }
+body:not(.night) .lm-zoom button + button { border-top-color: rgba(59, 51, 43, .14) !important; }
+body.night #osm {
+  color: #d9d2c8;
+  background: #12162ad1;
+  border: 1px solid #3b426755;
+}
+body.night #osm a { color: #e6dfd4; }
+body.night #osm a:hover { text-decoration-color: currentColor; }
+body.night #lightchip {
+  background: #1b2036eb;
+  color: #f4ead8;
+  border-color: #3b4267;
+}
+body.night #lightchip button {
+  background: #262c47;
+  color: #f4ead8;
+}
+body.night #lightchip button:hover { background: #2f3655; }
+body.night .lightpicks button {
+  background: #262c47;
+  border-color: #363c59;
+  color: #f4ead8;
+}
+body.night .lightpicks button[aria-pressed=true] {
+  background: #f4ead8;
+  border-color: #f4ead8;
+  color: #1b2036;
+}
