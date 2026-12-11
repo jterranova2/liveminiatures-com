@@ -57,6 +57,16 @@ body.night .label.ship.chosen {
   --bg: #c4472a;
   color: #fff;
 }
+body.night .label.area,
+body.night .label.area[class] {
+  color: #e6dcc9;
+  background: none;
+  text-shadow: 0 1px 3px #0a0e1d, 0 0 6px #0a0e1d, 0 0 12px #0a0e1d;
+}
+body.night .label.water {
+  color: #a9cfe6;
+  text-shadow: 0 1px 3px #0a0e1d, 0 0 8px #0a0e1d;
+}
 body.night #compass {
   background: #1b2036;
   color: #f4ead8;
