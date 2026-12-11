@@ -67,6 +67,15 @@ body.night .label.water {
   color: #a9cfe6;
   text-shadow: 0 1px 3px #0a0e1d, 0 0 8px #0a0e1d;
 }
+body:not(.night) .label.area,
+body:not(.night) .label.area[class] {
+  color: #2b2116;
+  background: none;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.6px #fbf5e8;
+  text-shadow: 0 1px 2px #3c281433;
+}
+body:not(.night) #vignette { opacity: .42; }
 body.night #compass {
   background: #1b2036;
   color: #f4ead8;
