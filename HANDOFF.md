@@ -6,6 +6,8 @@ Pushed under Justin's improvement rule (see the pass 4 section below). Small rou
 - Info panel wording: plain clock and daylight line, plain description (no "progressive highways" or "opt-in").
 - Tried turning the desktop statewide view on its side to fill the frame; it made the state hard to recognise, so it stays north-up.
 
+Bay water, tried and dropped: hiding the Bay's own water sheet so the shaded statewide sea shows through removes the Golden Gate seam, but the statewide shoreline cut loses Suisun Bay, the Carquinez Strait and the south bay tip. The fix that keeps the full Bay is a smooth shore on the Bay sheet itself (contour the 250 m distance grid instead of emitting whole cells) plus depth shading.
+
 Not re-scored by a reviewer yet. Still open from the pass 4 list: Bay water shading and stepped shores, night terrain and lit windows, Bay close-up ground, towns and real freeway lines, the Tilted / Top-down / Move / Reset bar, Sacramento's hazy edge and river ribbons, desktop statewide framing. Captures: `review/cali-dec10/pass5/`.
 
 ## Dec 10 PT (late) - California visual pass 4: live on /cali/ (improvement push)
