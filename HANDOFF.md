@@ -1,3 +1,28 @@
+## Dec 10 PT (late) - California visual pass 4: live on /cali/ (improvement push)
+
+Rule from Justin, Dec 10, 10:08 PM PT, relayed by the coordinating session: "If it's an improvement, you don't have to ask me to push it. Just push it. These maps have a lot of work to go." For a map that is already public, an improvement over what is live is pushed without asking. The Newark side-by-side is how the work is scored, not a hold on each push.
+
+What went live in this push (passes 3 and 4 together, on top of the statewide cities and Sacramento close-up base):
+- Shoreline cut per pixel with a real San Francisco Bay, one water colour, lakes in blue.
+- Sacramento close-up: one painted ground sheet from the public 40 m grid (true river shapes, parks, districts, every street), real buildings standing on it, street trees, a soft street glow after dark. Stand-in blocks switch off while it shows. `cali/statewide-cities.js`, Part B, section B0.
+- Bar: phones get two rows; search and the use picker sit in the info panel on phones (`#cal-details-tools`). Sacramento is a region button.
+- Highways keep a set width on screen at every zoom (`aSide` attribute and `uHalf` in `buildRoadTierRibbon`) and turn warm after dark.
+- Bay Area opens on the bay; lighter bay water. Phone statewide view fills the screen.
+- A quiet mat of neighbouring land around the state instead of a cut-out on black.
+
+Checks, Dec 10: `tools/cali/visual-check.cjs` ran clean on 12 views at 1440 and 390 (set `PUPPETEER_CORE` and `CHROME_PATH`). Fresh-context Newark side-by-side on the pass 4 captures: FAIL on score, 5/8 at 1440 and 5/8 at 390 (pass 3 was 5/8 and 4/8; bar is 7/8). Three items from that review were fixed before the push: Sacramento street glow turned down, the surround mat made quieter, and statewide highway lines hidden again in the Bay close-up because the drawn lines ran over water.
+
+Still short of Newark, most damaging first (reviewer's list):
+1. Sacramento by day is pale and its edge fades into olive haze; rivers run past the edge as flat ribbons; on phones the top third is empty.
+2. Bay water is one flat blue with stepped shores and a seam at the Golden Gate; the Delta channel is a thick straight line.
+3. Night: terrain goes flat teal, glow dots sit on empty hills, buildings have no lit windows.
+4. Bay close-up ground is soft and town buildings are specks; no freeways show there (the statewide lines are schematic, so they need real freeway geometry before they can show at this zoom).
+5. Wording and controls read like a tool: "Preview" clock beside "observed 12:00 PT", the Tilted / Top-down / Move / Reset bar, the sun line and "progressive highways", "opt-in" in the info panel.
+6. Phone: region buttons cut off after Central Valley, credit pill truncates.
+7. Desktop statewide view fills about half the frame.
+
+Screenshots are kept outside git in `liveminiatures-com/review/cali-dec10/` (`before/`, `after/` for pass 3, `pass4/`, `newark/`, `homepage/`).
+
 ## Dec 10 PT (night) - Homepage table: California on the thin board (live, Justin's yes Dec 10)
 
 Justin, Dec 10: on the table Newark sits like a thin board and the others match, but California looked really thick. Cause: California's tile had no baked table model (`data-mini`), so the stand drew its fallback, a flat picture on a 15 cm stone plinth. Commit `8fe9bc4`: the tile now names `assets/mini-cali-cf858451.json` (terrain relief, sea, towns, Tier 1 highways; 234 KB plus a 161 KB picture) and draws on the same thin board as Newark. No script change. The board is wider than the state (open Pacific to the west) because a board narrower than about 1.58 lets the stand's dark foot show at its sides. Rebuild with `tools/cali-home-mini.py` (arguments in its header; it needs the land picture and `elev.npy` from the California visual branch). Checked at 1440 and 390, day and night, no page errors. Before/after: `liveminiatures-com/review/cali-dec10/homepage/` (not in git). Sacramento's tile still has no table model and still sits on the thick plinth.
