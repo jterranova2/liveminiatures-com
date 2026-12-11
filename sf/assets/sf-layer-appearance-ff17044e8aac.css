@@ -6,4 +6,16 @@
 #caption .sf-display-options > summary::after{content:none}
 #caption .sf-display-options[open] > summary{color:#ffdfa6}
 #caption .sf-layer-choices{max-height:min(52dvh,440px);overflow:auto;overscroll-behavior:contain}
-@media(max-width:579px){#caption .sf-view-tools .sf-layer-menu{max-width:115px}#caption .sf-view-tools .sf-layer-menu > summary{line-height:36px}}
+@media(max-width:579px){
+ #caption .sf-view-tools .sf-layer-menu > summary{line-height:36px}
+ #caption:not(.lm-phone-closed) .sf-view-tools{flex-wrap:wrap;gap:6px}
+ #caption:not(.lm-phone-closed) .sf-view-tools .bar{flex:1 0 100%;gap:6px;overflow:visible}
+ #caption:not(.lm-phone-closed) .sf-view-tools .bar .titles h1{font-size:15px}
+ #caption:not(.lm-phone-closed) .sf-view-tools .bar #mode.live{display:inline-flex}
+ #caption:not(.lm-phone-closed) .sf-view-tools .bar .lm-phone-toggle{margin-left:auto}
+ #caption:not(.lm-phone-closed) .sf-view-tools .sf-use-case{flex:1 1 0;min-width:0}
+ #caption:not(.lm-phone-closed) .sf-view-tools .sf-use-case select{width:100%;max-width:none}
+ #caption:not(.lm-phone-closed) .sf-view-tools .sf-layer-menu{flex:1 1 0;max-width:none;min-width:0}
+ #caption:not(.lm-phone-closed) .sf-view-tools .sf-layer-menu > summary{display:flex;align-items:center;justify-content:space-between;line-height:1.2}
+ #caption:not(.lm-phone-closed) .sf-view-tools .sf-layer-menu > summary::after{display:block}
+}
