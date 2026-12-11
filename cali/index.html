@@ -69,15 +69,6 @@
         </button>
       </div>
 
-      <label class="sf-select-wrap" for="sf-use-case">
-        <span class="sf-select-label">Use</span>
-        <select id="sf-use-case" aria-label="Map use case">
-          <option value="default">Default</option>
-          <option value="exhibits">Nested exhibits</option>
-          <option value="weather">Weather</option>
-          <option value="topography">Topography &amp; landmarks</option>
-        </select>
-      </label>
 
       <details id="cal-layers" class="sf-dropdown">
         <summary class="sf-btn sf-dropdown-trigger" aria-label="Toggle map layers">
@@ -145,6 +136,7 @@
         <button type="button" class="sf-btn sf-seg" data-cal="state" aria-pressed="true">Statewide</button>
         <button type="button" class="sf-btn sf-seg" data-cal="norcal" aria-pressed="false">NorCal</button>
         <button type="button" class="sf-btn sf-seg" data-cal="bay" aria-pressed="false">Bay Area</button>
+        <button type="button" class="sf-btn sf-seg" data-cal="sacramento" aria-pressed="false">Sacramento</button>
         <button type="button" class="sf-btn sf-seg" data-cal="valley" aria-pressed="false">Central Valley</button>
         <button type="button" class="sf-btn sf-seg" data-cal="socal" aria-pressed="false">SoCal</button>
       </div>
@@ -157,6 +149,17 @@
     </div>
 
     <section id="details" class="sf-details" hidden aria-label="Map information">
+      <div class="sf-details-tools" id="cal-details-tools">
+        <label class="sf-select-wrap" for="sf-use-case">
+          <span class="sf-select-label">Use</span>
+          <select id="sf-use-case" aria-label="Map use case">
+            <option value="default">Default</option>
+            <option value="exhibits">Nested exhibits</option>
+            <option value="weather">Weather</option>
+            <option value="topography">Topography &amp; landmarks</option>
+          </select>
+        </label>
+      </div>
       <div class="sf-details-grid">
         <div class="sf-details-main">
           <p class="sf-sun-line" id="cal-sun-line">Calculating Pacific solar position…</p>
@@ -221,6 +224,6 @@
 
   <footer id="cal-note">Created by Justin Terranova · Illustrative terrain · AWS · OSM · WorldCover</footer>
 
-  <script type="module" src="./model.js?v=sac-ground-dec10"></script>
+  <script type="module" src="./model.js?v=pass4-dec10"></script>
 </body>
 </html>

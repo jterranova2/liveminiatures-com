@@ -110,7 +110,7 @@ export function createBayDetailController({
     }
     for (const mat of streetMats) {
       mat.emissive.set('#ffbe70');
-      mat.emissiveIntensity = n * 0.14;
+      mat.emissiveIntensity = n * 0.75;
     }
     if (bayWaterMat) {
       bayWaterMat.color.set('#ffffff').lerp(new T.Color('#193a4d'), n * 0.72);
@@ -201,9 +201,9 @@ export function createBayDetailController({
       const wp = [], wc = [], wi = [];
       const vmap = new Int32Array(bn).fill(-1);
       // the same blues as the Pacific sheet beside it, so the Bay and the ocean read as one water
-      const cDeep = new T.Color('#2f6386');
-      const cMid = new T.Color('#3f7896');
-      const cShal = new T.Color('#6aa3b4');
+      const cDeep = new T.Color('#3f7fa6');
+      const cMid = new T.Color('#5594b0');
+      const cShal = new T.Color('#8fc0c8');
       const col = new T.Color();
       const getV = (i, j) => {
         const k = j * bg.nx + i;
@@ -402,9 +402,9 @@ export function createBayDetailController({
 
     let totalStreets = 0;
     if (bayMap?.roads?.motorway) {
-      totalStreets += buildOsmStreets(bayMap.roads.motorway, 0.195, '#59554f', 0.28, 6, false);
+      totalStreets += buildOsmStreets(bayMap.roads.motorway, 0.30, '#d8c79c', 0.28, 6, false);
     }
-    totalStreets += buildOsmStreets(sfMap.roads.primary || [], 0.10, '#78736c', 0.22, 6, true);
+    totalStreets += buildOsmStreets(sfMap.roads.primary || [], 0.11, '#c9c2b2', 0.22, 6, true);
     metrics.streetSegments = totalStreets;
 
     // ---- 2. Real public SF blocks (desktop: spatial-cell thinned from sf-blocks.bin + tall footprints)

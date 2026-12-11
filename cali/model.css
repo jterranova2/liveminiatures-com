@@ -1219,3 +1219,30 @@ body[data-sky="night"] #cal-stage {
 .cal-pin--landmark.cal-pin--dimmed{opacity:.42}
 .cal-shield{opacity:.70}
 .cal-wx-pin{opacity:.84}
+
+/* Dec 10 pass 4: a quieter bar. The use-case picker lives in the information panel; phones get two short rows. */
+.sf-details-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.sf-details-tools .sf-select-wrap { flex: 0 1 240px; }
+@media (max-width: 759px) {
+  .sf-map-menu { padding: 6px 7px; }
+  .sf-bar-row { gap: 5px 6px; }
+  .cal-view {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  .cal-view::-webkit-scrollbar { display: none; }
+  .sf-seg { flex: 0 0 auto; min-height: 28px; padding: 0 8px; font-size: 11.5px; white-space: nowrap; }
+  .sf-details-tools .sf-select-wrap, .sf-details-tools .sf-search { flex: 1 1 100%; }
+}

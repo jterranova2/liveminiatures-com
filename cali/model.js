@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=coast-dec10';
+import { createBayDetailController } from './bay-detail.js?v=pass4-dec10';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
 import { createStatewideCitiesController } from './statewide-cities.js?v=sac-ground-dec10';
 
@@ -29,6 +29,20 @@ const searchInput = document.querySelector('#cal-search');
 const searchList = document.querySelector('#cal-search-list');
 const searchFeedback = document.querySelector('#cal-search-feedback');
 const weatherBadge = document.querySelector('#cal-weather-badge');
+// Phones keep the bar to two short rows: search moves into the information panel with the use-case picker.
+{
+  const searchForm = document.querySelector('#cal-search-form');
+  const barRow = document.querySelector('#cal-tools .sf-bar-row');
+  const detailsTools = document.querySelector('#cal-details-tools');
+  const phoneBar = window.matchMedia('(max-width: 759px)');
+  const placeSearch = () => {
+    if (!searchForm || !barRow || !detailsTools) return;
+    if (phoneBar.matches) detailsTools.appendChild(searchForm);
+    else barRow.appendChild(searchForm);
+  };
+  placeSearch();
+  phoneBar.addEventListener('change', placeSearch);
+}
 
 const DEG = Math.PI / 180;
 const SUN_LAT = 36.8;
@@ -358,14 +372,14 @@ const REGION_PRESETS = {
   state: USE_PREV_OPENING
     ? { lat: 37.15, lon: -119.45, zoom: 1.0, polar: 0.36, azimuth: 0 }
     : (IS_NARROW
-      ? { lat: 38.20, lon: -121.20, zoom: 1.04, polar: 0.44, azimuth: 0.60 }
+      ? { lat: 37.55, lon: -120.45, zoom: 1.40, polar: 0.44, azimuth: 0.60 }
       : { lat: 37.25, lon: -119.45, zoom: 1.08, polar: 0.46, azimuth: -0.15 }),
   norcal: IS_NARROW
     ? { lat: 39.25, lon: -121.85, zoom: 1.85, polar: 0.44, azimuth: -0.10 }
     : { lat: 39.20, lon: -121.85, zoom: 2.05, polar: 0.48, azimuth: -0.16 },
   bay: IS_NARROW
-    ? { lat: 37.785, lon: -122.330, zoom: 8.2, polar: 0.80, azimuth: -0.32 }
-    : { lat: 37.785, lon: -122.315, zoom: 9.8, polar: 0.86, azimuth: -0.48 },
+    ? { lat: 37.700, lon: -122.190, zoom: 12.5, polar: 0.74, azimuth: 0.62 }
+    : { lat: 37.770, lon: -122.130, zoom: 12.6, polar: 0.82, azimuth: -0.30 },
   sacramento: IS_NARROW
     ? { lat: 38.5880, lon: -121.4900, zoom: 104.0, polar: 0.84, azimuth: -0.26 }
     : { lat: 38.5730, lon: -121.4890, zoom: 104.0, polar: 0.90, azimuth: -0.34 },
@@ -1139,10 +1153,22 @@ try {
         const oceanB = 56 + midSlope * 27 + shelf * 36 + shallow * 44 + contourBand;
 
         const o = (py * size + px) * 4;
-        data[o] = Math.min(255, Math.round(oceanR));
-        data[o + 1] = Math.min(255, Math.round(oceanG));
-        data[o + 2] = Math.min(255, Math.round(oceanB));
-        data[o + 3] = Math.round(Math.max(0, Math.min(1, shelfAlpha)) * 255);
+        // Neighbouring land (Nevada, Oregon, Arizona, Baja): a quiet unmodelled mat that fades out, so the
+        // state line is a soft edge on a table rather than a cut-out on black.
+        const om = Math.max(0, Math.min(1, oceanMask));
+        const edgeIn = Math.min(px, py, size - 1 - px, size - 1 - py) / size;
+        const insideState = height[(tz < 0.5 ? iz0 : iz1) * FRAME.w + (tx < 0.5 ? ix0 : ix1)] !== -32768 && outX === 0 && outZ === 0;
+        const matFade = insideState ? 1 : (1 - om) * (1 - smoothstep(4, 95, trueDist + fogNoise * 2.5)) * smoothstep(0.0, 0.07, edgeIn) * 0.9;
+        const grainN = fbm2(px * 0.05 + 11.3, py * 0.05 + 2.7) * 10 - 5;
+        // inside the state this sheet only shows through lakes and reservoirs, so there it is lake blue
+        const mR = insideState ? 58 : 128 + grainN, mG = insideState ? 108 : 122 + grainN, mB = insideState ? 134 : 108 + grainN;
+        const aSea = Math.max(0, Math.min(1, shelfAlpha));
+        const aAll = Math.max(aSea, matFade);
+        const wSea = aAll > 0 ? aSea / (aSea + matFade + 1e-6) : 1;
+        data[o] = Math.min(255, Math.round(oceanR * wSea + mR * (1 - wSea)));
+        data[o + 1] = Math.min(255, Math.round(oceanG * wSea + mG * (1 - wSea)));
+        data[o + 2] = Math.min(255, Math.round(oceanB * wSea + mB * (1 - wSea)));
+        data[o + 3] = Math.round(aAll * 255);
       }
     }
     ctx.putImageData(img, 0, 0);
@@ -1227,7 +1253,7 @@ try {
         blending: T.AdditiveBlending,
         toneMapped: false,
       });
-      nightCityMats.push({ mat, k:k * 0.43 });
+      nightCityMats.push({ mat, k:k * 0.62 });
       const pool = new T.Mesh(new T.PlaneGeometry(rad * 1.30, rad * 1.30), mat);
       pool.rotation.x = -Math.PI / 2;
       pool.position.set(mx, my, mz);
@@ -1318,11 +1344,11 @@ try {
     }
 
     sunLight.color.copy(cNightSun).lerp(cDaySun, dayFactor).lerp(cGoldenSun, goldenFactor * 0.80);
-    sunLight.intensity = 0.52 + dayFactor * 1.38 + goldenFactor * 0.16;
+    sunLight.intensity = 0.34 + dayFactor * 1.56 + goldenFactor * 0.16;
 
     hemiLight.color.copy(cNightSky).lerp(cDaySky, dayFactor).lerp(cGoldenSky, goldenFactor * 0.45);
     hemiLight.groundColor.copy(cNightGround).lerp(cDayGround, dayFactor);
-    hemiLight.intensity = 0.72 + dayFactor * 0.34;
+    hemiLight.intensity = 0.50 + dayFactor * 0.56;
 
     fillLight.intensity = 0.38 - dayFactor * 0.08;
 
@@ -1332,6 +1358,10 @@ try {
     for (const item of nightCityMats) {
       item.mat.opacity = nightGlow * item.k;
     }
+    // after dark the highways carry warm light
+    roadTier1Mesh.material.color.set('#e6d3a2').lerp(new T.Color('#ffb961'), nightGlow);
+    roadTier2Mesh.material.color.set('#b9afa0').lerp(new T.Color('#f0a85a'), nightGlow);
+    roadTier1Mesh.material.toneMapped = roadTier2Mesh.material.toneMapped = nightGlow < 0.5;
 
     oceanMat.color.copy(cNightOceanTint).lerp(cDayOceanTint, twilightFactor).lerp(cGoldenOceanTint, goldenFactor * 0.50);
     oceanMat.emissiveIntensity = 0.10 + dayFactor * 0.07;
@@ -1359,6 +1389,7 @@ try {
 
   function buildRoadTierRibbon(routes, { halfWidth, lift, color, opacity, samplesPerSeg = 6 }) {
     const pos = [];
+    const sideAttr = [];
     const idx = [];
     let vertOffset = 0;
 
@@ -1393,8 +1424,12 @@ try {
         const hCenter = sampleElev(p.x, p.z);
         const hL = Math.max(hCenter, sampleElev(lx, lz));
         const hR = Math.max(hCenter, sampleElev(rx, rz));
-        pos.push(lx, hL + lift, lz);
-        pos.push(rx, hR + lift, rz);
+        // Both edge vertices sit on the centre line; the shader pushes them apart by a width that follows the
+        // zoom, so a highway stays a readable line on screen from the statewide view down to a region.
+        const hTop = Math.max(hCenter, hL, hR) + lift;
+        pos.push(p.x, hTop, p.z);
+        pos.push(p.x, hTop, p.z);
+        sideAttr.push(nx / halfWidth, nz / halfWidth, -nx / halfWidth, -nz / halfWidth);
 
         if (i > 0 && inState[i] && inState[i - 1]) {
           const a = vertOffset + (i - 1) * 2;
@@ -1410,6 +1445,7 @@ try {
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
+    geo.setAttribute('aSide', new T.Float32BufferAttribute(sideAttr, 2));
 
     const mat = new T.MeshBasicMaterial({
       color,
@@ -1421,7 +1457,17 @@ try {
       polygonOffsetFactor: -4,
       polygonOffsetUnits: -6,
     });
+    const uHalf = { value: halfWidth };
+    mat.userData.uHalf = uHalf;
+    mat.userData.baseHalf = halfWidth;
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uHalf = uHalf;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aSide;\nuniform float uHalf;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz += aSide * uHalf;');
+    };
     const mesh = new T.Mesh(geo, mat);
+    mesh.frustumCulled = false;
     mesh.renderOrder = 3;
     return mesh;
   }
@@ -1436,7 +1482,7 @@ try {
   const roadTier1Mesh = buildRoadTierRibbon(ROAD_TIER_1, {
     halfWidth: 0.41,
     lift: 1.46,
-    color: '#bcb69e',
+    color: '#e6d3a2',
     opacity: 0.85,
     samplesPerSeg: 16,
   });
@@ -1462,12 +1508,19 @@ try {
     const wxDim = activeUseCase === 'weather' ? 0.55 : 1.0;
     const close = smoothstep(1.1, 3.8, z);
 
-    roadTier1Casing.material.opacity = (0.11 + 0.13 * close) * wxDim;
-    roadTier1Mesh.material.opacity = (0.40 + 0.29 * close) * wxDim;
+    roadTier1Casing.material.opacity = (0.22 + 0.10 * close) * wxDim;
+    roadTier1Mesh.material.opacity = (0.66 + 0.16 * close) * wxDim;
+    // on-screen half-widths in pixels, turned into kilometres at this zoom
+    const kmPerPx = ((camera.top - camera.bottom) / camera.zoom) / Math.max(1, renderer.domElement.clientHeight);
+    const px = (m, halfPx) => { m.material.userData.uHalf.value = Math.max(m.material.userData.baseHalf * 0.5, halfPx * kmPerPx); };
+    px(roadTier1Casing, 1.7 + 0.5 * close);
+    px(roadTier1Mesh, 0.95 + 0.45 * close);
+    px(roadTier2Mesh, 0.85);
+    px(roadTier3Mesh, 0.65);
 
     const t2 = smoothstep(2.05, 2.45, z);
     roadTier2Mesh.visible = t2 > 0.01;
-    roadTier2Mesh.material.opacity = t2 * 0.53 * wxDim;
+    roadTier2Mesh.material.opacity = t2 * 0.62 * wxDim;
 
     const t3 = smoothstep(3.45, 3.95, z);
     roadTier3Mesh.visible = t3 > 0.01;
@@ -3051,7 +3104,7 @@ try {
         targetZ: controls.target.z,
         activePreset,
       });
-      if (bayDetail.group.visible && camera.zoom >= 6.5) closeDetailHandOff = true;
+      if (bayDetail.group.visible && camera.zoom >= 22) closeDetailHandOff = true;
     }
     if (statewideCities) {
       statewideCities.update({
@@ -3064,7 +3117,7 @@ try {
     }
     roadsGroup.visible = layerState.roads && !closeDetailHandOff;
     if (nightCityGroup.visible) {
-      const statePoolScale = closeDetailHandOff ? 0.16 : 1;
+      const statePoolScale = closeDetailHandOff ? 0.16 : (camera.zoom > 6 ? 0.55 : 1);
       for (const item of nightCityMats) {
         item.mat.opacity = currentNightGlow * item.k * statePoolScale;
       }
