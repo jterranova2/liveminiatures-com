@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass4-dec10';
+import { createBayDetailController } from './bay-detail.js?v=pass4b-dec10';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=sac-ground-dec10';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass4b-dec10';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -1158,10 +1158,10 @@ try {
         const om = Math.max(0, Math.min(1, oceanMask));
         const edgeIn = Math.min(px, py, size - 1 - px, size - 1 - py) / size;
         const insideState = height[(tz < 0.5 ? iz0 : iz1) * FRAME.w + (tx < 0.5 ? ix0 : ix1)] !== -32768 && outX === 0 && outZ === 0;
-        const matFade = insideState ? 1 : (1 - om) * (1 - smoothstep(4, 95, trueDist + fogNoise * 2.5)) * smoothstep(0.0, 0.07, edgeIn) * 0.9;
+        const matFade = insideState ? 1 : (1 - om) * (1 - smoothstep(2, 60, trueDist + fogNoise * 2.5)) * smoothstep(0.0, 0.07, edgeIn) * 0.6;
         const grainN = fbm2(px * 0.05 + 11.3, py * 0.05 + 2.7) * 10 - 5;
         // inside the state this sheet only shows through lakes and reservoirs, so there it is lake blue
-        const mR = insideState ? 58 : 128 + grainN, mG = insideState ? 108 : 122 + grainN, mB = insideState ? 134 : 108 + grainN;
+        const mR = insideState ? 58 : 96 + grainN, mG = insideState ? 108 : 98 + grainN, mB = insideState ? 134 : 96 + grainN;
         const aSea = Math.max(0, Math.min(1, shelfAlpha));
         const aAll = Math.max(aSea, matFade);
         const wSea = aAll > 0 ? aSea / (aSea + matFade + 1e-6) : 1;
@@ -3104,7 +3104,7 @@ try {
         targetZ: controls.target.z,
         activePreset,
       });
-      if (bayDetail.group.visible && camera.zoom >= 22) closeDetailHandOff = true;
+      if (bayDetail.group.visible && camera.zoom >= 6.5) closeDetailHandOff = true;
     }
     if (statewideCities) {
       statewideCities.update({

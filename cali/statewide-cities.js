@@ -135,7 +135,7 @@ export function createStatewideCitiesController({
   let sacGroundMat = null;
   function applyNight(n) {
     currentNight = n;
-    if (sacGroundMat) sacGroundMat.emissiveIntensity = n * 0.95;
+    if (sacGroundMat) sacGroundMat.emissiveIntensity = n * 0.14;
     for (const mat of buildingMats) {
       mat.emissive.set('#4a556a');
       mat.emissiveIntensity = 0.18 * n;
