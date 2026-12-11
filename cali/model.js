@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { createBayDetailController } from './bay-detail.js?v=coast-dec10';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js';
+import { createStatewideCitiesController } from './statewide-cities.js?v=sac-ground-dec10';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -367,8 +367,8 @@ const REGION_PRESETS = {
     ? { lat: 37.785, lon: -122.330, zoom: 8.2, polar: 0.80, azimuth: -0.32 }
     : { lat: 37.785, lon: -122.315, zoom: 9.8, polar: 0.86, azimuth: -0.48 },
   sacramento: IS_NARROW
-    ? { lat: 38.5795, lon: -121.4975, zoom: 44.0, polar: 0.92, azimuth: -0.26 }
-    : { lat: 38.5795, lon: -121.4975, zoom: 54.0, polar: 0.96, azimuth: -0.34 },
+    ? { lat: 38.5880, lon: -121.4900, zoom: 104.0, polar: 0.84, azimuth: -0.26 }
+    : { lat: 38.5730, lon: -121.4890, zoom: 104.0, polar: 0.90, azimuth: -0.34 },
   valley: IS_NARROW
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
@@ -635,7 +635,7 @@ try {
   controls.enableDamping = !reducedMotion.matches;
   controls.dampingFactor = 0.08;
   controls.minZoom = 0.62;
-  controls.maxZoom = 72.0;
+  controls.maxZoom = 110.0;
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = 1.24;
   controls.listenToKeyEvents(canvas);

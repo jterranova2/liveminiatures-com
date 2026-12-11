@@ -132,8 +132,10 @@ export function createStatewideCitiesController({
     return latLonToWorld(lat, lon);
   }
 
+  let sacGroundMat = null;
   function applyNight(n) {
     currentNight = n;
+    if (sacGroundMat) sacGroundMat.emissiveIntensity = n * 0.95;
     for (const mat of buildingMats) {
       mat.emissive.set('#4a556a');
       mat.emissiveIntensity = 0.18 * n;
@@ -407,38 +409,38 @@ export function createStatewideCitiesController({
 
   // Sacramento River from Natomas through Downtown Sacramento into the Delta -> Suisun Bay
   addWaterRibbon(statewideGroup, [
-    [38.790, -121.610, 0.05],
-    [38.720, -121.598, 0.24],
-    [38.660, -121.560, 0.36],
-    [38.618, -121.524, 0.44],
-    [38.601, -121.506, 0.48], // Discovery Park / American River confluence
-    [38.587, -121.507, 0.44], // I Street Bridge
-    [38.5806, -121.5085, 0.44], // Tower Bridge
-    [38.558, -121.515, 0.44],
-    [38.522, -121.518, 0.44],
-    [38.486, -121.536, 0.46],
-    [38.442, -121.518, 0.48],
-    [38.388, -121.526, 0.50],
-    [38.330, -121.564, 0.54],
+    [38.790, -121.610, 0.03],
+    [38.720, -121.598, 0.15],
+    [38.660, -121.560, 0.22],
+    [38.618, -121.524, 0.27],
+    [38.601, -121.506, 0.30], // Discovery Park / American River confluence
+    [38.587, -121.507, 0.27], // I Street Bridge
+    [38.5806, -121.5085, 0.27], // Tower Bridge
+    [38.558, -121.515, 0.27],
+    [38.522, -121.518, 0.27],
+    [38.486, -121.536, 0.29],
+    [38.442, -121.518, 0.30],
+    [38.388, -121.526, 0.31],
+    [38.330, -121.564, 0.33],
     [38.248, -121.542, 0.60],
     [38.178, -121.652, 0.72],
     [38.118, -121.708, 0.88],
     [38.074, -121.786, 1.16],
     [38.054, -121.888, 1.56], // Suisun Bay gateway
-  ], '#296073', 0.08, 2);
+  ], '#3f7896', 0.08, 2);
 
   // American River flowing from Folsom into Downtown Sacramento confluence
   addWaterRibbon(statewideGroup, [
-    [38.685, -121.170, 0.05], // Folsom / Lake Natoma
-    [38.648, -121.226, 0.18],
-    [38.622, -121.280, 0.28],
-    [38.594, -121.332, 0.33],
-    [38.572, -121.376, 0.36],
-    [38.562, -121.416, 0.38],
-    [38.576, -121.448, 0.39],
-    [38.594, -121.472, 0.41],
-    [38.601, -121.506, 0.44], // Confluence
-  ], '#296073', 0.08, 2);
+    [38.685, -121.170, 0.03], // Folsom / Lake Natoma
+    [38.648, -121.226, 0.11],
+    [38.622, -121.280, 0.17],
+    [38.594, -121.332, 0.20],
+    [38.572, -121.376, 0.22],
+    [38.562, -121.416, 0.24],
+    [38.576, -121.448, 0.24],
+    [38.594, -121.472, 0.25],
+    [38.601, -121.506, 0.27], // Confluence
+  ], '#3f7896', 0.08, 2);
 
   // Delta San Joaquin branch linking Stockton to the Delta confluence
   addWaterRibbon(statewideGroup, [
@@ -448,7 +450,7 @@ export function createStatewideCitiesController({
     [38.028, -121.510, 0.44],
     [37.994, -121.410, 0.32],
     [37.962, -121.335, 0.06],
-  ], '#296073', 0.08, 2);
+  ], '#3f7896', 0.08, 2);
 
   // ---- A2. Subtle Warm-Slate Urban Base Pads under dense cores (LA, San Diego, Sacramento, Fresno)
   addUrbanPad(statewideGroup, 34.050, -118.255, 8.2, 6.2, 0.28, '#686764', 0.28); // DTLA
@@ -515,6 +517,7 @@ export function createStatewideCitiesController({
         h,
         rot: rot + (rState() < 0.5 ? 0 : Math.PI / 2),
         tone,
+        standIn: region === 'sac',
       });
       added++;
 
@@ -685,6 +688,10 @@ export function createStatewideCitiesController({
     minElev: 0.03, maxElev: 1.8, lightProb: 0.10, region: 'regional',
   }); // Eureka
 
+  // Sacramento's stand-in blocks go last, so they can be switched off while the real close-up is showing
+  stateBlocks.sort((a, b) => (a.standIn ? 1 : 0) - (b.standIn ? 1 : 0));
+  const standInCount = stateBlocks.filter((b) => b.standIn).length;
+  let cityMeshRef = null;
   metrics.statewideBlocks = stateBlocks.length;
 
   // Build single InstancedMesh for all statewide Part A blocks (seated with 0.22 sink)
@@ -696,6 +703,7 @@ export function createStatewideCitiesController({
     });
     buildingMats.push(cityMat);
     const cityMesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), cityMat, stateBlocks.length);
+    cityMeshRef = cityMesh;
     const o = new T.Object3D();
     const col = new T.Color();
     const sink = 0.22;
@@ -1291,9 +1299,111 @@ export function createStatewideCitiesController({
 
   const clearSacHero = (wx, wz) => sacHeroKeep.every(([kx, kz, kr]) => Math.hypot(wx - kx, wz - kz) > kr);
 
-  function buildSacramentoDetail(sacMap, sacBlocksBuf) {
+  function buildSacramentoDetail(sacMap, sacBlocksBuf, sacTerrainBuf) {
     const sacLightPts = [];
     const sacCrestPts = [];
+
+    // ---- B0. City ground: one painted sheet from the public 40 m grid (rivers, parks, districts) with every
+    //          street drawn on it, draped on the valley floor and feathered out into the statewide terrain.
+    let padAlphaAt = () => 1;
+    if (sacTerrainBuf && sacMap.meta?.grid) {
+      const G = sacMap.meta.grid, n = G.nx * G.ny;
+      padAlphaAt = (sx, sy) => {
+        const u = (sx - G.x0) / (G.nx * G.cell), v = (sy - G.y0) / (G.ny * G.cell);
+        const f = (t) => { const q = Math.max(0, Math.min(1, Math.min(t, 1 - t) / 0.17)); return q * q * (3 - 2 * q); };
+        return f(u) * f(v);
+      };
+      const gSdf = new Int8Array(sacTerrainBuf, n * 2, n);
+      const gCov = new Uint8Array(sacTerrainBuf, n * 3, n);
+      const K = isPhone ? 3 : 4, CW = G.nx * K, CH = G.ny * K;
+      const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+      const cx2 = cv.getContext('2d');
+      const img = cx2.createImageData(CW, CH), px = img.data;
+      // ground tones by land cover: 0 open city, 1 park, 2 woods, 4 sand/grass, 5 industrial, 6 homes, 7/10 commercial, 9 fields
+      const TONE = { 0: [216, 209, 193], 1: [158, 186, 132], 2: [118, 156, 108], 3: [206, 200, 186], 4: [206, 200, 150], 5: [188, 184, 178],
+        6: [224, 216, 198], 7: [204, 200, 194], 8: [206, 200, 186], 9: [190, 194, 150], 10: [198, 196, 192] };
+      const WATER = [78, 132, 160], WATER_EDGE = [118, 166, 180];
+      const sdfAt = (fx, fy) => {
+        const x0 = Math.max(0, Math.min(G.nx - 2, Math.floor(fx))), y0 = Math.max(0, Math.min(G.ny - 2, Math.floor(fy)));
+        const tx = Math.max(0, Math.min(1, fx - x0)), ty = Math.max(0, Math.min(1, fy - y0)), k = y0 * G.nx + x0;
+        return (gSdf[k] * (1 - tx) + gSdf[k + 1] * tx) * (1 - ty) + (gSdf[k + G.nx] * (1 - tx) + gSdf[k + G.nx + 1] * tx) * ty;
+      };
+      const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+      for (let y = 0; y < CH; y++) {
+        const fy = (CH - 1 - y) / K;                       // canvas row 0 is the north edge
+        for (let x = 0; x < CW; x++) {
+          const fx = x / K, o = (y * CW + x) * 4;
+          const ci = Math.min(G.ny - 1, Math.round(fy)) * G.nx + Math.min(G.nx - 1, Math.round(fx));
+          const t = TONE[gCov[ci]] || TONE[0];
+          const sd = sdfAt(fx, fy), wet = 1 - sm(-0.6, 0.6, sd), rim = 1 - sm(0.4, 2.2, Math.abs(sd));
+          const grain = ((x * 7 + y * 13) % 5 - 2) * 0.9;
+          let r = t[0] + grain, g = t[1] + grain, b = t[2] + grain;
+          const wr = WATER[0] + (WATER_EDGE[0] - WATER[0]) * rim, wg = WATER[1] + (WATER_EDGE[1] - WATER[1]) * rim, wb = WATER[2] + (WATER_EDGE[2] - WATER[2]) * rim;
+          px[o] = r + (wr - r) * wet; px[o + 1] = g + (wg - g) * wet; px[o + 2] = b + (wb - b) * wet;
+          // feather: fully there in the middle, gone by the edge of the data
+          const ex = Math.min(x, CW - 1 - x) / CW, ey = Math.min(y, CH - 1 - y) / CH;
+          px[o + 3] = 255 * sm(0.0, 0.17, ex) * sm(0.0, 0.17, ey);
+        }
+      }
+      cx2.putImageData(img, 0, 0);
+      // streets on a second canvas, then composited so they take the sheet's feather and stay off the water
+      const sv = document.createElement('canvas'); sv.width = CW; sv.height = CH;
+      const sx2 = sv.getContext('2d');
+      const X = (mx) => (mx / 1000 - G.x0) / G.cell * K, Y = (my) => CH - 1 - (my / 1000 - G.y0) / G.cell * K;
+      sx2.lineCap = 'round'; sx2.lineJoin = 'round';
+      const stroke = (lines, width, color) => {
+        sx2.strokeStyle = color; sx2.lineWidth = width * K / 4; sx2.beginPath();
+        for (const ln of lines || []) { sx2.moveTo(X(ln[0]), Y(ln[1])); for (let q = 2; q < ln.length; q += 2) sx2.lineTo(X(ln[q]), Y(ln[q + 1])); }
+        sx2.stroke();
+      };
+      const R = sacMap.roads || {};
+      stroke(R.minor, 1.5, 'rgba(250,246,236,0.86)');
+      stroke(R.tertiary, 2.3, 'rgba(252,249,240,0.95)');
+      stroke(R.secondary, 3.4, '#b9b2a4'); stroke(R.secondary, 2.4, '#fdfaf2');
+      stroke(R.primary, 4.6, '#aaa293'); stroke(R.primary, 3.4, '#fff6dc');
+      stroke((sacMap.lines || {}).rail, 1.4, 'rgba(96,92,88,0.8)');
+      stroke(R.motorway, 6.6, '#8f8676'); stroke(R.motorway, 4.8, '#f3cf8a');
+      stroke((sacMap.bridges || []).map((b) => b.p), 3.6, '#fdfaf2');
+      cx2.globalCompositeOperation = 'source-atop';
+      cx2.drawImage(sv, 0, 0);
+      cx2.globalCompositeOperation = 'source-over';
+      const gtex = new T.CanvasTexture(cv);
+      gtex.colorSpace = T.SRGBColorSpace; gtex.anisotropy = 8; gtex.generateMipmaps = true;
+      const NX = 56, NY = 48, gp = [], gu = [], gi = [];
+      for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+        const [wx, wz] = sacKmToCal(G.x0 + (i / NX) * (G.nx - 1) * G.cell, G.y0 + (j / NY) * (G.ny - 1) * G.cell);
+        gp.push(wx, Math.max(0.08, sampleElev(wx, wz)) + 0.13, wz); gu.push(i / NX, j / NY);
+      }
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; gi.push(a, b, c, b, d, c); }
+      const gg = new T.BufferGeometry();
+      gg.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); gg.setAttribute('uv', new T.Float32BufferAttribute(gu, 2));
+      gg.setIndex(gi); gg.computeVertexNormals();
+      // after dark the streets carry the light: the street drawing doubles as the sheet's glow
+      const ntex = new T.CanvasTexture(sv); ntex.colorSpace = T.SRGBColorSpace; ntex.anisotropy = 8;
+      const groundMat = new T.MeshStandardMaterial({ map: gtex, emissiveMap: ntex, emissive: new T.Color('#ffae5c'), emissiveIntensity: 0, transparent: true, depthWrite: false, roughness: 0.95, metalness: 0,
+        side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -8 });
+      sacGroundMat = groundMat;
+      const ground = new T.Mesh(gg, groundMat); ground.renderOrder = 3;
+      sacDetailGroup.add(ground);
+      metrics.sacGround = `${CW}x${CH}`;
+      // trees: Sacramento's street and park canopy, from the public tree points
+      const tp = sacMap.trees || [], stepT = isPhone ? 4 : 2, nT = Math.floor(tp.length / 2 / stepT) ;
+      if (nT) {
+        const tMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true });
+        buildingMats.push(tMat);
+        const tMesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), tMat, nT);
+        const to = new T.Object3D(), tc = new T.Color(), GREENS = ['#6f9a5e', '#5c8a55', '#83a868'];
+        for (let i = 0; i < nT; i++) {
+          const [wx, wz] = sacKmToCal(tp[i * 2 * stepT] / 1000, tp[i * 2 * stepT + 1] / 1000);
+          const r = padAlphaAt(tp[i * 2 * stepT] / 1000, tp[i * 2 * stepT + 1] / 1000) < 0.5 ? 0 : 0.030 + ((i * 37) % 11) * 0.0022;
+          to.position.set(wx, Math.max(0.08, sampleElev(wx, wz)) + 0.13 + r * 0.9, wz); to.scale.set(r, r * 1.25, r); to.updateMatrix();
+          tMesh.setMatrixAt(i, to.matrix); tMesh.setColorAt(i, tc.set(GREENS[i % 3]));
+        }
+        tMesh.instanceMatrix.needsUpdate = true; if (tMesh.instanceColor) tMesh.instanceColor.needsUpdate = true;
+        sacDetailGroup.add(tMesh);
+        metrics.sacTrees = nT;
+      }
+    }
 
     // ---- B1. Real public OSM Sacramento motorways + primary + secondary streets draped on sampleElev
     const buildSacStreets = (lines, widthKm, colorHex, liftY, polyFactor, polyUnits, maxSubdiv, skipShort = 0.015) => {
@@ -1366,9 +1476,13 @@ export function createStatewideCitiesController({
 
     const roads = sacMap.roads || {};
     let totalSegs = 0;
-    totalSegs += buildSacStreets(roads.motorway || [], 0.135, '#4c4842', 0.26, -4, -6, 4, 0.018);
-    totalSegs += buildSacStreets(roads.primary || [], 0.088, '#625d56', 0.22, -3, -5, 4, 0.018);
-    totalSegs += buildSacStreets(roads.secondary || [], 0.062, '#78726a', 0.19, -2, -4, 3, isPhone ? 0.045 : 0.022);
+    if (!metrics.sacGround) {
+      totalSegs += buildSacStreets(roads.motorway || [], 0.135, '#4c4842', 0.26, -4, -6, 4, 0.018);
+      totalSegs += buildSacStreets(roads.primary || [], 0.088, '#625d56', 0.22, -3, -5, 4, 0.018);
+      totalSegs += buildSacStreets(roads.secondary || [], 0.062, '#78726a', 0.19, -2, -4, 3, isPhone ? 0.045 : 0.022);
+    } else {
+      totalSegs = ['motorway', 'primary', 'secondary', 'tertiary', 'minor'].reduce((a, k) => a + (roads[k] || []).length, 0);
+    }
     metrics.sacStreetSegments = totalSegs;
 
     // ---- B2. Spatial-cell-thinned real public Sacramento buildings (~3,000 desktop / ~900 procedural phone fallback)
@@ -1379,7 +1493,7 @@ export function createStatewideCitiesController({
     const rSac = makeRng(385816);
     const sacBlocks = [];
 
-    if (sacBlocksBuf && !isPhone) {
+    if (sacBlocksBuf) {
       // Exact blocks.bin planar layout (n * 9 bytes):
       // Int16 x (m), Int16 y (m), Uint8 w (0.5 m), Uint8 d (0.5 m), Uint8 ang (pi/256), Uint16 h (0.1 m)
       const nB = sacMap.meta.blocks;
@@ -1391,9 +1505,9 @@ export function createStatewideCitiesController({
         const hM = dv.getUint16(nB * 7 + i * 2, true) / 10;
         // Organic radial feathering past 3.5 km from Downtown so Sacramento has zero square tile edge
         const rDist = Math.hypot(sx, sy);
-        if (rDist > 5.4) continue;
-        if (rDist > 3.4 && hM < 18 && rSac() > Math.max(0.05, 1 - (rDist - 3.4) / 2.0)) continue;
-        const cellSz = hM >= 26 ? 0.065 : hM >= 16 ? 0.125 : 0.228;
+        if (rDist > 7.6 || padAlphaAt(sx, sy) < 0.6) continue;
+        if (rDist > 4.6 && hM < 18 && rSac() > Math.max(0.05, 1 - (rDist - 4.6) / 3.0)) continue;
+        const cellSz = (hM >= 26 ? 0.045 : hM >= 16 ? 0.06 : 0.078) * (isPhone ? 1.9 : 1);
         const key = `${Math.floor(sx / cellSz)},${Math.floor(sy / cellSz)}`;
         if (cellSet.has(key)) continue;
         cellSet.add(key);
@@ -1404,9 +1518,9 @@ export function createStatewideCitiesController({
         const rawW = dv.getUint8(nB * 4 + i) / 2000;
         const rawD = dv.getUint8(nB * 5 + i) / 2000;
         const ang = (dv.getUint8(nB * 6 + i) / 256) * Math.PI;
-        const w = Math.max(0.060, Math.min(0.18, rawW * 1.45));
-        const d = Math.max(0.052, Math.min(0.16, rawD * 1.45));
-        const h = Math.max(0.08, Math.min(1.15, hM * 0.0080 + (hM < 18 ? 0.04 : 0.07)));
+        const w = Math.max(0.030, Math.min(0.16, rawW * 1.2));
+        const d = Math.max(0.028, Math.min(0.14, rawD * 1.2));
+        const h = Math.max(0.045, Math.min(1.15, hM * 0.0080 + (hM < 18 ? 0.015 : 0.05)));
         const pal = hM >= 32 ? SAC_HIGH : hM >= 16 ? SAC_MID : SAC_LOW;
         sacBlocks.push({
           wx,
@@ -1417,7 +1531,7 @@ export function createStatewideCitiesController({
           rot: ang,
           tone: pal[Math.floor(rSac() * pal.length)],
         });
-        if (hM >= 22 || rSac() < 0.065) {
+        if (hM >= 22 || rSac() < 0.02) {
           sacLightPts.push(new T.Vector3(wx, Math.max(0.06, sampleElev(wx, wz)) + h + 0.05, wz));
         }
       }
@@ -1506,7 +1620,7 @@ export function createStatewideCitiesController({
       cy /= pts.length;
 
       const [wx, wz] = sacKmToCal(cx, cy);
-      if (!clearSacHero(wx, wz)) continue;
+      if (!clearSacHero(wx, wz) || padAlphaAt(cx, cy) < 0.6) continue;
 
       // Determine longest footprint edge for exact building orientation & width/depth
       let bestL = 0;
@@ -1567,7 +1681,8 @@ export function createStatewideCitiesController({
       const sink = 0.20;
       for (let i = 0; i < sacBlocks.length; i++) {
         const b = sacBlocks[i];
-        const g0 = Math.max(0.05, sampleElev(b.wx, b.wz));
+        // stand on the painted city ground (it rides 0.13 above the valley floor), not under it
+        const g0 = Math.max(0.08, sampleElev(b.wx, b.wz)) + (metrics.sacGround ? 0.13 : 0);
         o.position.set(b.wx, g0 - sink + (b.h + sink) * 0.5, b.wz);
         o.scale.set(b.w, b.h + sink, b.d);
         o.rotation.set(0, b.rot, 0);
@@ -1605,8 +1720,8 @@ export function createStatewideCitiesController({
     }
 
     // Sacramento close-up night lights & soft downtown pool
-    addLightInstanced(sacDetailGroup, sacLightPts, 0.048, '#ffc67a', 0.86);
-    addLightInstanced(sacDetailGroup, sacCrestPts, 0.055, '#6aa8ee', 0.90);
+    addLightInstanced(sacDetailGroup, sacLightPts, 0.020, '#ffd9a0', 0.9);
+    addLightInstanced(sacDetailGroup, sacCrestPts, 0.026, '#8fbdf0', 0.90);
 
     const glowTex = makeGlowTexture();
     const poolMat = new T.MeshBasicMaterial({
@@ -1647,7 +1762,10 @@ export function createStatewideCitiesController({
         ];
         metrics.sacAssetsLoaded = ['sac-public-data/map.json'];
 
-        if (!isPhone) {
+        fetches.push(
+          fetch('./sac-public-data/terrain.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null),
+        );
+        {
           fetches.push(
             fetch('./sac-public-data/blocks.bin').then((r) => {
               if (!r.ok) throw new Error(`sac-public-data/blocks.bin: ${r.status}`);
@@ -1657,8 +1775,8 @@ export function createStatewideCitiesController({
           metrics.sacAssetsLoaded.push('sac-public-data/blocks.bin');
         }
 
-        const [sacMap, sacBlocksBuf] = await Promise.all(fetches);
-        buildSacramentoDetail(sacMap, sacBlocksBuf || null);
+        const [sacMap, sacTerrainBuf, sacBlocksBuf] = await Promise.all(fetches);
+        buildSacramentoDetail(sacMap, sacBlocksBuf || null, sacTerrainBuf || null);
         sacStatus = 'ready';
         metrics.sacStatus = 'ready';
         metrics.sacLoadMs = Math.round(performance.now() - t0);
@@ -1700,6 +1818,10 @@ export function createStatewideCitiesController({
     if (group.visible !== wantGroupVisible) {
       group.visible = wantGroupVisible;
       changed = true;
+    }
+    if (cityMeshRef) {
+      const wantCount = stateBlocks.length - (wantSacVisible ? standInCount : 0);
+      if (cityMeshRef.count !== wantCount) { cityMeshRef.count = wantCount; changed = true; }
     }
     if (changed) onDirty?.();
   }
