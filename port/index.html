@@ -113,7 +113,20 @@
  ]
 }
 </script>
+  <script>
+    try {
+      var h = +new Date().toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/New_York' });
+      var n = (h >= 18 || h < 6);
+      var m = matchMedia('(max-width:640px) and (orientation:portrait)').matches;
+      window.__portPoster = './poster' + (m ? '-phone' : '') + (n ? '-night' : '-day') + '.webp';
+      window.__portNight = n;
+      var l = document.createElement('link');
+      l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high'; l.href = window.__portPoster;
+      document.head.appendChild(l);
+    } catch (e) {}
+  </script>
   <link rel="preload" href="./data/map.json" as="fetch" type="application/json" crossorigin>
+  <link rel="modulepreload" href="./assets/index-B-SQsy3A.js">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f8ea6'/%3E%3Cpath d='M5 19h22l-3 6H8z' fill='%231f2428'/%3E%3Crect x='9' y='13' width='5' height='6' fill='%23c8553d'/%3E%3Crect x='14' y='13' width='5' height='6' fill='%23d9a441'/%3E%3C/svg%3E">
   <script src="/map-ui.js?v=5" defer></script>
   <script src="/t.js" defer></script>
@@ -192,10 +205,11 @@ body #full{display:none}
 <script src="/assets/map-switcher.js?v=public-dec10" defer></script>
 </head>
 <body class="port-toolbar-page">
+  <img id="poster" alt="" fetchpriority="high" decoding="sync">
   <script>
     try {
-      var h = +new Date().toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/New_York' });
-      if (h >= 18 || h < 6) { document.body.classList.add('night'); }
+      if (window.__portNight) { document.body.classList.add('night'); }
+      if (window.__portPoster) { document.getElementById('poster').src = window.__portPoster; }
     } catch (e) {}
   </script>
 <nav class="lm-bar lm-cycle-header" aria-label="Live Miniatures site"><a class="lm-cycle-home" href="/" aria-label="Live Miniatures home" title="Home"><svg class="lm-stand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-4 9 4-9 4-9-4Zm0 0v3l9 4 9-4V9M12 16v4m-4 1h8"/><path d="m7.5 8.8 4.5-2 4.5 2-4.5 2z" fill="#e7bc7d33" stroke-width=".8"/></svg><span class="lm-cycle-brand" aria-hidden="true">Live Miniatures</span><span class="lm-cycle-split" aria-hidden="true"></span><svg class="lm-home-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3.5 11 8.5-7 8.5 7M6.3 9.3v10h11.4v-10M10 19.3v-5h4v5"/></svg></a><div class="lm-cycle-middle"><a class="lm-cycle-step" href="/sjc/" aria-label="Previous miniature: San Jose Airport" title="Previous: San Jose Airport"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8l5 4"/></svg></a><p class="lm-cycle-title" aria-current="page" aria-label="New York Harbor"><span class="lm-cycle-long" aria-hidden="true">New York Harbor</span><span class="lm-cycle-short" aria-hidden="true">New York Harbor</span></p><a class="lm-cycle-step" href="/sacramento/" aria-label="Next miniature: Sacramento" title="Next: Sacramento"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 5 4-5 4"/></svg></a></div><div class="lm-cycle-actions"><details class="lm-creator-menu"><summary class="lm-header-creator" aria-label="Creator menu" title="Creator menu"><svg class="lm-creator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18h16M6 14v-3m4 3V6m4 8V9m4 5V4"/></svg><span class="lm-action-text">Creator</span><span class="lm-creator-caret" aria-hidden="true"></span></summary><div class="lm-creator-panel"><a href="/creator/#traffic" rel="nofollow">Traffic</a><details class="lm-in-progress"><summary>In progress</summary><div class="lm-progress-results" aria-live="polite"></div></details></div></details><button class="lm-fs lm-cycle-full" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg class="lm-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="lm-enter" d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/><path class="lm-exit" d="M5 9h4V5m10 4h-4V5M5 15h4v4m10-4h-4v4"/></svg><span class="lm-action-text">Full screen</span></button></div></nav>
