@@ -198,6 +198,15 @@ html.tv .port-toolbar-page #side { display: none; }
 @media (max-width:640px) {
   .port-toolbar-page #alert.now { bottom: calc(40px + env(safe-area-inset-bottom)); }
 }
+@media (max-width: 600px) {
+  .port-toolbar-page #side:has(#card.port-toolbar.lm-phone-closed) {
+    right: auto;
+    width: max-content;
+    max-width: calc(100vw - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)));
+  }
+  .port-toolbar-page #card.port-toolbar.lm-phone-closed { padding: 5px 8px; }
+  .port-toolbar-page #card.port-toolbar.lm-phone-closed h1 { font-size: 14.5px; }
+}
 @media (max-width: 360px) {
   .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) { padding-inline: 6px; }
   .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #menu button { padding-inline: 7px; }
