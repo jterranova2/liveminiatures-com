@@ -1320,8 +1320,8 @@ export function createStatewideCitiesController({
       const cx2 = cv.getContext('2d');
       const img = cx2.createImageData(CW, CH), px = img.data;
       // ground tones by land cover: 0 open city, 1 park, 2 woods, 4 sand/grass, 5 industrial, 6 homes, 7/10 commercial, 9 fields
-      const TONE = { 0: [216, 209, 193], 1: [158, 186, 132], 2: [118, 156, 108], 3: [206, 200, 186], 4: [206, 200, 150], 5: [188, 184, 178],
-        6: [224, 216, 198], 7: [204, 200, 194], 8: [206, 200, 186], 9: [190, 194, 150], 10: [198, 196, 192] };
+      const TONE = { 0: [200, 191, 171], 1: [140, 176, 116], 2: [104, 146, 96], 3: [192, 185, 168], 4: [198, 190, 136], 5: [172, 168, 162],
+        6: [208, 197, 174], 7: [188, 184, 178], 8: [192, 185, 168], 9: [172, 182, 128], 10: [182, 180, 176] };
       const WATER = [78, 132, 160], WATER_EDGE = [118, 166, 180];
       const sdfAt = (fx, fy) => {
         const x0 = Math.max(0, Math.min(G.nx - 2, Math.floor(fx))), y0 = Math.max(0, Math.min(G.ny - 2, Math.floor(fy)));
@@ -1488,8 +1488,8 @@ export function createStatewideCitiesController({
     // ---- B2. Spatial-cell-thinned real public Sacramento buildings (~3,000 desktop / ~900 procedural phone fallback)
     //          + tall footprints from map.json
     const SAC_HIGH = ['#e5dfd2', '#7f96a4', '#d9c8ae', '#a9bcc5', '#cfc5b6'];
-    const SAC_MID = ['#ede7db', '#dfd7c8', '#d3cfc6', '#cad1d2', '#e4d8c5'];
-    const SAC_LOW = ['#f1ece2', '#e8e1d4', '#dfd8cb', '#d8d0c3', '#ece5d8'];
+    const SAC_MID = ['#ede7db', '#dccfb9', '#c8c2b6', '#b4c3ca', '#d9c3a4', '#c08a72'];
+    const SAC_LOW = ['#f1ece2', '#e4dac8', '#d3c4ab', '#c2ad94', '#d6d9d6', '#c9967c', '#b9c2c6'];
     const rSac = makeRng(385816);
     const sacBlocks = [];
 

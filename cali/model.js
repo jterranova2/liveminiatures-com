@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass4b-dec10';
+import { createBayDetailController } from './bay-detail.js?v=pass5-dec10';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass4b-dec10';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass5-dec10';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -373,7 +373,7 @@ const REGION_PRESETS = {
     ? { lat: 37.15, lon: -119.45, zoom: 1.0, polar: 0.36, azimuth: 0 }
     : (IS_NARROW
       ? { lat: 37.55, lon: -120.45, zoom: 1.40, polar: 0.44, azimuth: 0.60 }
-      : { lat: 37.25, lon: -119.45, zoom: 1.08, polar: 0.46, azimuth: -0.15 }),
+      : { lat: 37.25, lon: -119.45, zoom: 1.10, polar: 0.46, azimuth: -0.15 }),
   norcal: IS_NARROW
     ? { lat: 39.25, lon: -121.85, zoom: 1.85, polar: 0.44, azimuth: -0.10 }
     : { lat: 39.20, lon: -121.85, zoom: 2.05, polar: 0.48, azimuth: -0.16 },
@@ -381,7 +381,7 @@ const REGION_PRESETS = {
     ? { lat: 37.700, lon: -122.190, zoom: 12.5, polar: 0.74, azimuth: 0.62 }
     : { lat: 37.770, lon: -122.130, zoom: 12.6, polar: 0.82, azimuth: -0.30 },
   sacramento: IS_NARROW
-    ? { lat: 38.5880, lon: -121.4900, zoom: 104.0, polar: 0.84, azimuth: -0.26 }
+    ? { lat: 38.5800, lon: -121.4930, zoom: 138.0, polar: 0.84, azimuth: -0.26 }
     : { lat: 38.5730, lon: -121.4890, zoom: 104.0, polar: 0.90, azimuth: -0.34 },
   valley: IS_NARROW
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
@@ -649,7 +649,7 @@ try {
   controls.enableDamping = !reducedMotion.matches;
   controls.dampingFactor = 0.08;
   controls.minZoom = 0.62;
-  controls.maxZoom = 110.0;
+  controls.maxZoom = 150.0;
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = 1.24;
   controls.listenToKeyEvents(canvas);
@@ -1373,13 +1373,13 @@ try {
     document.body.dataset.sky = skyPhase;
 
     const phaseLabel = skyPhase === 'night'
-      ? 'Night cartographic fill (sun below horizon)'
+      ? 'Night'
       : skyPhase === 'golden'
         ? `Golden hour (${Math.round(solar.altDeg)}° alt, ${Math.round(solar.azDeg)}° ${compassDirection(solar.azDeg)})`
         : `Daylight (${Math.round(solar.altDeg)}° alt, ${Math.round(solar.azDeg)}° ${compassDirection(solar.azDeg)})`;
 
-    const suffix = previewTime ? ' · Preview clock' : '';
-    sunLineEl.textContent = `Pacific sun: ${clock.displayTime} · ${phaseLabel}${suffix}`;
+    const suffix = previewTime ? ' · preview time' : '';
+    sunLineEl.textContent = `${clock.displayTime} in California · ${String(phaseLabel).replace(/\s*\([^)]*\)/, '')}${suffix}`;
     dirty = true;
   }
 

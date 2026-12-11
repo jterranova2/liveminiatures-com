@@ -1,3 +1,13 @@
+## Dec 10 PT (late) - California visual pass 5: live on /cali/
+
+Pushed under Justin's improvement rule (see the pass 4 section below). Small round from the reviewer's list:
+- Sacramento by day: deeper ground tones and warmer, more varied roofs so buildings stand off the ground; the phone view opens closer and fills the screen (max zoom raised to 150).
+- Phone bar: all six region buttons fit one row (short names `State` and `Valley` on phones through `.cal-long` / `.cal-short`); the phone credit pill is just "Created by Justin Terranova", with sources in the info panel.
+- Info panel wording: plain clock and daylight line, plain description (no "progressive highways" or "opt-in").
+- Tried turning the desktop statewide view on its side to fill the frame; it made the state hard to recognise, so it stays north-up.
+
+Not re-scored by a reviewer yet. Still open from the pass 4 list: Bay water shading and stepped shores, night terrain and lit windows, Bay close-up ground, towns and real freeway lines, the Tilted / Top-down / Move / Reset bar, Sacramento's hazy edge and river ribbons, desktop statewide framing. Captures: `review/cali-dec10/pass5/`.
+
 ## Dec 10 PT (late) - California visual pass 4: live on /cali/ (improvement push)
 
 Rule from Justin, Dec 10, 10:08 PM PT, relayed by the coordinating session: "If it's an improvement, you don't have to ask me to push it. Just push it. These maps have a lot of work to go." For a map that is already public, an improvement over what is live is pushed without asking. The Newark side-by-side is how the work is scored, not a hold on each push.

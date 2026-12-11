@@ -1246,3 +1246,12 @@ body[data-sky="night"] #cal-stage {
   .sf-seg { flex: 0 0 auto; min-height: 28px; padding: 0 8px; font-size: 11.5px; white-space: nowrap; }
   .sf-details-tools .sf-select-wrap, .sf-details-tools .sf-search { flex: 1 1 100%; }
 }
+
+/* Dec 10 pass 5: all six regions fit a phone row; the phone credit is just the name. */
+.cal-short { display: none; }
+@media (max-width: 759px) {
+  .cal-long, .cal-note-src { display: none; }
+  .cal-short { display: inline; }
+  .cal-view { justify-content: space-between; overflow: visible; }
+  .sf-seg { flex: 1 1 auto; padding: 0 5px; font-size: 11.5px; }
+}

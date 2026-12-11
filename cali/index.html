@@ -23,7 +23,7 @@
   <meta name="twitter:image:alt" content="California in miniature, showing its coastline and mountain ranges.">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://liveminiatures.com/cali/","name":"California 3D Miniature Map | Live Miniatures","description":"Explore California as one 3D miniature with Statewide, Northern California, and Bay Area views, live weather, and links to city miniatures.","author":{"@type":"Person","name":"Justin Terranova"}}</script>
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <link rel="stylesheet" href="./model.css?v=terrain-pass2-dec11">
+  <link rel="stylesheet" href="./model.css?v=pass5-dec10">
   <style>.lm-cycle-header{position:fixed;inset:0 0 auto;z-index:50;height:40px;margin:0}.lm-cali-page .lm-intro{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}.lm-map-expanded .lm-cycle-header{position:fixed}</style>
   <link rel="stylesheet" href="../assets/map-cycle-944c0d5bd388.css">
   <link rel="stylesheet" href="/assets/gallery-header-85bab047f611.css">
@@ -133,11 +133,11 @@
       </details>
 
       <div class="cal-view" role="group" aria-label="Region views">
-        <button type="button" class="sf-btn sf-seg" data-cal="state" aria-pressed="true">Statewide</button>
+        <button type="button" class="sf-btn sf-seg" data-cal="state" aria-pressed="true"><span class="cal-long">Statewide</span><span class="cal-short">State</span></button>
         <button type="button" class="sf-btn sf-seg" data-cal="norcal" aria-pressed="false">NorCal</button>
         <button type="button" class="sf-btn sf-seg" data-cal="bay" aria-pressed="false">Bay Area</button>
         <button type="button" class="sf-btn sf-seg" data-cal="sacramento" aria-pressed="false">Sacramento</button>
-        <button type="button" class="sf-btn sf-seg" data-cal="valley" aria-pressed="false">Central Valley</button>
+        <button type="button" class="sf-btn sf-seg" data-cal="valley" aria-pressed="false"><span class="cal-long">Central Valley</span><span class="cal-short">Valley</span></button>
         <button type="button" class="sf-btn sf-seg" data-cal="socal" aria-pressed="false">SoCal</button>
       </div>
 
@@ -163,7 +163,7 @@
       <div class="sf-details-grid">
         <div class="sf-details-main">
           <p class="sf-sun-line" id="cal-sun-line">Calculating Pacific solar position…</p>
-          <p class="sf-details-copy">One 3D California miniature with focused views for Statewide, Northern California, Bay Area, Central Valley, and Southern California, real Pacific sunlight, progressive highways, and opt-in live weather.</p>
+          <p class="sf-details-copy">California as one 3D miniature: the whole state, Northern California, the Bay Area, Sacramento, the Central Valley and Southern California, lit by the real position of the sun and showing current weather.</p>
           <p class="sf-details-meta">Illustrative terrain · AWS Terrain Tiles · OpenStreetMap / Overture · ESA WorldCover · Live weather · Open-Meteo</p>
           <p class="sf-details-credit">Created by Justin Terranova</p>
         </div>
@@ -222,8 +222,8 @@
     <button type="button" class="sf-btn" data-cal-zoom="out" aria-label="Zoom out">−</button>
   </div>
 
-  <footer id="cal-note">Created by Justin Terranova · Illustrative terrain · AWS · OSM · WorldCover</footer>
+  <footer id="cal-note">Created by Justin Terranova<span class="cal-note-src"> · Illustrative terrain · AWS · OSM · WorldCover</span></footer>
 
-  <script type="module" src="./model.js?v=pass4b-dec10"></script>
+  <script type="module" src="./model.js?v=pass5-dec10"></script>
 </body>
 </html>
