@@ -276,7 +276,7 @@ function fitSfPreset(view, close = false) {
       const shift=new r().setFromMatrixColumn(X.matrixWorld,0)
         .multiplyScalar((anchor.x+1-2*(split?split.x:.57))*(X.right-X.left)/(2*X.zoom));
       shift.addScaledVector(new r().setFromMatrixColumn(X.matrixWorld,1),
-        (2*(split?split.y:.49)-(1-anchor.y))*(X.top-X.bottom)/(2*X.zoom));
+        (2*(split?split.y:.42)-(1-anchor.y))*(X.top-X.bottom)/(2*X.zoom));
       const forward=new r();
       X.getWorldDirection(forward);
       if(Math.abs(forward.y)>.001)shift.addScaledVector(forward,-shift.y/forward.y);
@@ -299,13 +299,13 @@ function fitSfPreset(view, close = false) {
     // Keep downtown as the focal point while bringing the full Golden Gate Bridge inside the left edge.
     const w = innerWidth, h = innerHeight;
     const scale = Math.min(w / 1920, h / 912);
-    X.zoom = (X.right - X.left) / w * 172 * scale;
+    X.zoom = (X.right - X.left) / w * 169 * scale;
     X.updateProjectionMatrix();
     X.updateMatrixWorld();
     const anchor = m([37.8235, -122.4228]);
     anchor.y = .308;
     anchor.project(X);
-    const desiredX = w * .5 + (720 - 960) * scale;
+    const desiredX = w * .5 + (748 - 960) * scale;
     const desiredY = h * .5 + (216 - 456) * scale;
     const shift = new r().setFromMatrixColumn(X.matrixWorld, 0)
       .multiplyScalar(((anchor.x + 1) * w / 2 - desiredX) * (X.right - X.left) / (X.zoom * w));
