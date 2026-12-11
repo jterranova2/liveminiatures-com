@@ -47,8 +47,15 @@ body.exhibit #caption.sf-map-menu {
   #caption .sf-view-tools, #caption .sf-location-tools { grid-column:1; }
 }
 @media (min-width:1000px) {
-  #caption .sf-toolbar-row { grid-template-columns:max-content minmax(0,1fr); column-gap:clamp(12px,1.4vw,24px); }
-  #caption .sf-view-tools, #caption .sf-location-tools { gap:clamp(9px,1vw,16px); }
+  body.exhibit #caption.sf-map-menu {
+    right:auto;
+    width:max-content;
+    max-width:calc(100vw - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right)));
+  }
+  #caption .sf-toolbar-row { grid-template-columns:max-content minmax(0,max-content); column-gap:12px; }
+  #caption .sf-view-tools, #caption .sf-location-tools { gap:9px; }
+  #caption .sf-location-tools #sf-search-host { flex:0 1 auto; }
+  #caption .sf-location-tools .sf-address-search { grid-template-columns:minmax(180px, 240px) 38px max-content; }
 }
 
 @media (min-width:360px) and (max-width:440px) {
