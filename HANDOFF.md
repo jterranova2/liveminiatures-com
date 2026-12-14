@@ -1,3 +1,16 @@
+## Dec 14 PT - San Francisco paving permit dashboard at /sf/permits/ (owner: Claude, Duet thread)
+
+Live at https://liveminiatures.com/sf/permits/ (commits `4990743`, `6f05bf7` on `main`). Justin's ask: a separate dashboard linked from the SF map's permit card, dialed in to paving, every company selectable, San Francisco by default with room for more cities, choices saved.
+
+- **Page:** `sf/permits/index.html`, one static file built from Permit Watch (`justinterranova-com/permit-watch/`). Fetches DataSF in the browser (Street-Use Permits `b6tj-gt35` joined to Utility Excavation Permits `smdf-6c45` by `permit_number`). Leaflet 1.9.4 + OSM tiles with the dark filter. Carries /t.js, a way home, "Created by Justin Terranova", dataset links and a data-accuracy line. No services wording.
+- **Defaults:** city San Francisco, company "All companies" (list = agents with 3+ permits in 90 days), work type "Paving and restoration", approved window 60 days.
+- **Paving definition:** excavation `permit_reason` in Reconstruct Pavement / Spot Paving / Pavement Preservation / Repair / Restore Trench, or a purpose matching `PAVE_RE` (pave, asphalt, resurfac, restor, trench, repav, grind, slurry).
+- **Saved choices:** localStorage keys `lm-permits:prefs`, `lm-permits:seen`, `lm-permits:saved`; URL params `?co=&focus=&win=` override prefs.
+- **Add a city:** add an entry to `CITIES` in the page script (datasets, center, zoom); the City select is built from it.
+- **Map card link (built-file edit, port to SF source before the next SF rebuild):** `sf/assets/sf-utility-permits-6fdb969fef26.js` appends an "Open the paving permit dashboard →" link (`.sf-permits-link`) to `.sf-parcel-card`; styles appended to `sf/assets/sf-utility-permits-e5ab8939313e.css`. The older `sf-utility-permits-85b543a58024.js` (used by older openings) was not edited. Check the local branch `backup/sf-canonical-uncommitted-dec11` before rebuilding SF.
+- **Risk review:** fresh-context review passed; wording fixes applied. Sitemap entry added.
+- **Next step:** Justin to look on his phone. **Blocker:** none.
+
 ## Dec 11 PT - Round 4 Scene craft vs Newark & iframe preconnect (local branch `gemini/round4-dec11`, owner: Gemini)
 
 Branched fresh from `origin/main` (`4671e2c`) in worktree `C:\Users\jterr\Projects\lm-gemini-round4-dec11` (`cali/`, homepage, and `C:\Users\jterr\Projects\liveminiatures-com` untouched). All 4 commits verified in Chrome at 1440×900 and 390×844 in both Day and Night modes with 0 console errors (screenshots kept outside repo):
