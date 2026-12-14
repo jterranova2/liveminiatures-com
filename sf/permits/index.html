@@ -238,7 +238,7 @@ const AGENCIES={
     note:'Street closures permitted by the SFMTA: special traffic permits for work in the street, plus special events and shared spaces. Closures run by other departments are not in this feed.',
     credit:'Data: DataSF, <a href="https://data.sf.gov/d/8x25-yybr" rel="noopener">Temporary Street Closures</a> (SFMTA), read live from the public feed.'},
   noise:{name:'Building Inspection (DBI)',short:'Building Inspection',word:'permit',
-    note:'Night noise permits and pending requests from the Department of Building Inspection, for building work outside normal hours. Public Works night noise permits for street work are under SF Public Works.',
+    note:'Night noise permits and pending requests from the Department of Building Inspection, for building work outside normal hours. The feed does not mark which are still requests. Public Works issues its own night noise permits for street work; those are not in this feed.',
     credit:'Data: DataSF, <a href="https://data.sf.gov/d/e7pr-36bt" rel="noopener">Night Noise Permits</a> (Department of Building Inspection), read live from the public feed.'},
   ct:{name:'Caltrans',short:'Caltrans',word:'closure',
     note:'Planned lane and ramp closures on state highways in San Francisco, from the Caltrans lane closure feed.',
@@ -536,7 +536,7 @@ function render(){
   const pl=n=>{const w=dpw?FOCUS[$('focus').value]+' permit':a.word;return n===1?w:(a.words&&!dpw?a.words:w+'s')};
   const vs=views(), n=Object.fromEntries(VIEWS.map(v=>[v[0],permits.filter(v[2]).length]));
   $('kpis').innerHTML=vs.slice(1).map(v=>`<button type="button" class="kpi ${n[v[0]]&&v[3]?'hot':''}" data-v="${v[0]}" aria-pressed="${view===v[0]}"><b>${n[v[0]]}</b><span>${esc(v[1])}</span></button>`).join('');
-  $('headline').textContent=permits.length?`${n.soon} ${pl(n.soon)} for ${name} may start work in the next 7 days`+(a.pending?`, and ${n.wait} ${n.wait===1?'is':'are'} not approved yet.`:'.'):'';
+  $('headline').textContent=permits.length?`${n.soon} ${pl(n.soon)} ${dpw?'for '+name:'from '+a.short} may start${dpw?' work':''} in the next 7 days`+(a.pending?`, and ${n.wait} ${n.wait===1?'is':'are'} not approved yet.`:'.'):'';
   const list=filtered();
   $('count').textContent=`${list.length} of ${permits.length} ${pl(permits.length).replace(/^(paving|digging|street-use) /,'')} · ${view==='all'?'All':(VIEWS.find(v=>v[0]===view)||VIEWS[0])[1]}`;
   const show=list.slice(0,300);
@@ -579,6 +579,7 @@ function stats(){
   const dt=p=>a.approval?p.approved:p.start, from=a.approval?7:4, to=a.approval?0:-3;
   for(let i=from;i>=to;i--){const s=new Date(+mon-i*7*DAY),e=new Date(+s+7*DAY);wk.push([s,permits.filter(p=>dt(p)&&dt(p)>=s&&dt(p)<e).length])}
   const mx=Math.max(1,...wk.map(w=>w[1]));
+  $('weeks').setAttribute('aria-label',a.approval?'Approvals per week':'Starts per week');
   $('weeks').innerHTML=`<div class="count" style="margin-bottom:2px">${a.approval?'Permits approved per week':'By week of the next or last start'}</div>`+wk.map(w=>`<div class="row"><span>${w[0].toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><i style="width:${(100*w[1]/mx).toFixed(1)}%"></i><em>${w[1]}</em></div>`).join('');
 }
 
