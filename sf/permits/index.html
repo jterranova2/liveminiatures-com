@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>San Francisco Paving and Street Permits Dashboard · Live Miniatures</title>
-<meta name="description" content="A live dashboard of San Francisco street-use and excavation permits, filtered to paving and restoration work by default. Pick any company, save your view, and see what may start in the next seven days.">
+<meta name="description" content="A live dashboard of San Francisco street work from public feeds: Public Works street-use and excavation permits, SFMTA street closures, Building Inspection night noise permits and Caltrans lane closures. Pick one agency or all, save your view, and see what may start in the next seven days.">
 <link rel="canonical" href="https://liveminiatures.com/sf/permits/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Live Miniatures">
 <meta property="og:url" content="https://liveminiatures.com/sf/permits/">
 <meta property="og:title" content="San Francisco Paving and Street Permits Dashboard · Live Miniatures">
-<meta property="og:description" content="Live San Francisco street and excavation permits, filtered to paving and restoration work by default.">
+<meta property="og:description" content="Live San Francisco street permits and closures from public feeds, one agency at a time or all together.">
 <meta property="og:image" content="https://liveminiatures.com/media/og-sf-5fdfa75c.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="San Francisco Paving and Street Permits Dashboard · Live Miniatures">
-<meta name="twitter:description" content="Live San Francisco street and excavation permits, filtered to paving and restoration work by default.">
+<meta name="twitter:description" content="Live San Francisco street permits and closures from public feeds, one agency at a time or all together.">
 <meta name="twitter:image" content="https://liveminiatures.com/media/og-sf-5fdfa75c.jpg">
 <meta name="theme-color" content="#0c1111">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
   "creator":{"@type":"Person","name":"Justin Terranova"}}]}
 </script>
 <link rel="preconnect" href="https://data.sf.gov">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
 <script src="/t.js" defer></script>
 <style>
 @font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -67,6 +67,10 @@ select,input[type=search]{width:100%;min-height:44px;padding:8px 10px;border:1px
 button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
 button:hover{border-color:#3a4645}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,.kpi:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.anote{font-size:14px;color:var(--mute);margin:10px 0 0}
+.others{margin:0;padding-left:18px;font-size:14px;display:grid;gap:6px}
+[hidden]{display:none!important}
+@media(min-width:960px){aside.grid{grid-template-columns:minmax(0,1fr)}}
 .saved-note{font-size:12.5px;color:var(--mute);margin:6px 0 0}
 .lead{font:600 23px/1.25 Cormorant,Georgia,serif;font-variant-numeric:lining-nums;margin:14px 0 0}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}
@@ -134,13 +138,18 @@ footer .tools button{font-size:14px;min-height:40px}
 <div class="controls">
   <div><label for="city">City</label>
     <select id="city"><option value="sf">San Francisco</option></select></div>
-  <div><label for="co">Company on the permit</label>
+  <div><label for="agency">Agency</label>
+    <select id="agency"><option value="all">All agencies</option></select></div>
+  <div id="coWrap"><label for="co">Company on the permit</label>
     <select id="co"><option value="*">All companies</option></select></div>
-  <div><label for="focus">Work type</label>
+  <div id="focusWrap"><label for="focus">Work type</label>
     <select id="focus"><option value="pave">Paving and restoration</option><option value="dig">All digging and street work</option><option value="all">All street-use permits</option></select></div>
-  <div><label for="win">Approved in the last</label>
+  <div><label for="win" id="winLbl">Approved in the last</label>
     <select id="win"><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option><option value="180">180 days</option></select></div>
+  <div id="kindWrap" hidden><label for="kind">Closure kind</label>
+    <select id="kind"></select></div>
 </div>
+<p class="anote" id="anote"></p>
 <p class="saved-note">Your choices are saved in this browser and come back next time.</p>
 
 <p class="lead" id="headline">&nbsp;</p>
@@ -175,17 +184,23 @@ footer .tools button{font-size:14px;min-height:40px}
     </section>
     <section class="panel" aria-labelledby="hh">
       <h2 id="hh">How to read this</h2>
-      <p><b>Paving and restoration</b> keeps permits whose excavation reason is paving work (reconstruct pavement, spot paving, pavement preservation, trench restoration) or whose purpose mentions paving, asphalt, resurfacing, restoration or trenching.</p>
-      <p><b>City notice</b> is the days between the city approving a permit and the day work may start. Short notice means work can begin soon after approval.</p>
-      <p style="margin:0"><b>Not yet approved</b> are applications the city has not approved yet: applied, in review, on hold or resubmitted. <b>Saved</b> permits stay on this device.</p>
+      <p id="hPave"><b>Paving and restoration</b> keeps permits whose excavation reason is paving work (reconstruct pavement, spot paving, pavement preservation, trench restoration) or whose purpose mentions paving, asphalt, resurfacing, restoration or trenching.</p>
+      <p id="hNotice"><b>City notice</b> is the days between the city approving a permit and the day work may start. Short notice means work can begin soon after approval.</p>
+      <p id="hWait"><b>Not yet approved</b> are applications not approved yet: applied, in review, on hold or resubmitted.</p>
+      <p style="margin:0"><b>Saved</b> items stay on this device.</p>
+    </section>
+    <section class="panel" aria-labelledby="oh">
+      <h2 id="oh">Other permit issuers</h2>
+      <p>These agencies also control work or events in parts of San Francisco. I found no public data feed for their permits, so they are not in the data.</p>
+      <ul class="others" id="others"></ul>
     </section>
   </aside>
 </div>
 
 <footer>
   <div class="credit">Created by Justin Terranova</div>
-  <div>An independent project using public data; not affiliated with or endorsed by any company or the City and County of San Francisco.</div>
-  <div>Data: DataSF, City and County of San Francisco, <a href="https://data.sf.gov/d/b6tj-gt35" rel="noopener">Street-Use Permits</a> and <a href="https://data.sf.gov/d/smdf-6c45" rel="noopener">Utility Excavation Permits</a>, read live from the city's open data portal. Data may be delayed or incomplete; check the city's own records before relying on a date. Map © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors.</div>
+  <div>An independent project using public data; not affiliated with or endorsed by any company, the City and County of San Francisco, or any other agency listed here.</div>
+  <div><span id="credit">Data: DataSF, Public Works Street-Use Permits and Utility Excavation Permits, read live from the public feed.</span> Data may be delayed or incomplete; check the agency's own records before relying on a date. Map © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors.</div>
   <div class="tools">
     <button id="seen" type="button">Mark all as seen</button>
     <button id="forget" type="button">Reset my saved view</button>
@@ -193,7 +208,7 @@ footer .tools button{font-size:14px;min-height:40px}
 </footer>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script>
 {
 /* One entry per city. A new city needs its open data endpoints and the field names below. */
@@ -201,6 +216,7 @@ const CITIES={sf:{name:'San Francisco',
   use:'https://data.sf.gov/resource/b6tj-gt35.json',
   exc:'https://data.sf.gov/resource/smdf-6c45.json',
   center:[37.7599,-122.4370],zoom:12}};
+const SF='https://data.sf.gov/resource/';
 const DIG=["Excavation","Emergency","ExcStreet","StrtImprov","Sidewalk"];
 const PAVE_REASONS=["Reconstruct Pavement","Spot Paving","Pavement Preservation","Repair / Restore Trench"];
 const PAVE_RE=/\bpav(e|ed|es|ing|ement)\b|asphalt|resurfac|restor|trench|repav|grind|slurry/i;
@@ -210,6 +226,38 @@ const DONE=["EXPIRED","CLOSED","VOID","CANCELLED","WITHDRAW","DENIED","REVOKED",
 const LABEL={APPROVED:"Approved",ACTIVE:"Active",APPLCNT:"Applied",UNASSIGN:"In review",ONHOLD:"On hold",EXTENSION:"Extended",RENEWED:"Renewed",
   EXPIRED:"Expired",CLOSED:"Closed",VOID:"Void",CANCELLED:"Cancelled",WITHDRAW:"Withdrawn",DENIED:"Denied",PLANCHK:"Plan check",RESUBMITTED:"Resubmitted",
   INACTIVE:"Inactive",TO_ACCOUNTING:"Fees pending",EXTENSION_REQ:"Extension asked",REVOKED:"Revoked",ONLINE:"Online",TOPARKPLAN:"Parking plan",SUSPEND:"Suspended"};
+const MTA_WAIT=["Application In Review","Submitted","Pending Payment","Pending Additional Information"];
+
+/* Agencies with a public feed read live in the browser. Agencies without one are listed in NOFEED. */
+const AGENCIES={
+  dpw:{name:'SF Public Works',short:'SF Public Works',word:'permit',approval:true,pending:true,
+    note:'Street-use and excavation permits from San Francisco Public Works.',
+    credit:'Data: DataSF, <a href="https://data.sf.gov/d/b6tj-gt35" rel="noopener">Street-Use Permits</a> and <a href="https://data.sf.gov/d/smdf-6c45" rel="noopener">Utility Excavation Permits</a> (Public Works), read live from the public feed.'},
+  mta:{name:'SFMTA',short:'SFMTA',word:'closure',pending:true,
+    kinds:[['stp','Construction (special traffic permits)'],['all','All closures, also events and shared spaces']],
+    note:'Street closures permitted by the SFMTA: special traffic permits for work in the street, plus special events and shared spaces. Closures run by other departments are not in this feed.',
+    credit:'Data: DataSF, <a href="https://data.sf.gov/d/8x25-yybr" rel="noopener">Temporary Street Closures</a> (SFMTA), read live from the public feed.'},
+  noise:{name:'Building Inspection (DBI)',short:'Building Inspection',word:'permit',
+    note:'Night noise permits and pending requests from the Department of Building Inspection, for building work outside normal hours. Public Works night noise permits for street work are under SF Public Works.',
+    credit:'Data: DataSF, <a href="https://data.sf.gov/d/e7pr-36bt" rel="noopener">Night Noise Permits</a> (Department of Building Inspection), read live from the public feed.'},
+  ct:{name:'Caltrans',short:'Caltrans',word:'closure',
+    note:'Planned lane and ramp closures on state highways in San Francisco, from the Caltrans lane closure feed.',
+    credit:'Data: Caltrans Lane Closure System, District 4 public feed, read live.'}
+};
+const ALL={name:'All agencies',short:'all agencies',word:'permit or closure',words:'permits and closures',pending:true,
+  note:'Every live feed together: SF Public Works digging and street work, SFMTA special traffic permits, Building Inspection night noise permits and Caltrans lane closures. Pick one agency for its own filters.',
+  credit:'Data: DataSF (Public Works, SFMTA and Building Inspection feeds) and the Caltrans Lane Closure System, read live from public feeds.'};
+const NOFEED=[
+  ['Port of San Francisco','Building and encroachment permits for the piers, seawall lots and waterfront, from the Port\'s own permit desk.','https://www.sfport.com/constructionpermits'],
+  ['Presidio Trust','Building, construction and excavation permits inside the Presidio.','https://presidio.gov/about/planning/planning-permitting'],
+  ['National Park Service (Golden Gate National Recreation Area)','Special use permits on federal park land such as Fort Mason, Lands End and Ocean Beach.'],
+  ['Recreation and Park Department','Permits for work and events inside city parks.'],
+  ['Treasure Island Development Authority','Use permits for activities on the island.','https://www.sf.gov/information--development-construction-regulations-treasure-island'],
+  ['BART','Permits for work on or next to BART property.'],
+  ['SFPUC (water and sewer)','No feed of its own. Its street digging is permitted by Public Works and shows there.'],
+  ['Caltrans encroachment permits','Caltrans permits for work by others on state highways. I found no public feed of the permits; planned lane closures show under Caltrans.','https://dot.ca.gov/programs/traffic-operations/ep']
+];
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAY=864e5;
@@ -219,8 +267,8 @@ const store={get(k,d){try{const v=localStorage.getItem('lm-permits:'+k);return v
 let saved=store.get('saved',{}), seen=store.get('seen',null), prefs=store.get('prefs',{});
 const firstVisit=seen===null; if(firstVisit) seen={};
 const url=new URLSearchParams(location.search);
-for(const k of ['co','focus','win'])if(url.get(k))prefs[k]=url.get(k);
-let permits=[], known=new Set(), view=prefs.view||'all', map=null, layer=null, mapOn=prefs.mapOn!==false, loadId=0;
+for(const k of ['agency','co','focus','win','kind'])if(url.get(k))prefs[k]=url.get(k);
+let permits=[], known=new Set(), view=prefs.view||'all', map=null, layer=null, mapOn=prefs.mapOn!==false, loadId=0, coLoaded=false;
 
 function pd(s){if(!s)return null;const m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2}))?/.exec(s);if(!m)return null;
   return new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0))}
@@ -230,16 +278,22 @@ const fmt=d=>d?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:
 const fmtT=d=>d?d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'–';
 const days=(a,b)=>Math.round((sod(b)-sod(a))/DAY);
 const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
-const keyOf=p=>$('city').value+':'+p.id;
+const keyOf=p=>$('city').value+':'+(p.ns?p.ns+':':'')+p.id;
 const q=s=>"'"+String(s).replace(/'/g,"''")+"'";
+const cap=s=>{s=String(s||'').trim();return s?s[0].toUpperCase()+s.slice(1):''};
+const title=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase()).replace(/\b(\d+)(St|Nd|Rd|Th)\b/g,(m,a,b)=>a+b.toLowerCase());
+const ag=()=>{const v=$('agency').value;return v==='all'||v in AGENCIES?v:'all'};
+const A=()=>ag()==='all'?ALL:AGENCIES[ag()];
 
 function savePrefs(){
-  prefs={...prefs,city:$('city').value,co:$('co').value,focus:$('focus').value,win:$('win').value,q:$('q').value,st:$('st').value,
+  prefs={...prefs,city:$('city').value,agency:ag(),co:$('co').value,focus:$('focus').value,win:$('win').value,q:$('q').value,st:$('st').value,
     hood:$('hood').value,why:$('why').value,sort:$('sort').value,view,mapOn};
+  if(A().kinds)prefs.kinds={...(prefs.kinds||{}),[ag()]:$('kind').value};
   store.set('prefs',prefs);
   const u=new URLSearchParams();
-  if(prefs.co&&prefs.co!=='*')u.set('co',prefs.co);
-  if(prefs.focus&&prefs.focus!=='pave')u.set('focus',prefs.focus);
+  if(prefs.agency!=='all')u.set('agency',prefs.agency);
+  if(ag()==='dpw'&&prefs.co&&prefs.co!=='*')u.set('co',prefs.co);
+  if(ag()==='dpw'&&prefs.focus&&prefs.focus!=='pave')u.set('focus',prefs.focus);
   if(prefs.win&&prefs.win!=='60')u.set('win',prefs.win);
   history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:''));
 }
@@ -247,7 +301,7 @@ function savePrefs(){
 async function soql(u,params){
   const r=await fetch(u+'?'+Object.entries(params).map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&'),
     {headers:{Accept:'application/json'},credentials:'omit'});
-  if(!r.ok)throw new Error('the city data portal answered '+r.status);
+  if(!r.ok)throw new Error('the data feed answered '+r.status);
   return r.json();
 }
 
@@ -261,52 +315,174 @@ async function loadCompanies(){
   sel.value=want;
 }
 
-async function load(){
-  const id=++loadId, c=CITIES[$('city').value], co=$('co').value, win=+$('win').value, focus=$('focus').value;
-  savePrefs();
-  $('status').className='status';$('status').textContent='Loading permits from the city…';
-  const since=iso(new Date(Date.now()-win*DAY)), pendSince=iso(new Date(Date.now()-180*DAY));
-  const who=co&&co!=='*'?`agent = ${q(co)} AND `:'';
-  const typ=(focus!=='all'||!who)?`permit_type in(${DIG.map(q).join(',')}) AND `:'';
-  const sel='permit_number,cnn,streetname,cross_street_1,cross_street_2,permit_type,agent,permit_purpose,approved_date,status,permit_start_date,permit_end_date,latitude,longitude,analysis_neighborhood,data_as_of';
-  try{
+/* Feeds with one row per work day: fold the rows into one entry with its next (or last) date. */
+function firstPt(g){let c=g&&g.coordinates;while(Array.isArray(c)&&Array.isArray(c[0]))c=c[0];return Array.isArray(c)&&c.length>1?{lat:+c[1],lon:+c[0]}:{lat:null,lon:null}}
+function occurrences(m,id,base,s,e){
+  let p=m.get(id); if(!p){p={...base,id,occ:[],blocks:[],keys:new Set()};m.set(id,p)}
+  if(s&&!p.occ.some(o=>+o[0]===+s&&+o[1]===+(e||s)))p.occ.push([s,e||s]); return p}
+function settle(p){
+  const today=sod(new Date());
+  const up=p.occ.filter(o=>o[1]>=today).sort((a,b)=>a[0]-b[0]), all=[...p.occ].sort((a,b)=>a[0]-b[0]);
+  p.start=(up[0]||all[all.length-1]||[null])[0]; p.end=all.length?new Date(Math.max(...all.map(o=>+o[1]))):null;
+  p.dates=new Set(p.occ.map(o=>+sod(o[0]))).size; delete p.occ; delete p.keys; return p}
+function timeLabel(p,live){
+  const now=new Date();
+  if(!p.end||p.end<sod(now))return ['Ended',true];
+  if(p.start&&p.start<=now)return [live||'Underway',false];
+  return [live||'Upcoming',false]}
+
+const LOAD={
+  async dpw(win,o){
+    const c=CITIES[$('city').value], co=o.co, focus=o.focus;
+    const since=iso(new Date(Date.now()-win*DAY)), pendSince=iso(new Date(Date.now()-180*DAY));
+    const who=co&&co!=='*'?`agent = ${q(co)} AND `:'';
+    const typ=(focus!=='all'||!who)?`permit_type in(${DIG.map(q).join(',')}) AND `:'';
+    const sel='permit_number,cnn,streetname,cross_street_1,cross_street_2,permit_type,agent,permit_purpose,approved_date,status,permit_start_date,permit_end_date,latitude,longitude,analysis_neighborhood,data_as_of';
     const [a,b,x]=await Promise.all([
       soql(c.use,{$select:sel,$where:who+typ+`approved_date > ${q(since)}`,$limit:'20000',$order:'approved_date DESC'}),
       soql(c.use,{$select:sel,$where:who+typ+`status in(${PENDING.map(q).join(',')}) AND permit_start_date > ${q(pendSince)}`,$limit:'5000'}),
       soql(c.exc,{$select:'permit_number,permit_reason,utility_type',$limit:'20000'}).catch(()=>[])
     ]);
+    const reason={};for(const r of x)if(r.permit_number)reason[r.permit_number]=r;
+    const by=new Map(); let asOf=null;
+    const cl=v=>String(v||'').replace(/\s*\\+\s*/g,' / ').trim();
+    for(const r of [...a,...b]){
+      if(!r.permit_number)continue;
+      if(r.data_as_of){const d=pd(r.data_as_of);if(d&&(!asOf||d>asOf))asOf=d}
+      let p=by.get(r.permit_number);
+      if(!p){p={id:r.permit_number,type:r.permit_type||'',agent:r.agent||'',purpose:r.permit_purpose||'',status:r.status||'',
+        approved:pd(r.approved_date),start:pd(r.permit_start_date),end:pd(r.permit_end_date),blocks:[],keys:new Set(),hoods:new Set()};by.set(r.permit_number,p)}
+      const k=r.cnn||r.streetname;
+      if(!p.keys.has(k)){p.keys.add(k);p.blocks.push({s:cl(r.streetname),a:cl(r.cross_street_1),b:cl(r.cross_street_2),lat:+r.latitude||null,lon:+r.longitude||null})}
+      if(r.analysis_neighborhood)p.hoods.add(r.analysis_neighborhood);
+      const ra=pd(r.approved_date); if(ra&&(!p.approved||ra>p.approved)){p.approved=ra;p.status=r.status||p.status}
+    }
+    const rows=[...by.values()].map(p=>{
+      const e=reason[p.id]; p.reason=e?e.permit_reason||'':''; p.utype=e?e.utility_type||'':'';
+      p.hood=[...p.hoods][0]||''; delete p.keys; delete p.hoods;
+      p.paving=PAVE_REASONS.includes(p.reason)||PAVE_RE.test(p.purpose);
+      p.pending=PENDING.includes(p.status); p.done=DONE.includes(p.status); p.label=LABEL[p.status]||p.status;
+      return p}).filter(p=>focus!=='pave'||p.paving);
+    return {rows,asOf,warn:(focus==='all'&&!who)?'All street-use permits needs one company picked, so this shows digging and street work for all companies.':''};
+  },
+  async mta(win,o){
+    const since=iso(new Date(Date.now()-win*DAY)), until=iso(new Date(Date.now()+120*DAY));
+    const typ=o.kind==='all'?'':`type = 'Special Traffic Permit' AND `;
+    const rows=await soql(SF+'8x25-yybr.json',{$select:'case_num,case_name,type,status,start_dt,end_dt,street,from_st,to_st,cnn,veh_imp,info,shape,data_as_of',
+      $where:typ+`end_dt > ${q(since)} AND start_dt < ${q(until)}`,$limit:'20000',$order:'start_dt'});
+    const by=new Map(); let asOf=null;
+    for(const r of rows){
+      const id=r.case_num||r.case_name; if(!id)continue;
+      if(r.data_as_of){const d=pd(r.data_as_of);if(!asOf||d>asOf)asOf=d}
+      const info=String(r.info||'').replace(/\b(pmo?|pm#|order|wo)\s*[-#:]?\s*\d{6,}\b/gi,'').replace(/\b\d{7,}\b/g,'').replace(/\s{2,}/g,' ');
+      const p=occurrences(by,id,{type:r.type||'',agent:r.case_name||'',purpose:cap(info),status:r.status||'',reason:cap(String(r.veh_imp||'').replace(/-/g,' ')),hood:''},pd(r.start_dt),pd(r.end_dt));
+      const k=r.cnn||r.street;
+      if(!p.keys.has(k)){p.keys.add(k);p.blocks.push({s:title(r.street),a:title(r.from_st),b:title(r.to_st),...firstPt(r.shape)})}
+    }
+    const out=[...by.values()].map(p=>{settle(p);
+      const wait=MTA_WAIT.includes(p.status), [lab,done]=timeLabel(p,wait?p.status:null);
+      p.label=lab;p.pending=wait&&!done;p.done=done;p.approved=null;
+      if(p.dates>1)p.reason=(p.reason?p.reason+' · ':'')+p.dates+' dates';
+      p.ns='mta';return p});
+    return {rows:out,asOf};
+  },
+  async noise(win){
+    const since=iso(new Date(Date.now()-win*DAY)), until=iso(new Date(Date.now()+180*DAY));
+    /* The contact name and phone columns in this feed are never requested. */
+    const rows=await soql(SF+'e7pr-36bt.json',{$select:'nnp,type_of_work,start_date,end_date,start_end_time_each_day,address,analysis_neighborhood,point,data_as_of',
+      $where:`end_date >= ${q(since)} AND start_date < ${q(until)}`,$limit:'20000',$order:'start_date'});
+    const by=new Map(); let asOf=null;
+    for(const r of rows){
+      if(!r.nnp)continue;
+      if(r.data_as_of){const d=pd(r.data_as_of);if(!asOf||d>asOf)asOf=d}
+      const s=pd(r.start_date), e=pd(r.end_date); if(e)e.setHours(23,59);
+      const p=occurrences(by,r.nnp,{type:'Night noise',agent:'',purpose:cap(r.type_of_work||''),status:'',reason:r.start_end_time_each_day?'Hours '+r.start_end_time_each_day:'',hood:r.analysis_neighborhood||''},s,e);
+      const k=r.address||'';
+      if(!p.keys.has(k)){p.keys.add(k);p.blocks.push({s:r.address||'',a:'',b:'',...firstPt(r.point)})}
+    }
+    const out=[...by.values()].map(p=>{settle(p);
+      const [lab,done]=timeLabel(p);p.label=lab;p.done=done;p.pending=false;p.approved=null;
+      if(p.dates>1)p.reason=(p.reason?p.reason+' · ':'')+p.dates+' dates';
+      p.ns='noise';return p});
+    return {rows:out,asOf};
+  },
+  async ct(win){
+    const r=await fetch('https://cwwp2.dot.ca.gov/data/d4/lcs/lcsStatusD04.json',{credentials:'omit'});
+    if(!r.ok)throw new Error('the Caltrans feed answered '+r.status);
+    const j=await r.json(), since=new Date(Date.now()-win*DAY);
+    const by=new Map(); let asOf=null;
+    const ep=v=>v?new Date(+v*1000):null, yes=v=>String(v)==='true';
+    for(const w of j.data||[]){
+      const x=w.lcs; if(!x)continue; const b=x.location&&x.location.begin, e=x.location&&x.location.end, c=x.closure||{};
+      if(!b||b.beginCounty!=='San Francisco')continue;
+      const ts=ep(x.recordTimestamp&&x.recordTimestamp.recordEpoch); if(ts&&(!asOf||ts>asOf))asOf=ts;
+      const t=c.closureTimestamp||{}, s=ep(t.closureStartEpoch), en=yes(t.isClosureEndIndefinite)?null:ep(t.closureEndEpoch);
+      if(en&&en<since)continue;
+      const lanes=/^all$/i.test(c.lanesClosed||'')?'All lanes':c.lanesClosed&&c.totalExistingLanes?`${c.lanesClosed} of ${c.totalExistingLanes} lanes`:'';
+      const p=occurrences(by,c.closureID||x.index,{type:(c.typeOfClosure||'Lane')+' closure',agent:'',purpose:[c.typeOfWork,c.facility&&c.facility!=='Mainline'?c.facility:''].filter(Boolean).join(' · '),
+        reason:[lanes,(t.closureStartTime||'').slice(0,5)+(t.closureEndTime?'–'+t.closureEndTime.slice(0,5):'')].filter(Boolean).join(' · '),hood:'',
+        cancel:yes(c.code1022&&c.code1022.isCode1022),inplace:yes(c.code1097&&c.code1097.isCode1097),reopen:yes(c.code1098&&c.code1098.isCode1098)},s,en||s);
+      const k=b.beginRoute+(x.location.travelFlowDirection||'');
+      if(!p.keys.has(k)){p.keys.add(k);p.blocks.push({s:[b.beginRoute,x.location.travelFlowDirection].filter(Boolean).join(' '),a:b.beginLocationName||'',b:e&&e.endLocationName!==b.beginLocationName?e.endLocationName||'':'',lat:+b.beginLatitude||null,lon:+b.beginLongitude||null})}
+    }
+    const out=[...by.values()].map(p=>{settle(p);
+      let [lab,done]=timeLabel(p);
+      if(p.cancel){lab='Cancelled';done=true}else if(p.reopen&&done){lab='Reopened'}else if(p.inplace&&!done){lab='Closure in place'}
+      p.label=lab;p.done=done;p.pending=false;p.approved=null;delete p.cancel;delete p.inplace;delete p.reopen;
+      p.ns='ct';return p});
+    return {rows:out,asOf};
+  },
+  /* All agencies: every live feed with its default kind; one feed failing doesn't hide the rest. */
+  async all(win){
+    const ks=Object.keys(AGENCIES);
+    const res=await Promise.allSettled(ks.map(k=>LOAD[k](win,{co:'*',focus:'dig',kind:'stp'})));
+    let rows=[],asOf=null;const bad=[];
+    res.forEach((r,i)=>{if(r.status!=='fulfilled'){bad.push(AGENCIES[ks[i]].short);return}
+      r.value.rows.forEach(p=>{p.src=AGENCIES[ks[i]].short;rows.push(p)});
+      if(r.value.asOf&&(!asOf||r.value.asOf>asOf))asOf=r.value.asOf});
+    if(bad.length===ks.length)throw new Error('no feed answered');
+    return {rows,asOf,warn:bad.length?'Could not reach '+bad.join(' and ')+' just now; showing the rest.':''};
+  }
+};
+
+function setupAgency(){
+  const a=A(), dpw=ag()==='dpw';
+  $('coWrap').hidden=!dpw; $('focusWrap').hidden=!dpw; $('kindWrap').hidden=!a.kinds;
+  if(a.kinds){const want=(prefs.kinds||{})[ag()]||a.kinds[0][0];
+    $('kind').innerHTML=a.kinds.map(k=>`<option value="${k[0]}">${esc(k[1])}</option>`).join('');
+    $('kind').value=a.kinds.some(k=>k[0]===want)?want:a.kinds[0][0]}
+  $('winLbl').textContent=a.approval?'Approved in the last':'Include dates from the last';
+  $('title').textContent=dpw&&$('focus').value==='pave'?'Paving permit dashboard':'Street permit dashboard';
+  $('anote').textContent=a.note; $('credit').innerHTML=a.credit;
+  $('hPave').hidden=!dpw; $('hNotice').hidden=!a.approval; $('hWait').hidden=!a.pending;
+  [...$('sort').options].forEach(o=>{if(o.value==='approved'||o.value==='notice')o.hidden=!a.approval});
+  if(!a.approval&&['approved','notice'].includes($('sort').value))$('sort').value='start';
+}
+
+async function load(){
+  const id=++loadId, a=ag(), win=+$('win').value;
+  setupAgency(); savePrefs();
+  $('status').className='status';$('status').textContent='Loading from the public data feed…';
+  try{
+    if((a==='dpw'||a==='all')&&!coLoaded){await loadCompanies().catch(()=>{});coLoaded=true}
+    const {rows,asOf,warn}=await LOAD[a](win,{co:$('co').value,focus:$('focus').value,kind:$('kind').value});
     if(id!==loadId)return;
-    build([...a,...b],x,focus);
-    $('status').textContent=(focus==='all'&&!who)?'All street-use permits needs one company picked, so this shows digging and street work for all companies.':'';
+    finish(rows,asOf);
+    $('status').textContent=warn||'';
   }catch(e){
     if(id!==loadId)return;
     $('status').className='status err';
-    $('status').textContent='Could not reach the city data portal just now ('+e.message+'). Try again in a minute.';
+    $('status').textContent='Could not reach the public data feed just now ('+e.message+'). Try again in a minute.';
     permits=[];render();
   }
 }
 
-function build(rows,exc,focus){
-  const reason={};for(const r of exc)if(r.permit_number)reason[r.permit_number]=r;
-  const by=new Map(); let asOf=null;
-  const cl=v=>String(v||'').replace(/\s*\\+\s*/g,' / ').trim();
-  for(const r of rows){
-    if(!r.permit_number)continue;
-    if(r.data_as_of){const d=pd(r.data_as_of);if(d&&(!asOf||d>asOf))asOf=d}
-    let p=by.get(r.permit_number);
-    if(!p){p={id:r.permit_number,type:r.permit_type||'',agent:r.agent||'',purpose:r.permit_purpose||'',status:r.status||'',
-      approved:pd(r.approved_date),start:pd(r.permit_start_date),end:pd(r.permit_end_date),blocks:[],keys:new Set(),hoods:new Set()};by.set(r.permit_number,p)}
-    const k=r.cnn||r.streetname;
-    if(!p.keys.has(k)){p.keys.add(k);p.blocks.push({s:cl(r.streetname),a:cl(r.cross_street_1),b:cl(r.cross_street_2),lat:+r.latitude||null,lon:+r.longitude||null})}
-    if(r.analysis_neighborhood)p.hoods.add(r.analysis_neighborhood);
-    const ra=pd(r.approved_date); if(ra&&(!p.approved||ra>p.approved)){p.approved=ra;p.status=r.status||p.status}
-  }
+let agentN={};
+function finish(rows,asOf){
   const now=Date.now(), today=sod(new Date());
-  permits=[...by.values()].map(p=>{
-    const e=reason[p.id]; p.reason=e?e.permit_reason||'':''; p.utype=e?e.utility_type||'':'';
-    p.hood=[...p.hoods][0]||''; delete p.keys;
-    p.paving=PAVE_REASONS.includes(p.reason)||PAVE_RE.test(p.purpose);
-    p.pending=PENDING.includes(p.status); p.done=DONE.includes(p.status);
+  agentN={};for(const p of rows)if(p.ns&&p.agent)agentN[p.agent]=(agentN[p.agent]||0)+1;
+  permits=rows.map(p=>{
+    p.reason=p.reason||''; p.utype=p.utype||''; p.hood=p.hood||''; p.paving=!!p.paving;
     p.notice=(p.approved&&p.start)?days(p.approved,p.start):null;
     p.soon=!p.done&&p.start&&p.start>=today&&p.start<=new Date(+today+7*DAY);
     p.ending=!p.done&&!p.pending&&p.end&&p.end>=today&&p.end<=new Date(+today+7*DAY);
@@ -315,32 +491,36 @@ function build(rows,exc,focus){
     if(!(k in seen))seen[k]=firstVisit?0:now;
     p.isNew=seen[k]>0&&now-seen[k]<DAY;
     const pt=p.blocks.find(b=>b.lat&&b.lon);p.lat=pt?pt.lat:null;p.lon=pt?pt.lon:null;
-    return p}).filter(p=>focus!=='pave'||p.paving);
+    return p});
   store.set('seen',seen);
-  $('fresh').textContent=`${CITIES[$('city').value].name} · city data as of ${asOf?fmtT(asOf):'today'} · loaded ${fmtT(new Date())}`;
+  $('fresh').textContent=`${CITIES[$('city').value].name} · ${A().short} · ${ag()==='all'?'newest feed update':'data as of'} ${asOf?fmtT(asOf):'today'} · loaded ${fmtT(new Date())}`;
   fillFilters();render();
 }
+/* Company names show only when they recur (3 or more), so one-off names of people stay off the cards. */
+const showAgent=p=>p.agent&&(p.ns?agentN[p.agent]>=3:known.has(p.agent));
 
 function opts(id,vals,all){const s=$(id),want=s.value||prefs[id]||'';s.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
   s.value=vals.includes(want)?want:''}
+const whyOf=p=>p.ns?(p.purpose||p.type):(p.reason||p.type);
 function fillFilters(){
   const cnt=f=>{const m={};for(const p of permits){const v=f(p);if(v)m[v]=(m[v]||0)+1}return Object.keys(m).sort((a,b)=>m[b]-m[a])};
-  opts('st',cnt(p=>LABEL[p.status]||p.status),'Any status');
-  opts('hood',cnt(p=>p.hood).sort(),'Any neighborhood');
-  opts('why',cnt(p=>p.reason||p.type).slice(0,60),'Any purpose');
+  opts('st',cnt(p=>p.label),'Any status');
+  const hoods=cnt(p=>p.hood).sort(); opts('hood',hoods,'Any neighborhood'); $('hood').parentNode.hidden=!hoods.length;
+  opts('why',cnt(whyOf).slice(0,60),'Any purpose');
 }
 
 const VIEWS=[
-  ['all','All permits',p=>true],
+  ['all','All',p=>true],
   ['soon','Work may start in the next 7 days',p=>p.soon,'hot'],
-  ['wait','Not yet approved',p=>p.pending],
-  ['fresh','Approved in the last 3 days',p=>p.fresh],
+  ['wait','Not yet approved',p=>p.pending,'','pending'],
+  ['fresh','Approved in the last 3 days',p=>p.fresh,'','approval'],
   ['new','New since your last visit',p=>p.isNew,'hot'],
   ['saved','Saved on this device',p=>!!saved[keyOf(p)]]
 ];
+const views=()=>VIEWS.filter(v=>!v[4]||A()[v[4]]);
 function filtered(){
   const vf=(VIEWS.find(v=>v[0]===view)||VIEWS[0])[2], s=$('q').value.trim().toLowerCase(), st=$('st').value, hd=$('hood').value, wy=$('why').value;
-  let out=permits.filter(p=>vf(p)&&(!st||(LABEL[p.status]||p.status)===st)&&(!hd||p.hood===hd)&&(!wy||(p.reason||p.type)===wy)&&
+  let out=permits.filter(p=>vf(p)&&(!st||p.label===st)&&(!hd||p.hood===hd)&&(!wy||whyOf(p)===wy)&&
     (!s||[p.id,p.purpose,p.reason,p.agent,...p.blocks.map(b=>b.s+' '+b.a+' '+b.b)].join(' ').toLowerCase().includes(s)));
   const srt=$('sort').value, far=8.64e15, t=+sod(new Date());
   out.sort(srt==='approved'?(a,b)=>(b.approved||0)-(a.approved||0):srt==='notice'?(a,b)=>(a.notice??1e9)-(b.notice??1e9):
@@ -350,45 +530,56 @@ function filtered(){
 }
 
 function render(){
-  if(!VIEWS.some(v=>v[0]===view))view='all';
-  const co=$('co').value, name=co&&co!=='*'?co:'all companies', kind=FOCUS[$('focus').value];
-  const n=Object.fromEntries(VIEWS.map(v=>[v[0],permits.filter(v[2]).length]));
-  $('kpis').innerHTML=VIEWS.slice(1).map(v=>`<button type="button" class="kpi ${n[v[0]]&&v[3]?'hot':''}" data-v="${v[0]}" aria-pressed="${view===v[0]}"><b>${n[v[0]]}</b><span>${esc(v[1])}</span></button>`).join('');
-  $('headline').textContent=permits.length?`${n.soon} ${kind} permit${n.soon===1?'':'s'} for ${name} may start work in the next 7 days, and ${n.wait} ${n.wait===1?'is':'are'} not approved yet.`:'';
+  if(!views().some(v=>v[0]===view))view='all';
+  const a=A(), dpw=ag()==='dpw', co=$('co').value;
+  const name=dpw?(co&&co!=='*'?co:'all companies'):a.short;
+  const pl=n=>{const w=dpw?FOCUS[$('focus').value]+' permit':a.word;return n===1?w:(a.words&&!dpw?a.words:w+'s')};
+  const vs=views(), n=Object.fromEntries(VIEWS.map(v=>[v[0],permits.filter(v[2]).length]));
+  $('kpis').innerHTML=vs.slice(1).map(v=>`<button type="button" class="kpi ${n[v[0]]&&v[3]?'hot':''}" data-v="${v[0]}" aria-pressed="${view===v[0]}"><b>${n[v[0]]}</b><span>${esc(v[1])}</span></button>`).join('');
+  $('headline').textContent=permits.length?`${n.soon} ${pl(n.soon)} for ${name} may start work in the next 7 days`+(a.pending?`, and ${n.wait} ${n.wait===1?'is':'are'} not approved yet.`:'.'):'';
   const list=filtered();
-  $('count').textContent=`${list.length} of ${permits.length} permits · ${(VIEWS.find(v=>v[0]===view)||VIEWS[0])[1]}`;
+  $('count').textContent=`${list.length} of ${permits.length} ${pl(permits.length).replace(/^(paving|digging|street-use) /,'')} · ${view==='all'?'All':(VIEWS.find(v=>v[0]===view)||VIEWS[0])[1]}`;
   const show=list.slice(0,300);
   $('list').innerHTML=show.length?show.map(card).join('')+(list.length>300?`<div class="empty">Showing the first 300. Narrow the filters to see the rest.</div>`:''):
-    `<div class="empty">${permits.length?'No permits match these filters.':'No permits loaded.'}</div>`;
+    `<div class="empty">${permits.length?'Nothing matches these filters.':'Nothing loaded.'}</div>`;
   drawMap(list);stats();
 }
 function card(p){
   const on=!!saved[keyOf(p)], b=p.blocks[0]||{s:''};
   const where=(b.s||'Street not listed')+(b.a?' at '+b.a:'')+(b.b?' to '+b.b:'');
   const cls=p.pending?'k-wait':p.soon?'k-soon':p.done?'k-done':'';
-  return `<article class="p ${cls}" data-id="${esc(p.id)}">
+  const ap=!p.ns;
+  const d1=ap?['Approved',fmt(p.approved)]:['Ends',fmt(p.end)];
+  const d3=ap?['City notice',p.notice==null?'–':p.notice+' day'+(Math.abs(p.notice)===1?'':'s')]:['Dates',p.dates?(p.dates>1?p.dates+' dates':'1 date'):'–'];
+  return `<article class="p ${cls}" data-id="${esc(keyOf(p))}">
   <h3>${esc(where)}${p.blocks.length>1?` <span class="count">+${p.blocks.length-1} more block${p.blocks.length>2?'s':''}</span>`:''}</h3>
-  <div class="meta"><span>${esc(p.id)}</span><span>${esc(p.hood)}</span>${$('co').value==='*'&&known.has(p.agent)?`<span>${esc(p.agent)}</span>`:''}</div>
+  <div class="meta"><span>${esc(p.id)}</span>${p.hood?`<span>${esc(p.hood)}</span>`:''}${(ag()!=='dpw'||$('co').value==='*')&&showAgent(p)?`<span>${esc(p.agent)}</span>`:''}</div>
   <div style="margin-top:6px;font-size:14.5px">${esc(p.reason?p.reason+' · ':'')}${esc(short(p.purpose||p.type))}${p.utype?` <span class="count">(${esc(p.utype.replace(':',', '))})</span>`:''}</div>
-  <div class="dates"><div><span>Approved</span>${fmt(p.approved)}</div><div><span>Work may start</span>${fmt(p.start)}</div><div><span>City notice</span>${p.notice==null?'–':p.notice+' day'+(Math.abs(p.notice)===1?'':'s')}</div></div>
-  <div><span class="chip">${esc(LABEL[p.status]||p.status)}</span> <span class="chip">${esc(p.type)}</span>${p.paving?' <span class="chip pave">Paving</span>':''}${p.isNew?' <span class="chip new">New</span>':''}</div>
+  <div class="dates"><div><span>${d1[0]}</span>${d1[1]}</div><div><span>${ap?'Work may start':'Next or last start'}</span>${fmt(p.start)}</div><div><span>${d3[0]}</span>${d3[1]}</div></div>
+  <div>${p.src?`<span class="chip">${esc(p.src)}</span> `:''}<span class="chip">${esc(p.label)}</span> <span class="chip">${esc(p.type)}</span>${p.paving?' <span class="chip pave">Paving</span>':''}${p.isNew?' <span class="chip new">New</span>':''}</div>
   <div class="acts"><button type="button" data-a="save" aria-pressed="${on}">${on?'Saved':'Save'}</button>${p.lat?'<button type="button" data-a="map">Show on map</button>':''}<button type="button" data-a="copy">Copy summary</button></div>
 </article>`}
 const short=t=>t.length>170?t.slice(0,165).replace(/\s+\S*$/,'')+'…':t;
 
 function stats(){
-  const ap=permits.filter(p=>p.notice!=null&&!p.pending&&p.notice>=0&&p.notice<400);
-  const mn=median(ap.map(p=>p.notice)), tight=ap.filter(p=>p.notice<=3).length;
-  $('stats').innerHTML=[
-    [mn==null?'–':mn+' d','Typical city notice, approval to start'],
-    [ap.length?Math.round(100*tight/ap.length)+'%':'–','Approved 3 days or less before work may start'],
-    [String(permits.filter(p=>p.ending).length),'Work windows ending in the next 7 days'],
-    [String(permits.filter(p=>saved[keyOf(p)]).length),'Saved on this device']
-  ].map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
+  const a=A();
+  const sv=String(permits.filter(p=>saved[keyOf(p)]).length);
+  let rows;
+  if(a.approval){
+    const ap=permits.filter(p=>p.notice!=null&&!p.pending&&p.notice>=0&&p.notice<400);
+    const mn=median(ap.map(p=>p.notice)), tight=ap.filter(p=>p.notice<=3).length;
+    rows=[[mn==null?'–':mn+' d','Typical city notice, approval to start'],
+      [ap.length?Math.round(100*tight/ap.length)+'%':'–','Approved 3 days or less before work may start'],
+      [String(permits.filter(p=>p.ending).length),'Work windows ending in the next 7 days'],[sv,'Saved on this device']];
+  }else rows=[[String(permits.filter(p=>!p.done&&p.start&&p.start<=new Date()).length),'Underway now'],
+      [String(permits.filter(p=>!p.done&&p.start&&p.start>sod(new Date())).length),'Starting later'],
+      [String(permits.filter(p=>p.ending).length),'Ending in the next 7 days'],[sv,'Saved on this device']];
+  $('stats').innerHTML=rows.map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
   const wk=[];const t=sod(new Date());const mon=new Date(+t-((t.getDay()+6)%7)*DAY);
-  for(let i=7;i>=0;i--){const a=new Date(+mon-i*7*DAY),b=new Date(+a+7*DAY);wk.push([a,permits.filter(p=>p.approved&&p.approved>=a&&p.approved<b).length])}
+  const dt=p=>a.approval?p.approved:p.start, from=a.approval?7:4, to=a.approval?0:-3;
+  for(let i=from;i>=to;i--){const s=new Date(+mon-i*7*DAY),e=new Date(+s+7*DAY);wk.push([s,permits.filter(p=>dt(p)&&dt(p)>=s&&dt(p)<e).length])}
   const mx=Math.max(1,...wk.map(w=>w[1]));
-  $('weeks').innerHTML='<div class="count" style="margin-bottom:2px">Permits approved per week</div>'+wk.map(w=>`<div class="row"><span>${fmt(w[0])}</span><i style="width:${(100*w[1]/mx).toFixed(1)}%"></i><em>${w[1]}</em></div>`).join('');
+  $('weeks').innerHTML=`<div class="count" style="margin-bottom:2px">${a.approval?'Permits approved per week':'By week of the next or last start'}</div>`+wk.map(w=>`<div class="row"><span>${w[0].toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><i style="width:${(100*w[1]/mx).toFixed(1)}%"></i><em>${w[1]}</em></div>`).join('');
 }
 
 function drawMap(list){
@@ -405,32 +596,38 @@ function drawMap(list){
     const mk=L.circleMarker([p.lat,p.lon],{radius:p.soon?8:6,color:'#0c1111',weight:1.5,fillColor:col,fillOpacity:.95});
     const el=document.createElement('div');
     const t=document.createElement('b');t.textContent=(p.blocks[0]?.s||'')+(p.blocks[0]?.a?' at '+p.blocks[0].a:'');el.appendChild(t);
-    const d=document.createElement('div');d.textContent=`${p.id} · ${LABEL[p.status]||p.status} · starts ${fmt(p.start)}`;el.appendChild(d);
-    const r=document.createElement('div');r.textContent=p.reason||short(p.purpose);el.appendChild(r);
+    const d=document.createElement('div');d.textContent=`${p.id} · ${p.label} · starts ${fmt(p.start)}`;el.appendChild(d);
+    const r=document.createElement('div');r.textContent=p.ns?short(p.purpose||p.reason||''):(p.reason||short(p.purpose));el.appendChild(r);
     mk.bindPopup(el);p._mk=mk;layer.addLayer(mk)}
 }
 
 $('list').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;const id=b.closest('article').dataset.id;const p=permits.find(x=>x.id===id);if(!p)return;
+  const b=e.target.closest('button');if(!b)return;const id=b.closest('article').dataset.id;const p=permits.find(x=>keyOf(x)===id);if(!p)return;
   if(b.dataset.a==='save'){const k=keyOf(p);if(saved[k])delete saved[k];else saved[k]={at:new Date().toISOString()};store.set('saved',saved);render()}
   if(b.dataset.a==='map'&&p.lat){if(!mapOn){mapOn=true;savePrefs();render()}map.setView([p.lat,p.lon],17);p._mk&&p._mk.openPopup();$('map').scrollIntoView({behavior:'smooth',block:'center'})}
-  if(b.dataset.a==='copy'){const t=`${p.id}: ${p.blocks.map(x=>x.s+(x.a?' at '+x.a:'')).join('; ')} (${p.hood}). ${p.reason?p.reason+'. ':''}${p.purpose}. Status ${LABEL[p.status]||p.status}. Approved ${fmt(p.approved)}, work may start ${fmt(p.start)}, ends ${fmt(p.end)}.`;
+  if(b.dataset.a==='copy'){const t=`${p.id}: ${p.blocks.map(x=>x.s+(x.a?' at '+x.a:'')).join('; ')}${p.hood?' ('+p.hood+')':''}. ${p.reason?p.reason+'. ':''}${p.purpose}. Status ${p.label}. ${p.approved?'Approved '+fmt(p.approved)+', work may start':'Starts'} ${fmt(p.start)}, ends ${fmt(p.end)}. Source: ${p.src||A().short}.`;
     navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy summary',1500)},()=>{b.textContent='Copy failed'})}
 });
 $('kpis').addEventListener('click',e=>{const b=e.target.closest('.kpi');if(!b)return;view=view===b.dataset.v?'all':b.dataset.v;savePrefs();render()});
 ['q','st','hood','why','sort'].forEach(id=>$(id).addEventListener(id==='q'?'input':'change',()=>{savePrefs();render()}));
 $('reset').addEventListener('click',()=>{['q','st','hood','why'].forEach(id=>$(id).value='');view='all';savePrefs();render()});
 $('showMap').addEventListener('click',()=>{mapOn=!mapOn;savePrefs();render()});
-['co','focus','win'].forEach(id=>$(id).addEventListener('change',()=>{view='all';load()}));
-$('city').addEventListener('change',async()=>{await loadCompanies();load()});
+['co','focus','win','kind'].forEach(id=>$(id).addEventListener('change',()=>{view='all';load()}));
+$('agency').addEventListener('change',()=>{view='all';['q','st','hood','why'].forEach(id=>$(id).value='');prefs.st=prefs.hood=prefs.why=prefs.q='';load()});
+$('city').addEventListener('change',()=>{coLoaded=false;load()});
 $('seen').addEventListener('click',()=>{for(const k in seen)seen[k]=0;store.set('seen',seen);permits.forEach(p=>p.isNew=false);render()});
 $('forget').addEventListener('click',()=>{store.clear();location.replace(location.pathname)});
 
+/* Agency picker: All agencies, then the live feeds, then agencies with no public feed found (shown, not selectable). */
+$('agency').innerHTML='<option value="all">All agencies</option><optgroup label="Live public data">'+Object.entries(AGENCIES).map(([k,a])=>`<option value="${k}">${esc(a.name)}</option>`).join('')+'</optgroup>'+
+  '<optgroup label="No public feed found">'+NOFEED.map(n=>`<option disabled>${esc(n[0])}</option>`).join('')+'</optgroup>';
+$('others').innerHTML=NOFEED.map(n=>`<li><b>${esc(n[0])}.</b> ${esc(n[1])}${n[2]?` <a href="${esc(n[2])}" rel="noopener">Permit info</a>`:''}</li>`).join('');
 if(CITIES[prefs.city])$('city').value=prefs.city;
+$('agency').value=prefs.agency==='all'||AGENCIES[prefs.agency]?prefs.agency:'all';
 $('focus').value=FOCUS[prefs.focus]?prefs.focus:'pave';
 $('win').value=['30','60','90','180'].includes(String(prefs.win))?String(prefs.win):'60';
 $('sort').value=prefs.sort||'start';$('q').value=prefs.q||'';
-loadCompanies().then(load).catch(()=>{$('status').className='status err';$('status').textContent='Could not reach the city data portal just now. Try again in a minute.'});
+load();
 }
 </script>
 </body>
