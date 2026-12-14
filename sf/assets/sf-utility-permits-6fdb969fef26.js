@@ -31,6 +31,10 @@ export function installUtilityPermits(host            , locate                  
     '<button type="button" class="sf-utility-nearby">Show nearby street permits</button>' +
     '<small><a>Utility Excavation</a> · <a>Street-Use Permits</a></small></div>';
   host.append(panel);
+  const dashboard=document.createElement('a');
+  dashboard.className='sf-permits-link';dashboard.href='/sf/permits/';
+  dashboard.textContent='Open the paving permit dashboard \u2192';
+  host.append(dashboard);
   panel.querySelectorAll('a').forEach((a,i)=>{a.href=[utilitySource,streetSource][i];a.target='_blank';a.rel='noopener noreferrer';});
   const companies=panel.querySelector                   ('select[name=company]') ;
   const reasons=panel.querySelector                   ('select[name=reason]') ;
