@@ -274,7 +274,7 @@ const A=()=>ag()==='all'?ALL:AGENCIES[ag()];
 
 function savePrefs(){
   const cv=$('co').value, keepCo=cv==='*'&&prefs.co&&prefs.co!=='*'&&!coLoaded;
-  prefs={...prefs,city:$('city').value,agency:ag(),co:keepCo?prefs.co:cv,focus:$('focus').value,win:$('win').value,q:$('q').value,st:$('st').value,
+  prefs={...prefs,city:$('city').value,agency:ag(),co:keepCo||coMode!=='dpw'?prefs.co:cv,focus:$('focus').value,win:$('win').value,q:$('q').value,st:$('st').value,
     hood:$('hood').value,why:$('why').value,sort:$('sort').value,view,mapOn};
   if(A().kinds)prefs.kinds={...(prefs.kinds||{}),[ag()]:$('kind').value};
   store.set('prefs',prefs);
@@ -409,7 +409,8 @@ const LOAD={
 
 function setupAgency(){
   const a=A(), dpw=ag()==='dpw';
-  $('co').disabled=$('focus').disabled=!pw(); $('coHint').hidden=$('focusHint').hidden=pw(); $('kindWrap').hidden=!a.kinds;
+  $('co').disabled=ag()==='ct'; $('coHint').hidden=ag()!=='ct'; $('coHint').textContent='Caltrans closures carry no company names. Pick another agency to filter by company.';
+  $('focus').disabled=!pw(); $('focusHint').hidden=pw(); $('kindWrap').hidden=!a.kinds;
   if(a.kinds){const want=(prefs.kinds||{})[ag()]||a.kinds[0][0];
     $('kind').innerHTML=a.kinds.map(k=>`<option value="${k[0]}">${esc(k[1])}</option>`).join('');
     $('kind').value=a.kinds.some(k=>k[0]===want)?want:a.kinds[0][0]}
@@ -421,17 +422,37 @@ function setupAgency(){
   if(!a.approval&&['approved','notice'].includes($('sort').value))$('sort').value='start';
 }
 
+/* The Company list follows the agency: Public Works companies for All agencies and Public Works,
+   SFMTA case names seen three or more times for SFMTA, and nothing for Caltrans (its feed has no company names). */
+let coMode='dpw';
+function coFor(a,blank){
+  const m=a==='mta'?'mta':a==='ct'?'none':'dpw';
+  if(m===coMode)return;
+  if(coMode==='mta'||m!=='dpw'){$('co').innerHTML=blank;coLoaded=false}
+  if(m==='mta'&&prefs.mtaCo&&prefs.mtaCo!=='*'){const o=document.createElement('option');o.value=o.textContent=prefs.mtaCo;$('co').appendChild(o);$('co').value=prefs.mtaCo}
+  coMode=m;
+}
+function mtaCompanies(rows){
+  const n={};for(const p of rows)if(p.agent)n[p.agent]=(n[p.agent]||0)+1;
+  const names=Object.keys(n).filter(k=>n[k]>=3).sort((x,y)=>n[y]-n[x]||x.localeCompare(y));
+  const sel=$('co'), want=prefs.mtaCo||'*';
+  sel.innerHTML='<option value="*">All companies</option>'+names.map(k=>`<option value="${esc(k)}">${esc(k)} (${n[k]})</option>`).join('');
+  sel.value=names.includes(want)?want:'*';
+  return sel.value==='*'?rows:rows.filter(p=>p.agent===sel.value);
+}
 async function load(){
   const id=++loadId, a=ag(), win=+$('win').value;
+  if(a==='mta'&&coMode==='mta')prefs.mtaCo=$('co').value;
+  coFor(a,'<option value="*">All companies</option>');
   setupAgency();
   $('status').className='status';$('status').textContent='Loading from the public data feed…';
   try{
     if((a==='dpw'||a==='all')&&!coLoaded)await loadCompanies().then(()=>{coLoaded=true},()=>{});
     if(id!==loadId)return;
     savePrefs();
-    const {rows,asOf,warn}=await LOAD[a](win,{co:$('co').value,focus:$('focus').value,kind:$('kind').value});
+    const {rows,asOf,warn}=await LOAD[a](win,{co:a==='mta'?'*':$('co').value,focus:$('focus').value,kind:$('kind').value});
     if(id!==loadId)return;
-    finish(rows,asOf);
+    finish(a==='mta'?mtaCompanies(rows):rows,asOf);
     $('status').textContent=warn||'';
   }catch(e){
     if(id!==loadId)return;
@@ -496,7 +517,7 @@ function filtered(){
 function render(){
   if(!views().some(v=>v[0]===view))view='all';
   const a=A(), dpw=ag()==='dpw', co=$('co').value;
-  const picked=pw()&&co&&co!=='*', name=picked?co:dpw?'all companies':a.short;
+  const picked=(pw()||ag()==='mta')&&co&&co!=='*', name=picked?co:dpw?'all companies':a.short;
   const pl=n=>{const w=dpw?FOCUS[$('focus').value]+' permit':a.word;return n===1?w:(a.words&&!dpw?a.words:w+'s')};
   const vs=views(), n=Object.fromEntries(VIEWS.map(v=>[v[0],permits.filter(v[2]).length]));
   $('kpis').innerHTML=vs.slice(1).map(v=>`<button type="button" class="kpi ${n[v[0]]&&v[3]?'hot':''}" data-v="${v[0]}" aria-pressed="${view===v[0]}"><b>${n[v[0]]}</b><span>${esc(v[1])}</span></button>`).join('');
@@ -517,7 +538,7 @@ function card(p){
   const d3=ap?['City notice',p.notice==null?'–':p.notice+' day'+(Math.abs(p.notice)===1?'':'s')]:['Dates',p.dates?(p.dates>1?p.dates+' dates':'1 date'):'–'];
   return `<article class="p ${cls}" data-id="${esc(keyOf(p))}">
   <h3>${esc(where)}${p.blocks.length>1?` <span class="count">+${p.blocks.length-1} more block${p.blocks.length>2?'s':''}</span>`:''}</h3>
-  <div class="meta"><span>${esc(p.id)}</span>${p.hood?`<span>${esc(p.hood)}</span>`:''}${(ag()!=='dpw'||$('co').value==='*')&&showAgent(p)?`<span>${esc(p.agent)}</span>`:''}</div>
+  <div class="meta"><span>${esc(p.id)}</span>${p.hood?`<span>${esc(p.hood)}</span>`:''}${(!['dpw','mta'].includes(ag())||$('co').value==='*')&&showAgent(p)?`<span>${esc(p.agent)}</span>`:''}</div>
   <div style="margin-top:6px;font-size:14.5px">${esc(p.reason?p.reason+' · ':'')}${esc(short(p.purpose||p.type))}${p.utype?` <span class="count">(${esc(p.utype.replace(':',', '))})</span>`:''}</div>
   <div class="dates"><div><span>${d1[0]}</span>${d1[1]}</div><div><span>${ap?'Work may start':'Next or last start'}</span>${fmt(p.start)}</div><div><span>${d3[0]}</span>${d3[1]}</div></div>
   <div>${p.src?`<span class="chip">${esc(p.src)}</span> `:''}<span class="chip">${esc(p.label)}</span> <span class="chip">${esc(p.type)}</span>${p.paving?' <span class="chip pave">Paving</span>':''}${p.isNew?' <span class="chip new">New</span>':''}</div>
