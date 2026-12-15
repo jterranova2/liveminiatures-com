@@ -32,8 +32,8 @@ export function installUtilityPermits(host            , locate                  
     '<small><a>Utility Excavation</a> · <a>Street-Use Permits</a></small></div>';
   host.append(panel);
   const dashboard=document.createElement('a');
-  dashboard.className='sf-permits-link';dashboard.href='/sf/permits/';
-  dashboard.textContent='Open the paving permit dashboard \u2192';
+  dashboard.className='sf-permits-link';dashboard.href='https://www.justinterranova.com/permit-watch/';
+  dashboard.textContent='Open the street permit tracker \u2192';
   host.append(dashboard);
   panel.querySelectorAll('a').forEach((a,i)=>{a.href=[utilitySource,streetSource][i];a.target='_blank';a.rel='noopener noreferrer';});
   const companies=panel.querySelector                   ('select[name=company]') ;

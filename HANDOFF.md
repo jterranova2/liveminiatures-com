@@ -1,3 +1,12 @@
+## Dec 15 PT - Permit tracker moves to justinterranova.com (owner: Claude, Justin's call by voice)
+
+Justin: keep the permit tools on the SF map, "Don't remove it. Just have it take people to just to the justinterranova.com link." The one home for the street permit tracker is now https://www.justinterranova.com/permit-watch/.
+
+- **SF map:** unchanged except the permit card link. In `sf/assets/sf-utility-permits-6fdb969fef26.js` (built-file edit), `.sf-permits-link` now reads "Open the street permit tracker →" and goes to justinterranova.com/permit-watch/. **Port to the SF source** (`sf-canonical`, `src/sf-utility-permits.ts`) before the next SF rebuild, or the next build brings back the old `/sf/permits/` link.
+- **`/sf/permits/`:** replaced by a small noindex redirect page (meta refresh + `location.replace`, canonical to justinterranova.com/permit-watch/). The old dashboard is in git history at `aeb220e:sf/permits/index.html`, with a copy in the permit-watch repo's `source-notes` folder. Old `?co=&focus=&win=` links land on Permit Watch's defaults.
+- **Sitemap:** `/sf/permits/` entry removed.
+- Committed with git plumbing on top of `origin/main`, so the `liveminiatures-com` checkout (branch `cali/restore-c8ea625`, uncommitted work) was not touched.
+
 ## Dec 14 PT - San Francisco paving permit dashboard at /sf/permits/ (owner: Claude, Duet thread)
 
 Live at https://liveminiatures.com/sf/permits/ (commits `4990743`, `6f05bf7` on `main`). Justin's ask: a separate dashboard linked from the SF map's permit card, dialed in to paving, every company selectable, San Francisco by default with room for more cities, choices saved.
