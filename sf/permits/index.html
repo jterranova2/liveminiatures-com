@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>San Francisco Paving and Street Permits Dashboard · Live Miniatures</title>
-<meta name="description" content="A live dashboard of San Francisco street work from public feeds: Public Works street-use and excavation permits, Public Works night noise permits for street work, SFMTA street closures and Caltrans lane closures. Pick one agency or all, save your view, and see what may start in the next seven days.">
+<meta name="description" content="A live dashboard of San Francisco street work from public feeds: Public Works street-use and excavation permits, Public Works night noise permits for street work, SFMTA street closures, Caltrans lane closures and planned agency projects. Pick one agency or all, save your view, and see what may start in the next seven days.">
 <link rel="canonical" href="https://liveminiatures.com/sf/permits/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Live Miniatures">
@@ -67,6 +67,7 @@ select,input[type=search]{width:100%;min-height:44px;padding:8px 10px;border:1px
 button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
 button:hover{border-color:#3a4645}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,.kpi:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.others{margin:0;padding-left:18px;font-size:14px;display:grid;gap:6px}
 .anote{font-size:14px;color:var(--mute);margin:10px 0 0}
 .dhint{display:block;font-size:12px;color:var(--mute);margin-top:4px}
 select:disabled{opacity:.55;cursor:not-allowed}
@@ -190,6 +191,15 @@ footer .tools button{font-size:14px;min-height:40px}
       <p id="hWait"><b>Not yet approved</b> are applications not approved yet: applied, in review, on hold or resubmitted.</p>
       <p style="margin:0"><b>Saved</b> items stay on this device.</p>
     </section>
+    <section class="panel" aria-labelledby="oh">
+      <h2 id="oh">Places with their own permits</h2>
+      <p>These issue their own permits for work on their land. They have no public data feed, so they are not in the data.</p>
+      <ul class="others">
+        <li><a href="https://presidio.gov/about/permits/construction-guidelines" rel="noopener">Presidio Trust: construction guidelines</a></li>
+        <li><a href="https://www.nps.gov/goga/planyourvisit/permits.htm" rel="noopener">National Park Service (Golden Gate National Recreation Area): permits</a></li>
+        <li><a href="https://www.sf.gov/departments--city-administrator--treasure-island-development-authority" rel="noopener">Treasure Island Development Authority</a></li>
+      </ul>
+    </section>
   </aside>
 </div>
 
@@ -239,7 +249,10 @@ const AGENCIES={
     credit:'Data: DataSF, <a href="https://data.sf.gov/d/8x25-yybr" rel="noopener">Temporary Street Closures</a> (SFMTA), read live from the public feed.'},
   ct:{name:'Caltrans',short:'Caltrans',word:'closure',
     note:'Planned lane and ramp closures on state highways in San Francisco, from the Caltrans lane closure feed.',
-    credit:'Data: Caltrans Lane Closure System, District 4 public feed, read live.'}
+    credit:'Data: Caltrans Lane Closure System, District 4 public feed, read live.'},
+  plan:{name:'Planned agency work',short:'planned agency work',word:'project',notInAll:true,
+    note:'Planned and active street projects by the Port, SFPUC, SFMTA, SF Bay Ferry and Transbay, by street block, from the city\'s daily copy of its street-work coordination platform. These are projects, not permits, and many have no dates yet. Company here is the agency.',
+    credit:'Data: DataSF, <a href="https://data.sf.gov/d/btxj-k9uh" rel="noopener">Public Works Internal &amp; External Projects</a> (the city\'s street-work coordination platform), read live from the public feed.'}
 };
 const pw=()=>ag()==='dpw'||ag()==='all';
 const coKey=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/\b(inc|llc|co|corp|company|corporation)\b/g,'').trim();
@@ -318,6 +331,29 @@ function timeLabel(p,live){
   return [live||'Upcoming',false]}
 
 const LOAD={
+  /* Planned agency work: the city's daily copy of its street-work coordination platform (DataSF btxj-k9uh).
+     Port, SFPUC, SFMTA, Bay Ferry and Transbay only. Projects, not permits; staff names and emails are never requested. */
+  async plan(){
+    const rows=await soql(SF+'btxj-k9uh.json',{$select:'agency_name,name,project_status,project_phase,facility_type,start_date,end_date,cnn,on_street,from_street,to_street,co_ordinatepoint,co_ordinatelinestring,dotmapsid',
+      $where:"(starts_with(agency_name,'SF Port') OR starts_with(agency_name,'SF PUC') OR starts_with(agency_name,'SF MTA') OR agency_name in('SF Bay Ferry','Transbay')) AND project_status not in('Closed','Completed')",$limit:'20000'});
+    const who=a=>/^SF Port/.test(a)?'Port of San Francisco':/^SF PUC/.test(a)?'SFPUC':/^SF MTA/.test(a)?'SFMTA':a==='SF Bay Ferry'?'SF Bay Ferry':a==='Transbay'?'Transbay':'';
+    const st=v=>{v=String(v||'').trim();return /^error$/i.test(v)?'':v};
+    const today=sod(new Date()), by=new Map();
+    for(const r of rows){
+      const id=r.dotmapsid||r.name; if(!id||!who(r.agency_name))continue;
+      const s=pd(r.start_date), e=pd(r.end_date); if(e&&e<today)continue;
+      let p=by.get(id);
+      if(!p){p={id:String(id),type:r.project_phase?r.project_phase+' phase':'Planned project',agent:who(r.agency_name),purpose:[r.name,r.facility_type].filter(Boolean).join(' · '),
+        status:r.project_status||'',reason:r.project_status||'',hood:'',start:s,end:e,approved:null,blocks:[],keys:new Set()};by.set(id,p)}
+      const g=r.co_ordinatepoint||r.co_ordinatelinestring, c=g&&g.coordinates?(g.type==='Point'?g.coordinates:g.coordinates[0]):null;
+      const k=r.cnn||r.on_street||r.name;
+      if(!p.keys.has(k)){p.keys.add(k);p.blocks.push({s:st(r.on_street)||r.name||'',a:st(r.from_street),b:st(r.to_street),lat:c?+c[1]||null:null,lon:c?+c[0]||null:null})}
+    }
+    const out=[...by.values()].map(p=>{delete p.keys;
+      if(!p.start&&!p.end){p.label='No date yet';p.done=false}else{const [l,d]=timeLabel(p);p.label=l;p.done=d}
+      p.pending=false;p.dates=0;p.ns='plan';return p});
+    return {rows:out,asOf:null};
+  },
   async nn(win){
     const r=await LOAD.dpw(win,{co:'*',focus:'nn'});r.rows.forEach(p=>p.ns='nn');r.warn='';return r;
   },
@@ -403,7 +439,7 @@ const LOAD={
   },
   /* All agencies: every live feed with its default kind; one feed failing doesn't hide the rest. */
   async all(win,o){
-    const ks=Object.keys(AGENCIES), co=o.co&&o.co!=='*'?coKey(o.co):null;
+    const ks=Object.keys(AGENCIES).filter(k=>!AGENCIES[k].notInAll), co=o.co&&o.co!=='*'?coKey(o.co):null;
     const res=await Promise.allSettled(ks.map(k=>LOAD[k](win,k==='dpw'?{co:o.co,focus:o.focus}:{co:'*',kind:'stp'})));
     let rows=[],asOf=null,dw='';const bad=[],dpwIds=new Set();
     res.forEach((r,i)=>{if(r.status!=='fulfilled'){bad.push(AGENCIES[ks[i]].short);return}
@@ -417,7 +453,7 @@ const LOAD={
 function setupAgency(){
   const a=A(), dpw=ag()==='dpw';
   $('co').disabled=ag()==='ct'; $('coHint').hidden=ag()!=='ct'; $('coHint').textContent='Caltrans closures carry no company names. Pick another agency to filter by company.';
-  $('focus').disabled=!pw(); $('focusHint').hidden=pw(); $('focusHint').textContent=ag()==='nn'?'Night noise permits are one permit type, so Work type does not apply.':'For SF Public Works permits. Pick All agencies or SF Public Works.'; $('kindWrap').hidden=!a.kinds;
+  $('focus').disabled=!pw(); $('focusHint').hidden=pw(); $('focusHint').textContent=ag()==='nn'?'Night noise permits are one permit type, so Work type does not apply.':ag()==='plan'?'Planned projects have no work type to filter.':'For SF Public Works permits. Pick All agencies or SF Public Works.'; $('kindWrap').hidden=!a.kinds;
   if(a.kinds){const want=(prefs.kinds||{})[ag()]||a.kinds[0][0];
     $('kind').innerHTML=a.kinds.map(k=>`<option value="${k[0]}">${esc(k[1])}</option>`).join('');
     $('kind').value=a.kinds.some(k=>k[0]===want)?want:a.kinds[0][0]}
@@ -432,7 +468,7 @@ function setupAgency(){
 /* The Company list follows the agency: Public Works companies for All agencies and Public Works,
    SFMTA case names seen three or more times for SFMTA, and nothing for Caltrans (its feed has no company names). */
 let coMode='dpw';
-const ROWCO=['mta','nn'];
+const ROWCO=['mta','nn','plan'];
 const rc=a=>((prefs.rowCo||{})[a])||(a==='mta'&&prefs.mtaCo)||'*';
 function coFor(a,blank){
   const m=ROWCO.includes(a)?a:a==='ct'?'none':'dpw';
@@ -443,7 +479,7 @@ function coFor(a,blank){
 }
 function rowCompanies(rows,a){
   const n={};for(const p of rows)if(p.agent)n[p.agent]=(n[p.agent]||0)+1;
-  const names=Object.keys(n).filter(k=>n[k]>=3).sort((x,y)=>n[y]-n[x]||x.localeCompare(y));
+  const names=Object.keys(n).filter(k=>n[k]>=(a==='plan'?1:3)).sort((x,y)=>n[y]-n[x]||x.localeCompare(y));
   const sel=$('co'), want=rc(a);
   sel.innerHTML='<option value="*">All companies</option>'+names.map(k=>`<option value="${esc(k)}">${esc(k)} (${n[k]})</option>`).join('');
   sel.value=names.includes(want)?want:'*';
@@ -491,7 +527,7 @@ function finish(rows,asOf){
   fillFilters();render();
 }
 /* Company names show only when they recur (3 or more), so one-off names of people stay off the cards. */
-const showAgent=p=>p.agent&&(p.ns?agentN[p.agent]>=3:known.has(p.agent));
+const showAgent=p=>p.agent&&(p.ns==='plan'||(p.ns?agentN[p.agent]>=3:known.has(p.agent)));
 
 function opts(id,vals,all){const s=$(id),want=s.value||prefs[id]||'';s.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
   s.value=vals.includes(want)?want:''}
@@ -547,7 +583,7 @@ function card(p){
   const d3=ap?['City notice',p.notice==null?'–':p.notice+' day'+(Math.abs(p.notice)===1?'':'s')]:['Dates',p.dates?(p.dates>1?p.dates+' dates':'1 date'):'–'];
   return `<article class="p ${cls}" data-id="${esc(keyOf(p))}">
   <h3>${esc(where)}${p.blocks.length>1?` <span class="count">+${p.blocks.length-1} more block${p.blocks.length>2?'s':''}</span>`:''}</h3>
-  <div class="meta"><span>${esc(p.id)}</span>${p.hood?`<span>${esc(p.hood)}</span>`:''}${(!['dpw','mta','nn'].includes(ag())||$('co').value==='*')&&showAgent(p)?`<span>${esc(p.agent)}</span>`:''}</div>
+  <div class="meta"><span>${esc(p.id)}</span>${p.hood?`<span>${esc(p.hood)}</span>`:''}${(!['dpw','mta','nn','plan'].includes(ag())||$('co').value==='*')&&showAgent(p)?`<span>${esc(p.agent)}</span>`:''}</div>
   <div style="margin-top:6px;font-size:14.5px">${esc(p.reason?p.reason+' · ':'')}${esc(short(p.purpose||p.type))}${p.utype?` <span class="count">(${esc(p.utype.replace(':',', '))})</span>`:''}</div>
   <div class="dates"><div><span>${d1[0]}</span>${d1[1]}</div><div><span>${ap?'Work may start':'Next or last start'}</span>${fmt(p.start)}</div><div><span>${d3[0]}</span>${d3[1]}</div></div>
   <div>${p.src?`<span class="chip">${esc(p.src)}</span> `:''}<span class="chip">${esc(p.label)}</span> <span class="chip">${esc(p.type)}</span>${p.paving?' <span class="chip pave">Paving</span>':''}${p.isNew?' <span class="chip new">New</span>':''}</div>
