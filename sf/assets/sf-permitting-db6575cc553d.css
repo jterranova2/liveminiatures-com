@@ -1,0 +1,39 @@
+.sf-parcel-boundaries {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.sf-permitting-coordinates[hidden],.sf-parcel-boundaries[hidden],.sf-parcel-card[hidden],.sf-permitting-coordinates [hidden] {display:none}
+#caption[data-use-case=permitting] :is(.sf-address-add,.sf-add-data,.sf-address-review) {display:none!important}
+#caption[data-use-case=permitting] .sf-address-search {grid-template-columns:minmax(0,1fr) 38px}
+#caption .sf-permitting-coordinates {display:grid;grid-template-columns:1fr 1fr auto;gap:4px 6px;align-items:center;margin-top:5px;color:#e5f0ef;font:600 11px/1.25 system-ui,sans-serif}
+#caption .sf-permitting-coordinates[hidden] {display:none}
+.sf-permitting-coordinates label {min-width:0;display:flex;align-items:center;gap:5px}
+.sf-permitting-coordinates label span {flex:none;color:#aebfbc;font-size:10px;letter-spacing:.04em;text-transform:uppercase}
+.sf-permitting-coordinates :is(input,button) {min-width:0;min-height:32px;box-sizing:border-box;color:inherit;background:#141b1c;border:1px solid #495654;border-radius:7px;padding:0 8px}
+.sf-permitting-coordinates input {width:100%;flex:1;font:400 max(13px,1em) system-ui,sans-serif}
+.sf-permitting-coordinates input:focus-visible,.sf-permitting-coordinates button:focus-visible {outline:2px solid #c2ebf2;outline-offset:1px}
+.sf-permitting-coordinates button {cursor:pointer;font-weight:650}
+.sf-permitting-coordinates button:hover {background:#1d2a2d}
+.sf-permitting-coordinates small {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sf-permitting-coordinates p {grid-column:1/-1;margin:0;color:#ffd9ab}
+.sf-parcel-card {position:fixed;z-index:5;right:max(10px,env(safe-area-inset-right));top:var(--sf-parcel-top,100px);width:min(312px,calc(100% - 22px));box-sizing:border-box;background:#10181ce8;color:#e5f0ef;border:1px solid #46545a;border-radius:9px;font:11px/1.35 system-ui,sans-serif;padding:5px 7px;pointer-events:none}
+.sf-parcel-card a {color:#c2ebf2;pointer-events:auto}
+.sf-parcel-card p {margin:3px 0 0}
+.sf-parcel-card p.sf-parcel-source {margin:0;color:#c9d6d3}
+.sf-parcel-card p.sf-parcel-state {color:#ffd9ab}
+.sf-parcel-card p.sf-parcel-nearby {color:#aebfbc;font-size:10.5px}
+.sf-parcel-card p:empty,.sf-parcel-card p[hidden] {display:none}
+@media(max-width:640px){.sf-permitting-coordinates input {font-size:16px}}
+/* The Details button only shows on phones in Permitting; elsewhere the card is unchanged. */
+.sf-permits .sf-permits-details {display:none}
+@media(max-width:579px){
+  body.sf-permitting-on .viewcard.sf-permits {left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));width:auto;max-width:none;box-sizing:border-box;bottom:calc(128px + env(safe-area-inset-bottom));max-height:calc(100dvh - var(--sf-parcel-top,100px) - 360px);overflow:hidden auto}
+  /* Aerial hint sits between the credit line and the permits card instead of on the credit. */
+  body.sf-permitting-on #sf-aerial-status:not(:empty) {left:max(10px,env(safe-area-inset-left));right:auto;bottom:calc(90px + env(safe-area-inset-bottom));max-width:calc(100vw - 80px)}
+  body.sf-permitting-on .viewcard.sf-permits header {display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+  body.sf-permitting-on .viewcard.sf-permits header h2 {font-size:13.5px;margin:0;white-space:nowrap}
+  body.sf-permitting-on .viewcard.sf-permits header label {display:flex;align-items:center;gap:4px;font-size:0;min-width:0}
+  body.sf-permitting-on .viewcard.sf-permits header select {font:500 16px system-ui,sans-serif;min-height:36px;min-width:0;max-width:100%;padding:0 2px}
+  body.sf-permitting-on .viewcard.sf-permits header h2 + label {flex:1 1 auto}
+  body.sf-permitting-on .sf-permits .sf-permits-details {display:inline-flex;align-items:center;margin-left:auto;min-height:36px;padding:0 8px;color:#e5f0ef;background:#1b2427;border:1px solid #495654;border-radius:8px;font:600 13px system-ui,sans-serif;cursor:pointer}
+  body.sf-permitting-on .sf-permits .sf-permits-details:focus-visible {outline:2px solid #c2ebf2;outline-offset:1px}
+  body.sf-permitting-on .viewcard.sf-permits:not(.sf-permits-open) > :not(header):not(.sf-permits-state):not(.sf-permits-record) {display:none}
+  body.sf-permitting-on .viewcard.sf-permits .sf-permits-state {margin:6px 0 0;font-size:13px}
+}

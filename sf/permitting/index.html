@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en" data-sf-use-case="permitting" data-map-path="/sf/">
+  <head>
+    <base href="/sf/" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0c0d" />
+    <title>San Francisco Permitting Map: Parcels, Aerial and Street Permits · Live Miniatures</title>
+    <!-- fallback:start -->
+    <meta name="description" content="The San Francisco miniature opened for permit checks: approximate DataSF parcel lines, dated aerial imagery and public SF Public Works street and utility excavation permits. Public city data only; not a survey." />
+    <link rel="canonical" href="https://liveminiatures.com/sf/permitting/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Live Miniatures" />
+    <meta property="og:url" content="https://liveminiatures.com/sf/permitting/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="San Francisco Permitting Map: Parcels, Aerial and Street Permits · Live Miniatures" />
+    <meta property="og:description" content="The San Francisco miniature opened for permit checks: approximate DataSF parcel lines, dated aerial imagery and public SF Public Works street and utility excavation permits. Public city data only; not a survey." />
+    <meta property="og:image" content="https://liveminiatures.com/media/og-sf-5fdfa75c.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The downtown skyline and the Golden Gate Bridge in the San Francisco miniature." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="San Francisco Permitting Map: Parcels, Aerial and Street Permits · Live Miniatures" />
+    <meta name="twitter:description" content="The San Francisco miniature opened for permit checks: approximate DataSF parcel lines, dated aerial imagery and public SF Public Works street and utility excavation permits. Public city data only; not a survey." />
+    <meta name="twitter:image" content="https://liveminiatures.com/media/og-sf-5fdfa75c.jpg" />
+    <meta name="twitter:image:alt" content="The downtown skyline and the Golden Gate Bridge in the San Francisco miniature.">
+    <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {"@type": "BreadcrumbList", "itemListElement": [
+   {"@type": "ListItem", "position": 1, "name": "Live Miniatures", "item": "https://liveminiatures.com/"},
+   {"@type": "ListItem", "position": 2, "name": "San Francisco", "item": "https://liveminiatures.com/sf/"},
+   {"@type": "ListItem", "position": 3, "name": "Permitting", "item": "https://liveminiatures.com/sf/permitting/"}]},
+  {"@type": "WebPage", "@id": "https://liveminiatures.com/sf/permitting/#page", "url": "https://liveminiatures.com/sf/permitting/",
+   "name": "San Francisco Permitting Map: Parcels, Aerial and Street Permits · Live Miniatures", "description": "The San Francisco miniature opened for permit checks: approximate DataSF parcel lines, dated aerial imagery and public SF Public Works street and utility excavation permits. Public city data only; not a survey.", "isPartOf": {"@id": "https://liveminiatures.com/#website"},
+   "author": {"@type": "Person", "name": "Justin Terranova"}}
+ ]
+}
+</script>
+    <style>
+      /* Fallback: a still of the model when WebGL 2 is missing, or the model fails or stalls (script below).
+         The caption keeps the title and credit; a note adds one line and the way home. The stage is only
+         made invisible, never display:none, because the scene sizes itself from it. */
+      #fb-still,.fb-note{display:none}
+      html.fallback #stage{visibility:hidden}
+      html.fallback #home,html.fallback #gesture,html.fallback #mode,html.fallback #more,
+      html.fallback #summary,html.fallback #wxnote,html.fallback #details,html.fallback .viewbtns,html.fallback .viewcard{display:none}
+      html.fallback #fb-still{display:block;position:fixed;inset:0;z-index:1}
+      #fb-still img{display:block;width:100%;height:100%;object-fit:cover}
+      @media (max-aspect-ratio:4/5){#fb-still img{object-fit:contain}}
+      html.fallback .fb-note{display:block;position:fixed;z-index:4;left:16px;bottom:16px;width:330px;margin:0;padding:12px 16px;
+        background:var(--card,#fbf6ec);color:var(--card-ink,#221e18);border:1px solid #3c32231f;border-radius:16px;box-shadow:0 10px 32px #00000059;
+        font:500 13.5px/1.4 var(--sans,"Geist",ui-sans-serif,system-ui,sans-serif)}
+      html.night .fb-note{border-color:#ffffff14}
+      .fb-note p{margin:0}
+      .fb-note a{display:inline-flex;align-items:center;min-height:32px;margin-top:4px;color:inherit;font-weight:600;text-decoration:none}
+      .fb-note a:hover{text-decoration:underline;text-underline-offset:2px}
+      .fb-note a:focus-visible{outline:2px solid #3d7f8f;outline-offset:2px;border-radius:4px}
+      @media (max-width:640px){html.fallback .fb-note{left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;border-radius:14px;padding:10px 14px}}
+      .lm-about{margin-top:8px;padding-top:8px;border-top:1px solid var(--rule,#ffffff1f)}
+      .lm-about h2{margin:0 0 4px;font:600 12px/1.3 var(--sans,"Geist",sans-serif);color:var(--card-ink,inherit)}
+      #sf-poster{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;opacity:1;transition:opacity .45s ease,visibility 0s .45s}
+      html.sf-ready #sf-poster{opacity:0;visibility:hidden}
+      #sf-load-pill{position:fixed;inset:auto 0 calc(24px + env(safe-area-inset-bottom));z-index:3;margin:0;text-align:center;pointer-events:none;font:600 13.5px/1.3 var(--sans,"Geist",system-ui,sans-serif);transition:opacity .35s ease,visibility 0s .35s}
+      @media (max-width:640px){#sf-load-pill{bottom:calc(104px + env(safe-area-inset-bottom))}}
+      #sf-load-pill span{display:inline-block;padding:6px 14px 6px 12px;border-radius:99px;color:#fffaf0;background:#101719db;box-shadow:0 0 0 1px #ffffff24,0 6px 18px -6px #00000080}
+      #sf-load-pill span::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;vertical-align:1px;border-radius:50%;background:#e7bc7d;animation:1.1s ease-in-out infinite alternate sf-breathe}
+      @keyframes sf-breathe{0%{opacity:.3}}
+      html.sf-ready #sf-load-pill{opacity:0;visibility:hidden}
+      html:not(.sf-ready) #gesture{opacity:0!important;visibility:hidden}
+      html.fallback #sf-poster,html.fallback #sf-load-pill{display:none}
+      html:not(.sf-ready):not(.fallback) .map-layer-picker{display:none}
+      @media (prefers-reduced-motion:reduce){#sf-poster,#sf-load-pill{transition:none}#sf-load-pill span::before{animation:none}}
+    </style>
+    <script>
+      try {
+        var qs = new URLSearchParams(location.search).get('time');
+        var h;
+        if (qs && /^\d{1,4}$/.test(qs)) {
+          h = qs.length > 2 ? +qs.slice(0, -2) : +qs;
+        } else {
+          h = +new Date().toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Los_Angeles' });
+        }
+        var n = (h >= 18 || h < 6);
+        var m = matchMedia('(max-width:640px) and (orientation:portrait)').matches;
+        window.__sfPoster = './poster' + (m ? '-phone' : '') + (n ? '-night' : '-day') + '.webp';
+        var pl = document.createElement('link');
+        pl.rel = 'preload'; pl.as = 'image'; pl.fetchPriority = 'high'; pl.href = window.__sfPoster;
+        document.head.appendChild(pl);
+      } catch (e) {}
+    </script>
+    <script>
+      /* Never leave San Francisco on an empty stage. Before the bundle runs, check for WebGL 2 (this three.js build
+         needs it); then show a still of the model if the bundle fails to load or throws before the scene has drawn
+         a few frames, or after 10 s of visible waiting with no scene. A scene that turns up after that wait takes
+         over again. Add ?nowebgl to the address to see the still. */
+      (function () {
+        var html = document.documentElement, why = '', broke = false, done = false, wait = false, t = 0,
+          line = {
+            nowebgl: 'This 3D model needs WebGL to run. Here\u2019s a still of it.',
+            error: 'The 3D model couldn\u2019t start in this browser. Here\u2019s a still of it.',
+            slow: 'The 3D model is slow to start. Here\u2019s a still of it.'
+          };
+        if (/[?&]nowebgl(?:[=&]|$)/.test(location.search)) {
+          var gc = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (k) { return /webgl/i.test(k) ? null : gc.apply(this, arguments); };
+        }
+        function up() { var s = document.getElementById('stage'); return !!(s && s.querySelector('canvas')); }
+        function paint() {
+          var box = document.getElementById('fb-still'), p = document.getElementById('fb-line');
+          if (!why || !box || !p) return;
+          if (!box.firstChild) {
+            var img = new Image();
+            img.alt = 'A still of the San Francisco model, from the Golden Gate Bridge to the Bay Bridge';
+            img.decoding = 'async';
+            img.onerror = function () { img.onerror = null; img.src = '../media/sf-thumb.webp'; };
+            img.src = '../lab/sf.jpg';
+            box.appendChild(img);
+          }
+          p.textContent = line[why];
+        }
+        function fail(w) {
+          if (done || why === 'nowebgl') return;
+          why = w; clearTimeout(t);
+          html.classList.add('fallback'); html.setAttribute('data-fallback', w);
+          paint();
+        }
+        function settle() {
+          done = true; clearTimeout(t); clearInterval(poll);
+          document.removeEventListener('visibilitychange', arm);
+          html.classList.add('sf-ready');
+          if (why) { why = ''; html.classList.remove('fallback'); html.removeAttribute('data-fallback'); }
+        }
+        /* The scene counts as up once its canvas is in #stage and three frames have passed with no error. */
+        function check() {
+          if (done || broke || wait || !up()) return;
+          wait = true;
+          var n = 0;
+          (function frame() {
+            if (broke) return;
+            if (++n < 4) { requestAnimationFrame(frame); return; }
+            settle();
+          })();
+        }
+        function arm() {
+          clearTimeout(t);
+          if (!why && !done && !document.hidden) t = setTimeout(function () { check(); if (!wait) fail('slow'); }, 10000);
+        }
+        addEventListener('error', function (e) {
+          if (done) return;
+          var s = e.target;
+          // Optional site scripts may be blocked without breaking the map.
+          var modelScript = s && s.tagName === 'SCRIPT' && s.type === 'module' &&
+            s.src.indexOf(location.origin + '/sf/assets/') === 0;
+          var modelRuntime = s === window && e.filename &&
+            e.filename.indexOf(location.origin + '/sf/assets/') === 0;
+          if (modelScript || modelRuntime) {
+            broke = true; fail('error');
+          }
+        }, true);
+        document.addEventListener('visibilitychange', arm);
+        document.addEventListener('DOMContentLoaded', paint);
+        var poll = setInterval(check, 120), gl = null;
+        try { gl = window.WebGL2RenderingContext ? document.createElement('canvas').getContext('webgl2') : null; } catch (e) {}
+        if (gl) { var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); arm(); }
+        else { clearInterval(poll); fail('nowebgl'); }
+      })();
+    </script>
+    <!-- fallback:end -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+    <script type="module" crossorigin src="./assets/sf-opening-237b3f2d5700.js"></script>
+    <link rel="stylesheet" href="./assets/sf-nearby-filters-5bf4b439cb9f.css">
+    <link rel="modulepreload" crossorigin href="./assets/scene-61ef0e706e9c.js">
+    <link rel="preload" href="./assets/terrain-pkdm4H0E.bin" as="fetch" crossorigin>
+    <link rel="preload" href="./assets/blocks-DfE8YjHf.bin" as="fetch" crossorigin>
+    <link rel="preload" href="./assets/map-CWRfzuSp.json" as="fetch" crossorigin>
+    <link rel="stylesheet" crossorigin href="./assets/scene-CRRmgZl7.css">
+    <link rel="stylesheet" href="./assets/sf-field-2caada356dd9.css">
+    <style>
+      /* Intro line: says what is live. Hidden in preview links (?time, ?cloud, ?wx), where the sky is fixed. */
+      .caption .intro{font:500 12.5px/1.4 var(--sans);color:var(--card-2);margin:8px 0 0}
+      .caption .intro[hidden]{display:none}
+    </style>
+    <style>body.exhibit .caption,body.exhibit #home,body.exhibit #gesture{box-shadow:0 0 0 1px #ffffff47,0 10px 32px #00000059}</style>
+  <script src="/map-ui.js?v=5" defer></script>
+  <script src="/t.js" defer></script>
+<style>
+/* the way home: a brass line naming the collection, first thing in the card (Justin, Dec 6: maps felt untethered) */
+.lm-home{display:inline-flex;align-items:center;gap:8px;width:max-content;font:500 10.5px/1 ui-monospace,"Geist Mono",SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:#c79a4f;-webkit-tap-highlight-color:transparent}
+.lm-home i{width:7px;height:7px;flex:none;background:currentColor;transform:rotate(45deg);box-shadow:0 0 8px rgba(214,170,98,.55)}
+.lm-home span{display:inline-flex;align-items:center;gap:5px;padding-left:9px;border-left:1px solid currentColor;opacity:.75;letter-spacing:.1em}
+.lm-home span::before{content:"←";letter-spacing:0;transition:transform .2s}
+.lm-home:hover span{opacity:1}.lm-home:hover span::before{transform:translateX(-3px)}
+.lm-home:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+.caption .lm-home{margin:0 0 9px;min-height:24px}
+
+/* the site bar, as on Newark and San José: the way home on the left, the place in the middle, full screen on the right (Justin, Dec 6: the same bar on every map) */
+@font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+.lm-bar{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;height:40px;box-sizing:border-box;margin:0;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));background:#0a0c0d;border-bottom:1px solid #1f2629;color:#eef2f1;font:500 13px/1 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.lm-bar a.lm-home{flex:none;white-space:nowrap;min-height:40px;margin:0;font-size:11px;color:#c79a4f}
+.lm-bar a.lm-home i{box-shadow:0 0 8px rgba(214,170,98,.55)}
+.lm-bar-t{margin:0;min-width:0;color:#7f8b88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-fs{flex:none;min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.lm-fs:focus-visible{outline:2px solid #8ff5cf;outline-offset:2px;border-radius:4px}
+@media (max-width:420px){.lm-bar a.lm-home span{display:none}}
+body .caption{top:56px}
+@media (max-width:640px){body .caption{top:calc(50px + env(safe-area-inset-top))}}
+/* data views (Dec 7): on a phone the source card keeps clear of the shared zoom buttons on the right */
+@media (max-width:640px){body .viewcard{right:64px}}
+</style>
+<style id="sf-operations-style">.map-layer-picker {display:flex;align-items:center;gap:10px;margin:5px 0 2px;color:var(--card-2);font:600 12px system-ui}
+.map-layer-picker>span {flex:0 0 auto}
+.map-layer-picker select {display:block;min-width:0;flex:1;min-height:36px;line-height:1.15;color:#f0f4f2;background:#11191b;border:1px solid #425053;border-radius:8px;padding:0 8px;font:600 14px/1.1 system-ui;color-scheme:dark}
+.map-layer-picker select:focus-visible {outline:2px solid #e5bd77;outline-offset:2px}
+html.fallback .map-layer-picker,html.fallback .sf-camera-controls {display:none!important}
+@media(max-width:640px){.map-layer-picker select{min-height:44px;font-size:16px}}
+.sf-camera-controls {position:fixed;right:126px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;display:flex;gap:2px;padding:3px;background:#101719ef;border:1px solid #ffffff40;border-radius:13px}
+.sf-camera-controls button {border:0;border-radius:9px;background:transparent;color:#fff;font:600 11px system-ui;min-height:32px;padding:0 9px;cursor:pointer}
+.sf-camera-controls button[aria-pressed=true]{background:#d6aa62;color:#152024}
+.sf-camera-controls button:focus-visible{outline:2px solid white;outline-offset:2px}
+.viewcard:has(>.stack-legend){max-height:min(35dvh,250px);overflow:auto;padding:7px 10px}
+.stack-legend{font:600 11px system-ui;color:#fff}
+.stack-legend+details{margin-top:2px}
+.stack-legend>summary{cursor:pointer;padding:5px 0}
+.stack-legend>div{margin:4px 0 9px}
+@media(max-width:640px){
+  .viewcard:has(>.stack-legend){max-height:22dvh}
+}
+@media(max-width:355px){#gesture{display:none}}
+@media(max-width:640px){
+  #caption {padding:6px 10px}
+  #caption .titles h1{font-size:16px}
+  #caption.folded .intro,#caption.folded .summary,#caption.folded .wxnote{display:none}
+  #caption .disclose{font-size:10px;margin-top:1px}
+  .viewcard:has(>.stack-legend){max-height:20dvh}
+}
+/* This page is a full-viewport map. Only the stage owns drag gestures. */
+html, body {overscroll-behavior: none}
+#stage, #stage .labels, #stage canvas {touch-action: none}
+#stage {-webkit-touch-callout:none;user-select:none}
+.caption .details, .viewcard {touch-action: pan-y;overscroll-behavior-y: contain}
+@media (pointer:coarse) {
+  html:not(.fallback) body {position:fixed;inset:0;width:100%;height:100%}
+}
+</style>
+
+    <link rel="stylesheet" href="./assets/sf-responsive-ca2e92036c9c.css">
+    <link rel="stylesheet" href="./assets/sf-aerial-6eb276582b75.css">
+    <link rel="stylesheet" href="./assets/sf-construction-conflicts-0b530fdb2b55.css">
+    <link rel="stylesheet" href="./assets/sf-traffic-cameras-10d6867e1b8b.css">
+    <link rel="stylesheet" href="./assets/sf-excavation-50774c551ddb.css">
+    <link rel="stylesheet" href="./assets/sf-work-ahead-bcb42cdcc37b.css">
+    <link rel="stylesheet" href="./assets/sf-scene-glass-b10f7e884c05.css">
+    <link rel="stylesheet" href="./assets/sf-camera-move-8fe53ae0a6e6.css">
+    <link rel="stylesheet" href="./assets/sf-toolbar-width-e27a80d9b402.css">
+    <link rel="stylesheet" href="./assets/sf-control-docks-b24c46946163.css">
+    <link rel="stylesheet" href="./assets/sf-weather-look-5ef19378fcc1.css">
+    <link rel="stylesheet" href="./assets/sf-scene-details-ce15309e312c.css">
+    <link rel="stylesheet" href="./assets/sf-map-credit-9297f310b24c.css">
+    <link rel="stylesheet" href="../assets/map-cycle-944c0d5bd388.css">
+    <link rel="stylesheet" href="./assets/sf-use-case-f88d86f9d933.css">
+    <link rel="stylesheet" href="./assets/sf-layer-appearance-ff17044e8aac.css">
+    <link rel="stylesheet" href="./assets/sf-permitting-db6575cc553d.css">
+    <link rel="stylesheet" href="./assets/sf-utility-permits-836f6044bcab.css">
+    <link rel="stylesheet" href="./assets/sf-curb-staging-7bddf19d2414.css">
+  <link rel="stylesheet" href="/assets/gallery-header-85bab047f611.css">
+  <script defer src="/assets/gallery-header-721359215a36.js"></script>
+<link rel="stylesheet" href="/assets/creator-menu-468fdc5ce7b0.css">
+<script src="/assets/creator-menu-ba548a45aa02.js" defer></script>
+<link rel="stylesheet" href="/assets/map-landscape.css">
+<link rel="stylesheet" href="/assets/map-switcher.css">
+<script src="/assets/map-switcher.js?v=public-dec15" defer></script>
+</head>
+  <body class="exhibit">
+    <img id="sf-poster" alt="" fetchpriority="high" decoding="sync">
+    <p id="sf-load-pill" role="status"><span>Unfolding San Francisco…</span></p>
+    <script>try{if(window.__sfPoster)document.getElementById('sf-poster').src=window.__sfPoster;}catch(e){}</script>
+<nav class="lm-bar lm-cycle-header" aria-label="Live Miniatures site"><a class="lm-cycle-home" href="/" aria-label="Live Miniatures home" title="Home"><svg class="lm-stand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-4 9 4-9 4-9-4Zm0 0v3l9 4 9-4V9M12 16v4m-4 1h8"/><path d="m7.5 8.8 4.5-2 4.5 2-4.5 2z" fill="#e7bc7d33" stroke-width=".8"/></svg><span class="lm-cycle-brand" aria-hidden="true">Live Miniatures</span><span class="lm-cycle-split" aria-hidden="true"></span><svg class="lm-home-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3.5 11 8.5-7 8.5 7M6.3 9.3v10h11.4v-10M10 19.3v-5h4v5"/></svg></a><div class="lm-cycle-middle"><a class="lm-cycle-step" href="/ewr/" aria-label="Previous miniature: Newark Airport" title="Previous: Newark Airport"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8l5 4"/></svg></a><p class="lm-cycle-title" aria-current="page" aria-label="San Francisco"><span class="lm-cycle-long" aria-hidden="true">San Francisco</span><span class="lm-cycle-short" aria-hidden="true">San Francisco</span></p><a class="lm-cycle-step" href="/sjc/" aria-label="Next miniature: San Jose Airport" title="Next: San Jose Airport"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 5 4-5 4"/></svg></a></div><div class="lm-cycle-actions"><details class="lm-creator-menu"><summary class="lm-header-creator" aria-label="Creator menu" title="Creator menu"><svg class="lm-creator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18h16M6 14v-3m4 3V6m4 8V9m4 5V4"/></svg><span class="lm-action-text">Creator</span><span class="lm-creator-caret" aria-hidden="true"></span></summary><div class="lm-creator-panel"><a href="/creator/#traffic" rel="nofollow">Traffic</a><details class="lm-in-progress"><summary>In progress</summary><div class="lm-progress-results" aria-live="polite"></div></details></div></details><button class="lm-fs lm-cycle-full" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg class="lm-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="lm-enter" d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/><path class="lm-exit" d="M5 9h4V5m10 4h-4V5M5 15h4v4m10-4h-4v4"/></svg><span class="lm-action-text">Full screen</span></button></div></nav>
+    <div id="stage"></div>
+
+    <aside class="caption folded sf-map-menu" id="caption" aria-label="Map menu">
+      <div class="sf-toolbar-row"><div class="sf-view-tools">
+      <header class="bar">
+        <div class="titles">
+          <h1>San Francisco</h1>
+        </div>
+        <p id="mode" class="pill">Live</p>
+        <button id="more" class="chev" aria-expanded="false" aria-controls="details" aria-label="Map information" title="Show or hide map information">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+      </header>
+      <label class="sf-use-case"><span>Use case</span><select id="sf-use-case" aria-label="Use case" disabled><option value="">Default</option><option value="construction">Construction</option><option value="permitting">Permitting</option></select></label>
+      <label class="map-layer-picker" for="sf-layer">
+        <span>Data layer</span>
+        <select id="sf-layer" name="layer">
+          <option value="none">Default</option>
+          <option value="construction">Nearby construction</option>
+          <option value="traffic">Traffic</option>
+        </select>
+      </label>
+      </div><div class="sf-location-tools">
+      <div id="sf-date-slot" hidden></div>
+      <div id="sf-search-host"></div></div>
+      </div>
+      <div id="sf-layer-legend-anchor" hidden></div>
+      <div id="details" class="details">
+      <p class="intro" id="intro">A small model of San Francisco and the Bay, lit by the real sun and the current weather. Map layers are built for construction and field operations teams coordinating work across the city.</p>
+      <script>if (/[?&](time|cloud|wx)=/.test(location.search)) document.getElementById('intro').hidden = true;</script>
+      <p class="summary" id="summary" role="status">&nbsp;</p>
+      <p class="wxnote" id="wxnote" hidden></p>
+        <p class="fine">Street names appear at close zoom in either angle. For a block-level look, choose Top-down and try 100 Larkin St.</p>
+        <p class="fine" id="sunline">&nbsp;</p>
+        <p class="fine" id="wxsrc">&nbsp;</p>
+        <p class="mode"><span>Illustrative model</span> Building positions and heights are approximate, drawn about four times true height.</p>
+        <p class="mode" id="livenote">Live: the sun's position over San Francisco now, and the current weather, which dims the light under cloud. Check the source and date on each data layer.</p>
+        <p class="hint">Drag to move · right-drag or Shift-drag to tilt and turn · scroll or pinch to zoom</p>
+        <section class="lm-about" aria-labelledby="lm-about-h">
+          <h2 id="lm-about-h">About this map</h2>
+          <p class="fine">A 3D miniature map of San Francisco and the bay, built from OpenStreetMap data: the Golden Gate Bridge, the Presidio, the Financial District, Alcatraz, the Bay Bridge and Treasure Island, in a 3D model you can turn, tilt and zoom in the browser.</p>
+          <p class="fine">The sun over the model follows the real sun over San Francisco, and the light dims under today’s cloud. Buildings are drawn about four times their true height, and their positions are approximate, so it is not for navigation.</p>
+          <p class="fine">Part of <a href="/" style="color:inherit">Live Miniatures</a>, a small collection of 3D maps of real places, including live models of Newark and San José airports. Not affiliated with or endorsed by the City and County of San Francisco. <a href="../about/" style="color:inherit">How the models are made</a></p>
+        </section>
+      </div>
+    </aside>
+    <div class="sf-camera-controls" role="group" aria-label="Camera angle">
+<button type="button" data-sf-camera="tilted" aria-pressed="true">Tilted</button>
+<button type="button" data-sf-camera="top" aria-pressed="false" title="Zoom close to read street names">Top-down</button>
+<button type="button" id="sf-aerial-toggle" aria-pressed="false" hidden aria-hidden="true" tabindex="-1"></button>
+<button id="home" class="fab" title="Back to the opening view">Reset view</button>
+</div>
+<p id="sf-aerial-credit" hidden>Central San Francisco · <a href="https://www.fisheries.noaa.gov/inport/item/75476" target="_blank" rel="noopener">NOAA NGS · Feb. 2025</a> · Not live</p>
+<p id="sf-aerial-status" aria-live="polite"></p>
+    <p id="gesture" class="gesture" aria-hidden="true">Drag · tilt · zoom</p>
+
+    <!-- fallback:start -->
+    <div id="sf-weather-rain" aria-hidden="true"></div>
+    <div id="sf-osm-credit">Created by <a href="https://www.justinterranova.com/" target="_blank" rel="noopener noreferrer">Justin Terranova</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></div>
+    <div id="fb-still"></div>
+    <div id="fb-note" class="fb-note"><p id="fb-line"></p><a href="../">← Live Miniatures</a></div>
+    <!-- fallback:end -->
+
+
+  </body>
+</html>

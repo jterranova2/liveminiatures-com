@@ -7,7 +7,7 @@
     ['/sacramento/', 'Sacramento'],
     ['/cali/', 'California']
   ];
-  const current = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+  const current = document.documentElement.dataset.mapPath || location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
   const title = document.querySelector('.lm-cycle-middle .lm-cycle-title');
   const entry = maps.find(([path]) => path === current);
   if (!title || !entry) return;
