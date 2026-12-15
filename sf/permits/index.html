@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>San Francisco Paving and Street Permits Dashboard · Live Miniatures</title>
-<meta name="description" content="A live dashboard of San Francisco street work from public feeds: Public Works street-use and excavation permits, SFMTA street closures, Building Inspection night noise permits and Caltrans lane closures. Pick one agency or all, save your view, and see what may start in the next seven days.">
+<meta name="description" content="A live dashboard of San Francisco street work from public feeds: Public Works street-use and excavation permits, SFMTA street closures and Caltrans lane closures. Pick one agency or all, save your view, and see what may start in the next seven days.">
 <link rel="canonical" href="https://liveminiatures.com/sf/permits/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Live Miniatures">
@@ -70,7 +70,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,.k
 .anote{font-size:14px;color:var(--mute);margin:10px 0 0}
 .dhint{display:block;font-size:12px;color:var(--mute);margin-top:4px}
 select:disabled{opacity:.55;cursor:not-allowed}
-.others{margin:0;padding-left:18px;font-size:14px;display:grid;gap:6px}
 [hidden]{display:none!important}
 @media(min-width:960px){aside.grid{grid-template-columns:minmax(0,1fr)}}
 .saved-note{font-size:12.5px;color:var(--mute);margin:6px 0 0}
@@ -191,11 +190,6 @@ footer .tools button{font-size:14px;min-height:40px}
       <p id="hWait"><b>Not yet approved</b> are applications not approved yet: applied, in review, on hold or resubmitted.</p>
       <p style="margin:0"><b>Saved</b> items stay on this device.</p>
     </section>
-    <section class="panel" aria-labelledby="oh">
-      <h2 id="oh">Other permit issuers</h2>
-      <p>These agencies also control work or events in parts of San Francisco. I found no public data feed for their permits, so they are not in the data.</p>
-      <ul class="others" id="others"></ul>
-    </section>
   </aside>
 </div>
 
@@ -230,7 +224,7 @@ const LABEL={APPROVED:"Approved",ACTIVE:"Active",APPLCNT:"Applied",UNASSIGN:"In 
   INACTIVE:"Inactive",TO_ACCOUNTING:"Fees pending",EXTENSION_REQ:"Extension asked",REVOKED:"Revoked",ONLINE:"Online",TOPARKPLAN:"Parking plan",SUSPEND:"Suspended"};
 const MTA_WAIT=["Application In Review","Submitted","Pending Payment","Pending Additional Information"];
 
-/* Agencies with a public feed read live in the browser. Agencies without one are listed in NOFEED. */
+/* Agencies with a public feed read live in the browser.  */
 const AGENCIES={
   dpw:{name:'SF Public Works',short:'SF Public Works',word:'permit',approval:true,pending:true,
     note:'Street-use and excavation permits from San Francisco Public Works.',
@@ -239,9 +233,6 @@ const AGENCIES={
     kinds:[['stp','Construction (special traffic permits)'],['all','All closures, also events and shared spaces']],
     note:'Street closures permitted by the SFMTA: special traffic permits for work in the street, plus special events and shared spaces. Closures run by other departments are not in this feed.',
     credit:'Data: DataSF, <a href="https://data.sf.gov/d/8x25-yybr" rel="noopener">Temporary Street Closures</a> (SFMTA), read live from the public feed.'},
-  noise:{name:'Building Inspection (DBI)',short:'Building Inspection',word:'permit',
-    note:'Night noise permits and pending requests from the Department of Building Inspection, for building work outside normal hours. The feed does not mark which are still requests. Public Works issues its own night noise permits for street work; those are not in this feed.',
-    credit:'Data: DataSF, <a href="https://data.sf.gov/d/e7pr-36bt" rel="noopener">Night Noise Permits</a> (Department of Building Inspection), read live from the public feed.'},
   ct:{name:'Caltrans',short:'Caltrans',word:'closure',
     note:'Planned lane and ramp closures on state highways in San Francisco, from the Caltrans lane closure feed.',
     credit:'Data: Caltrans Lane Closure System, District 4 public feed, read live.'}
@@ -249,18 +240,8 @@ const AGENCIES={
 const pw=()=>ag()==='dpw'||ag()==='all';
 const coKey=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/\b(inc|llc|co|corp|company|corporation)\b/g,'').trim();
 const ALL={name:'All agencies',short:'all agencies',word:'permit or closure',words:'permits and closures',pending:true,
-  note:'Every live feed together: SF Public Works permits (paving by default; Company and Work type apply to them), SFMTA special traffic permits, Building Inspection night noise permits and Caltrans lane closures. A picked company also narrows SFMTA closures to rows under the same name; Building Inspection and Caltrans rows carry no company name, so they drop out.',
-  credit:'Data: DataSF (Public Works, SFMTA and Building Inspection feeds) and the Caltrans Lane Closure System, read live from public feeds.'};
-const NOFEED=[
-  ['Port of San Francisco','Building and encroachment permits for the piers, seawall lots and waterfront, from the Port\'s own permit desk.','https://www.sfport.com/constructionpermits'],
-  ['Presidio Trust','Building, construction and excavation permits inside the Presidio.','https://presidio.gov/about/planning/planning-permitting'],
-  ['National Park Service (Golden Gate National Recreation Area)','Special use permits on federal park land such as Fort Mason, Lands End and Ocean Beach.'],
-  ['Recreation and Park Department','Permits for work and events inside city parks.'],
-  ['Treasure Island Development Authority','Use permits for activities on the island.','https://www.sf.gov/information--development-construction-regulations-treasure-island'],
-  ['BART','Permits for work on or next to BART property.'],
-  ['SFPUC (water and sewer)','No feed of its own. Its street digging is permitted by Public Works and shows there.'],
-  ['Caltrans encroachment permits','Caltrans permits for work by others on state highways. I found no public feed of the permits; planned lane closures show under Caltrans.','https://dot.ca.gov/programs/traffic-operations/ep']
-];
+  note:'Every live feed together: SF Public Works permits (paving by default; Company and Work type apply to them), SFMTA special traffic permits and Caltrans lane closures. A picked company also narrows SFMTA closures to rows under the same name; Caltrans rows carry no company name, so they drop out.',
+  credit:'Data: DataSF (Public Works and SFMTA feeds) and the Caltrans Lane Closure System, read live from public feeds.'};
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -385,26 +366,6 @@ const LOAD={
       p.label=lab;p.pending=wait&&!done;p.done=done;p.approved=null;
       if(p.dates>1)p.reason=(p.reason?p.reason+' · ':'')+p.dates+' dates';
       p.ns='mta';return p});
-    return {rows:out,asOf};
-  },
-  async noise(win){
-    const since=iso(new Date(Date.now()-win*DAY)), until=iso(new Date(Date.now()+180*DAY));
-    /* The contact name and phone columns in this feed are never requested. */
-    const rows=await soql(SF+'e7pr-36bt.json',{$select:'nnp,type_of_work,start_date,end_date,start_end_time_each_day,address,analysis_neighborhood,point,data_as_of',
-      $where:`end_date >= ${q(since)} AND start_date < ${q(until)}`,$limit:'20000',$order:'start_date'});
-    const by=new Map(); let asOf=null;
-    for(const r of rows){
-      if(!r.nnp)continue;
-      if(r.data_as_of){const d=pd(r.data_as_of);if(!asOf||d>asOf)asOf=d}
-      const s=pd(r.start_date), e=pd(r.end_date); if(e)e.setHours(23,59);
-      const p=occurrences(by,r.nnp,{type:'Night noise',agent:'',purpose:cap(r.type_of_work||''),status:'',reason:r.start_end_time_each_day?'Hours '+r.start_end_time_each_day:'',hood:r.analysis_neighborhood||''},s,e);
-      const k=r.address||'';
-      if(!p.keys.has(k)){p.keys.add(k);p.blocks.push({s:r.address||'',a:'',b:'',...firstPt(r.point)})}
-    }
-    const out=[...by.values()].map(p=>{settle(p);
-      const [lab,done]=timeLabel(p);p.label=lab;p.done=done;p.pending=false;p.approved=null;
-      if(p.dates>1)p.reason=(p.reason?p.reason+' · ':'')+p.dates+' dates';
-      p.ns='noise';return p});
     return {rows:out,asOf};
   },
   async ct(win){
@@ -623,9 +584,7 @@ $('seen').addEventListener('click',()=>{for(const k in seen)seen[k]=0;store.set(
 $('forget').addEventListener('click',()=>{store.clear();location.replace(location.pathname)});
 
 /* Agency picker: All agencies, then the live feeds, then agencies with no public feed found (shown, not selectable). */
-$('agency').innerHTML='<option value="all">All agencies</option><optgroup label="Live public data">'+Object.entries(AGENCIES).map(([k,a])=>`<option value="${k}">${esc(a.name)}</option>`).join('')+'</optgroup>'+
-  '<optgroup label="No public feed found">'+NOFEED.map(n=>`<option disabled>${esc(n[0])}</option>`).join('')+'</optgroup>';
-$('others').innerHTML=NOFEED.map(n=>`<li><b>${esc(n[0])}.</b> ${esc(n[1])}${n[2]?` <a href="${esc(n[2])}" rel="noopener">Permit info</a>`:''}</li>`).join('');
+$('agency').innerHTML='<option value="all">All agencies</option>'+Object.entries(AGENCIES).map(([k,a])=>`<option value="${k}">${esc(a.name)}</option>`).join('');
 if(CITIES[prefs.city])$('city').value=prefs.city;
 $('agency').value=prefs.agency==='all'||AGENCIES[prefs.agency]?prefs.agency:'all';
 $('focus').value=FOCUS[prefs.focus]?prefs.focus:'pave';
