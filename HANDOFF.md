@@ -600,3 +600,9 @@ This candidate uses fresh SF and Newark captures and existing real Gallery captu
 ## Dec 14 follow-up: Company and Work type back under All agencies (live)
 
 Justin noticed the Agency change had hidden the Company and Work type selectors (All agencies is the default, and they only showed for SF Public Works). They now show under All agencies too and apply to the Public Works permits (Work type stays Paving by default, as before). A picked company also narrows SFMTA closures to rows under the same name; Building Inspection and Caltrans rows carry no company name, so they drop out. A ?co= link survives first load, and a failed company-list request no longer loses it. Checked live at 1440, 375 and 320 for All, SFMTA and All plus a company: no errors.
+
+## Dec 14 follow-up: shared links just work
+- /SF/permits (any capital letters) used to 404, because GitHub Pages paths are case-sensitive. 404.html now sends any mixed-case address to its lowercase form, keeping the query and hash.
+- /sf/permits/ always opens on All agencies with Company and Work type showing, unless the link itself has ?agency=. A saved agency no longer carries over.
+- GitHub Pages serves HTML with max-age=600, so a browser can show the old page for up to 10 minutes after a push. The page's script is inline, so there's no separate JS file to go stale.
+- **Rule:** before shipping any permit-page change, check that every control that existed before is still visible by default (fresh browser, no saved prefs, desktop and phone).

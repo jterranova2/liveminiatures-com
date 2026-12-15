@@ -269,6 +269,7 @@ const store={get(k,d){try{const v=localStorage.getItem('lm-permits:'+k);return v
 let saved=store.get('saved',{}), seen=store.get('seen',null), prefs=store.get('prefs',{});
 const firstVisit=seen===null; if(firstVisit) seen={};
 const url=new URLSearchParams(location.search);
+prefs.agency='all';
 for(const k of ['agency','co','focus','win','kind'])if(url.get(k))prefs[k]=url.get(k);
 let permits=[], known=new Set(), view=prefs.view||'all', map=null, layer=null, mapOn=prefs.mapOn!==false, loadId=0, coLoaded=false;
 
