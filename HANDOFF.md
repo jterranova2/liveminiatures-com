@@ -1,6 +1,8 @@
 ## California round 18 (Dec 22): Southern California third pass
 
-- Build `pass18-dec22`, owner: the California Mini session.
+- **Live.** Build `pass18-dec22`, owner: the California Mini session.
+- **Score against Newark:** whole map 7/8 at both widths, SoCal alone 6/8 desktop and 7/8 phone. No hard failure, no fog or haze around the map.
+- **Next in SoCal, biggest first:** flat beige noon cities with grey smudges (south-east of Los Angeles, west of Riverside); San Diego's towers spread inland of the real downtown and have no clear skyline; Palm Springs outshines Los Angeles at night; downtown towers dissolve into speckle at night; hard-edged dry lakes on the phone; mid-Wilshire towers missing from the opening view.
 - **Geography fixed:** the Coachella Valley "lakes" were hundreds of golf ponds running together, so ponds under 0.07 sq km are left out. Rogers, Rosamond, El Mirage and the other real dry lakes are back, found from dead-level bare ground plus OpenStreetMap.
 - **Los Angeles basin:** broad variation from real land cover (leafy suburbs, industrial yards, parks, denser downtowns).
 - **Skylines:** downtown Los Angeles, Century City, Long Beach and San Diego are each enlarged as a whole, real buildings only, and shrink to size on the way in. Other tall buildings appear only from closer.
