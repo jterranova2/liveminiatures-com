@@ -12,7 +12,7 @@
 // Strictly WGS84-grounded onto California's terrain (1 unit = 1 km, latLonToWorld + sampleElev)
 // with synchronized day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows, windowNight, castShadows } from './ground.js?v=pass10-dec22';
+import { litWindows, windowNight, castShadows } from './ground.js?v=pass11-dec22';
 
 const DEG = Math.PI / 180;
 
@@ -1839,8 +1839,8 @@ export function createStatewideCitiesController({
       try {
         // homes for streets the building file has no footprints on
         const lotsReady = !hasGround || typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/sac-lots.bin.gz?v=pass10-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/sac-meta.json?v=pass10-dec22').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/sac-lots.bin.gz?v=pass11-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/sac-meta.json?v=pass11-dec22').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         const fetches = [
           fetch('./sac-public-data/map.json').then((r) => {

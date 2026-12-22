@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass10-dec22';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass10-dec22';
+import { createBayDetailController } from './bay-detail.js?v=pass11-dec22';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass11-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass10-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass11-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -662,10 +662,10 @@ try {
 
   const [res, land, ground, stateLine] = await Promise.all([
     fetch('./height.bin'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22.webp'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22.webp?v=pass11-dec22'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
-    fetch('./state-line.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('./state-line.json?v=pass11-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -1087,7 +1087,7 @@ try {
     terrainMat.emissiveIntensity = terrainMat.emissiveMap ? n * (0.25 + 1.45 * (groundSheet ? groundSheet.farness() : 1)) : 0;   // the coarse statewide lamps soften up close
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
-    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass10-dec22').then((t) => {
+    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass11-dec22').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();
