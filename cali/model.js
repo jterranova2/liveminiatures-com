@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass6-dec21';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet } from './ground.js?v=pass6-dec21';
+import { createBayDetailController } from './bay-detail.js?v=pass7-dec22';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass7-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass6-dec21';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass7-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -376,14 +376,14 @@ const REGION_PRESETS = {
   state: USE_PREV_OPENING
     ? { lat: 37.15, lon: -119.45, zoom: 1.0, polar: 0.36, azimuth: 0 }
     : (IS_NARROW
-      ? { lat: 37.95, lon: -120.30, zoom: 1.34, polar: 0.44, azimuth: 0.60 }
+      ? { lat: 37.70, lon: -120.62, zoom: 1.34, polar: 0.44, azimuth: 0.60 }
       : { lat: 37.72, lon: -119.45, zoom: 1.10, polar: 0.46, azimuth: -0.15 }),
   norcal: IS_NARROW
-    ? { lat: 39.25, lon: -121.85, zoom: 1.85, polar: 0.44, azimuth: -0.10 }
+    ? { lat: 39.02, lon: -121.44, zoom: 1.89, polar: 0.46, azimuth: 0.54 }
     : { lat: 39.66, lon: -121.50, zoom: 1.84, polar: 0.50, azimuth: -0.16 },
   bay: IS_NARROW
-    ? { lat: 37.760, lon: -122.275, zoom: 16.8, polar: 0.74, azimuth: 0.62 }
-    : { lat: 37.770, lon: -122.130, zoom: 12.6, polar: 0.82, azimuth: -0.30 },
+    ? { lat: 37.745, lon: -122.300, zoom: 17.8, polar: 0.72, azimuth: 0.62 }
+    : { lat: 37.690, lon: -122.165, zoom: 14.8, polar: 0.82, azimuth: -0.30 },
   sacramento: IS_NARROW
     ? { lat: 38.5770, lon: -121.4960, zoom: 205.0, polar: 0.86, azimuth: -0.26 }
     : { lat: 38.5745, lon: -121.4900, zoom: 172.0, polar: 0.92, azimuth: -0.34 },
@@ -626,7 +626,7 @@ let renderer;
 let controls;
 
 try {
-  renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer = new T.WebGLRenderer({ stencil: true, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.8));
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -1062,7 +1062,7 @@ try {
     terrainMat.emissiveIntensity = terrainMat.emissiveMap ? n * (0.25 + 1.45 * (groundSheet ? groundSheet.farness() : 1)) : 0;   // the coarse statewide lamps soften up close
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
-    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass6-dec21').then((t) => {
+    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass7-dec22').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();
@@ -1198,11 +1198,14 @@ try {
         const latP = 37.2 - wz / 110.57, lonP = -119.4 + wx / 88.67;
         const nevadaLine = latP > 39 ? lonP > -120.35 : latP > 35.1 && lonP > -120.35 + (39 - latP) * 1.35;
         const lake = insideState && (!nevadaLine || lakeTahoe(wx, wz)) && (om > 0.3 || !nearLine(ix0, iz0) || lakeTahoe(wx, wz));   // never a blue sliver along the inland state line
-        const matFade = insideState ? (lake ? 1 : 0) : (1 - om) * (1 - smoothstep(2, 60, trueDist + fogNoise * 2.5)) * smoothstep(0.0, 0.07, edgeIn) * 0.12;
+        // the desert basins lie below sea level but are dry: only the Salton Sea's own bed (about 885 square km, matching the real lake) is water
+        const basin = latP < 37.2 && lonP > -117.05;
+        const wet = lake && (!basin || (latP > 32.9 && latP < 33.7 && (height[i00] + (height[i10] - height[i00]) * tx) * (1 - tz) + (height[i01] + (height[i11] - height[i01]) * tx) * tz < -66.5));
+        const matFade = insideState ? (wet ? 1 : 0) : (1 - om) * (1 - smoothstep(2, 60, trueDist + fogNoise * 2.5)) * smoothstep(0.0, 0.07, edgeIn) * 0.12;
         const grainN = fbm2(px * 0.05 + 11.3, py * 0.05 + 2.7) * 10 - 5;
         // inside the state this sheet only shows through lakes and reservoirs, so there it is lake blue
-        const mR = lake ? 58 : 96 + grainN, mG = lake ? 108 : 98 + grainN, mB = lake ? 134 : 96 + grainN;
-        const aSea = insideState && !lake ? 0 : Math.max(0, Math.min(1, shelfAlpha)) * smoothstep(0.1, 0.4, om);
+        const mR = wet ? 58 : 96 + grainN, mG = wet ? 108 : 98 + grainN, mB = wet ? 134 : 96 + grainN;
+        const aSea = insideState && !wet ? 0 : Math.max(0, Math.min(1, shelfAlpha)) * smoothstep(0.1, 0.4, om);
         const aAll = Math.max(aSea, matFade);
         const wSea = aAll > 0 ? aSea / (aSea + matFade + 1e-6) : 1;
         data[o] = Math.min(255, Math.round(oceanR * wSea + mR * (1 - wSea)));
@@ -1372,7 +1375,7 @@ try {
       const sx = boardCenterX + sunDist * Math.cos(clampedAlt) * Math.sin(solar.az);
       const sy = sunDist * Math.sin(clampedAlt);
       const sz = boardCenterZ - sunDist * Math.cos(clampedAlt) * Math.cos(solar.az);
-      sunLight.position.set(sx, sy, sz);
+      sunLight.position.set(sx, sy, sz); aimShadows(T, sx - boardCenterX, sy, sz - boardCenterZ);
       fillLight.position.set(
         boardCenterX - (sx - boardCenterX) * 0.7,
         560,
@@ -1445,6 +1448,19 @@ try {
       const curve = new T.CatmullRomCurve3(ctrlPts, false, 'centripetal', 0.45);
       const count = Math.max(8, (waypoints.length - 1) * samplesPerSeg);
       const sampled = curve.getPoints(count);
+      // the coast road's few waypoints cut across bays: pull any stretch with open sea on its west side back onto land
+      const dry = (x, z) => readCell(Math.round((x - FRAME.x) / FRAME.step), Math.round((z - FRAME.z) / FRAME.step)) > 3;
+      const pull = sampled.map((q) => {
+        if (dry(q.x - 1.5, q.z)) return 0;
+        for (let k = 3; k < 40; k += 3) if (dry(q.x - k, q.z)) return 0;
+        for (let k = 0.5; k < 14; k += 0.5) if (dry(q.x + k, q.z) && dry(q.x + k - 1.5, q.z)) return k;
+        return 0;
+      });
+      sampled.forEach((q, i) => {
+        let sum = 0, top = pull[i];
+        for (let k = -3; k <= 3; k++) sum += pull[Math.max(0, Math.min(pull.length - 1, i + k))];
+        q.x += Math.max(top, sum / 7);
+      });
       // a ribbon stops at the state line: no stretch is drawn past the land onto the black mat
       const inState = sampled.map((q) => readCell(Math.round((q.x - FRAME.x) / FRAME.step), Math.round((q.z - FRAME.z) / FRAME.step)) !== -32768);
 
@@ -1552,13 +1568,13 @@ try {
     const wxDim = activeUseCase === 'weather' ? 0.55 : 1.0;
     const close = smoothstep(1.1, 3.8, z);
 
-    roadTier1Casing.material.opacity = (0.22 + 0.10 * close) * wxDim;
+    roadTier1Casing.material.opacity = (0.13 + 0.08 * close) * wxDim;
     roadTier1Mesh.material.opacity = (0.66 + 0.16 * close) * wxDim * (1 - 0.35 * currentNightGlow);
     // on-screen half-widths in pixels, turned into kilometres at this zoom
     const kmPerPx = ((camera.top - camera.bottom) / camera.zoom) / Math.max(1, renderer.domElement.clientHeight);
     const px = (m, halfPx) => { m.material.userData.uHalf.value = Math.max(m.material.userData.baseHalf * 0.5, halfPx * kmPerPx); };
-    px(roadTier1Casing, 1.7 + 0.5 * close);
-    px(roadTier1Mesh, 0.95 + 0.45 * close);
+    px(roadTier1Casing, 1.2 + 0.4 * close);
+    px(roadTier1Mesh, 0.8 + 0.3 * close);
     px(roadTier2Mesh, 0.85);
     px(roadTier3Mesh, 0.65);
 
@@ -2972,13 +2988,13 @@ try {
 
     const placed = [];
 
-    const tryPlace = (pos, el, estW, estH, padX = 8, padY = 5, clampEdgeX = false, seaward = false) => {
+    const tryPlace = (pos, el, estW, estH, padX = 8, padY = 5, clampEdgeX = false, seaward = false, nudgeX = 0) => {
       _proj.copy(pos).project(camera);
-      let x = (_proj.x + 1) * w * 0.5;
+      let x = (_proj.x + 1) * w * 0.5 + nudgeX;
       let y = (1 - _proj.y) * h * 0.5;
       if (seaward) {                      // beside the city, over the ocean, so the bridge and the bay stay in view
         const half = (el.offsetWidth || estW) * 0.5;
-        if (x - half * 2 - 20 > 6) x -= half + 14; else { x = Math.max(half + 8, x - half - 14); y += 10; }
+        if (x - half * 2 - 20 > 6) x -= half + 14; else { const want = x - half - 14; x = Math.max(half + 6, want); y -= Math.min(26, Math.max(0, x - want) * 0.9); }   // stays at the city's own latitude unless there is no sea room
       }
 
       const rawInBounds = _proj.z > -1
@@ -3048,11 +3064,14 @@ try {
     });
 
     const focusBox = REGION_FOCUS_BOUNDS[activePreset] || null;
+    const tight = w < 760 && camera.zoom < 2.4;     // phone, whole state or NorCal: room for two pills across, no more
     for (const pin of ordered) {
       if (!layerState[pin.layer] || camera.zoom < (pin.minZoom || 0)) {
         pin.el.hidden = true;
         continue;
       }
+      // on a phone the whole-state view names the cities; the airport model gets its pill from the next view in
+      if (pin.id === 'sjc' && tight) { pin.el.hidden = true; continue; }
       if (pin.id === 'sacramento' && activePreset === 'sacramento' && camera.zoom >= 16) {
         pin.el.hidden = true;
         continue;
@@ -3062,7 +3081,7 @@ try {
         continue;
       }
       if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.el.hidden=true;continue;}
-      if(tryPlace(pin.pos, pin.el, pin.estW, pin.estH, 8, 5, false, pin.id === 'sf')&&pin.kind==='camera')visibleCameras++;
+      if(tryPlace(pin.pos, pin.el, pin.estW, pin.estH, tight && pin.kind === 'exhibit' ? 3 : 8, 5, false, pin.id === 'sf', tight && pin.id === 'sacramento' ? 18 : w < 760 && activePreset === 'bay' && pin.name === 'Oakland' ? 46 : 0)&&pin.kind==='camera')visibleCameras++;
     }
 
     alertCameras.draw();

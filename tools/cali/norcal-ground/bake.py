@@ -1,11 +1,11 @@
 """Paint the Northern California ground sheet (Bay Area, Delta, Sacramento) from the cached public data.
-   python -I bake.py <cache> <out folder> [scale | sac]     needs numpy, scipy, opencv, pillow
+   python -I bake.py <cache> <out folder> [scale | sac | blocks]     needs numpy, scipy, opencv, pillow
    Writes day.webp, night.webp (street lights), their phone sizes, height.bin.gz (int16 steps of meta.q metres, row deltas), meta.json."""
 import sys, os, json, math, glob, gzip, time
 import numpy as np, cv2
 from scipy import ndimage as ndi
 from PIL import Image
-cache, out = sys.argv[1], sys.argv[2]; SAC = 'sac' in sys.argv; SC = float(sys.argv[3]) if len(sys.argv) > 3 and not SAC else 1
+cache, out = sys.argv[1], sys.argv[2]; SAC = 'sac' in sys.argv; BLK = 'blocks' in sys.argv; SC = float(sys.argv[3]) if len(sys.argv) > 3 and not SAC and not BLK else 1
 os.makedirs(out, exist_ok=True); t0 = time.time(); log = lambda *a: print(f'{time.time()-t0:5.1f}s', *a, flush=True)
 S, N, W, E = (38.435, 38.715, -121.69, -121.285) if SAC else (36.95, 38.90, -123.20, -120.90)
 KX, KY = 111.32 * math.cos(math.radians(37.2)), 110.57          # the page's own world frame, 1 unit = 1 km
@@ -113,6 +113,31 @@ for c, h in C.items():
 near = ndi.distance_transform_edt(wsum < .05, return_distances=False, return_indices=True)
 col = np.where((wsum < .05)[..., None], (col / np.maximum(wsum, .05)[..., None])[near[0], near[1]], col / np.maximum(wsum, .05)[..., None])
 built = blur(cov == 50, 1.2 * SC); crop = blur(cov == 40, 1.0 * SC); tree = blur(cov == 10, 1.0 * SC)
+if BLK:
+    # one building per stretch of real street in the towns around the Bay (placement is real streets, size and height are illustrative)
+    IND, COM = fill('ind') > .5, blur(fill('ind'), 3); P = []
+    for kind, ks in ((0, ('minor', 'tertiary')), (1, ('secondary', 'primary'))):
+        for k in ks:
+            for a in roads[k]:
+                seg = np.hypot(*np.diff(a, axis=0).T); L = np.r_[0, np.cumsum(seg)]
+                if L[-1] < 1.2: continue
+                s = np.arange(rng.random() * 1.5, L[-1], 1.7); i = np.clip(np.searchsorted(L, s) - 1, 0, len(seg) - 1); t = (np.diff(a, axis=0) / np.maximum(seg, 1e-6)[:, None])[i]
+                x, y = np.interp(s, L, a[:, 0]), np.interp(s, L, a[:, 1]); sd = rng.choice([-1, 1], len(s)); off = 1.25 + .35 * kind
+                P.append(np.stack([x - t[:, 1] * off * sd, y + t[:, 0] * off * sd, np.arctan2(-t[:, 1], t[:, 0]) % math.pi, np.full(len(s), kind)], 1))
+    P = np.concatenate(P); P = P[rng.permutation(len(P))]; ix, iy = P[:, 0].astype(int), P[:, 1].astype(int); ok = (ix > 2) & (iy > 2) & (ix < TW - 3) & (iy < TH - 3); P, ix, iy = P[ok], ix[ok], iy[ok]
+    la, lo = LAT[iy, ix], LON[iy, ix]; ok = (la > 37.05) & (la < 38.35) & (lo > -122.85) & (lo < -121.62) & (built[iy, ix] > .45) & (wmask[iy, ix] < .1) & (elev[iy, ix] < 260); P, ix, iy, la, lo = P[ok], ix[ok], iy[ok], la[ok], lo[ok]
+    hub = np.zeros(len(P))
+    for hla, hlo, r, k in ((37.335, -121.89, 2.2, 1), (37.805, -122.27, 1.6, .9), (37.871, -122.268, 1.2, .5), (37.56, -122.322, 1.3, .45), (37.486, -122.232, 1.2, .45), (37.446, -122.162, 1.2, .4), (37.905, -122.062, 1.2, .55), (37.977, -122.031, 1.2, .5), (37.67, -122.083, 1.2, .35), (37.55, -121.985, 1.3, .35), (37.39, -122.08, 1.3, .35), (37.368, -122.035, 1.4, .4), (37.973, -122.53, 1, .35), (38.44, -122.714, 1.3, .35), (37.40, -121.94, 2.2, .3)):
+        hub = np.maximum(hub, k * np.clip(1 - np.hypot((la - hla) * KY, (lo - hlo) * KX) / r, 0, 1))
+    cell = np.where(hub > .05, .10, .24) / PX; seen = set(); keep = []
+    for i, (a, b, c) in enumerate(zip(P[:, 0], P[:, 1], cell)):
+        q = (int(a / c), int(b / c), c > 3)
+        if q not in seen: seen.add(q); keep.append(i)
+    P, ix, iy, hub = P[keep], ix[keep], iy[keep], hub[keep]; n = len(P); ind = IND[iy, ix]
+    h = .045 + .035 * rng.random(n) + (P[:, 3] == 1) * .03 * rng.random(n) + hub ** 1.6 * (.25 + .85 * rng.random(n)) * .75
+    X = np.round(P[:, 0] * PX * 100).astype('<u2'); Z = np.round(P[:, 1] * PX * 100).astype('<u2')
+    raw = X.tobytes() + Z.tobytes() + (P[:, 2] / math.pi * 255).astype('u1').tobytes() + np.clip(h * 200, 1, 255).astype('u1').tobytes() + ind.astype('u1').tobytes()
+    open(out + '/bay-blocks.bin.gz', 'wb').write(gzip.compress(raw, 9, mtime=0)); log('blocks', n, 'ind', ind.sum(), 'tall', (h > .2).sum(), os.path.getsize(out + '/bay-blocks.bin.gz') / 1e6); sys.exit()
 # farm fields: a quiet patchwork on the half-mile survey grid, only where WorldCover says cropland
 fx = (np.arange(TW) * PX / .80).astype(int); fz = (np.arange(TH) * PX / .40).astype(int)
 FX, FZ = np.meshgrid(fx, fz); tab = rng.random((997,)); r1 = tab[(FX * 131 + FZ * 71) % 997]; r2 = tab[(FX * 17 + FZ * 331 + 5) % 997]
@@ -130,14 +155,15 @@ mix(fill('ind') * built, '#b9b4ab', .8); mix(fill('park') * sm(.0, .5, built + .
 # homes: a fine roof grain inside the built-up area
 gr = rng.random((TH, TW)).astype(f32); gr = blur(gr, .55 * SC); gr = (gr - gr.mean()) / gr.std()
 roof = np.stack([hx(c) for c in ('#e4dccb', '#c98f72', '#a9a39a', '#d6c3a2', '#8e9aa3', '#dfd2bb')])[(rng.random(SH) * 6).astype(int)]
-roof = np.stack([blur(roof[..., i], .5 * SC) for i in range(3)], -1); col += (roof - col) * (np.clip(built * 1.25 - .15, 0, 1) * (0 if SAC else 1) * (.34 + .10 * np.clip(gr, -2, 2)))[..., None]
+roof = np.stack([blur(roof[..., i], .5 * SC) for i in range(3)], -1); col += (roof - col) * (np.clip(built * 1.25 - .15, 0, 1) * (0 if SAC else 1) * (.20 + .06 * np.clip(gr, -2, 2)))[..., None]
+if not SAC: mix(built * sm(.1, 1.2, noise(km(.55)) + .5 * noise(km(2.2))), '#8a9d6c', .46)   # street trees and yards, in patches
 beach = np.clip(1 - cv2.distanceTransform((wmask < .5).astype(np.uint8), cv2.DIST_L2, 5) / (.7 * SC if SAC else 2.2 * SC), 0, 1)
 mix(beach, '#e6d9b8', .62)
 # compose land, ponds, water, roads
 col += (scol - col) * (salt * .72)[..., None]; w3 = np.clip(wmask, 0, 1)[..., None]; col += (wcol - col) * w3
 if SAC:
     # calmer ground so streets and roofs read, then one small roof (with its shadow) per lot along the real home streets
-    b2 = np.clip(blur(built, 3) * 1.3, 0, 1); mix(b2, '#97ab78', .74)
+    b2 = np.clip(blur(built, 3) * 1.3, 0, 1); mix(b2, '#86a068', .80)
     P = []
     for a in roads['minor'] + roads['tertiary']:
         seg = np.hypot(*np.diff(a, axis=0).T); L = np.r_[0, np.cumsum(seg)]
@@ -146,21 +172,33 @@ if SAC:
         k = np.clip(np.searchsorted(L, s) - 1, 0, len(seg) - 1); tx, ty = (np.diff(a, axis=0) / np.maximum(seg, 1e-6)[:, None])[k].T
         for sd in (-1, 1): P.append(np.stack([x - ty * 3.1 * sd, y + tx * 3.1 * sd, tx, ty], 1))
     P = np.concatenate(P); ix, iy = P[:, 0].astype(int), P[:, 1].astype(int); ok = (ix > 3) & (iy > 3) & (ix < TW - 4) & (iy < TH - 4); P, ix, iy = P[ok], ix[ok], iy[ok]
+    # inside the building file's own area every roof is a real one, in its real place; the page stands a solid house on each
+    bb = open(out + '/../sac-public-data/blocks.bin', 'rb').read(); nb = len(bb) // 9; g = lambda t, o: np.frombuffer(bb, t, nb, o * nb).astype(np.float64)
+    SKX, SKY = 111.32 * math.cos(math.radians(38.575)), KY; bla, blo = 38.575 + g('<i2', 2) / 1000 / SKY, -121.49 + g('<i2', 0) / 1000 / SKX; ba = g('u1', 6) / 256 * math.pi
+    R = np.stack([((blo + 119.4) * KX - X0) / PX, ((37.2 - bla) * KY - Z0) / PX, np.cos(ba), -np.sin(ba), g('u1', 4) / 2000 / PX * .55, g('u1', 5) / 2000 / PX * .55, g('<u2', 7) / 10], 1)
+    R = R[(R[:, 0] > 3) & (R[:, 1] > 3) & (R[:, 0] < TW - 4) & (R[:, 1] < TH - 4)]; have = np.zeros(SH, f32); np.add.at(have, (R[:, 1].astype(int), R[:, 0].astype(int)), 1)
+    have = blur(have, 9); inb = np.zeros(SH, bool); inb[int(R[:, 1].min()):int(R[:, 1].max()), int(R[:, 0].min()):int(R[:, 0].max())] = True
+    ok = ~inb[iy, ix] | (have[iy, ix] < .0045); P, ix, iy = P[ok], ix[ok], iy[ok]
     street = np.maximum(lines(['minor', 'tertiary', 'secondary'], 1.6), lines(['primary', 'motorway', 'trunk', 'link'], 4)) + wmask
     ok = (street[iy, ix] < .25) & (built[iy, ix] > .3) & (rng.random(len(P)) < .9); P = P[ok]
+    # streets with homes on them but no footprints in the building file: a stand-in house per lot for the page to stand up
+    g3 = P[inb[P[:, 1].astype(int), P[:, 0].astype(int)]]; g3 = g3[rng.permutation(len(g3))]
+    raw = np.round(g3[:, 0] * PX * 1000).astype('<u2').tobytes() + np.round(g3[:, 1] * PX * 1000).astype('<u2').tobytes() + (np.arctan2(-g3[:, 3], g3[:, 2]) % math.pi / math.pi * 255).astype('u1').tobytes()
+    open(out + '/sac-lots.bin.gz', 'wb').write(gzip.compress(raw, 9, mtime=0)); log('lots', len(g3), os.path.getsize(out + '/sac-lots.bin.gz') / 1e6)
     RF = [(np.clip(hx(c), 0, 255)).tolist() for c in ('#e6dfd0', '#d8cdb9', '#c79f86', '#c2bdb2', '#a5abab', '#dccbab', '#b98a74', '#ebe5d9')]
     big = np.clip(col, 0, 255).astype(np.uint8).repeat(2, 0).repeat(2, 1); 
     # each neighbourhood keeps to its own few roof colours and its own share of street trees
     nb, nt = noise(km(1.6))[P[:, 1].astype(int), P[:, 0].astype(int)], noise(km(1.1))[P[:, 1].astype(int), P[:, 0].astype(int)]
     ks = np.where(rng.random(len(P)) < .82, np.array([[1, 5, 1], [3, 4, 3], [2, 6, 1]])[np.digitize(nb, (-.45, .45)), rng.integers(0, 3, len(P))], rng.integers(0, len(RF), len(P))); hw, hh2 = 1.05 + .35 * rng.random(len(P)), .85 + .25 * rng.random(len(P))
     t, nrm = P[:, 2:4], np.stack([-P[:, 3], P[:, 2]], 1); cen = P[:, :2]
+    t = np.concatenate([t, R[:, 2:4]]); nrm = np.stack([-t[:, 1], t[:, 0]], 1); cen = np.concatenate([cen, R[:, :2]]); hw = np.r_[hw, R[:, 4]]; hh2 = np.r_[hh2, R[:, 5]]; ks = np.r_[ks, rng.choice([0, 1, 1, 3, 5, 5, 2], len(R))]; P = np.concatenate([P, np.c_[R[:, :2] + rng.normal(0, 1.6, (len(R), 2)), R[:, 2:4]]]); nt = np.r_[nt, noise(km(1.1))[R[:, 1].astype(int), R[:, 0].astype(int)]]
     quad = np.stack([cen + t * hw[:, None] * a + nrm * hh2[:, None] * b for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 1) * 32
     cv2.fillPoly(big, list(np.round(quad + 30).astype(np.int32)), [74, 82, 60], cv2.LINE_AA, F)
     for c in range(len(RF)): cv2.fillPoly(big, list(np.round(quad[ks == c]).astype(np.int32)), RF[c], cv2.LINE_AA, F)
-    for x, y in P[rng.random(len(P)) < np.clip(.34 + .3 * nt, .04, .85), :2]:
+    for x, y in P[rng.random(len(P)) < np.clip(.50 + .3 * nt, .10, .9), :2]:
         cv2.circle(big, (int((x + rng.normal(0, 1.1)) * 32), int((y + rng.normal(0, 1.1)) * 32)), int(16 * (1.3 + .9 * rng.random())), ([92, 122, 72], [108, 136, 80], [80, 108, 68])[int(rng.integers(3))], -1, cv2.LINE_AA, F)
     col = cv2.resize(big, (TW, TH), interpolation=cv2.INTER_AREA).astype(f32); log('roofs', len(P))
-mm = lines(['minor'], .5); mix(mm * (1 - wmask), '#c4beb0' if SAC else '#f3ecdd', .72 if SAC else .58)
+mm = lines(['minor'], .5); mix(mm * (1 - wmask), '#b7b1a2' if SAC else '#efe6d4', .70 if SAC else .50)
 mix(lines(['tertiary'], .8) * (1 - wmask), '#ddd6c6' if SAC else '#f8f2e4', .72); mix(lines(['secondary'], 1.1), '#fbf5e6', .84)
 mix(lines(['rail'], .5), '#6f6860', .55)
 mix(lines(['primary'], 2.4), '#8f8069', .5); mix(lines(['primary'], 1.5), '#fff3d3', .95)
@@ -187,8 +225,8 @@ def lamps(ks, step, amp, c, base=.05, j=.12):
 u = 1 / PX / 1000
 # close sheet: each lamp is a small point with its own pool of light on the street
 core_k, tight_k, glow_k, cs1, ts1, gs1 = (13, 20, 26, 1.05, 3.6, 24) if SAC else (1.25, .75, .60, .55 * SC, 1.6 * SC, 9 * SC)
-lamps(['minor'], 150 * u, .17 if SAC else .34, '#ffcf94'); lamps(['tertiary'], 110 * u, .50, '#ffc583'); lamps(['secondary'], 85 * u, .66, '#ffbd74')
-lamps(['primary'], 65 * u, .80, '#ffb566', .14); hwy = .42 if SAC else 1                                          # close up, the freeways must not outshine downtown
+lamps(['minor'], 150 * u, .17 if SAC else .46, '#ffcf94'); lamps(['tertiary'], 110 * u, .50, '#ffc583'); lamps(['secondary'], 85 * u, .66 if SAC else .52, '#ffbd74')
+lamps(['primary'], 65 * u, .80 if SAC else .70, '#ffb566', .14); hwy = .42 if SAC else .85                                          # close up, the freeways must not outshine downtown
 lamps(['motorway', 'trunk'], 52 * u, .95 * hwy, '#ffa84f', .42); lamps(['link'], 90 * u, .6 * hwy, '#ffb060')
 glow = np.stack([blur(nl[..., i], gs1) for i in range(3)], -1); tight = np.stack([blur(nl[..., i], ts1) for i in range(3)], -1); core = np.stack([blur(nl[..., i], cs1) for i in range(3)], -1)
 ngt = core * core_k + tight * tight_k + glow * glow_k; ngt = 1 - np.exp(-ngt * 1.25)

@@ -6,7 +6,7 @@
 // Projects directly into California's exact WGS84 world space (1 unit = 1 km, latLonToWorld + sampleElev)
 // with zero page reload, zero private grid data, and synchronized astronomical day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows } from './ground.js?v=pass6-dec21';
+import { litWindows } from './ground.js?v=pass7-dec22';
 
 const DEG = Math.PI / 180;
 const BAY_LAT0 = 37.775;
@@ -99,6 +99,7 @@ export function createBayDetailController({
   const streetMats = [];
   let bayWaterMat = null;
 
+  const calToBayKm = (x, z) => latLonToBayKm(37.2 - z / 110.57, -119.4 + x / (111.32 * Math.cos(37.2 * DEG)));
   function bayKmToCal(bx, by) {
     const [lat, lon] = bayKmToLatLon(bx, by);
     return latLonToWorld(lat, lon);
@@ -128,7 +129,7 @@ export function createBayDetailController({
     }
   }
 
-  function buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf) {
+  function buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf, townBuf) {
     const g = sfMap.meta.grid;
     const nGrid = g.nx * g.ny;
     const sfH = new Int16Array(sfTerrainBuf, 0, nGrid);
@@ -606,7 +607,7 @@ export function createBayDetailController({
       { at: [38.104, -122.256], r: 3.2, n: 85, rot: 0.10 },  // Vallejo
     ];
     const rOut = makeRng(51923);
-    for (const c of OUTER_CORES) {
+    if (!(townBuf && hasGround)) for (const c of OUTER_CORES) {
       const [cx, cz] = latLonToWorld(c.at[0], c.at[1]);
       const cnt = isPhone ? Math.round(c.n * 0.55) : c.n;
       for (let i = 0; i < cnt; i++) {
@@ -631,11 +632,49 @@ export function createBayDetailController({
         if (rOut() < 0.085) bayLightPts.push(new T.Vector3(wx, elev + h + 0.05, wz));
       }
     }
+    // The towns go up a slice at a time after the first frame, so arriving in the Bay never stalls the page
+    const buildTowns = (blockMat) => {
+      const { b, m } = townBuf, n = Math.floor(b.byteLength / 7), dv = new DataView(b), take = isPhone ? 0.5 : 1;
+      const LOW = ['#d2c7b4', '#cdc2ae', '#c8bca8', '#d4c9b7', '#c7b7a2'];
+      let i = 0;
+      const place = (list) => {
+        const mesh = new T.InstancedMesh(townGeo, blockMat, list.length), o = new T.Object3D(), col = new T.Color();
+        list.forEach((b, k) => {
+          o.position.set(b.wx, Math.max(0.05, sampleElev(b.wx, b.wz)) + b.h * 0.5 - 0.081, b.wz);
+          o.scale.set(b.w, b.h + 0.18, b.d); o.rotation.set(0, b.rot, 0); o.updateMatrix();
+          mesh.setMatrixAt(k, o.matrix); mesh.setColorAt(k, col.set(b.tone));
+        });
+        group.add(mesh);
+      };
+      const townGeo = new T.BoxGeometry(1, 1, 1);
+      const step = () => {
+        const list = [], lamps = [], end = Math.min(n, i + 6000);
+        for (; i < end; i++) {
+        const h = dv.getUint8(n * 5 + i) / 200, ind = dv.getUint8(n * 6 + i);
+        if (h < 0.16 && rOut() > take) continue;
+        const wx = m.x0 + dv.getUint16(i * 2, true) / 100, wz = m.z0 + dv.getUint16(n * 2 + i * 2, true) / 100;
+        const [bx, by] = calToBayKm(wx, wz);
+        if (bx > sx0 && bx < sx1 && by > sy0 && by < sy1) continue;    // San Francisco and Oakland have their own
+        if (!clearHero(wx, wz)) continue;
+        const pal = h > 0.34 ? TONES_HIGH : h > 0.2 ? TONES_MID : LOW, tall = h > 0.2;
+        list.push({ wx, wz, h: tall ? h : h * 0.7, rot: dv.getUint8(n * 4 + i) / 255 * Math.PI, tone: pal[Math.floor(rOut() * pal.length)],
+          w: ind ? 0.12 + rOut() * 0.09 : tall ? 0.08 + rOut() * 0.05 : 0.10 + rOut() * 0.07, d: ind ? 0.09 + rOut() * 0.05 : 0.075 + rOut() * 0.05 });
+        if (rOut() < (tall ? 0.45 : h > 0.1 ? 0.10 : 0.06)) lamps.push(new T.Vector3(wx, Math.max(0.05, sampleElev(wx, wz)) + h + 0.04, wz));
+        }
+        if (list.length) place(list);
+        if (lamps.length) addPoints(lamps, 0.068, '#ffc67a', 0.86);
+        metrics.townBlocks = (metrics.townBlocks || 0) + list.length;
+        applyNight(currentNight); onDirty?.();
+        if (i < n) setTimeout(step, 24);
+      };
+      setTimeout(step, 60);
+    };
     metrics.eastBayPeninsulaBlocks = allBlocks.length - startEastCount;
 
     if (allBlocks.length) {
       const blockMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.84, metalness: 0.04 });
-      buildingMats.push(blockMat);
+      buildingMats.push(blockMat); litWindows(blockMat, 0.055, 0.42, 0, 0.44);
+      if (townBuf && hasGround) buildTowns(blockMat);
       const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), blockMat, allBlocks.length);
       const o = new T.Object3D();
       const col = new T.Color();
@@ -1409,6 +1448,11 @@ export function createBayDetailController({
     const t0 = performance.now();
     loadPromise = (async () => {
       try {
+        // towns around the Bay: buildings along the real streets, baked with the ground sheet
+        const townReady = typeof DecompressionStream === 'undefined' ? null : Promise.all([
+          fetch('./ground/bay-blocks.bin.gz?v=pass7-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/meta.json?v=pass7-dec22').then((r) => (r.ok ? r.json() : null)),
+        ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         const fetches = [
           fetch('./bay-public-data/sf-map.json').then((r) => { if (!r.ok) throw new Error('sf-map.json'); return r.json(); }),
           fetch('./bay-public-data/sf-terrain.bin').then((r) => { if (!r.ok) throw new Error('sf-terrain.bin'); return r.arrayBuffer(); }),
@@ -1427,7 +1471,7 @@ export function createBayDetailController({
         }
         const [sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf] = await Promise.all(fetches);
         hasGround = Boolean(await groundReady);
-        buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf || null);
+        buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf || null, await townReady);
         status = 'ready';
         metrics.status = 'ready';
         metrics.loadMs = Math.round(performance.now() - t0);

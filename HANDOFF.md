@@ -1,3 +1,22 @@
+## Dec 22 PT - California visual pass 7: solid buildings, phone framing, map errors fixed (live, owner: Claude)
+
+Justin: "Do next round" after pass 6 (below).
+
+- **Sacramento:** every low building in the public footprint file now stands as a small solid gabled house (75,000 on desktop, 42,000 on phone, nearest downtown first). Streets the file has no footprints on get stand-in houses, placed on the real street but illustrative (`cali/ground/sac-lots.bin.gz`). Taller buildings cast shadows that follow the map's sun (`castShadows` in `cali/ground.js`, uses the stencil buffer).
+- **Bay towns** (San Jose, East Bay, Peninsula, North Bay): about 43,000 buildings along real streets with lit windows after dark (`cali/ground/bay-blocks.bin.gz`). Placement is real streets; size and height are illustrative. They are added in slices so arriving does not stall.
+- **Map errors fixed:** Death Valley no longer shows a lake. The Salton Sea is its real size (about 885 square km; it was flooding everything below sea level). The coast highway no longer runs over the sea.
+- **Phone:** Statewide and NorCal reframed, San Francisco label at its own latitude, Sacramento named in both, Oakland label off the bridge. Desktop and phone Bay views are closer.
+- **Night:** Los Angeles has shape instead of a flat patch, pale pavement drops back, town light is warmer.
+- **Rebuild:** as pass 6, plus `bake.py <cache> cali/ground blocks`. `bake.py ... sac` also writes `sac-lots.bin.gz`.
+- **No wording or names were added.** On phone Statewide and NorCal, the San Jose Airport pill gives way to city names.
+- **Newark side-by-side (five fresh reviewers; the last one scored the shipped files):** 7/8 at 1440, which meets the bar; the reviewer before also gave 7. **5/8 at 390, which does not pass** (earlier builds this round scored 5 to 6). No hard failure on the shipped files.
+- **What holds phone back, in order:** (1) NorCal runs past Fresno into the desert and under the bottom controls; it should end around Monterey to Fresno; (2) too many heavy city pills in Statewide; (3) Bay cities are flat gray at noon.
+- **Smaller, both widths:** reservoirs streak up hillsides in the Bay; the Dumbarton and San Mateo bridge models sit beside their painted roads; Lake Tahoe is cut at the state line; "Channel Islands" labels empty water; the Golden Gate reads as a red tangle from far away.
+- **Opening camera:** `/cali/`, build `pass7-dec22`. Desktop unchanged: 37.72, -119.45, zoom 1.10. Phone: 37.70, -120.62, zoom 1.34. Reset pressed twice matches at both widths.
+- **Checks:** 16 standard views, 4 cloudy nights and `visual-check.cjs` with no page errors; about 180 frames a second after loading; first Bay visit pauses about 0.55 s on desktop; opening download 7.6 MB desktop, 5.7 MB phone (was 8.4 and 6.0). Not tested on a real phone.
+- **Pictures:** `liveminiatures-com/review/cali-dec22/` (`before`, `round1` to `round4`, `after`, `after-cloud`), not in git.
+- **Rollback:** revert this commit. **Blocker:** none.
+
 ## Dec 21 PT - California visual pass 6: real ground for Northern California (live, owner: Claude)
 
 Justin: bring `/cali/` up to Newark's visual quality; visuals before data layers, Northern California and the Bay Area first, one California map with Bay Area and Sacramento as views inside it.

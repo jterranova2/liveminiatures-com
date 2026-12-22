@@ -12,7 +12,7 @@
 // Strictly WGS84-grounded onto California's terrain (1 unit = 1 km, latLonToWorld + sampleElev)
 // with synchronized day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows } from './ground.js?v=pass6-dec21';
+import { litWindows, windowNight, castShadows } from './ground.js?v=pass7-dec22';
 
 const DEG = Math.PI / 180;
 
@@ -137,11 +137,12 @@ export function createStatewideCitiesController({
   }
 
   let sacGroundMat = null;
+  const mTruss = new T.MeshStandardMaterial({ color: '#a3a9ad', roughness: 0.8, metalness: 0.1, emissive: '#8d8272', emissiveIntensity: 0 });
   // the Capitol is floodlit after dark, so it leads the skyline by night as it does by day
   const capitolMat = new T.MeshStandardMaterial({ color: '#f3efe6', roughness: 0.86, metalness: 0.02, emissive: '#ffe6bd', emissiveIntensity: 0 });
   function applyNight(n) {
     currentNight = n;
-    capitolMat.emissiveIntensity = n * 0.26;
+    capitolMat.emissiveIntensity = n * 0.26; mTruss.emissiveIntensity = n * 0.3;
     if (sacGroundMat) sacGroundMat.emissiveIntensity = n * 0.14;
     for (const mat of buildingMats) {
       mat.emissive.set('#6a5c50');
@@ -1248,21 +1249,21 @@ export function createStatewideCitiesController({
     const len = Math.hypot(dx, dz);
     const yaw = Math.atan2(-dz, dx);
     const riverY = Math.max(0.08, sampleElev(midX, midZ)) + 0.08;
-    const lowY = riverY + 0.15;
-    const deckW = 0.11;
+    const lowY = riverY + 0.02;
+    const deckW = 0.045;
 
     const ig = new T.Group();
     ig.position.set(midX, 0, midZ);
     ig.rotation.y = yaw;
-    const lower = new T.Mesh(new T.BoxGeometry(len, 0.032, deckW), mSteel);
+    const lower = new T.Mesh(new T.BoxGeometry(len, 0.032, deckW), mTruss);
     lower.position.y = lowY;
-    const upper = new T.Mesh(new T.BoxGeometry(len, 0.028, deckW * 1.12), mBridgeDeck);
-    upper.position.y = lowY + 0.12;
-    const camel = new T.Mesh(new T.BoxGeometry(len * 0.42, 0.095, deckW * 1.06), mSteel);
-    camel.position.y = lowY + 0.17;
+    const upper = new T.Mesh(new T.BoxGeometry(len, 0.028, deckW * 1.12), mTruss);
+    upper.position.y = lowY + 0.05;
+    const camel = new T.Mesh(new T.BoxGeometry(len * 0.42, 0.045, deckW * 1.06), mTruss);
+    camel.position.y = lowY + 0.085;
     const pivot = new T.Mesh(new T.CylinderGeometry(0.055, 0.068, lowY + 0.28, 12), mPier);
     pivot.position.y = (lowY - 0.28) * 0.5;
-    ig.add(lower, upper, camel, pivot);
+    ig.add(lower, upper, pivot);
     heroGroup.add(ig);
     stateBridgeLights.push(new T.Vector3(midX, lowY + 0.26, midZ));
     metrics.statewideHeroLandmarks++;
@@ -1306,13 +1307,13 @@ export function createStatewideCitiesController({
     [38.5785, -121.5023, 0.22], // Wells Fargo Center
     [38.5788, -121.4991, 0.20], // US Bank Tower
     [38.5818, -121.4921, 0.20], // Renaissance Tower
-    [38.5806, -121.5085, 0.26], // Tower Bridge
+    [38.5806, -121.5085, 0.44], // Tower Bridge
     [38.5866, -121.5072, 0.22], // I Street Bridge
   ].map(([lat, lon, r]) => [...latLonToWorld(lat, lon), r]);
 
   const clearSacHero = (wx, wz) => sacHeroKeep.every(([kx, kz, kr]) => Math.hypot(wx - kx, wz - kz) > kr);
 
-  function buildSacramentoDetail(sacMap, sacBlocksBuf, sacTerrainBuf) {
+  function buildSacramentoDetail(sacMap, sacBlocksBuf, sacTerrainBuf, lots) {
     const sacLightPts = [];
     const sacCrestPts = [];
 
@@ -1508,6 +1509,7 @@ export function createStatewideCitiesController({
     const SAC_LOW = ['#f1ece2', '#e4dac8', '#d3c4ab', '#c2ad94', '#d6d9d6', '#c9967c', '#b9c2c6'];
     const rSac = makeRng(385816);
     const sacBlocks = [];
+    const homes = []; const homeAt = latLonToWorld(38.574, -121.492);
 
     if (sacBlocksBuf) {
       // Exact blocks.bin planar layout (n * 9 bytes):
@@ -1525,18 +1527,22 @@ export function createStatewideCitiesController({
         if (!hasGround && rDist > 4.6 && hM < 18 && rSac() > Math.max(0.05, 1 - (rDist - 4.6) / 3.0)) continue;
         const cellSz = (hM >= 26 ? 0.045 : hM >= 16 ? 0.06 : 0.078) * (isPhone ? 1.9 : 1);
         const key = `${Math.floor(sx / cellSz)},${Math.floor(sy / cellSz)}`;
-        if (cellSet.has(key)) continue;
-        cellSet.add(key);
+        const isHome = hasGround && hM < 9;             // every real house stands, so no thinning for these
+        if (!isHome) { if (cellSet.has(key)) continue; cellSet.add(key); }
 
         const [wx, wz] = sacKmToCal(sx, sy);
         if (!clearSacHero(wx, wz)) continue;
+        if (isHome) {
+          const a = (dv.getUint8(nB * 6 + i) / 256) * Math.PI;
+          homes.push([wx, wz, dv.getUint8(nB * 4 + i) / 2000, dv.getUint8(nB * 5 + i) / 2000, a, hM, Math.hypot(wx - homeAt[0], wz - homeAt[1])]);
+          continue;
+        }
 
         const rawW = dv.getUint8(nB * 4 + i) / 2000;
         const rawD = dv.getUint8(nB * 5 + i) / 2000;
         const ang = (dv.getUint8(nB * 6 + i) / 256) * Math.PI;
         const w = Math.max(0.030, Math.min(0.16, rawW * 1.2));
         const d = Math.max(0.028, Math.min(0.14, rawD * 1.2));
-        if (hasGround && hM < 9) continue;             // the ground sheet already carries a roof for every home
         // homes are low and wide; only real mid-rises and towers get height
         const h = Math.min(1.10, hM < 14 ? 0.012 + hM * 0.0022 : 0.043 + (hM - 14) * 0.0075);
         const pal = hM >= 32 ? SAC_HIGH : hM >= 16 ? SAC_MID : SAC_LOW;
@@ -1686,13 +1692,64 @@ export function createStatewideCitiesController({
     }
     metrics.sacTallFootprints = tallAdded;
 
+    // Homes: one solid gabled house on each real footprint, nearest to downtown first
+    if (homes.length && lots) {
+      const { b, m } = lots, n = Math.floor(b.byteLength / 5), dv = new DataView(b);
+      for (let i = 0; i < n; i++) {
+        const wx = m.x0 + dv.getUint16(i * 2, true) / 1000, wz = m.z0 + dv.getUint16(n * 2 + i * 2, true) / 1000;
+        if (clearSacHero(wx, wz)) homes.push([wx, wz, 0.015 + rSac() * 0.005, 0.011 + rSac() * 0.003, dv.getUint8(n * 4 + i) / 255 * Math.PI, 6, Math.hypot(wx - homeAt[0], wz - homeAt[1])]);
+      }
+    }
+    if (homes.length) {
+      homes.sort((a, b) => a[6] - b[6]);
+      const nH = Math.min(homes.length, isPhone ? 42000 : 75000);
+      const v = [], cl = [], q = 0.5, e = 0.62;      // unit house: walls to 0.62, ridge at 1
+      const tri = (c, ...p) => { for (const r of p) { v.push(...r); cl.push(c, c, c); } };
+      const wall = 1.0, A = [-q, 0, -q], B = [q, 0, -q], C = [q, 0, q], D = [-q, 0, q], A1 = [-q, e, -q], B1 = [q, e, -q], C1 = [q, e, q], D1 = [-q, e, q], R0 = [-q, 1, 0], R1 = [q, 1, 0];
+      tri(wall, D, C, C1, D, C1, D1, B, A, A1, B, A1, B1, C, B, B1, C, B1, C1, A, D, D1, A, D1, A1, C1, B1, R1, A1, D1, R0);
+      tri(0, D1, C1, R1, D1, R1, R0, B1, A1, R0, B1, R0, R1);
+      const hg = new T.BufferGeometry();
+      hg.setAttribute('position', new T.Float32BufferAttribute(v, 3));
+      hg.setAttribute('aWall', new T.Float32BufferAttribute(cl.filter((_, i) => i % 3 === 0), 1));
+      hg.computeVertexNormals();
+      const hm = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, metalness: 0 });
+      hm.onBeforeCompile = (sh) => {
+        sh.uniforms.uWinN = windowNight;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aWall; varying float vWall; varying float vHs; varying float vOut;')
+          .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWall = aWall; vHs = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453); vOut = smoothstep(0.8, 5.5, distance(instanceMatrix[3].xz, vec2(${homeAt[0].toFixed(3)}, ${homeAt[1].toFixed(3)})));`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWall; varying float vHs; varying float vOut; uniform float uWinN;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.76, 0.69) * (1.0 - 0.24 * vOut), vWall * 0.85); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.02, 1.0, 1.02), uWinN);')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.66, 0.32) * vWall * step(0.58, vHs) * (0.25 + 1.1 * fract(vHs * 17.0)) * 0.85 * uWinN * (1.0 - 0.45 * vOut) + vec3(0.30, 0.19, 0.10) * (0.10 + 0.55 * vWall) * uWinN * (1.0 - 0.72 * vOut);');
+      };
+      hm.customProgramCacheKey = () => 'sac-home';
+      const mesh = new T.InstancedMesh(hg, hm, nH), o = new T.Object3D(), col = new T.Color();
+      // each neighborhood keeps to a few roof colors
+      const quiet = new T.Color('#a0957d');
+      const ROOFS = [['#cdbfa8', '#b9ab97', '#d9cdb8'], ['#b58468', '#c49a7c', '#cdbfa8'], ['#a7a49d', '#bdb8ae', '#8f979b']];
+      for (let i = 0; i < nH; i++) {
+        const [wx, wz, w, d, a] = homes[i];
+        const lw = Math.max(0.013, Math.min(0.06, w * 1.12)), ld = Math.max(0.011, Math.min(0.05, d * 1.12)), long = lw >= ld;
+        o.position.set(wx, Math.max(0.08, sampleElev(wx, wz)) + 0.026, wz);
+        o.rotation.set(0, a + (long ? 0 : Math.PI / 2), 0);
+        o.scale.set(long ? lw : ld, 0.0125 + rSac() * 0.004 + Math.min(0.006, w * 0.12), long ? ld : lw);
+        o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
+        const hood = ROOFS[Math.abs(Math.floor(wx / 1.7) * 7 + Math.floor(wz / 1.4) * 13) % 3];
+        col.set(hood[Math.floor(rSac() * 3)]).multiplyScalar(0.92 + rSac() * 0.16);
+        col.lerp(quiet, 0.12 + 0.5 * Math.min(1, Math.max(0, (homes[i][6] - 1.2) / 4)));   // calmer roofs away from downtown
+        mesh.setColorAt(i, col);
+      }
+      mesh.frustumCulled = false;
+      sacDetailGroup.add(mesh);
+      metrics.sacHomes = nH;
+    }
+
     if (sacBlocks.length) {
       const sacMat = new T.MeshStandardMaterial({
         color: '#ffffff',
         roughness: 0.90,
         metalness: 0.02,
       });
-      buildingMats.push(sacMat);
+      buildingMats.push(sacMat); litWindows(sacMat, 0.026, 0.46, 3.5, 0.66);
       const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), sacMat, sacBlocks.length);
       const o = new T.Object3D();
       const col = new T.Color();
@@ -1711,6 +1768,14 @@ export function createStatewideCitiesController({
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       sacDetailGroup.add(mesh);
+      if (hasGround) {
+        const at = (lat, lon, w, h, d, rot) => { const [wx, wz] = latLonToWorld(lat, lon); return { wx, wz, w, h, d, rot }; };
+        const casts = [...sacBlocks.filter((b) => b.h > 0.05),
+          at(38.5785, -121.5023, 0.32, 1.38, 0.26, 0.14), at(38.5788, -121.4991, 0.30, 1.32, 0.24, 0.14), at(38.5818, -121.4921, 0.30, 1.22, 0.26, 0.14),
+          at(38.5779, -121.5015, 0.26, 1.12, 0.22, 0.14), at(38.5785, -121.4903, 0.26, 1.04, 0.22, 0.14), at(38.5766, -121.4936, 0.36, 0.30, 0.42, 0)];
+        // skyscrapers are drawn tall for effect, so their shadows are shortened to stay inside downtown
+        sacDetailGroup.add(castShadows(T, casts.map((b) => ({ ...b, h: b.h > 0.3 ? 0.3 + (b.h - 0.3) * 0.35 : b.h, g: Math.max(0.08, sampleElev(b.wx, b.wz)) + 0.03 }))));
+      }
     }
 
     // Golden 1 Center landmark from map.json marks.golden1 footprint
@@ -1772,6 +1837,11 @@ export function createStatewideCitiesController({
 
     sacLoadPromise = (async () => {
       try {
+        // homes for streets the building file has no footprints on
+        const lotsReady = !hasGround || typeof DecompressionStream === 'undefined' ? null : Promise.all([
+          fetch('./ground/sac-lots.bin.gz?v=pass7-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/sac-meta.json?v=pass7-dec22').then((r) => (r.ok ? r.json() : null)),
+        ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         const fetches = [
           fetch('./sac-public-data/map.json').then((r) => {
             if (!r.ok) throw new Error(`sac-public-data/map.json: ${r.status}`);
@@ -1793,8 +1863,8 @@ export function createStatewideCitiesController({
           metrics.sacAssetsLoaded.push('sac-public-data/blocks.bin');
         }
 
-        const [sacMap, sacTerrainBuf, sacBlocksBuf] = await Promise.all(fetches);
-        buildSacramentoDetail(sacMap, sacBlocksBuf || null, sacTerrainBuf || null);
+        const [sacMap, sacTerrainBuf, sacBlocksBuf] = await Promise.all(fetches), lots = await lotsReady;
+        buildSacramentoDetail(sacMap, sacBlocksBuf || null, sacTerrainBuf || null, lots);
         sacStatus = 'ready';
         metrics.sacStatus = 'ready';
         metrics.sacLoadMs = Math.round(performance.now() - t0);

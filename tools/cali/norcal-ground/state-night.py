@@ -18,6 +18,8 @@ rng = np.random.default_rng(5); bl = lambda a, s: cv2.GaussianBlur(a, (0, 0), s)
 core = bl(b, 6); dots = (rng.random(b.shape) < .05 + .42 * b * (.35 + core)).astype(np.float32) * (b > .12) * (.35 + .9 * rng.random(b.shape).astype(np.float32)) * (.45 + core)
 v = bl(dots, .55) * 1.25 + bl(dots, 2) * .55 + bl(b * core, 7) * .16
 land = np.asarray(Image.open(os.path.join(out, '../land-coast-dec10.webp')).convert('RGBA').resize((W, H)))[..., 3] > 100
-v = (1 - np.exp(-v * 1.35)) * land; warm = np.array([255, 190, 112], np.float32); hot = np.array([255, 232, 196], np.float32)
-img = v[..., None] * (warm + (hot - warm) * np.clip(v * 1.3 - .35, 0, 1)[..., None])
+# light follows how much town is around each lamp, so a big city glows to a small bright core and its edges stay amber
+den = np.clip(bl(b, 11), 0, 1); v = (1 - np.exp(-v * (.42 + 1.0 * den ** 1.6))) * land; warm = np.array([255, 190, 112], np.float32); hot = np.array([255, 232, 196], np.float32)
+tex = bl(rng.random(b.shape).astype(np.float32), .9); tex = np.clip(.62 + .22 * (tex - tex.mean()) / tex.std(), .12, 1.1); v = v * tex * (1.0 + .25 * den)   # blocks of brighter and dimmer streets, never a solid patch
+img = v[..., None] * (warm + (hot - warm) * np.clip(v * 1.5 * den - .25, 0, 1)[..., None])
 Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(out + '/state-night.webp', quality=76, method=6); print(b.mean(), os.path.getsize(out + '/state-night.webp') / 1e6)

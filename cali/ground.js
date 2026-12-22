@@ -5,7 +5,7 @@
 import * as T from './vendor/three.module.js';
 
 const DIR = './ground/';
-const V = '?v=pass6-dec21';
+const V = '?v=pass7-dec22';
 const FEATHER = 0.085;            // share of the sheet that blends into the statewide ground at each edge
 const RELIEF = 0.56;              // finer hills are steeper, so they are drawn a little lower than the statewide ones
 
@@ -97,12 +97,12 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, transparent: true, normalMap: ntex, normalMapType: T.ObjectSpaceNormalMap,
       emissive: new T.Color('#ffffff'), emissiveIntensity: 0 });
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uFar, uLand, uFrame, uLod });
+      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // Wide views: the sheet takes the statewide picture's broad colour (its own fine detail stays) and lets the
       // open sea fade out, so it never reads as a pasted square. Close up it is simply itself.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod; uniform sampler2D uLand; uniform vec4 uFrame;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk; uniform sampler2D uLand; uniform vec4 uFrame;')
         .replace('#include <map_fragment>', `
 { vec4 px = texture2D(map, vMapUv);
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
@@ -115,9 +115,12 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   px.rgb *= mix(vec3(1.0), k, uFar * dry * 0.9);
   float off = smoothstep(0.02, 0.26, vMapUv.x) * smoothstep(0.02, 0.22, 1.0 - vMapUv.y);
   float a = (1.0 - sea * uFar) * mix(1.0, off, sea);` : 'float a = 1.0;'}
+  // after dark, pale pavement and roofs drop back to a warm brown so the lights carry the towns
+  float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b);
+  px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk${main ? ' * (1.0 - uFar)' : ' * 0.5'});
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= e.x * e.y * a; }`);
     };
-    mat.customProgramCacheKey = () => (main ? 'groundmain' : 'groundclose');
+    mat.customProgramCacheKey = () => (main ? 'groundmain7' : 'groundclose7');
     const mesh = new T.Mesh(geo, mat);
     mesh.renderOrder = main ? 2 : 2.5; mesh.visible = false; mesh.frustumCulled = false;
     if (!main) { mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -4; }
@@ -176,7 +179,35 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
 // Lit windows after dark: a small warm grid on the walls of anything that uses the material. From far away the
 // grid melts into an even glow, so it never shimmers.
 export const windowNight = { value: 0 };
-export function litWindows(mat, cellKm = 0.026, share = 0.46, tall = 0) {
+// How far a shadow runs, east and south, per unit of height: set from the sun each time the light changes.
+export const sunShift = { value: null };
+export function aimShadows(T, dx, dy, dz) {
+  const k = Math.min(1.25 / Math.max(1e-6, Math.hypot(dx, dz)), 1 / Math.max(1e-6, dy));
+  (sunShift.value ||= new T.Vector2()).set(-dx * k, -dz * k);
+}
+// Flat shadows of boxes ({ wx, wz, w, d, h, rot, g }) laid on level ground. The stencil keeps overlaps from doubling up.
+export function castShadows(T, boxes) {
+  sunShift.value ||= new T.Vector2();
+  const geo = new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const mat = new T.MeshBasicMaterial({ color: '#1d2a26', transparent: true, opacity: 0.42, depthWrite: false, side: T.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -8,
+    stencilWrite: true, stencilRef: 0, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp });
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.uSun = sunShift; s.uniforms.uDusk = windowNight;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uSun;')
+      .replace('#include <project_vertex>', `vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+float up = transformed.y * length(instanceMatrix[1].xyz);
+wp.xz += uSun * up; wp.y -= up;
+vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDusk;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= 1.0 - uDusk;');
+  };
+  const mesh = new T.InstancedMesh(geo, mat, boxes.length), o = new T.Object3D();
+  boxes.forEach((b, i) => { o.position.set(b.wx, b.g + 0.03, b.wz); o.rotation.set(0, b.rot, 0); o.scale.set(b.w, b.h, b.d); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
+  mesh.renderOrder = 2.7; mesh.frustumCulled = false;
+  return mesh;
+}
+export function litWindows(mat, cellKm = 0.026, share = 0.46, tall = 0, dim = 1) {
   mat.onBeforeCompile = (s) => {
     s.uniforms.uWinN = windowNight;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWinP; varying vec3 vWinN3;')
@@ -195,10 +226,11 @@ if (abs(vWinN3.y) < 0.5) {
   // floors go dark in blocks and one side of each tower sits in shade, so towers keep their shape
   float lit = 0.25 + 0.95 * fract(sin(dot(floor(c / vec2(4.0, 6.0)), vec2(41.3, 17.7))) * 9631.7); lit *= vWinN3.x + vWinN3.z * 0.6 > 0.0 ? 1.0 : 0.42;
   float pane = lit * on * step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.75);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(${dim.toFixed(2)}, ${(dim * 0.90).toFixed(2)}, ${(dim * 0.78).toFixed(2)}), ${dim < 1 ? '1.0' : '0.0'} * uWinN);
   // by day the same panes are glass, a shade darker than the wall
   diffuseColor.rgb *= 1.0 - 0.34 * (1.0 - uWinN) * mix(step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.75), 0.3, far);
   totalEmissiveRadiance += vec3(1.0, 0.72, 0.40) * mix(pane * 1.9, ${(share * 0.12).toFixed(3)} * lit, far) * uWinN * (1.0 + ${tall.toFixed(1)} * smoothstep(0.10, 0.45, vWinP.y));
 }`);
   };
-  mat.customProgramCacheKey = () => `win${cellKm}${share}${tall}`;
+  mat.customProgramCacheKey = () => `win${cellKm}${share}${tall}${dim}`;
 }
