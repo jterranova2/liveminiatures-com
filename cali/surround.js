@@ -16,7 +16,7 @@ export const wideLook = { value: 0 };
 // at: shader code for a point's place in the state picture.
 const uTowns = { value: null };
 export function loadTowns(done) {
-  new T.TextureLoader().loadAsync('./state-towns-dec22.webp?v=pass16-dec22').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
+  new T.TextureLoader().loadAsync('./state-towns-dec22.webp?v=pass17-dec22').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
 }
 export function townGlow(mat, windowNight, at) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);

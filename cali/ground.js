@@ -6,7 +6,7 @@ import * as T from './vendor/three.module.js';
 import { wideLook, townGlow } from './surround.js?v=pass17-dec22';
 
 const DIR = './ground/';
-const V = '?v=pass16-dec22';
+const V = '?v=pass17-dec22';
 const FEATHER = 0.085;            // share of the sheet that blends into the statewide ground at each edge
 const RELIEF = 0.56;              // finer hills are steeper, so they are drawn a little lower than the statewide ones
 

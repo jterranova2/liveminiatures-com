@@ -663,11 +663,11 @@ try {
   controls.listenToKeyEvents(canvas);
 
   const [res, land, ground, stateLine] = await Promise.all([
-    fetch('./height-dec22b.bin?v=pass16-dec22'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass16-dec22'),
+    fetch('./height-dec22b.bin?v=pass17-dec22'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass17-dec22'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
-    fetch('./state-line.json?v=pass16-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('./state-line.json?v=pass17-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -1121,7 +1121,7 @@ try {
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
     loadTowns(() => { dirty = true; });
-    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass16-dec22').then((t) => {
+    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass17-dec22').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();

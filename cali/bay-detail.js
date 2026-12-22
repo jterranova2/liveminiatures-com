@@ -1587,8 +1587,8 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
       try {
         // towns around the Bay: buildings along the real streets, baked with the ground sheet
         const townReady = typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/bay-blocks.bin.gz?v=pass16-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/meta.json?v=pass16-dec22').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/bay-blocks.bin.gz?v=pass17-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/meta.json?v=pass17-dec22').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         const fetches = [
           fetch('./bay-public-data/sf-map.json').then((r) => { if (!r.ok) throw new Error('sf-map.json'); return r.json(); }),

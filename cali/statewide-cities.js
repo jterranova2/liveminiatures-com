@@ -1842,8 +1842,8 @@ export function createStatewideCitiesController({
       try {
         // homes for streets the building file has no footprints on
         const lotsReady = !hasGround || typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/sac-lots.bin.gz?v=pass16-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/sac-meta.json?v=pass16-dec22').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/sac-lots.bin.gz?v=pass17-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/sac-meta.json?v=pass17-dec22').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         const fetches = [
           fetch('./sac-public-data/map.json').then((r) => {

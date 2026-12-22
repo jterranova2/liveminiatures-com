@@ -1,6 +1,6 @@
 ## California round 17, wide views (Dec 22): even relief next door, Central Valley filled in
 
-- Branch `cali/round-14-wide`, build strings `pass17-dec22`, not pushed. Needs a fresh Newark side-by-side.
+- Build `pass17-dec22`, owner: the California Mini session. Published together with round 16.
 - **Central Valley** keeps round 16's surroundings, now with the finer land next door.
 - **Neighbouring land:** baked again from one source at one detail (AWS Terrain Tiles zoom 7, `tools/cali/fetch_surround_tiles.py`), so the seam and the smears are gone. Broad climate colour only: green west of the Cascades, tan in the Great Basin, red-brown in the southern deserts. Still unlabelled.
 - **Baja in the SoCal view:** its own finer picture (`cali/baja-dec22.webp`, 61 KB, `tools/cali/bake_baja.py`), loaded only when SoCal is opened.
