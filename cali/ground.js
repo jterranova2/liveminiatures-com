@@ -3,9 +3,10 @@
 // Baked by tools/cali/norcal-ground/bake.py from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If any file fails to load the page keeps its statewide ground and the older Bay sheets.
 import * as T from './vendor/three.module.js';
+import { wideLook, townGlow } from './surround.js?v=pass15-dec22';
 
 const DIR = './ground/';
-const V = '?v=pass14-dec22';
+const V = '?v=pass15-dec22';
 const FEATHER = 0.085;            // share of the sheet that blends into the statewide ground at each edge
 const RELIEF = 0.56;              // finer hills are steeper, so they are drawn a little lower than the statewide ones
 
@@ -85,7 +86,7 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
 
   const uFar = { value: 1 }, uLand = { value: land }, uFrame = { value: new T.Vector4(frame.x, frame.z, 1 / frame.texW, 1 / frame.texH) };
   const uLod = { value: isPhone ? 6.5 : 7.5 };
-  const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.42, 1.36, 1.44), tmpTint = new T.Color();
+  const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.42, 1.36, 1.44), wideMoon = new T.Color(2.10, 2.10, 2.72), tmpTint = new T.Color();
 
   const mainTop = (x, z, c) => { const g = ground.inside(x, z); return g >= 1 ? ground.at(x, z) : Math.max(c + 0.22, ground.at(x, z) * g + c * (1 - g)); };
   function makeSheet(box, nx, lift, kind, field = ground, ntex = relief) {
@@ -144,6 +145,7 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= e.x * e.y * a; }`);
     };
     mat.customProgramCacheKey = () => `ground${kind}8`;
+    if (main) townGlow(mat, windowNight, '((vWxz - uFrame.xy) * uFrame.zw)');
     const mesh = new T.Mesh(geo, mat);
     mesh.renderOrder = main ? 2 : south ? 2.2 : 2.5; mesh.visible = false; mesh.frustumCulled = false;
     if (!main) { mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -4; }
@@ -158,7 +160,7 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   let night = 0, sac = null, sacAsked = false, sou = null, souAsked = false, souSince = 0;
   const size = isPhone ? '-phone' : '';
   // moonlit relief in the wide views, darker ground close up where the street lamps carry the picture
-  const tint = (sh) => sh.mat.color.copy(dayTint).lerp(tmpTint.copy(nightTint).lerp(wideNight, uFar.value), night);
+  const tint = (sh) => sh.mat.color.copy(dayTint).lerp(tmpTint.copy(nightTint).lerp(wideNight, uFar.value).lerp(wideMoon, wideLook.value), night);
   function light(sh, nightName) {
     tint(sh);
     sh.mat.emissiveIntensity = sh.mat.emissiveMap ? night * (0.92 + 2.1 * uFar.value) : 0;
