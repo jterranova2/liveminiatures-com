@@ -1,3 +1,12 @@
+## California round 18, Sacramento view (Dec 22): real outlines, real trees, one height rule
+
+- **Not live.** Branch `cali/round-18-sac`, build string `pass19-dec22`. Not scored against Newark yet.
+- **City:** `cali/sac-city.js` draws the close-up. Every building over the public footprint files stands on its real outline or footprint box. Low buildings are drawn about 1.8 times life, towers just over 3 times; the Capitol and Tower Bridge are a little larger than life so they stay easy to find. Stand-in houses on streets with no footprints are as before (illustrative).
+- **Land use:** `cali/ground/sac-cover.bin.gz` (66 KB) says where there is tree cover, industry, shops and parks (ESA WorldCover, OpenStreetMap; rebuild with `tools/cali/norcal-ground/sac_cover.py`). It places the trees and tints the ground.
+- **Wide views** keep their taller Sacramento landmarks; they hide while the close-up shows.
+- **Camera:** the opening looks north-east, so the noon sun comes from the right and walls get a lit and a shaded side. The camera may zoom to 360 near Sacramento, 240 elsewhere.
+- **Arrival:** shaders are prepared first and the parts appear one per frame, so the longest pause is no worse than before.
+
 ## California round 17, wide views (Dec 22): even relief next door, Central Valley filled in
 
 - **Live.** Build `pass17-dec22`, owner: the California Mini session. Published together with round 16.

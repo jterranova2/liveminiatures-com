@@ -3,10 +3,10 @@
 // Baked by tools/cali/norcal-ground/bake.py from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If any file fails to load the page keeps its statewide ground and the older Bay sheets.
 import * as T from './vendor/three.module.js';
-import { wideLook, townGlow } from './surround.js?v=pass17-dec22';
+import { wideLook, townGlow } from './surround.js?v=pass19-dec22';
 
 const DIR = './ground/';
-const V = '?v=pass17-dec22';
+const V = '?v=pass19-dec22';
 const FEATHER = 0.085;            // share of the sheet that blends into the statewide ground at each edge
 const RELIEF = 0.56;              // finer hills are steeper, so they are drawn a little lower than the statewide ones
 
@@ -68,6 +68,15 @@ export function makeGroundClip(ground) {
   return { on, near, south, patch };
 }
 
+// What the land around Sacramento is used for (tree cover, industry, shops, parks), one byte per 30 m patch.
+// Baked by tools/cali/norcal-ground/sac_cover.py from ESA WorldCover and OpenStreetMap.
+let sacCover = null;
+export function loadSacCover() {
+  return sacCover ||= Promise.all([fetch(`${DIR}sac-cover.json${V}`).then((r) => r.json()),
+    fetch(`${DIR}sac-cover.bin.gz${V}`).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())])
+    .then(([m, b]) => { const d = new Uint8Array(b); return d.length === m.w * m.h ? { ...m, d, lon0: -119.4, lat0: 37.2, kx: 111.32 * Math.cos(37.2 * Math.PI / 180), kz: 110.57 } : null; }).catch(() => null);
+}
+
 export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame, isPhone, maxAnisotropy, onDirty }) {
   if (!ground) return null;
   const { meta: m } = ground;
@@ -88,6 +97,14 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   const uLod = { value: isPhone ? 6.5 : 7.5 };
   const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.42, 1.36, 1.44), wideMoon = new T.Color(2.10, 2.10, 2.72), tmpTint = new T.Color();
 
+  const uUse = { value: null }, uUseBox = { value: new T.Vector4(0, 0, 1, 1) };
+  function useMap(c) {
+    const px = new Uint8Array(c.w * c.h * 4);
+    for (let i = 0; i < c.d.length; i++) { const v = c.d[i]; px[i * 4] = v & 1 ? 255 : 0; px[i * 4 + 1] = v & 4 ? 255 : 0; px[i * 4 + 2] = v & 8 ? 255 : 0; px[i * 4 + 3] = v & 16 ? 255 : 0; }
+    const t = new T.DataTexture(px, c.w, c.h); t.magFilter = T.LinearFilter; t.minFilter = T.LinearFilter; t.needsUpdate = true;
+    const x0 = (c.west - c.lon0) * c.kx, z0 = (c.lat0 - c.n) * c.kz;
+    uUseBox.value.set(x0, z0, 1 / ((c.e - c.west) * c.kx), 1 / ((c.n - c.s) * c.kz)); uUse.value = t;
+  }
   const mainTop = (x, z, c) => { const g = ground.inside(x, z); return g >= 1 ? ground.at(x, z) : Math.max(c + 0.22, ground.at(x, z) * g + c * (1 - g)); };
   function makeSheet(box, nx, lift, kind, field = ground, ntex = relief) {
     const main = kind === 'main', south = kind === 'south', { meta: m, inside, at } = field;
@@ -116,12 +133,12 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, transparent: true, normalMap: ntex, normalMapType: T.ObjectSpaceNormalMap,
       emissive: new T.Color('#ffffff'), emissiveIntensity: 0 });
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod, uSOn: clip.south.on, uSBox: clip.south.box });
+      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod, uSOn: clip.south.on, uSBox: clip.south.box, uUse, uUseBox });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // Wide views: the sheet takes the statewide picture's broad colour (its own fine detail stays) and lets the
       // open sea fade out, so it never reads as a pasted square. Close up it is simply itself.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uSOn; uniform sampler2D uLand; uniform vec4 uFrame, uSBox;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uSOn; uniform sampler2D uLand; uniform vec4 uFrame, uSBox;${kind === 'close' ? ' uniform sampler2D uUse; uniform vec4 uUseBox;' : ''}`)
         .replace('#include <map_fragment>', `
 { vec4 px = texture2D(map, vMapUv);
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
@@ -138,13 +155,21 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   if (uSOn > 0.0) { vec2 g = (vWxz - uSBox.xy) * uSBox.zw; float gone = smoothstep(0.09, 0.17, g.y) * smoothstep(0.075, 0.085, min(g.x, 1.0 - g.x));
     a *= 1.0 - uSOn * gone; if (a < 0.01 || (gone > 0.0 && sea < 0.15 && ${GRAIN} < uSOn)) discard; }`
     : south ? `if (${GRAIN} >= uSOn) discard;
-  float a = 1.0 - clamp((1.0 - px.a) * 2.0, 0.0, 1.0);          // the open sea stays the statewide one` : 'float a = 1.0;'}
+  float a = 1.0 - clamp((1.0 - px.a) * 2.0, 0.0, 1.0);          // the open sea stays the statewide one` : `float a = 1.0;
+  // the city floor changes with what stands on it: paved yards, shopping streets, shade under trees, mown parks
+  { vec2 q = (vWxz - uUseBox.xy) * uUseBox.zw; vec4 use = texture2D(uUse, q) * step(0.0, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
+    float lum = dot(px.rgb, vec3(0.30, 0.59, 0.11)), road = smoothstep(0.42, 0.60, px.b), land = (1.0 - road) * smoothstep(-0.03, 0.02, px.r - px.b);
+    px.rgb *= mix(vec3(1.10, 1.07, 1.00), vec3(1.0), uDusk);
+    px.rgb = mix(px.rgb, vec3(lum) * vec3(1.16, 1.12, 1.03) + 0.045, use.g * 0.80 * land);
+    px.rgb = mix(px.rgb, vec3(lum) * vec3(1.20, 1.10, 0.94) + 0.030, use.b * 0.62 * land);
+    px.rgb = mix(px.rgb, px.rgb * vec3(0.80, 1.10, 0.62), use.a * 0.75 * land);
+    px.rgb = mix(px.rgb, px.rgb * vec3(0.66, 0.78, 0.62), use.r * 0.60 * land); }`}
   // after dark, pale pavement and roofs drop back to a warm brown so the lights carry the towns
   float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b);
   px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk${main || south ? ' * (1.0 - uFar)' : ' * 0.5'});
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= e.x * e.y * a; }`);
     };
-    mat.customProgramCacheKey = () => `ground${kind}8`;
+    mat.customProgramCacheKey = () => `ground${kind}9`;
     if (main) townGlow(mat, windowNight, '((vWxz - uFrame.xy) * uFrame.zw)');
     const mesh = new T.Mesh(geo, mat);
     mesh.renderOrder = main ? 2 : south ? 2.2 : 2.5; mesh.visible = false; mesh.frustumCulled = false;
@@ -185,9 +210,10 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   async function askSac() {
     sacAsked = true;
     try {
-      const [r, t] = await Promise.all([fetch(`${DIR}sac-meta.json${V}`).then((q) => q.json()), load(`sac-day${size}`)]);
+      const [r, t, c] = await Promise.all([fetch(`${DIR}sac-meta.json${V}`).then((q) => q.json()), load(`sac-day${size}`), loadSacCover()]);
+      if (c) useMap(c);
       const sh = makeSheet(r, 150, 0.03, 'close');
-      sh.mat.map = t; sh.mesh.visible = true; sh.mesh.name = 'sacramento-ground'; sac = sh; apply(night);
+      sh.mat.map = t; sh.mesh.visible = true; sh.mesh.name = 'sacramento-ground'; sh.mat.emissive.set('#ffd2a0'); sac = sh; apply(night);
     } catch { /* the main sheet carries on alone */ }
   }
   // the strip around Monterey Bay, seen along the bottom of the Bay view: fetched on the way there, never for the wide views
