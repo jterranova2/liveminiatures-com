@@ -6,7 +6,7 @@
 // Projects directly into California's exact WGS84 world space (1 unit = 1 km, latLonToWorld + sampleElev)
 // with zero page reload, zero private grid data, and synchronized astronomical day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows } from './ground.js?v=pass8-dec22';
+import { litWindows } from './ground.js?v=pass9-dec22';
 
 const DEG = Math.PI / 180;
 const BAY_LAT0 = 37.775;
@@ -1450,8 +1450,8 @@ export function createBayDetailController({
       try {
         // towns around the Bay: buildings along the real streets, baked with the ground sheet
         const townReady = typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/bay-blocks.bin.gz?v=pass8-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/meta.json?v=pass8-dec22').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/bay-blocks.bin.gz?v=pass9-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/meta.json?v=pass9-dec22').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         const fetches = [
           fetch('./bay-public-data/sf-map.json').then((r) => { if (!r.ok) throw new Error('sf-map.json'); return r.json(); }),

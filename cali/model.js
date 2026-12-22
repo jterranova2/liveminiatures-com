@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass8-dec22';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass8-dec22';
+import { createBayDetailController } from './bay-detail.js?v=pass9-dec22';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass9-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass8-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass9-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -397,6 +397,7 @@ const REGION_PRESETS = {
 
 // Focused geographic bounds per region chunk so labels outside the active chunk stay out of your way
 const PHONE_WIDE_HIDE = new Set(['Chico', 'San Luis Obispo', 'El Centro', 'Channel Islands']);
+const DESK_WIDE_HIDE = new Set([...PHONE_WIDE_HIDE, 'Stockton', 'San Jose', 'Santa Rosa', 'Santa Barbara', 'Palm Springs', 'Transverse Ranges', 'Coast Ranges', 'Mount Whitney', 'Pacific Ocean']);
 const REGION_FOCUS_BOUNDS = {
   norcal: { minLat: 36.3, maxLat: 42.3, minLon: -125.0, maxLon: -118.4 },
   bay: { minLat: 37.15, maxLat: 38.45, minLon: -123.1, maxLon: -121.55 },
@@ -1063,7 +1064,7 @@ try {
     terrainMat.emissiveIntensity = terrainMat.emissiveMap ? n * (0.25 + 1.45 * (groundSheet ? groundSheet.farness() : 1)) : 0;   // the coarse statewide lamps soften up close
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
-    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass8-dec22').then((t) => {
+    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass9-dec22').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();
@@ -3073,10 +3074,10 @@ try {
       }
       // on a phone the whole-state view names the cities; the airport model gets its pill from the next view in
       if (pin.id === 'sjc' && tight) { pin.el.hidden = true; continue; }
-      // on a phone's wide views every town is a plain name; only the places you can step into get a pill
-      const wide = w < 760 && camera.zoom < 1.7;
-      if (wide && PHONE_WIDE_HIDE.has(pin.name)) { pin.el.hidden = true; continue; }
-      pin.el.classList.toggle('cal-pin--quiet', tight && (pin.kind === 'city' || pin.kind === 'exhibit'));
+      // every town is a plain name; only the places you can step into get a pill. The whole state names the main ones, the rest wait for a closer view
+      const wide = camera.zoom < 1.7 && pin.id !== featuredPinId && !(activeUseCase === 'topography' && pin.kind === 'landmark');
+      if (wide && (w < 760 ? PHONE_WIDE_HIDE : DESK_WIDE_HIDE).has(pin.name)) { pin.el.hidden = true; continue; }
+      pin.el.classList.toggle('cal-pin--quiet', pin.kind === 'city' || (tight && pin.kind === 'exhibit'));
       if (pin.id === 'sacramento' && activePreset === 'sacramento' && camera.zoom >= 16) {
         pin.el.hidden = true;
         continue;
@@ -3087,9 +3088,9 @@ try {
       }
       if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.el.hidden=true;continue;}
       // a plain name has a bare dot, so the dot sits exactly on the town and the name runs beside it
-      const plain = tight && pin.kind === 'city';
+      const plain = pin.kind === 'city';
       if (plain) { pin.el.hidden = false; pin.ground ||= new T.Vector3(pin.pos.x, sampleElev(pin.pos.x, pin.pos.z), pin.pos.z); }
-      if(tryPlace(plain ? pin.ground : pin.pos, pin.el, pin.estW, pin.estH, tight && pin.kind === 'exhibit' ? 3 : 8, 5, false, pin.id === 'sf', plain ? pin.el.offsetWidth * 0.5 - 7 : tight && pin.id === 'sacramento' ? 18 : w < 760 && activePreset === 'bay' && pin.name === 'Oakland' ? 46 : 0)&&pin.kind==='camera')visibleCameras++;
+      if(tryPlace(plain ? pin.ground : pin.pos, pin.el, pin.estW, pin.estH, tight && pin.kind === 'exhibit' ? 3 : 8, 5, false, pin.id === 'sf', plain ? pin.el.offsetWidth * 0.5 - 7 : tight && pin.id === 'sacramento' ? 18 : 0)&&pin.kind==='camera')visibleCameras++;
     }
 
     alertCameras.draw();

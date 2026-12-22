@@ -1,3 +1,14 @@
+## Dec 22 PT - California pass 9: plain town names at both widths (live, owner: Claude)
+
+Justin: "Do desktop labels" after pass 8 (below).
+
+- Towns are plain names with the dot on the town's true position in every California view, desktop and phone. Only places you can step into keep a pill.
+- Desktop Statewide names 15 places instead of about 22. Chico, Stockton, San Jose, San Luis Obispo, Palm Springs, El Centro, the Coast and Transverse Ranges, Mount Whitney, Pacific Ocean and Channel Islands wait for a closer view (`DESK_WIDE_HIDE` in `cali/model.js`). The "Topography & landmarks" use still names every landmark.
+- The Bay view now also names San Jose at both widths and Berkeley on phone. No new names were written; these were already in the map.
+- **Checks:** 16 standard views, `visual-check.cjs` and the tour with no page errors; Reset matches at both widths; speed unchanged. Not re-scored against Newark yet: the next pass (Bay buildings, night glow, bridges) is in progress and gets the fresh review.
+- **Pictures:** `liveminiatures-com/review/cali-dec22-desktop/` (`before`, `labels`), not in git.
+- **Rollback:** revert this commit. **Blocker:** none.
+
 ## Dec 22 PT - California visual pass 8: phone round (live, owner: Claude)
 
 Justin: "Do phone round" after pass 7 (below).
