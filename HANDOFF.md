@@ -1,3 +1,22 @@
+## California round 15 (Dec 22): the Pacific and the land next door, bright night towns
+
+- Build `pass15-dec22`, owner: the California Mini session. Covers Statewide and NorCal.
+- **Surroundings:** `cali/surround.js` draws `cali/surround-dec22.webp` (128 KB, phone copy 54 KB) flat under the raised state: the real sea floor and the real relief of Oregon, Nevada, Arizona and Baja, one quiet earth colour, unlabelled. Baked by `tools/cali/bake_surround.py`. The islands now stand on one real shelf. If it fails to load, the older sea and dark mat stay.
+- **`wideLook`** (0 to 1, in `surround.js`) switches everything new. It is on for the Statewide and NorCal views, off for the other four until someone zooms well out of them.
+- **Night:** brighter, cooler moonlight on the hills; every real town glows from `cali/state-towns-dec22.webp` (18 KB). `cali/state-night-dec22.webp` replaces `cali/ground/state-night.webp`, which is no longer read. Both come from `tools/cali/state_night.py`, which uses the current land picture, so Avalon is lit. The old `norcal-ground/state-night.py` is superseded.
+- **Edge:** on 1x desktop screens these two views draw at twice the pixels.
+- **Framing (desktop):** new Statewide and NorCal openings in `REGION_PRESETS`; phone framing unchanged.
+- **Careful:** `ground.js` must be imported with the same `?v=` everywhere, or the night value splits in two.
+- **Still weak:** Central Valley keeps its black surround; Nevada's relief is soft in NorCal; the desert is greyish at night.
+
+## California round 14 (Dec 22): calmer Bay suburbs
+
+- **Live.** Build `pass14-dec22`, owner: the California Mini session.
+- **Bay town paint:** suburbs are even warm stone with broad soft green instead of grey speckle, and roads read clearly (`cali/ground/day.webp`, `day-phone.webp`; rebuild with `tools/cali/norcal-ground/bake.py`). Night, height and position files are unchanged. The day picture is slightly smaller than before.
+- **Checks:** `visual-check.cjs` passed on this build; compared by eye with round 13, not scored again against Newark.
+- **Still weak:** town green is subtle, so suburbs look calm but a little plain; soft ground south of Monterey and a slight crease near Pacheco Pass when panning there.
+- **In progress on its own branch:** second Southern California pass (`cali/round-12-socal`).
+
 ## California round 13 (Dec 22): Los Angeles to San Diego in detail
 
 - **Live.** Build `pass13-dec22`, owner: the California Mini session.
@@ -8,7 +27,6 @@
 - **Join:** the statewide relief is drawn taller than the sheet's, so `ground-socal.js` eases it down across the join (`settled`, `drop`), and highways narrow and warm into the painted roads.
 - **Score against Newark:** 7/8 at 390, **6/8 at 1440** (one short of the bar: terrain 1 of 2, light 1 of 2). No hard failure, no region worse than round 12. Published as an improvement to an already public map (Justin's rule, Dec 10). Next here: extend the sheet east past Palm Springs, soften the Mexico border cut, even out the sea near San Nicolas and Oxnard, give Los Angeles a visible skyline.
 - **Still weak:** softer ground past the sheet's east and north edges (Palm Springs, Mojave); streets blur when zoomed far into LA; towers barely show from the opening view; a black wedge where Mexico starts.
-- **In progress on its own branch:** calmer Bay town paint (`cali/ground/`, `tools/cali/norcal-ground/`).
 - Pictures: `review/cali-dec22-r13/` in Justin's main checkout (not in git).
 
 ## California round 12 (Dec 22): real farmland, towns by day, the Channel Islands

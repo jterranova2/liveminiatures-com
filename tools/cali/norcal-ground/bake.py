@@ -153,17 +153,21 @@ col *= (1 - .20 * np.clip(fold, 0, 1) + .15 * np.clip(-fold, 0, 1) - .10 * sm(.1
 col *= (1 + .030 * noise(km(6)) + .028 * noise(km(.8)))[..., None]; col += rng.normal(0, 2.2, SH + (1,)).astype(f32) * (1 + tree[..., None])
 def mix(m, h, k=1.0):
     global col; m = np.clip(m * k, 0, 1)[..., None]; col = col + (hx(h) - col) * m
+if not SAC:
+    # towns: a warm, even stone. Single tree and grass pixels melt together, so greenery shows as larger quiet areas
+    town = sm(.30, .62, blur(built, km(.22))) * (1 - np.clip(wmask, 0, 1)); soft = np.stack([blur(col[..., i], km(.30)) for i in range(3)], -1)
+    col += (soft - col) * (town * .80)[..., None]; mix(town, '#cfc0a2', .42)
 mix(fill('ind') * built, '#b9b4ab', .8); mix(fill('park') * sm(.0, .5, built + .25), '#7fa35c', .42 if SAC else .72); mix(fill('golf'), '#7fae62', .75); mix(fill('cem'), '#93b071', .6)
 # homes: a fine roof grain inside the built-up area
 gr = rng.random((TH, TW)).astype(f32); gr = blur(gr, .55 * SC); gr = (gr - gr.mean()) / gr.std()
 roof = np.stack([hx(c) for c in ('#e4dccb', '#c98f72', '#a9a39a', '#d6c3a2', '#8e9aa3', '#dfd2bb')])[(rng.random(SH) * 6).astype(int)]
-roof = np.stack([blur(roof[..., i], .5 * SC) for i in range(3)], -1); col += (roof - col) * (np.clip(built * 1.25 - .15, 0, 1) * (0 if SAC else 1) * (.20 + .06 * np.clip(gr, -2, 2)))[..., None]
+roof = np.stack([blur(roof[..., i], .5 * SC) for i in range(3)], -1); col += (roof - col) * (np.clip(built * 1.25 - .15, 0, 1) * (0 if SAC else 1) * (.07 + .035 * np.clip(gr, -2, 2)))[..., None]
 if not SAC:
-    # each neighbourhood leans to its own roofs (clay, cream, slate), under street trees and yards; blocks get a lit and a shaded side
+    # each neighbourhood leans to its own roofs (clay, cream, slate), only just, with street trees in broad soft patches and a trace of block shading for close views
     home = np.clip(built * 1.3 - .2, 0, 1) * (1 - fill('ind')); hood = noise(km(3.2)) + .5 * noise(km(1.1))
-    mix(home * sm(.35, 1.0, hood), '#bd8666', .58); mix(home * sm(.45, 1.2, -hood), '#a4a8a0', .34)
-    mix(home * sm(-.15, 1.0, noise(km(.6)) + .9 * noise(km(2.4))), '#73925a', .78)
-    bl = noise(km(.22)); col *= (1 + np.clip(built, 0, 1) * .085 * np.clip(bl - np.roll(bl, (2, 2), (0, 1)), -1.6, 1.6))[..., None]
+    mix(home * sm(.1, 1.8, hood), '#c79a76', .22); mix(home * sm(.1, 1.8, -hood), '#b3b1a4', .20)
+    mix(home * sm(-.4, 1.4, .25 * noise(km(.6)) + noise(km(2.4))), '#83995f', .62)
+    bl = noise(km(.22)); col *= (1 + np.clip(built, 0, 1) * .028 * np.clip(bl - np.roll(bl, (2, 2), (0, 1)), -1.6, 1.6))[..., None]
 beach = np.clip(1 - cv2.distanceTransform((wmask < .5).astype(np.uint8), cv2.DIST_L2, 5) / (.7 * SC if SAC else 2.2 * SC), 0, 1)
 mix(beach, '#e6d9b8', .62)
 # compose land, ponds, water, roads
