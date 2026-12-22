@@ -9,12 +9,18 @@ const V = '?v=pass10-dec22';
 const FEATHER = 0.085;            // share of the sheet that blends into the statewide ground at each edge
 const RELIEF = 0.56;              // finer hills are steeper, so they are drawn a little lower than the statewide ones
 
+// a fixed screen grain: while the south sheet arrives, each pixel shows either the new ground or the old, never both
+const GRAIN = 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))';
 const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
 
 export async function loadGroundHeights(elevScale) {
+  return loadHeights(elevScale, '');
+}
+
+async function loadHeights(elevScale, pre) {
   try {
     if (typeof DecompressionStream === 'undefined') return null;
-    const [mr, hr] = await Promise.all([fetch(`${DIR}meta.json${V}`), fetch(`${DIR}height.bin.gz${V}`)]);
+    const [mr, hr] = await Promise.all([fetch(`${DIR}${pre}meta.json${V}`), fetch(`${DIR}${pre}height.bin.gz${V}`)]);
     if (!mr.ok || !hr.ok) return null;
     const m = await mr.json();
     const buf = await new Response(hr.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -33,7 +39,7 @@ export async function loadGroundHeights(elevScale) {
       const i = fx | 0, j = fz | 0, tx = fx - i, tz = fz - j, k = j * hw + i;
       return (h[k] * (1 - tx) + h[k + 1] * tx) * (1 - tz) + (h[k + hw] * (1 - tx) + h[k + hw + 1] * tx) * tz;
     };
-    return { meta: m, h, inside, at };
+    return { meta: m, h, inside, at, elevScale };
   } catch { return null; }
 }
 
@@ -41,27 +47,31 @@ export async function loadGroundHeights(elevScale) {
 export function makeGroundClip(ground) {
   const m = ground?.meta;
   const on = { value: 0 }, near = { value: 0 }, box = { value: m ? new T.Vector4(m.x0, m.z0, 1 / (m.x1 - m.x0), 1 / (m.z1 - m.z0)) : new T.Vector4() };
+  // the strip around Monterey Bay (south sheet): its box, and how far it has taken over (0 to 1)
+  const south = { on: { value: 0 }, box: { value: new T.Vector4() } };
   const patch = (mat, edge = 0.97, onlyNear = false) => {
     if (!m) return;
     const prev = mat.onBeforeCompile;
     mat.onBeforeCompile = (s, r) => {
       prev?.call(mat, s, r);
-      s.uniforms.uGOn = onlyNear ? near : on; s.uniforms.uGBox = box;
+      s.uniforms.uGOn = onlyNear ? near : on; s.uniforms.uGBox = box; s.uniforms.uSOn = south.on; s.uniforms.uSBox = south.box;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGxz;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvGxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGxz; uniform float uGOn; uniform vec4 uGBox;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGxz; uniform float uGOn, uSOn; uniform vec4 uGBox, uSBox;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-{ vec2 g = (vGxz - uGBox.xy) * uGBox.zw; vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); if (uGOn > 0.5 && e.x * e.y > ${edge.toFixed(2)}) discard; }`);
+{ vec2 g = (vGxz - uGBox.xy) * uGBox.zw; vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); if (uGOn > 0.5 && e.x * e.y > ${edge.toFixed(2)}) discard;
+  if (uSOn > 0.0) { g = (vGxz - uSBox.xy) * uSBox.zw; e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); if (e.x * e.y > ${edge.toFixed(2)} && ${GRAIN} < uSOn) discard; } }`);
     };
     mat.customProgramCacheKey = () => `gclip${edge}${prev ? 'p' : ''}`;
   };
-  return { on, near, patch };
+  return { on, near, south, patch };
 }
 
 export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame, isPhone, maxAnisotropy, onDirty }) {
   if (!ground) return null;
-  const { meta: m, h, inside, at } = ground;
+  const { meta: m } = ground;
   // the relief is lit from the full height grid, so ridges stay crisp whatever the mesh density
+  const reliefMap = ({ meta: m, h }) => {
   const nrm = new Uint8Array(m.hw * m.hh * 4), dx = (m.x1 - m.x0) / (m.hw - 1), dz = (m.z1 - m.z0) / (m.hh - 1);
   for (let j = 0; j < m.hh; j++) for (let i = 0; i < m.hw; i++) {
     const k = j * m.hw + i, l = h[i ? k - 1 : k], r = h[i < m.hw - 1 ? k + 1 : k], t = h[j ? k - m.hw : k], b = h[j < m.hh - 1 ? k + m.hw : k];
@@ -70,18 +80,26 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   }
   const ntex = new T.DataTexture(nrm, m.hw, m.hh);
   ntex.magFilter = T.LinearFilter; ntex.minFilter = T.LinearMipmapLinearFilter; ntex.generateMipmaps = true; ntex.channel = 1; ntex.needsUpdate = true;
+  return ntex; };
+  const relief = reliefMap(ground);
 
   const uFar = { value: 1 }, uLand = { value: land }, uFrame = { value: new T.Vector4(frame.x, frame.z, 1 / frame.texW, 1 / frame.texH) };
   const uLod = { value: isPhone ? 6.5 : 7.5 };
   const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.42, 1.36, 1.44), tmpTint = new T.Color();
 
-  function makeSheet(box, nx, lift, main) {
+  const mainTop = (x, z, c) => { const g = ground.inside(x, z); return g >= 1 ? ground.at(x, z) : Math.max(c + 0.22, ground.at(x, z) * g + c * (1 - g)); };
+  function makeSheet(box, nx, lift, kind, field = ground, ntex = relief) {
+    const main = kind === 'main', south = kind === 'south', { meta: m, inside, at } = field;
     const nz = Math.round(nx * (box.z1 - box.z0) / (box.x1 - box.x0)), nV = (nx + 1) * (nz + 1);
     const pos = new Float32Array(nV * 3), uv = new Float32Array(nV * 2), uv1 = new Float32Array(nV * 2), nor = new Float32Array(nV * 3);
     for (let j = 0, k = 0; j <= nz; j++) for (let i = 0; i <= nx; i++, k++) {
       const u = i / nx, v = j / nz, x = box.x0 + u * (box.x1 - box.x0), z = box.z0 + v * (box.z1 - box.z0), f = inside(x, z);
       let y = at(x, z) + lift;
-      if (f < 1) { const c = coarseElev(x, z); y = Math.max(c + 0.22, y * f + c * (1 - f)); }
+      if (f < 1) {
+        const c = coarseElev(x, z);
+        if (south) { const c1 = mainTop(x, z, c) + lift; y = Math.max(c1, y * f + c1 * (1 - f)); }   // its edges settle onto the main sheet where they overlap
+        else y = Math.max(c + 0.22, y * f + c * (1 - f));
+      }
       pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; uv[k * 2] = u; uv[k * 2 + 1] = v; nor[k * 3 + 1] = 1;
       uv1[k * 2] = (x - m.x0) / (m.x1 - m.x0); uv1[k * 2 + 1] = (z - m.z0) / (m.z1 - m.z0);
     }
@@ -97,12 +115,12 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, transparent: true, normalMap: ntex, normalMapType: T.ObjectSpaceNormalMap,
       emissive: new T.Color('#ffffff'), emissiveIntensity: 0 });
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod });
+      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod, uSOn: clip.south.on, uSBox: clip.south.box });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // Wide views: the sheet takes the statewide picture's broad colour (its own fine detail stays) and lets the
       // open sea fade out, so it never reads as a pasted square. Close up it is simply itself.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk; uniform sampler2D uLand; uniform vec4 uFrame;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uSOn; uniform sampler2D uLand; uniform vec4 uFrame, uSBox;')
         .replace('#include <map_fragment>', `
 { vec4 px = texture2D(map, vMapUv);
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
@@ -114,15 +132,20 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   px.rgb = mix(px.rgb, textureLod(map, vMapUv, uLod - 2.4).rgb, uFar * 0.85 * dry);
   px.rgb *= mix(vec3(1.0), k, uFar * dry * 0.9);
   float off = smoothstep(0.02, 0.26, vMapUv.x) * smoothstep(0.02, 0.22, 1.0 - vMapUv.y);
-  float a = (1.0 - sea * uFar) * mix(1.0, off, sea);` : 'float a = 1.0;'}
+  float a = (1.0 - sea * uFar) * mix(1.0, off, sea);
+  // where the south sheet lies on top, this one bows out before its own soft edge begins
+  if (uSOn > 0.0) { vec2 g = (vWxz - uSBox.xy) * uSBox.zw; float gone = smoothstep(0.09, 0.17, g.y) * smoothstep(0.075, 0.085, min(g.x, 1.0 - g.x));
+    a *= 1.0 - uSOn * gone; if (a < 0.01 || (gone > 0.0 && sea < 0.15 && ${GRAIN} < uSOn)) discard; }`
+    : south ? `if (${GRAIN} >= uSOn) discard;
+  float a = 1.0 - clamp((1.0 - px.a) * 2.0, 0.0, 1.0);          // the open sea stays the statewide one` : 'float a = 1.0;'}
   // after dark, pale pavement and roofs drop back to a warm brown so the lights carry the towns
   float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b);
-  px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk${main ? ' * (1.0 - uFar)' : ' * 0.5'});
+  px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk${main || south ? ' * (1.0 - uFar)' : ' * 0.5'});
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= e.x * e.y * a; }`);
     };
-    mat.customProgramCacheKey = () => (main ? 'groundmain7' : 'groundclose7');
+    mat.customProgramCacheKey = () => `ground${kind}8`;
     const mesh = new T.Mesh(geo, mat);
-    mesh.renderOrder = main ? 2 : 2.5; mesh.visible = false; mesh.frustumCulled = false;
+    mesh.renderOrder = main ? 2 : south ? 2.2 : 2.5; mesh.visible = false; mesh.frustumCulled = false;
     if (!main) { mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -4; }
     scene.add(mesh);
     return { mesh, mat, nightAsked: false };
@@ -132,7 +155,7 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     const t = await new T.TextureLoader().loadAsync(`${DIR}${name}.webp${V}`);
     t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = maxAnisotropy; return t;
   };
-  let night = 0, sac = null, sacAsked = false;
+  let night = 0, sac = null, sacAsked = false, sou = null, souAsked = false, souSince = 0;
   const size = isPhone ? '-phone' : '';
   // moonlit relief in the wide views, darker ground close up where the street lamps carry the picture
   const tint = (sh) => sh.mat.color.copy(dayTint).lerp(tmpTint.copy(nightTint).lerp(wideNight, uFar.value), night);
@@ -144,12 +167,13 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
       load(nightName).then((t) => { sh.mat.emissiveMap = t; sh.mat.needsUpdate = true; apply(night); }).catch(() => {});
     }
   }
-  const main = makeSheet(m, isPhone ? 300 : 620, 0, true);
+  const main = makeSheet(m, isPhone ? 300 : 620, 0, 'main');
   main.mesh.name = 'norcal-ground';
   function apply(n) {
     night = n;
     light(main, `night${size}`);
     if (sac) light(sac, `sac-night${size}`);
+    if (sou) light(sou, `south-night${size}`);
     onDirty?.();
   }
   const ready = load(`day${size}`).then((t) => {
@@ -160,9 +184,21 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     sacAsked = true;
     try {
       const [r, t] = await Promise.all([fetch(`${DIR}sac-meta.json${V}`).then((q) => q.json()), load(`sac-day${size}`)]);
-      const sh = makeSheet(r, 150, 0.03, false);
+      const sh = makeSheet(r, 150, 0.03, 'close');
       sh.mat.map = t; sh.mesh.visible = true; sh.mesh.name = 'sacramento-ground'; sac = sh; apply(night);
     } catch { /* the main sheet carries on alone */ }
+  }
+  // the strip around Monterey Bay, seen along the bottom of the Bay view: fetched on the way there, never for the wide views
+  const SOUTH = { x0: -274.9, x1: -155.2, z0: -2.2, z1: 61.9 };
+  async function askSouth() {
+    souAsked = true;
+    try {
+      const [f, t] = await Promise.all([loadHeights(ground.elevScale, 'south-'), load(`south-day${size}`)]);
+      if (!f) return;
+      const b = f.meta, sh = makeSheet(b, isPhone ? 176 : 364, 0.03, 'south', f, reliefMap(f));
+      sh.mat.map = t; sh.mesh.name = 'south-ground'; sh.inside = f.inside;
+      clip.south.box.value.set(b.x0, b.z0, 1 / (b.x1 - b.x0), 1 / (b.z1 - b.z0)); sou = sh; apply(night);
+    } catch { /* the statewide ground carries on there */ }
   }
   const [sx, sz] = [(-121.4944 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), (37.2 - 38.5816) * 110.57];
   function update(zoom, x, z) {
@@ -170,10 +206,17 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     clip.near.value = clip.on.value && zoom > 3.6 ? 1 : 0;     // the drawn highways run right through the sheet in wide views
     tint(main);
     if (main.mat.emissiveMap) main.mat.emissiveIntensity = night * (0.92 + 2.1 * uFar.value);
+    if (sou) {
+      const want = clip.on.value * ease((zoom - 6) / 2.5);
+      if (want && !souSince) souSince = performance.now();
+      const arrived = souSince ? Math.min(1, (performance.now() - souSince) / 350) : 0;
+      clip.south.on.value = want * arrived; sou.mesh.visible = clip.south.on.value > 0;
+      if (want && arrived < 1) onDirty?.();
+    } else if (!souAsked && zoom > 6 && Math.hypot(Math.max(SOUTH.x0 - x, 0, x - SOUTH.x1), Math.max(SOUTH.z0 - z, 0, z - SOUTH.z1)) < 1450 / zoom) void askSouth();
     if (sac) sac.mesh.visible = zoom > 14;
     else if (!sacAsked && zoom > 24 && Math.hypot(x - sx, z - sz) < 45) void askSac();
   }
-  return { ready, setNight: apply, update, farness: () => uFar.value, covers: (x, z) => main.mesh.visible && inside(x, z) > 0.5 };
+  return { ready, setNight: apply, update, farness: () => uFar.value, covers: (x, z) => (main.mesh.visible && ground.inside(x, z) > 0.5) || (clip.south.on.value > 0.5 && sou.inside(x, z) > 0.5) };
 }
 
 // Lit windows after dark: a small warm grid on the walls of anything that uses the material. From far away the
