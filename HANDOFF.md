@@ -1,3 +1,11 @@
+## California round 14 (Dec 22): calmer Bay suburbs
+
+- **Live.** Build `pass14-dec22`, owner: the California Mini session.
+- **Bay town paint:** suburbs are even warm stone with broad soft green instead of grey speckle, and roads read clearly (`cali/ground/day.webp`, `day-phone.webp`; rebuild with `tools/cali/norcal-ground/bake.py`). Night, height and position files are unchanged. The day picture is slightly smaller than before.
+- **Checks:** `visual-check.cjs` passed on this build; compared by eye with round 13, not scored again against Newark.
+- **Still weak:** town green is subtle, so suburbs look calm but a little plain; soft ground south of Monterey and a slight crease near Pacheco Pass when panning there.
+- **In progress on their own branches:** fuller, brighter Statewide and NorCal (`cali/round-14-wide`); second Southern California pass (`cali/round-12-socal`).
+
 ## California round 13 (Dec 22): Los Angeles to San Diego in detail
 
 - **Live.** Build `pass13-dec22`, owner: the California Mini session.
@@ -8,7 +16,6 @@
 - **Join:** the statewide relief is drawn taller than the sheet's, so `ground-socal.js` eases it down across the join (`settled`, `drop`), and highways narrow and warm into the painted roads.
 - **Score against Newark:** 7/8 at 390, **6/8 at 1440** (one short of the bar: terrain 1 of 2, light 1 of 2). No hard failure, no region worse than round 12. Published as an improvement to an already public map (Justin's rule, Dec 10). Next here: extend the sheet east past Palm Springs, soften the Mexico border cut, even out the sea near San Nicolas and Oxnard, give Los Angeles a visible skyline.
 - **Still weak:** softer ground past the sheet's east and north edges (Palm Springs, Mojave); streets blur when zoomed far into LA; towers barely show from the opening view; a black wedge where Mexico starts.
-- **In progress on its own branch:** calmer Bay town paint (`cali/ground/`, `tools/cali/norcal-ground/`).
 - Pictures: `review/cali-dec22-r13/` in Justin's main checkout (not in git).
 
 ## California round 12 (Dec 22): real farmland, towns by day, the Channel Islands

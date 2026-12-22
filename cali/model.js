@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass13-dec22';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass13-dec22';
-import { createSocalGround } from './ground-socal.js?v=pass13-dec22';
+import { createBayDetailController } from './bay-detail.js?v=pass14-dec22';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass14-dec22';
+import { createSocalGround } from './ground-socal.js?v=pass14-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass13-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass14-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -662,11 +662,11 @@ try {
   controls.listenToKeyEvents(canvas);
 
   const [res, land, ground, stateLine] = await Promise.all([
-    fetch('./height-dec22b.bin?v=pass13-dec22'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass13-dec22'),
+    fetch('./height-dec22b.bin?v=pass14-dec22'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass14-dec22'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
-    fetch('./state-line.json?v=pass13-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('./state-line.json?v=pass14-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -1117,7 +1117,7 @@ try {
     terrainMat.emissiveIntensity = terrainMat.emissiveMap ? n * (0.25 + 1.45 * (groundSheet ? groundSheet.farness() : 1)) : 0;   // the coarse statewide lamps soften up close
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
-    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass13-dec22').then((t) => {
+    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass14-dec22').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();

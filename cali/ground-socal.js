@@ -5,7 +5,7 @@
 import * as T from './vendor/three.module.js';
 
 const DIR = './ground-socal/';
-const V = '?v=pass13-dec22';
+const V = '?v=pass14-dec22';
 const BOX = { x0: (-119.35 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), x1: (-116.55 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), z0: (37.2 - 34.70) * 110.57, z1: (37.2 - 32.33) * 110.57 };
 const FEATHER = 0.075, RELIEF = 0.62;
 const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
