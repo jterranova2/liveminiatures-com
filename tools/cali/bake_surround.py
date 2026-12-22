@@ -39,6 +39,9 @@ wet = cv2.morphologyEx(((poly > 0) & (a <= 127)).astype(np.uint8), cv2.MORPH_OPE
 # the Pacific and the Gulf of California: at or below sea level and joined to the open water, so dry basins stay land
 low = ((elev < 0) & ~own & ~((poly == 0) & (LON > -116.4) & (LAT > 31.9))).astype(np.uint8); n, lab = cv2.connectedComponents(low); size = np.bincount(lab.ravel()); ok = size > 900 * U * U; ok[0] = False; sea = ok[lab] | wet
 seaA = np.clip(blur(sea, .7), 0, 1)
+# the Farallon rocks and the banks round them are too small to draw here, and only showed as pale blotches: open water instead
+bank = (LON < -122.75) & (LON > -124.2) & (LAT > 37.2) & (LAT < 38.35); n, lab = cv2.connectedComponents((~sea).astype(np.uint8)); size = np.bincount(lab.ravel()); rock = (size < 150)[lab] & ~sea & bank
+sea |= rock; own &= ~rock; seaA = np.clip(blur(sea, .7), 0, 1)
 dist = cv2.distanceTransform(sea.astype(np.uint8), cv2.DIST_L2, 5) * PX
 
 def shade(h, z):
@@ -47,9 +50,10 @@ def shade(h, z):
 v = lambda s: s[..., None]
 # ---- sea floor: real depth, pale over the shelf, one step down over the borderland round the Channel Islands, then the deep
 depth = np.maximum(0, -blur(np.minimum(elev, 0), .8 * U)); broad = np.maximum(0, -blur(np.minimum(elev, 0), 7 * U)); d = .45 * depth + .55 * broad
+soft = blur(bank * sm(5, 14, dist), 5 * U); wide = np.maximum(0, -blur(np.minimum(elev, -45), 16 * U)); d += (np.maximum(d, wide) - d) * soft
 stops = [(0, '#4d94a6'), (60, '#3d85a0'), (180, '#2f7194'), (700, '#235d83'), (1500, '#1b4e74'), (2600, '#133d60'), (3600, '#0e304f'), (4800, '#0a2541')]
 xs = np.sqrt([s[0] for s in stops]); col = np.stack([np.interp(np.sqrt(d), xs, [hx(s[1])[i] for s in stops]) for i in range(3)], -1).astype(f32)
-hs = .55 * shade(blur(elev, 1.0 * U), 5) + .5 * shade(blur(elev, 4 * U), 9); col *= v(1 + np.clip(hs, -.5, .5) * .62)
+calm = 1 - .8 * soft; hs = calm * (.55 * shade(blur(elev, 1.0 * U), 5) + .5 * shade(blur(elev, 4 * U), 9)); col *= v(1 + np.clip(hs, -.5, .5) * .62)
 col += v(sm(9, 0, dist)) * np.array([22, 34, 30], f32)
 # ---- land next door: one muted earth colour, real relief, darker close to the state so its raised edge stands clear
 e1 = blur(elev, .45); hl = 1.0 * shade(e1, 4.2) + .22 * shade(blur(elev, 4.5), 7)
