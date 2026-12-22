@@ -13,6 +13,10 @@ const inside = (x, z) => {
   const u = (x - BOX.x0) / (BOX.x1 - BOX.x0), v = (z - BOX.z0) / (BOX.z1 - BOX.z0);
   return ease(Math.min(u, 1 - u) / FEATHER) * ease(Math.min(v, 1 - v) / FEATHER);
 };
+// The statewide relief is drawn taller than this sheet's. Across the join it is eased down to the sheet's own scale
+// (settled), and the old ground under the sheet a little lower still (drop), so there is no step where it is cut away.
+const settled = (c, f) => c * (1 + (RELIEF - 1) * f);
+const drop = (c, f) => f * Math.min(3, 0.15 + 0.6 * Math.max(0, c));
 const breath = () => new Promise((r) => setTimeout(r, 0));
 
 // baseElev: the page's heights without this sheet. dusk: the shared night value. onReady runs once the sheet is showing.
@@ -24,18 +28,30 @@ export function createSocalGround({ scene, baseElev, elevScale, land, frame, isP
 
   // Cuts the sheet's solid middle out of the old ground, and (onlyNear) out of the drawn highways once zoomed in.
   // Chains after any clip already on the material, so both sheets can have their own hole.
-  function patch(mat, edge = 0.97, onlyNear = false) {
+  function patch(mat, edge = 0.97, onlyNear = false, sink = 1) {
     const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey?.bind(mat);
     mat.onBeforeCompile = (s, r) => {
       prev?.call(mat, s, r);
-      s.uniforms.uLaOn = onlyNear ? near : on; s.uniforms.uLaBox = box;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLaXz;')
+      s.uniforms.uLaOn = onlyNear ? near : on; s.uniforms.uLaBox = box; s.uniforms.uLaUp = on;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLaXz; uniform float uLaUp; uniform vec4 uLaBox;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+if (uLaUp > 0.5) { vec2 g = ((modelMatrix * vec4(transformed, 1.0)).xz - uLaBox.xy) * uLaBox.zw; vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); float f = e.x * e.y, c = transformed.y;
+  transformed.y = c * (1.0 - ${(1 - RELIEF).toFixed(3)} * f) ${sink ? '- f * min(3.0, 0.15 + 0.6 * max(0.0, c))' : '+ 0.35 * f'}; }`)
         .replace('#include <project_vertex>', '#include <project_vertex>\nvLaXz = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      // a highway narrows and takes the painted roads' colour over the last stretch before the sheet, so it runs on into them
+      if (!sink) {
+        s.vertexShader = s.vertexShader.replace('aSide * uHalf', 'aSide * uHalf * laTaper')
+          .replace('#include <begin_vertex>', `vec2 laD = max(max(uLaBox.xy - position.xz, position.xz - uLaBox.xy - 1.0 / uLaBox.zw), 0.0);
+float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD))) : 1.0; vLaIn = 1.0 - (laTaper - 0.42) / 0.58;
+#include <begin_vertex>`).replace('varying vec2 vLaXz;', 'varying vec2 vLaXz; varying float vLaIn;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLaIn;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.02, 0.84, 0.56), vLaIn);');
+      }
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLaXz; uniform float uLaOn; uniform vec4 uLaBox;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 { vec2 g = (vLaXz - uLaBox.xy) * uLaBox.zw; vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); if (uLaOn > 0.5 && e.x * e.y > ${edge.toFixed(2)}) discard; }`);
     };
-    const own = `${prevKey ? prevKey() : ''}|sclip${edge}`;
+    const own = `${prevKey ? prevKey() : ''}|sclip${edge}s${sink}`;
     mat.customProgramCacheKey = () => own;
   }
 
@@ -102,7 +118,7 @@ export function createSocalGround({ scene, baseElev, elevScale, land, frame, isP
       for (let i = 0; i <= nx; i++, k++) {
         const u = i / nx, v = j / nz, x = BOX.x0 + u * (BOX.x1 - BOX.x0), z = BOX.z0 + v * (BOX.z1 - BOX.z0), f = inside(x, z);
         let y = read(x, z);
-        if (f < 1) { const c = baseElev(x, z); y = Math.max(c + 0.22, y * f + c * (1 - f)); }
+        if (f < 1) { const c = baseElev(x, z); const c1 = settled(c, f); y = Math.max(c1 - drop(c, f) + 0.22, y * f + c1 * (1 - f)); }
         pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; uv[k * 2] = u; uv[k * 2 + 1] = v; nor[k * 3 + 1] = 1;
         if (i < nx && j < nz) { const a = k, c = k + nx + 1; idx[q++] = a; idx[q++] = c; idx[q++] = a + 1; idx[q++] = a + 1; idx[q++] = c; idx[q++] = c + 1; }
       }
@@ -178,7 +194,7 @@ export function createSocalGround({ scene, baseElev, elevScale, land, frame, isP
     elev: (x, z) => {
       const f = at ? inside(x, z) : 0;
       if (f <= 0) return baseElev(x, z);
-      return f >= 1 ? at(x, z) : at(x, z) * f + baseElev(x, z) * (1 - f);
+      return f >= 1 ? at(x, z) : at(x, z) * f + settled(baseElev(x, z), f) * (1 - f);
     },
   };
 }

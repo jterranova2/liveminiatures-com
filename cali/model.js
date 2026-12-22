@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass12-dec22';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass12-dec22';
+import { createBayDetailController } from './bay-detail.js?v=pass13-dec22';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass13-dec22';
 import { createSocalGround } from './ground-socal.js?v=pass13-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass12-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass13-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -392,7 +392,7 @@ const REGION_PRESETS = {
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
   socal: IS_NARROW
-    ? { lat: 33.84, lon: -117.62, zoom: 6.2, polar: 0.60, azimuth: 0.30 }
+    ? { lat: 34.02, lon: -117.62, zoom: 6.2, polar: 0.60, azimuth: 0.30 }
     : { lat: 33.64, lon: -117.71, zoom: 6.3, polar: 0.68, azimuth: -0.36 },
 };
 
@@ -662,11 +662,11 @@ try {
   controls.listenToKeyEvents(canvas);
 
   const [res, land, ground, stateLine] = await Promise.all([
-    fetch('./height-dec22b.bin?v=pass12-dec22'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass12-dec22'),
+    fetch('./height-dec22b.bin?v=pass13-dec22'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass13-dec22'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
-    fetch('./state-line.json?v=pass12-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('./state-line.json?v=pass13-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -1117,7 +1117,7 @@ try {
     terrainMat.emissiveIntensity = terrainMat.emissiveMap ? n * (0.25 + 1.45 * (groundSheet ? groundSheet.farness() : 1)) : 0;   // the coarse statewide lamps soften up close
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
-    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass12-dec22').then((t) => {
+    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass13-dec22').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();
@@ -1246,7 +1246,8 @@ try {
         // the desert basins lie below sea level but are dry: only the Salton Sea's own bed (about 885 square km, matching the real lake) is water
         const basin = latP < 37.2 && lonP > -117.05;
         const wet = lake && (!basin || (latP > 32.9 && latP < 33.7 && (height[i00] + (height[i10] - height[i00]) * tx) * (1 - tz) + (height[i01] + (height[i11] - height[i01]) * tx) * tz < -66.5));
-        const matFade = insideState ? (wet ? 1 : 0) : (1 - om) * (1 - smoothstep(2, 60, trueDist + fogNoise * 2.5)) * smoothstep(0.0, 0.07, edgeIn) * 0.12;
+        const isleSea = wet && ((latP < 34.09 && lonP < -119.0) || (latP < 33.55 && lonP < -118.2));   // open sea around the Channel Islands, not a lake
+        const matFade = insideState ? (wet && !isleSea ? 1 : 0) : (1 - om) * (1 - smoothstep(2, 60, trueDist + fogNoise * 2.5)) * smoothstep(0.0, 0.07, edgeIn) * 0.12;
         const grainN = fbm2(px * 0.05 + 11.3, py * 0.05 + 2.7) * 10 - 5;
         // inside the state this sheet only shows through lakes and reservoirs, so there it is lake blue
         const mR = wet ? 58 : 96 + grainN, mG = wet ? 108 : 98 + grainN, mB = wet ? 134 : 96 + grainN;
@@ -1450,7 +1451,8 @@ try {
     // after dark the highways carry warm light
     roadTier1Mesh.material.color.set('#e6d3a2').lerp(new T.Color('#c98f52'), nightGlow);
     roadTier2Mesh.material.color.set('#b9afa0').lerp(new T.Color('#b07c48'), nightGlow);
-    roadTier1Mesh.material.toneMapped = roadTier2Mesh.material.toneMapped = nightGlow < 0.5;
+    roadTier3Mesh.material.color.set('#9aa5a2').lerp(new T.Color('#a07044'), nightGlow);
+    roadTier1Mesh.material.toneMapped = roadTier2Mesh.material.toneMapped = roadTier3Mesh.material.toneMapped = nightGlow < 0.5;
 
     oceanMat.color.copy(cNightOceanTint).lerp(cDayOceanTint, twilightFactor).lerp(cGoldenOceanTint, goldenFactor * 0.50);
     oceanMat.emissiveIntensity = 0.10 + dayFactor * 0.07;
@@ -1581,7 +1583,7 @@ try {
         .replace('#include <common>', '#include <common>\nattribute vec2 aSide;\nuniform float uHalf;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz += aSide * uHalf;');
     };
-    groundClip.patch(mat, 0.5, true); socalGround.patch(mat, 0.5, true);
+    groundClip.patch(mat, 0.5, true); socalGround.patch(mat, 0.8, true, 0);
     const mesh = new T.Mesh(geo, mat);
     mesh.frustumCulled = false;
     mesh.renderOrder = 3;
