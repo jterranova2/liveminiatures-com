@@ -4,6 +4,7 @@
 import sys, os, math, urllib.request
 import numpy as np, cv2
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from baja_palette import southern
 t10, cali = sys.argv[1:3]; os.makedirs(t10, exist_ok=True); f32 = np.float32
 KX, KY = 111.32 * math.cos(math.radians(37.2)), 110.57; X0, X1, Z0, Z1 = 170.0, 400.0, 490.0, 650.0; W, H = 1150, 800; PX = (X1 - X0) / W
 lon = (X0 + (np.arange(W) + .5) * PX) / KX - 119.4; lat = 37.2 - (Z0 + (np.arange(H) + .5) * PX) / KY
@@ -25,8 +26,8 @@ def shade(h, z):
     return ((-gx * L[0] - gy * L[1] + L[2]) / np.sqrt(1 + gx * gx + gy * gy) - L[2]).astype(f32)
 d = np.maximum(0, -.45 * blur(np.minimum(e, 0), 4) - .55 * blur(np.minimum(e, 0), 34)); stops = [(0, '#2b7689'), (60, '#256c86'), (180, '#1f5f80'), (700, '#1a5278'), (1500, '#17476d'), (2600, '#133d60'), (3600, '#0e304f')]      # deeper than the wide picture near shore: a clean coast, no milky strip
 water = np.stack([np.interp(np.sqrt(d), [math.sqrt(s[0]) for s in stops], [hx(s[1])[i] for s in stops]) for i in range(3)], -1); water += v(sm(3.5, 0, cv2.distanceTransform(sea.astype(np.uint8), cv2.DIST_L2, 5) * PX)) * np.array([22, 34, 30], f32)
-# land: tan by the coast, olive on the mountains, sand on the desert side
-be = blur(e, 5); land = hx('#92875c') + v(sm(250, 1000, be)) * (hx('#737a4b') - hx('#92875c')); land = land + v(sm(900, 250, be) * sm(-116.1, -115.75, LON)) * (hx('#a48f66') - land)
+# land: the same colours as California just over the line
+land = southern(LON, blur(e, 5), sm)
 land = land * v(1 + np.clip(.95 * shade(e, 2.6) + .3 * shade(blur(e, 6), 5), -.6, .5) * 1.05) * .92
 A = v(np.clip(blur(sea, .8), 0, 1)); img = np.dstack([np.clip(land + (water - land) * A, 0, 255), 255 * (1 - A)]).round().astype(np.uint8)
 f = f'{cali}/baja-dec22.webp'; Image.fromarray(img, 'RGBA').save(f, quality=58, method=6, alpha_quality=50, exact=True); print(W, H, os.path.getsize(f) / 1e3, 'KB')

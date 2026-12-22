@@ -3,16 +3,19 @@
 // Baked by tools/cali/norcal-ground/bake.py from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If any file fails to load the page keeps its statewide ground and the older Bay sheets.
 import * as T from './vendor/three.module.js';
-import { wideLook, townGlow } from './surround.js?v=pass17-dec22';
+import { wideLook, townGlow } from './surround.js?v=pass20-dec22';
 
 const DIR = './ground/';
-const V = '?v=pass17-dec22';
+const V = '?v=pass20-dec22';
 const FEATHER = 0.085;            // share of the sheet that blends into the statewide ground at each edge
 const RELIEF = 0.56;              // finer hills are steeper, so they are drawn a little lower than the statewide ones
 
 // a fixed screen grain: while the south sheet arrives, each pixel shows either the new ground or the old, never both
 const GRAIN = 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))';
 const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
+
+// the painted sheet itself, for anything standing on it that wants the colour of its own neighbourhood
+export const groundPaint = { map: { value: null }, box: { value: new T.Vector4() } };
 
 export async function loadGroundHeights(elevScale) {
   return loadHeights(elevScale, '');
@@ -30,6 +33,10 @@ async function loadHeights(elevScale, pre) {
     if (d.length !== hw * hh) return null;
     const h = new Float32Array(hw * hh);
     for (let j = 0; j < hh; j++) { let s = 0; for (let i = 0; i < hw; i++) { s += d[j * hw + i]; h[j * hw + i] = s * m.q * elevScale * RELIEF; } }
+    if (!pre) {      // Angel Island has its own finer shape on top (bay-detail.js), so here it lies low beneath it
+      const X = (lon) => (lon + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), cx = (X(-122.4315) - m.x0) / (m.x1 - m.x0) * (hw - 1), cz = ((37.2 - 37.8625) * 110.57 - m.z0) / (m.z1 - m.z0) * (hh - 1), r = 1.7 / (m.x1 - m.x0) * (hw - 1);
+      for (let j = Math.floor(cz - r); j <= cz + r; j++) for (let i = Math.floor(cx - r); i <= cx + r; i++) h[j * hw + i] *= 0.45;
+    }
     const inside = (x, z) => {
       const u = (x - m.x0) / (m.x1 - m.x0), v = (z - m.z0) / (m.z1 - m.z0);
       return ease(Math.min(u, 1 - u) / FEATHER) * ease(Math.min(v, 1 - v) / FEATHER);
@@ -179,7 +186,7 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     onDirty?.();
   }
   const ready = load(`day${size}`).then((t) => {
-    main.mat.map = t; main.mat.needsUpdate = true; main.mesh.visible = true; clip.on.value = 1; apply(night); return true;
+    main.mat.map = t; main.mat.needsUpdate = true; main.mesh.visible = true; groundPaint.map.value = t; groundPaint.box.value.set(m.x0, m.z0, 1 / (m.x1 - m.x0), 1 / (m.z1 - m.z0)); clip.on.value = 1; apply(night); return true;
   }).catch(() => false);
   // the sharper sheet around Sacramento is fetched only when someone goes there
   async function askSac() {

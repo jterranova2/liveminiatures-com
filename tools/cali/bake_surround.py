@@ -7,6 +7,7 @@ import sys, os, json, math
 import numpy as np, cv2
 from PIL import Image
 from scipy import ndimage as ndi
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from baja_palette import southern
 t7, cache, cali = sys.argv[1:4]; Q = int(sys.argv[4]) if len(sys.argv) > 4 else 36
 f32 = np.float32; blur = lambda a, s: cv2.GaussianBlur(a.astype(f32), (0, 0), s)
 sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)).astype(f32)
@@ -57,10 +58,10 @@ calm = 1 - .8 * soft; hs = calm * (.55 * shade(blur(elev, 1.0 * U), 5) + .5 * sh
 col += v(sm(9, 0, dist)) * np.array([22, 34, 30], f32)
 # ---- land next door: one muted earth colour, real relief, darker close to the state so its raised edge stands clear
 e1 = blur(elev, .45); hl = 1.0 * shade(e1, 4.2) + .22 * shade(blur(elev, 4.5), 7)
-# broad natural colour only, by climate: green and wet west of the Cascades, sage and tan in the Great Basin, red-brown in the southern deserts
+# broad natural colour only, by climate: green and wet west of the Cascades, sage and tan in the Great Basin, California's own desert sand in the south
 tan = hx('#857a5a') + v(sm(1300, 2300, elev)) * (hx('#737556') - hx('#857a5a')) + v(sm(2300, 3100, elev)) * (hx('#9a9482') - hx('#737556'))
 wet = sm(-120.6, -122.0, LON) * sm(41.0, 42.2, LAT); land = tan + v(wet) * (hx('#4f6644') - tan)
-dry = sm(36.6, 34.2, LAT); low = hx('#97775a') + v(sm(700, 1900, elev)) * (hx('#7c7150') - hx('#97775a')); land = land + v(dry) * (low - land)
+dry = sm(36.6, 34.2, LAT); land = land + v(dry) * (southern(LON, blur(elev, 1.5), sm) * .80 - land)
 land = land + v(np.full((H, W), .06, f32)) * (v(land @ np.array([.30, .58, .12], f32)) - land)      # calmer than the state itself
 land = land * v(1 + np.clip(hl, -.6, .6) * 1.0); shore = cv2.distanceTransform((~sea).astype(np.uint8), cv2.DIST_L2, 5) * PX; land += v(sm(5, 0, shore)) * 12
 # the sea runs on a little under California's own shore, so a steep coast never shows a dark gap at its foot
