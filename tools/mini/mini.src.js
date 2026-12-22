@@ -80,7 +80,8 @@ function merge(list) {
 }
 
 /* d: the baked JSON. tex: the ground texture. o: {W (model width), top (land height), base (bottom of the slice),
-   clip (clipping planes), live (URL of a live plane feed, optional)} */
+   clip (clipping planes), live (URL of a live plane feed, optional), ships (URL of a recorded day of ships, optional:
+   the model then shows only those, and none if the recording doesn't load)} */
 export function buildMini(d, tex, o) {
   const W = o.W, D = W * d.aspect, TOP = o.top, BASE = o.base, clip = o.clip;
   const EXAG = o.exag || 3.4;
@@ -267,7 +268,7 @@ export function buildMini(d, tex, o) {
     }
   }
   const shipMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, envMapIntensity: .4, clippingPlanes: clip });
-  if (d.berths) for (const b of d.berths) {
+  if (d.berths && !o.ships) for (const b of d.berths) {
     const m = new THREE.Mesh(shipGeo(b[3] * W, b[4]), shipMat); m.position.set(b[0] * W, WL - .004, b[1] * W); m.rotation.y = -b[2]; m.castShadow = true; g.add(m);
   }
 
@@ -275,7 +276,7 @@ export function buildMini(d, tex, o) {
   const movers = [];
   const inside = (x, z, pad = 0) => Math.abs(x) < hw - pad && Math.abs(z) < hd - pad;
   /* ships sailing the lanes, a few at a time, each fading in and out at the edge of the slice */
-  for (const lane of d.lanes.ships || []) {
+  for (const lane of o.ships ? [] : d.lanes.ships || []) {
     const pts = []; for (let i = 0; i < lane.length; i += 2) pts.push(new THREE.Vector3(lane[i] * W, WL - .004, lane[i + 1] * W));
     if (pts.length < 2) continue;
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), len = curve.getLength();
@@ -416,6 +417,8 @@ export function buildMini(d, tex, o) {
      place: warm and lower at dusk, deep blue at night. Lights come on at dusk: runway edges, taxiways, buildings,
      the city's blocks, bridge decks, the yards and the crane tops. Planes keep a little light of their own at night,
      as real ones do, so they still read. */
+  /* recorded ships come later (recorded, below); a hidden stand-in lets their material get the light and the table's cut like the rest */
+  if (o.ships) { const m = new THREE.Mesh(new THREE.BufferGeometry(), shipMat); m.visible = false; g.add(m); shipMat.side = THREE.DoubleSide; }
   const tints = [];
   g.traverse(o => { for (const q of [].concat(o.material || [])) if (q.color && !q.userData.room && !tints.some(t => t[0] === q)) tints.push([q, q.color.clone(), q.emissive ? q.emissive.clone() : null]); });
   const LP = [], LC = [];
@@ -479,6 +482,7 @@ export function buildMini(d, tex, o) {
     for (const [q, c, em] of tints) { q.color.copy(c).multiply(T); if (em) q.emissive.copy(em).multiply(q.emissiveMap ? TE : T); }
     /* planes carry their own lights */
     planeMats.emissive.setRGB(.5, .5, .55).multiplyScalar(lampsOn * .35);
+    if (o.ships) shipMat.emissive.setRGB(.5, .5, .55).multiplyScalar(lampsOn * .07);
     lights.material.opacity = lampsOn; lights.visible = lampsOn > .01;
     wx.relight();
   }
@@ -706,6 +710,23 @@ void main() {
     };
   })();
 
+  /* real ships from a recorded day (tools/mini/ships.src.js), asked for once, when the model is first called to the stand */
+  let fleetR = null, asked = null, atSkew = null;
+  const recorded = () => asked || (asked = Promise.all([import('./__SHIPS__'), fetch(o.ships).then(r => { if (!r.ok) throw 0; return r.json(); })]).then(([k, rec]) => {
+    const f = k.recordedShips({ rec, box: d.box, metres: d.metres, W, D, y: WL, mat: shipMat, lampMat: lights.material });
+    f.step(shipClock(), lampsOn); g.add(f.group); fleetR = f;
+  }).catch(() => {}));
+  /* ?at=HH:MM (New York time today) or a full date and time starts the ships at another moment, for checking against the map's own ?at= */
+  const shipClock = () => {
+    if (atSkew == null) {
+      const at = new URLSearchParams(location.search).get('at') || '', now = Date.now(), hm = /^(\d{1,2}):(\d{2})$/.exec(at);
+      const ny = hm && new Date(now).toLocaleTimeString('en-GB', { timeZone: 'America/New_York' }).split(':');
+      const to = hm ? now + ((hm[1] - ny[0]) * 3600 + (hm[2] - ny[1]) * 60 - ny[2]) * 1000 : Date.parse(at);
+      atSkew = isFinite(to) ? to - now : 0;
+    }
+    return Date.now() + atSkew;
+  };
+
   let pullT = 0;
   return {
     group: g,
@@ -717,10 +738,13 @@ void main() {
     origin: d.origin,
     /* the middle of the model, where its weather is asked for (a bake's origin can sit well off the map: SF's is 20 km east) */
     centre: (() => { const [x0, y0, x1, y1] = d.box; return { lat: d.origin.lat + (y0 + y1) / 2 / 110574, lon: d.origin.lon + (x0 + x1) / 2 / (111320 * Math.cos(d.origin.lat * Math.PI / 180)) }; })(),
+    /* put the recorded ships where they are now, loading them the first time; null for a model that has none */
+    ships: o.ships ? () => recorded().then(() => { if (fleetR) fleetR.step(shipClock(), lampsOn); }) : null,
     /* advance the moving pieces; `on` says whether this model is the one on the stand */
     step(dt, on) {
       for (const m of movers) m.step(dt);
       wx.step(dt);
+      if (o.ships) { if (fleetR) fleetR.step(shipClock(), lampsOn); else recorded(); }
       if (live && on) {
         pullT -= dt;
         /* every 10 s while the feed answers; after a failure wait longer each time, up to 5 min, with simulated planes meanwhile */
