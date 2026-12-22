@@ -162,9 +162,10 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk * (1.0 - uFar));
   float rim = e.x * e.y; rim = mix(rim, smoothstep(0.0, 0.05, vMapUv.x) * smoothstep(0.0, 0.085, 1.0 - vMapUv.y), wet);
   // one clean cut along the border, with the last few kilometres of land going quietly darker toward it
-  float bd = dot(vWxz - uLine.xy, uLine.zw), land = 1.0 - wet;
-  px.rgb *= mix(1.0, mix(0.42, 1.0, smoothstep(0.0, 6.0, bd)), land * smoothstep(${X(-117.6).toFixed(1)}, ${X(-117.2).toFixed(1)}, vWxz.x));
+  float bd = dot(vWxz - uLine.xy, uLine.zw), land = max(1.0 - wet, step(${X(-117.115).toFixed(2)}, vWxz.x));
+  px.rgb *= mix(1.0, mix(0.72, 1.0, smoothstep(0.0, 5.0, bd)), land * smoothstep(${X(-117.6).toFixed(1)}, ${X(-117.2).toFixed(1)}, vWxz.x));
   here *= mix(1.0, clamp(bd / max(fwidth(bd) * 1.5, 1e-4), 0.0, 1.0), land * step(${X(-117.2).toFixed(1)}, vWxz.x));
+  rim *= mix(1.0, smoothstep(-14.0, -0.5, bd), wet * smoothstep(${X(-117.35).toFixed(1)}, ${X(-117.16).toFixed(1)}, vWxz.x));      // off Tijuana the sea hands over to the wide sea floor
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= rim * here * (1.0 - sea * uFar); }`);
     };
     mat.customProgramCacheKey = () => 'groundsocal2';

@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { createBayDetailController } from './bay-detail.js?v=pass15-dec22';
-import { createSurround, wideLook, townGlow, loadTowns } from './surround.js?v=pass16-dec22';
+import { createSurround, wideLook, townGlow, loadTowns } from './surround.js?v=pass15-dec22';
 import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass15-dec22';
 import { createSocalGround } from './ground-socal.js?v=pass16-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
@@ -717,10 +717,11 @@ try {
     maxAnisotropy: Math.min(renderer.capabilities.getMaxAnisotropy(), 8), onDirty: () => { dirty = true; },
     warm: async (mesh, maps) => {
       mesh.visible = true; await renderer.compileAsync(mesh, camera, scene); mesh.visible = false;
-      for (const t of maps) { await new Promise((q) => setTimeout(q, 0)); renderer.initTexture(t); }
+      for (const t of maps) { await new Promise((q) => { requestAnimationFrame(() => setTimeout(q, 0)); setTimeout(q, 80); }); renderer.initTexture(t); }
     },
     onReady: (towers) => {
-      statewideCities?.settle(norcalElev, sampleElev, socalGround.inside, towers);
+      const fresh = statewideCities?.settle(norcalElev, sampleElev, socalGround.inside, towers) || [];
+      Promise.all(fresh.map((m) => renderer.compileAsync(m, camera, scene))).catch(() => {}).then(() => { for (const m of fresh) m.visible = true; dirty = true; });
       for (const pin of [...pinItems, ...shieldItems]) {
         if (socalGround.inside(pin.pos.x, pin.pos.z) <= 0) continue;
         pin.pos.y += sampleElev(pin.pos.x, pin.pos.z) - norcalElev(pin.pos.x, pin.pos.z); pin.ground = null;

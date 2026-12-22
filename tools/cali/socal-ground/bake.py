@@ -118,21 +118,21 @@ ind, com = fill('ind'), fill('com'); park = fill('park', 'golf'); res_ = fill('r
 town = np.clip(built * 1.3 - .15, 0, 1); home = town * (1 - ind) * (1 - com)
 # a warm, even stone: single tree and grass pixels melt together, so greenery shows as larger quiet areas (as in the Bay)
 even = sm(.30, .62, blur(built, km(.22))) * (1 - np.clip(wmask, 0, 1)); soft = np.stack([blur(col[..., i], km(.30)) for i in range(3)], -1)
-col += (soft - col) * (even * .80)[..., None]; mix(even, '#d2c09d', .46); del soft
+col += (soft - col) * (even * .80)[..., None]; mix(even, '#e0c391', .56); del soft
 gr = blur(rng.random(SH), .55 * SC); gr = (gr - gr.mean()) / gr.std()
 roof = np.stack([hx(c) for c in ('#e4dccb', '#c98f72', '#a9a39a', '#d6c3a2', '#8e9aa3', '#dfd2bb')])[(rng.random(SH) * 6).astype(int)]
 roof = np.stack([blur(roof[..., i], .5 * SC) for i in range(3)], -1); col += (roof - col) * (town * (.08 + .035 * np.clip(gr, -2, 2)))[..., None]; del roof
 hood = noise(4.2) + .5 * noise(1.4)
-mix(home * sm(.1, 1.8, hood), '#c99a74', .26); mix(home * sm(.1, 1.8, -hood), '#b6b2a2', .18)
+mix(home * sm(.1, 1.8, hood), '#c99a74', .26); mix(home * sm(.1, 1.8, -hood), '#c9b99a', .18)
 mix(home * sm(-.4, 1.4, .25 * noise(.7) + noise(3.0)), '#83995f', .56)
-mix(ind * town, '#b6b0a4', .60); mix(com * town, '#e2cfa9', .60)
+mix(ind * town, '#bfb093', .60); mix(com * town, '#ecd2a0', .60)
 bl = noise(.22); col *= (1 + np.clip(built, 0, 1) * .032 * np.clip(bl - np.roll(bl, (2, 2), (0, 1)), -1.6, 1.6))[..., None]
 mix(park * (.35 + .65 * np.clip(town * 2 + (slope < .12), 0, 1)), '#7da45b', .74); mix(fill('cem'), '#93b071', .6)
 mix(np.clip(1 - cv2.distanceTransform((wmask < .5).astype(np.uint8), cv2.DIST_L2, 5) / (2.4 * SC), 0, 1) * (blur(sea, 3) > .02), '#ecdfbd', .75)
 air = fill('aerodrome') * (elev < 1500); mix(air, '#b9b79f', .55)
 w3 = np.clip(wmask, 0, 1)[..., None]; col += (wcol - col) * w3; dry = 1 - wmask
 mix(lines(['minor'], .5) * dry, '#e2d8c4', .30); mix(lines(['tertiary'], .8) * dry, '#e6dbc3', .38); mix(lines(['secondary'], .95), '#f1e6cd', .56)
-mix(lines(['rail'], .5), '#6f6860', .5); mix(lines(['runway'], 2.0) * dry, '#5f6365', .9)
+mix(lines(['rail'], .5), '#6f6860', .5); mix(lines(['runway'], 2.0) * dry * (LAT < 34.75), '#5f6365', .9)
 mix(lines(['primary'], 2.2), '#8f8069', .42); mix(lines(['primary'], 1.2), '#f8e4b6', .80)
 mix(lines(['link'], .6), '#f0cf90', .6); mix(lines(['motorway', 'trunk'], 4.6), '#6b563b', .66); mix(lines(['motorway', 'trunk'], 2.8), '#ffcb70', 1)
 log('painted')
@@ -150,6 +150,7 @@ def lamps(ks, step, amp, c, base=.05, j=.12):
             if L[-1] < .2: continue
             s = np.arange(rng.random() * step, L[-1], step); P.append(np.stack([np.interp(s, L, a[:, 0]), np.interp(s, L, a[:, 1])], 1))
     P = np.concatenate(P); P += rng.normal(0, j, P.shape); ix, iy = P[:, 0].astype(int), P[:, 1].astype(int); ok = (ix > 0) & (iy > 0) & (ix < TW - 1) & (iy < TH - 1)
+    amp *= SC ** 1.6                              # a coarser pixel gathers more lamps
     a = amp * (.55 + .9 * rng.random(ok.sum())); m = np.zeros(SH, f32); a *= base + (1 - base) * lit[iy[ok], ix[ok]]; np.add.at(m, (iy[ok], ix[ok]), a)
     nl[...] += np.minimum(m, amp * 3.2)[..., None] * (hx(c) / 255) * (~(mexico | nevada))[..., None]
 u = 1 / PX / 1000

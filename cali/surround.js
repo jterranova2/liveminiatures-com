@@ -45,25 +45,32 @@ if (uWideLook > 0.0) {
 export function createSurround({ scene, dusk, oceanMat, isPhone, instant, onDirty }) {
   const uMap = { value: null }, uBox = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
   const around = { value: 0 };                                // how much of this layer is drawn, 0 to 1
+  const close = { value: 0 };                                 // 1 where only this layer is on: Baja is near there, so it is lighter
   let loaded = false, last = 0;
 
   const mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uMap, uBox, uOn: around, uDusk: dusk },
+    uniforms: { uMap, uBox, uOn: around, uDusk: dusk, uClose: close },
     vertexShader: 'varying vec2 vXz; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXz = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform float uOn, uDusk; varying vec2 vXz;
+    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform float uOn, uDusk, uClose; varying vec2 vXz;
 void main() {
   vec2 uv = (vXz - uBox.xy) * uBox.zw;
+  // from up close the raised border shows a sliver of what lies under it: carry Baja's ground on beneath, not the sea
+  float north = dot(vXz - vec2(201.85, 515.88), vec2(-0.0953, -0.9954));
+  bool under = uClose > 0.5 && vXz.x > 202.0 && north > -6.0 && north < 20.0;
+  if (under) uv += vec2(0.0953, 0.9954) * 2.0 * (north + 6.0) * uBox.zw;
   vec4 px = texture2D(uMap, uv);
-  float sea = smoothstep(-0.005, 0.03, px.b - px.r);
-  vec3 day = px.rgb * mix(0.50, 0.94, sea);
+  float sea = under ? 0.0 : smoothstep(-0.005, 0.03, px.b - px.r);
+  // the picture's packing leaves colour blotches on dark land; up close the land keeps one earth colour and only its light and shade
+  px.rgb = mix(px.rgb, dot(px.rgb, vec3(0.30, 0.58, 0.12)) * vec3(1.14, 1.0, 0.68), uClose * (1.0 - sea));
+  vec3 day = px.rgb * mix(mix(vec3(0.50), vec3(1.25), uClose), vec3(0.94), sea);
   // after dark: moonlit slate land, deep blue water, the relief still there
   float lum = dot(px.rgb, vec3(0.30, 0.58, 0.12));
   vec3 night = mix(lum * vec3(0.115, 0.135, 0.20), px.rgb * vec3(0.25, 0.24, 0.33), sea);
   vec3 c = mix(day, night, uDusk);
   // the light falls off evenly with distance from the state, land sooner than water, and is gone before the picture ends
   float far = length((vXz - vec2(-20.0, -10.0)) / vec2(1.12, 1.0));
-  float land = mix(1.0, 0.16, smoothstep(330.0, 900.0, far)), water = mix(1.0, 0.34, smoothstep(420.0, 1050.0, far));
+  float land = mix(1.0, 0.16, smoothstep(mix(330.0, 560.0, uClose), 900.0, far)), water = mix(1.0, 0.34, smoothstep(420.0, 1050.0, far));
   vec2 e = smoothstep(0.0, 0.10, min(uv, 1.0 - uv));
   c *= mix(land, water, sea) * e.x * e.y;
   gl_FragColor = linearToOutputTexel(vec4(c, 1.0));
@@ -100,6 +107,7 @@ void main() {
       u.value = Math.abs(gap) <= step ? to : u.value + Math.sign(gap) * step;
       if (u.value !== to) onDirty();
     }
+    close.value = Math.max(0, around.value - wideLook.value);
     mesh.visible = around.value > 0.002;
   }
   return { update };
