@@ -1,6 +1,9 @@
 ## California round 17, wide views (Dec 22): even relief next door, Central Valley filled in
 
-- Build `pass17-dec22`, owner: the California Mini session. Published together with round 16.
+- **Live.** Build `pass17-dec22`, owner: the California Mini session. Published together with round 16.
+- **Score against Newark:** 7/8 at both widths (light and material 1 of 2). By region, both widths: Statewide, NorCal, Bay and Central Valley 7; Sacramento and SoCal 6. No hard failure.
+- **Known mistakes, being fixed next:** Rosamond and Rogers dry lakes missing on the phone SoCal view; blue patches in the Coachella Valley that are really city and golf land; Tijuana is blank ground.
+- **Next, biggest first:** Sacramento (oversized towers over a carpet of small houses, no clear noon light), pale flat Los Angeles at noon, one-tone desert, Baja a different colour in the State and SoCal views, Bay cities one beige mass at noon, blurry town glow in Central Valley.
 - **Central Valley** keeps round 16's surroundings, now with the finer land next door.
 - **Neighbouring land:** baked again from one source at one detail (AWS Terrain Tiles zoom 7, `tools/cali/fetch_surround_tiles.py`), so the seam and the smears are gone. Broad climate colour only: green west of the Cascades, tan in the Great Basin, red-brown in the southern deserts. Still unlabelled.
 - **Baja in the SoCal view:** its own finer picture (`cali/baja-dec22.webp`, 61 KB, `tools/cali/bake_baja.py`), loaded only when SoCal is opened.
@@ -12,7 +15,7 @@
 
 ## California round 16 (Dec 22): Southern California second pass, no more black surrounds
 
-- Build `pass16-dec22`, owner: the California Mini session.
+- **Live (inside round 17).** Build `pass16-dec22`, owner: the California Mini session.
 - **Second sheet:** a lighter one (`cali/ground-socal/wide-*`) runs from Santa Cruz Island to the Salton Sea and north to Bakersfield, so no join shows in either SoCal opening view.
 - **Surroundings:** `cali/surround.js` is now on for SoCal and Central Valley too: Baja, Nevada and the real sea floor replace the black.
 - **Cities:** calmer, warmer town paint. Real towers (OpenStreetMap positions) are drawn larger from far off and shrink as you zoom in; heights are exaggerated for the view.
