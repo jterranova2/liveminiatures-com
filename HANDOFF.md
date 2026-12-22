@@ -1,3 +1,13 @@
+## California round 14, wide views (Dec 22): the Pacific and the land next door, bright night towns
+
+- Branch `cali/round-14-wide`, not pushed, not live. Covers Statewide and NorCal only; needs a fresh Newark side-by-side before release.
+- **Surroundings:** `cali/surround.js` draws `cali/surround-dec22.webp` (128 KB, phone copy 54 KB) flat under the raised state: the real sea floor and the real relief of Oregon, Nevada, Arizona and Baja, one quiet earth colour, unlabelled. Baked by `tools/cali/bake_surround.py`. The islands now stand on one real shelf. If it fails to load, the older sea and dark mat stay.
+- **`wideLook`** (0 to 1, in `surround.js`) switches everything new. It is on for the Statewide and NorCal views, off for the other four until someone zooms well out of them.
+- **Night:** brighter, cooler moonlight on the hills; every real town glows from `cali/state-towns-dec22.webp` (18 KB). `cali/state-night-dec22.webp` replaces `cali/ground/state-night.webp`, which is no longer read. Both come from `tools/cali/state_night.py`, which uses the current land picture, so Avalon is lit. The old `norcal-ground/state-night.py` is superseded.
+- **Edge:** on 1x desktop screens these two views draw at twice the pixels.
+- **Framing (desktop):** new Statewide and NorCal openings in `REGION_PRESETS`; phone framing unchanged.
+- **Merging:** this branch makes three small edits in `cali/ground.js` (an import, a night tint, a `townGlow` call). `ground.js` must be imported with the same `?v=` everywhere, or the night value splits in two.
+
 ## California round 13 (Dec 22): Los Angeles to San Diego in detail
 
 - Build `pass13-dec22`, owner: the California Mini session.

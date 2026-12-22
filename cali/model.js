@@ -1,10 +1,11 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass13-dec22';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass13-dec22';
-import { createSocalGround } from './ground-socal.js?v=pass13-dec22';
+import { createBayDetailController } from './bay-detail.js?v=pass14-dec22';
+import { createSurround, wideLook, townGlow, loadTowns } from './surround.js?v=pass14-dec22';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass14-dec22';
+import { createSocalGround } from './ground-socal.js?v=pass14-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass13-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass14-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -378,10 +379,10 @@ const REGION_PRESETS = {
     ? { lat: 37.15, lon: -119.45, zoom: 1.0, polar: 0.36, azimuth: 0 }
     : (IS_NARROW
       ? { lat: 37.70, lon: -120.62, zoom: 1.34, polar: 0.44, azimuth: 0.60 }
-      : { lat: 37.72, lon: -119.45, zoom: 1.10, polar: 0.46, azimuth: -0.15 }),
+      : { lat: 37.45, lon: -119.60, zoom: 1.31, polar: 0.72, azimuth: -0.34 }),
   norcal: IS_NARROW
     ? { lat: 39.20, lon: -121.84, zoom: 2.24, polar: 0.50, azimuth: 0.24 }
-    : { lat: 39.66, lon: -121.50, zoom: 1.84, polar: 0.50, azimuth: -0.16 },
+    : { lat: 39.55, lon: -121.20, zoom: 1.92, polar: 0.66, azimuth: -0.32 },
   bay: IS_NARROW
     ? { lat: 37.745, lon: -122.300, zoom: 17.8, polar: 0.72, azimuth: 0.62 }
     : { lat: 37.690, lon: -122.165, zoom: 14.8, polar: 0.82, azimuth: -0.30 },
@@ -1106,18 +1107,20 @@ try {
     roughness: 0.94,
     metalness: 0.01,
   });
-  groundClip.patch(terrainMat); socalGround.patch(terrainMat);
+  groundClip.patch(terrainMat); socalGround.patch(terrainMat); townGlow(terrainMat, windowNight, 'vMapUv');
   // after dark every town in the state is lit from real built-up land; fetched the first time it is night
   const terrainNightTint = new T.Color('#aca6c4');
   const terrainWideNight = new T.Color(1.86, 1.76, 1.80);
+  const terrainWideMoon = new T.Color(2.45, 2.42, 3.12);     // the two widest views: moonlight bright enough to read every range by
   let stateNightAsked = false;
   function lightTerrain(n) {
-    terrainNightTint.set('#aca6c4').lerp(terrainWideNight, groundSheet ? groundSheet.farness() : 1);
+    terrainNightTint.set('#aca6c4').lerp(terrainWideNight, groundSheet ? groundSheet.farness() : 1).lerp(terrainWideMoon, wideLook.value);
     terrainMat.color.set('#ffffff').lerp(terrainNightTint, n);
     terrainMat.emissiveIntensity = terrainMat.emissiveMap ? n * (0.25 + 1.45 * (groundSheet ? groundSheet.farness() : 1)) : 0;   // the coarse statewide lamps soften up close
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
-    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass13-dec22').then((t) => {
+    loadTowns(() => { dirty = true; });
+    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass14-dec22').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();
@@ -1288,6 +1291,8 @@ try {
   oceanPlane.position.set(boardCenterX, -0.1, boardCenterZ);
   oceanPlane.renderOrder = 1;
   scene.add(oceanPlane);
+  // the real sea floor and the land next door, in the two widest views only
+  const surround = createSurround({ scene, dusk: windowNight, oceanMat, isPhone: IS_NARROW, instant: () => reducedMotion.matches, onDirty: () => { dirty = true; } });
 
   // --- Statewide Night City Glow (subtle warm metropolitan illumination after dark; hidden by day) ---
   const nightCityGroup = new T.Group();
@@ -2627,6 +2632,14 @@ try {
     dirty = true;
   }
 
+  // On an ordinary desktop screen the two widest views are drawn at twice the pixels, so the state line and the
+  // coast come out as clean lines. Closer views, phones and sharper screens keep their own setting.
+  const baseRatio = renderer.getPixelRatio();
+  function syncSharpness() {
+    const want = baseRatio < 1.5 && window.innerWidth >= 820 && !lowPowerDevice && wideLook.value > 0.5 ? 2 : baseRatio;
+    if (renderer.getPixelRatio() !== want) renderer.setPixelRatio(want);
+  }
+
   function applyPolarLock() {
     if (cameraMode === 'top') {
       controls.minPolarAngle = 0.001;
@@ -3245,6 +3258,8 @@ try {
     if (layerState.roads) {
       updateRoadDetailForZoom();
     }
+    surround.update(camera.zoom, activePreset);
+    syncSharpness();
     if (groundSheet) groundSheet.update(camera.zoom, controls.target.x, controls.target.z);
     socalGround.update(camera.zoom, controls.target.x, controls.target.z, activePreset);
     if (currentNightGlow > 0.02) lightTerrain(currentNightGlow);
