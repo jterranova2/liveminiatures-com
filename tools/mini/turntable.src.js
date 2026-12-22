@@ -32,7 +32,7 @@ function start() {
       img: img.getAttribute('src'), thumb: img.currentSrc || img.getAttribute('src'),
       w: +img.getAttribute('width') || 4, h: +img.getAttribute('height') || 3,
       desc: p ? p.textContent.trim() : '', href: t.href, go: go ? go.textContent.trim() : 'Open',
-      mini: t.dataset.mini || null, live: t.dataset.live || null
+      mini: t.dataset.mini || null, live: t.dataset.live || null, ships: t.dataset.ships || null
     };
   });
 
@@ -468,6 +468,10 @@ void main() {
     if (mm.weather(w)) { dirty = true; wake(); }
   }
   setInterval(() => { for (const mm of minis) if (mm && mm !== 'loading') weatherFor(mm); }, 15 * 60e3);
+  /* a model with recorded ships (the port) gets them when it is called to the stand, not before. With reduced motion
+     nothing else keeps them to the clock, so they take a step a minute. */
+  const shipsNow = () => { const mm = minis[cur]; if (mm && mm.ships) mm.ships().then(() => { dirty = true; wake(); }); };
+  if (still) setInterval(shipsNow, 60e3);
   async function loadMini(i) {
     const m = M[i]; if (!m.mini || minis[i]) return;
     minis[i] = 'loading';
@@ -475,7 +479,7 @@ void main() {
       const url = new URL(m.mini, document.baseURI), d = await (await fetch(url)).json();
       const tex = await loader.loadAsync(new URL(d.tex, url).href); tex.anisotropy = maxAniso;
       const W = Math.min(d.aspect < .62 ? 1.86 : 1.74, 2.22 / Math.hypot(1, d.aspect)); /* the corners stay on the velvet */
-      const mm = buildMini(d, tex, {W, top: .056, base: .026, clip: CLIP, live: m.live, lite: phoneQ.matches});
+      const mm = buildMini(d, tex, {W, top: .056, base: .026, clip: CLIP, live: m.live, ships: m.ships && new URL(m.ships, document.baseURI).href, lite: phoneQ.matches});
       if (mm.sky && d.origin) mm.sky(sunAt(d.origin));
       blocks[i].userData.flat.forEach(o => { o.visible = false; });
       { const b = blocks[i]; b.remove(b.userData.aura); b.userData.aura = auraFor(W, W * d.aspect); b.add(b.userData.aura);
@@ -484,7 +488,7 @@ void main() {
       mm.group.traverse(o => { for (const q of [].concat(o.material || [])) if (q.clippingPlanes === CLIP) { q.clipShadows = true; if (q.envMapIntensity != null) q.envMapIntensity *= .45; } });
       /* wait briefly for the weather, so the model arrives with its clouds and light instead of changing a beat later */
       await Promise.race([weatherFor(mm), new Promise(r => setTimeout(r, 1500))]);
-      blocks[i].add(mm.group); minis[i] = mm; dirty = true; wake();
+      blocks[i].add(mm.group); minis[i] = mm; if (i === cur) shipsNow(); dirty = true; wake();
     } catch (e) { minis[i] = null; }
   }
   /* the model the page opens on loads first (?tt=<n> opens on another one), then the rest one by one */
@@ -574,7 +578,7 @@ void main() {
       camera.updateProjectionMatrix();
       /* the stand fills the room right of the words (no strip under it any more): as wide as the room allows with
          space for the arrows, and no taller than about three quarters of the screen */
-      const e = extent(), fit = room - 2 * 96, bb = bbox();
+      const e = extent(), fit = room - 2 * (W < 1200 ? 76 : 96), bb = bbox();
       if (fit > 120) { const k = Math.min(fit * .95 / (e.r - e.l), H * .72 / (bb.y1 - bb.y0));
         camera.fov = Math.min(50, 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / k) * 180 / Math.PI); }
     }
@@ -594,8 +598,8 @@ void main() {
     if (phone) {
       /* on a phone the arrows sit in the room left and right of the stand */
       const r = stage.getBoundingClientRect(), h = hall.getBoundingClientRect(), y = e.y + r.top - h.top;
-      $('tt-prev').style.left = (r.left - h.left + 29) + 'px'; $('tt-prev').style.top = y + 'px';
-      $('tt-next').style.left = (r.right - h.left - 29) + 'px'; $('tt-next').style.top = y + 'px';
+      $('tt-prev').style.left = (r.left - h.left + 32) + 'px'; $('tt-prev').style.top = y + 'px';
+      $('tt-next').style.left = (r.right - h.left - 32) + 'px'; $('tt-next').style.top = y + 'px';
       return;
     }
     $('tt-prev').style.left = (e.l - 44) + 'px'; $('tt-prev').style.top = e.y + 'px';
@@ -629,10 +633,10 @@ void main() {
       if (sw.t < .5) { sw.to = i; sw.tops[1] = topOf(i); }
       else { const c = CLIP[1].constant, a = topOf(sw.to);
         sw.from = sw.to; sw.to = i; sw.tops = [a, topOf(i)]; sw.t = .47 * Math.min(1, Math.max(0, (a - c) / (a - TOP_Y))); }
-      cur = i; fill(i); wake(); return;
+      cur = i; fill(i); shipsNow(); wake(); return;
     }
     sw = {from: cur, to: i, t: still ? .999 : 0, dir, slide: phone, x0: blocks[cur].userData.x || 0};
-    cur = i; fill(i); drag = dragTo = 0; wake();
+    cur = i; fill(i); drag = dragTo = 0; shipsNow(); wake();
   }
   $('tt-prev').onclick = () => go(cur - 1, -1);
   $('tt-next').onclick = () => go(cur + 1, 1);
@@ -719,12 +723,18 @@ void main() {
   stage.addEventListener('pointercancel', () => { down = null; held = null; dragTo = 0; wake(); });
   stage.addEventListener('pointerup', e => {
     if (!down) return;
-    const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = performance.now() - down.t;
+    const startX = down.x;
+    const dx = e.clientX - startX, dy = e.clientY - down.y, dt = performance.now() - down.t;
     down = null;
     if (held) { const h = held; held = null; stage.style.cursor = hover ? 'pointer' : '';
       if (h.moved) { parked = true; spinV = Math.max(-3, Math.min(3, h.v)); if (performance.now() - h.t > 90) spinV = 0; wake(); return; } }
     if (phone && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) { go(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); return; }
     dragTo = 0; wake();
+    /* A near miss beside an arrow is never a model open. Swipes still work in the gutter. */
+    if (phone) {
+      const r = stage.getBoundingClientRect(), safe = x => x >= r.left + 72 && x <= r.right - 72;
+      if (!safe(startX) || !safe(e.clientX)) return;
+    }
     if (Math.hypot(dx, dy) < 10 && dt < 700 && !sw && hit(e)) enter();
   });
   /* the Open button swoops too (a plain click; ctrl, cmd, shift or a middle click open the map as usual) */
@@ -750,15 +760,25 @@ void main() {
   addEventListener('pageshow', e => { if (e.persisted || dive) { dive = null; veil.style.opacity = '0'; veil.style.visibility = 'hidden'; $('tt-go').classList.remove('hot'); frame(); } });
 
   /* draw only while the stand is on screen, the tab is showing and something is moving */
-  let inView = true, raf = 0;
+  let inView = true, raf = 0, scrollTimer = 0, pageScrolling = false;
+  const canTick = () => inView && !document.hidden && (!pageScrolling || sw || dive || down?.moved);
+  // Keep the last sharp frame while the browser is scrolling vertically. Never interrupt a swipe or dive.
+  addEventListener('scroll', () => {
+    if (!phone || !coarse) return;
+    pageScrolling = true;
+    if (!canTick() && raf) { cancelAnimationFrame(raf); raf = 0; }
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => { pageScrolling = false; wake(); }, 120);
+  }, {passive: true});
   new IntersectionObserver(es => { inView = es[0].isIntersecting; if (inView) wake(); }, {rootMargin: '80px'}).observe(stage);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
-  function wake() { if (!raf && inView && !document.hidden) { clock.getDelta(); raf = requestAnimationFrame(tick); } }
+  function wake() { if (!raf && canTick()) { clock.getDelta(); raf = requestAnimationFrame(tick); } }
 
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const clock = new THREE.Clock();
   function tick() {
     raf = 0;
+    if (!canTick()) return;
     const dt = Math.min(clock.getDelta(), .05);
     if (dome) { const mm = minis[cur], ok = mm && mm !== 'loading', fade = dive ? 1 - Math.min(1, Math.max(0, (dive.t - .2) / .5)) : 1; dome.step(dt, ok && mm.origin ? sunAt(mm.origin) : 30, fade, ok ? mm.wx : null); }
     let moving = false;
@@ -773,7 +793,7 @@ void main() {
     if (Math.abs(leanTo - lean) > 1e-4) { lean += (leanTo - lean) * Math.min(1, dt * 3); moving = true; } else lean = leanTo;
     const turning = SPIN && !parked && !hover && !sw && !down && !dive && Math.abs(drag) < 1e-3;
     if (held) spinV = 0;
-    else { spinV += ((turning ? SPIN : 0) - spinV) * Math.min(1, dt * (parked ? 3.2 : 2)); spin += spinV * dt; if (Math.abs(spinV) > 1e-3) moving = true; }
+    else { spinV += ((turning ? SPIN : 0) - spinV) * Math.min(1, dt * (parked ? 3.2 : 2)); spin += spinV * dt; if ((!phone || !coarse) && Math.abs(spinV) > 1e-3) moving = true; }
     holder.rotation.y = ANGLE + spin + lean;
     if (!still) smoke(dt);
     if (!still) blocks.forEach((b, j) => { const mm = minis[j]; if (mm && mm !== 'loading' && b.visible) mm.step(dt, j === cur); });
@@ -830,7 +850,7 @@ void main() {
     /* the slow turn and the smoke alone are drawn at most 30 times a second, to spare batteries */
     idleAcc += dt;
     if (dirty || (!still && idleAcc >= 1 / 30)) { idleAcc = 0; placeSmoke(); renderer.render(scene, camera); dirty = false; }
-    if ((moving || !still) && inView && !document.hidden) raf = requestAnimationFrame(tick);
+    if ((moving || !still) && canTick()) raf = requestAnimationFrame(tick);
   }
   /* the stand fades in once, when the first model is on it with its weather, so a visitor never sees the flat
      placeholder picture swap for the model (Justin Dec 6: another map seemed to load before Newark). If the model

@@ -23,6 +23,13 @@ CROPS = {
                  ships=[[[10200, -6400], [9300, -5300], [7800, -4800], [6400, -5000], [5000, -5200], [3800, -5400], [2800, -5450], [2000, -5000], [1500, -4450], [1750, -3950], [2050, -3650], [1500, -3580], [950, -3560]],
                         [[1600, -4400], [2300, -3450], [2800, -2600], [3200, -1800], [3550, -1000], [3600, -350], [3000, -150], [2400, 250]]],
                  terminals=[[350, -4300, 3700, 1300]], yard_angle=-0.6),
+    'charleston': dict(src=os.path.join(ROOT, 'charleston', 'data', 'map.json'), box=(-1900, 50, 3700, 4500),
+                 # ship routes from harbor-charleston src/sailing.ts; the yards are the map's own terminal outlines
+                 ships=[[[-620, -300], [-400, 600], [-250, 1700], [350, 2300], [900, 2900], [1300, 3400], [1450, 3750]],
+                        [[-620, -300], [-400, 600], [-740, 1750], [-1650, 2420], [-1850, 3000], [-1850, 3600], [-1900, 4150]]],
+                 terminals='map', yard_angle=1.203, small=True, open_land=(170, 180, 118),
+                 # Ravenel Bridge: deck ends, colour, towers at 575 ft
+                 bridge=((469.9, 182.1), (-1842.6, 543.1), 0xb9b3a6, ((-241.8, 288.4), (-706.0, 360.2)), 175)),
 }
 
 C = dict(land=(227, 210, 173), marsh=(152, 166, 108), green=(145, 168, 86), airfield=(151, 171, 88), lots=(166, 163, 158),
@@ -84,6 +91,17 @@ def main(key):
 
     poly('water', C['water'], mask=0)
     poly('islands', C['land'], mask=255)
+    if cfg.get('open_land'):                       # unbuilt land is meadow; town ground only near the streets, never on the water
+        town = Image.new('L', (W // 8, H // 8), 0); od = ImageDraw.Draw(town)
+        for k in ('minor', 'mid', 'major'):
+            for r in (m.get('roads', {}) or {}).get(k, []) or []:
+                if len(r['p']) >= 4:
+                    od.line([(a / 8, b / 8) for a, b in ring(r['p'])], fill=255, width=max(2, int(110 * s / 8)), joint='curve')
+        from PIL import ImageChops
+        town = town.filter(ImageFilter.GaussianBlur(3)); meadow = ImageChops.multiply(ImageChops.invert(town), hmask)
+        img.paste(Image.new('RGB', (W, H), cfg['open_land']), (0, 0), meadow.resize((W, H), Image.BILINEAR))
+        poly('water', C['water'])
+        poly('islands', cfg['open_land'])
     poly('marsh', C['marsh'])
     poly('green', C['green'])
     poly('airfield', C['airfield'])
@@ -207,6 +225,13 @@ def main(key):
     out['trees'] = trees
     out['lanes']['ships'] = [[v for x, y in pts for v in (nx(x), nz(y))] for pts in cfg.get('ships', [])]
 
+    if cfg.get('small'):
+        out['blocks'] = small_blocks(cfg, m, sw, sh)
+    if cfg.get('bridge'):
+        (ax, ay), (bx, by), col, towers, tall = cfg['bridge']
+        L2 = (bx - ax) ** 2 + (by - ay) ** 2
+        out['bridges'] = [[nx(ax), nz(ay), nx(bx), nz(by), col, [round(((tx - ax) * (bx - ax) + (ty - ay) * (by - ay)) / L2, 4) for tx, ty in towers], tall]]
+
     if cfg.get('terminals'):
         port_extras(cfg, m, out, nx, nz, sw)
 
@@ -225,6 +250,20 @@ def main(key):
     print(f'assets/mini-{key}-{hsh}.json', len(blob) // 1024, 'KB json,', len(tex) // 1024, 'KB tex,', len(out['buildings']), 'buildings')
 
 
+def small_blocks(cfg, m, sw, sh):
+    """The map's packed small buildings (see decode in harbor-charleston src/houses.ts), as the table's packed blocks."""
+    import struct
+    x0, y0, x1, y1 = cfg['box']
+    raw = base64.b64decode(m['small']); mx0, my0, mx1, my1 = m['meta']['box']; out = bytearray()
+    for i in range(0, len(raw) - 7, 8):
+        a, b, w, d, ang, kind = struct.unpack_from('<HHBBBB', raw, i)
+        x, y = mx0 + a / 65535 * (mx1 - mx0), my0 + b / 65535 * (my1 - my0)
+        if not (x0 + 15 < x < x1 - 15 and y0 + 15 < y < y1 - 15):
+            continue
+        out += struct.pack('<hhBBBB', round(((x - x0) / sw - .5) * 30000), round(((y1 - y) / sw - .5 * sh / sw) * 30000), min(255, round(w / 2)), min(255, round(d / 2)), ang, 6)
+    return base64.b64encode(bytes(out)).decode()
+
+
 def port_extras(cfg, m, out, nx, nz, sw):
     """Container stacks on the yards, cranes on the quays and ships at the berths, all inside the terminals."""
     import random
@@ -235,7 +274,15 @@ def port_extras(cfg, m, out, nx, nz, sw):
     yard = Image.new('L', (Wm, Hm), 0); yd = ImageDraw.Draw(yard)
     wet = Image.new('L', (Wm, Hm), 0); wd = ImageDraw.Draw(wet)
     Q = lambda x, y: ((x - x0) / R, (y1 - y) / R)
-    inT = lambda x, y: any(a < x < c and b < y < d for a, b, c, d in cfg['terminals'])
+    if cfg['terminals'] == 'map':                  # the map's own outlines, a little wide so the quay edge counts
+        tm = Image.new('L', (Wm, Hm), 0); td = ImageDraw.Draw(tm)
+        for t in m['terminals']:
+            r = t['p']; pp = [Q(r[i], r[i + 1]) for i in range(0, len(r) - 1, 2)]
+            td.polygon(pp, fill=255); td.line(pp + pp[:1], fill=255, width=9)
+        TL = tm.load()
+        inT = lambda x, y: x0 < x < x1 and y0 < y < y1 and TL[min(Wm - 1, int((x - x0) / R)), min(Hm - 1, max(0, int((y1 - y) / R)))] > 0
+    else:
+        inT = lambda x, y: any(a < x < c and b < y < d for a, b, c, d in cfg['terminals'])
     yd.rectangle([0, 0, Wm, Hm], fill=255)
     for layer, dr, val in (('green', yd, 0), ('marsh', yd, 0), ('airfield', yd, 0), ('apron', yd, 0)):
         for p in m.get(layer, []) or []:
