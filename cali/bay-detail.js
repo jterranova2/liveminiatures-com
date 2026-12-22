@@ -6,7 +6,7 @@
 // Projects directly into California's exact WGS84 world space (1 unit = 1 km, latLonToWorld + sampleElev)
 // with zero page reload, zero private grid data, and synchronized astronomical day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows } from './ground.js?v=pass9-dec22';
+import { litWindows } from './ground.js?v=pass10-dec22';
 
 const DEG = Math.PI / 180;
 const BAY_LAT0 = 37.775;
@@ -36,7 +36,9 @@ function makeGlowTexture() {
   const g = c.getContext('2d');
   const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.42, 'rgba(255,255,255,0.45)');
+  grd.addColorStop(0.22, 'rgba(255,255,255,0.62)');
+  grd.addColorStop(0.5, 'rgba(255,255,255,0.20)');
+  grd.addColorStop(0.76, 'rgba(255,255,255,0.045)');
   grd.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, 64, 64);
@@ -61,6 +63,47 @@ function makeUrbanPadTexture() {
   return tex;
 }
 
+// From the whole-Bay view a single building is about a pixel. There the low ones widen into one calm roofscape of
+// nearly even stone, towers keep their own colour and form, and after dark the downtowns carry a warm window glow.
+// Closer in (uWide falls to 0) every building is simply itself again.
+const wideView = { value: 1 };
+const DOWNTOWNS = [[37.7915, -122.4000, 1.5, 1.0], [37.8055, -122.2705, 1.25, 1.0], [37.3352, -121.8895, 1.25, 0.9], [37.8705, -122.2665, 0.8, 0.5]];
+function calmFromAfar(mat, downtowns) {
+  const lit = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (s, r) => {
+    lit?.call(mat, s, r);
+    s.uniforms.uWide = wideView; s.uniforms.uDown = { value: downtowns };
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+uniform float uWide, uWinN; uniform vec4 uDown[${downtowns.length}]; varying float vLow; varying float vDown;`)
+      .replace('#include <color_vertex>', `#include <color_vertex>
+vLow = 0.0; vDown = 0.0;
+vec4 calmAt = vec4(position, 1.0);
+#ifdef USE_INSTANCING
+calmAt = instanceMatrix * calmAt;
+#endif
+calmAt = modelMatrix * calmAt;
+for (int i = 0; i < ${downtowns.length}; i++) { vec2 q = (calmAt.xz - uDown[i].xy) / uDown[i].z; vDown = max(vDown, uDown[i].w * exp(-dot(q, q))); }
+#ifdef USE_INSTANCING
+vLow = uWide * (1.0 - smoothstep(0.36, 0.50, length(instanceMatrix[1].xyz))) * (1.0 - 0.85 * smoothstep(0.25, 0.7, vDown) * smoothstep(0.30, 0.38, length(instanceMatrix[1].xyz)));
+#endif
+#ifdef USE_INSTANCING_COLOR
+vColor.rgb = mix(vColor.rgb, vec3(0.62, 0.50, 0.36) * (0.86 + 0.28 * fract(instanceMatrix[3].x * 7.31)), 0.62 * vLow);
+#endif`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+objectNormal = normalize(mix(objectNormal, vec3(0.0, 1.0, 0.0), 0.50 * vLow));`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+transformed.xz *= 1.0 + 0.04 * vLow + 0.22 * uWide * (1.0 - vLow);
+#endif`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWide; varying float vLow; varying float vDown;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.55, 0.47), uWinN * vLow);')
+      .replace('#include <lights_physical_fragment>', `{ float wall = 1.0 - smoothstep(0.4, 0.6, abs(vWinN3.y)), side = vWinN3.x + vWinN3.z * 0.6 > 0.0 ? 1.0 : 0.34;
+  totalEmissiveRadiance += uWinN * uWide * (vec3(0.050, 0.034, 0.016) * vLow + vec3(1.0, 0.64, 0.30) * vDown * mix(0.03, 0.38 * side, wall)); }
+#include <lights_physical_fragment>`);
+  };
+  mat.customProgramCacheKey = () => `${key}calm1`;
+}
+
 export function createBayDetailController({
   scene,
   latLonToWorld,
@@ -68,6 +111,7 @@ export function createBayDetailController({
   isPhone,
   onDirty,
   groundReady,
+  warm,
 }) {
   let hasGround = false;
   const lampScale = { value: 1 };
@@ -94,8 +138,9 @@ export function createBayDetailController({
 
   const nightAddMats = [];
   const buildingMats = [];
+  const downtowns = DOWNTOWNS.map(([lat, lon, km, k]) => new T.Vector4(...latLonToWorld(lat, lon), km, k));
   const pushMat = buildingMats.push;
-  buildingMats.push = (...mats) => { mats.forEach((q) => litWindows(q, 0.055, 0.42)); return pushMat.apply(buildingMats, mats); };
+  buildingMats.push = (...mats) => { mats.forEach((q) => { litWindows(q, 0.055, 0.42); calmFromAfar(q, downtowns); }); return pushMat.apply(buildingMats, mats); };
   const streetMats = [];
   let bayWaterMat = null;
 
@@ -109,7 +154,7 @@ export function createBayDetailController({
   function applyNight(n) {
     currentNight = n;
     for (const item of nightAddMats) {
-      item.mat.opacity = n * item.k;
+      item.mat.opacity = n * item.k * (item.wide ? wideView.value : 1);
       item.mat.visible = n > 0.02;
     }
     for (const mat of buildingMats) {
@@ -121,7 +166,7 @@ export function createBayDetailController({
       mat.emissiveIntensity = n * 0.75;
     }
     // floodlit bridges and moonlit islands keep their own colour after dark
-    for (const [mat, k] of ownGlow) { mat.emissive.copy(mat.color); mat.emissiveIntensity = n * k; }
+    for (const [mat, k, c] of ownGlow) { if (c) mat.emissive.set(c); else mat.emissive.copy(mat.color); mat.emissiveIntensity = n * k; }
     if (bayWaterMat) {
       bayWaterMat.color.set('#ffffff').lerp(new T.Color('#193a4d'), n * 0.72);
       bayWaterMat.emissive.set('#0e2736');
@@ -155,6 +200,7 @@ export function createBayDetailController({
     const bayLightPts = [];
     const bridgeDeckLights = [];
     const bridgeBeacons = [];
+    const yardLights = [];
 
     // ---- 0. Deep matte San Francisco Bay / San Pablo Bay / Suisun Bay estuary water sheet
     // Deep rich matte estuary teal (#113b50 deep -> #215f77 mid -> #4a949a crisp shallow shoreline rim)
@@ -170,6 +216,8 @@ export function createBayDetailController({
         if (i < 1 || j < 1 || i >= bg.nx - 1 || j >= bg.ny - 1) return 127;
         return bSdf[j * bg.nx + i];
       };
+      // Only needed when the painted ground sheet is missing
+      if (!hasGround) {
       // Keep strictly inside the Bay estuary (inset 3 cells from grid border, east of Pacific coast, and at lowland sea-level elevation)
       const isInlandBayWaterRaw = (i, j) => {
         if (i < 3 || i >= bg.nx - 3 || j < 3 || j >= bg.ny - 3) return false;
@@ -259,6 +307,7 @@ export function createBayDetailController({
         const wmesh = new T.Mesh(wgeo, bayWaterMat);
         wmesh.renderOrder = 2;
         group.add(wmesh);
+      }
       }
     }
 
@@ -435,10 +484,10 @@ export function createBayDetailController({
     const clearHero = (wx, wz) => heroKeep.every(([kx, kz, kr]) => Math.hypot(wx - kx, wz - kz) > kr);
 
     // Rich architectural paper-craft palettes: warm limestone, cool slate-glass, warm sandstone, dark bronze/granite, subtle terracotta roofs
-    const TONES_HIGH = ['#7a93a1', '#97adb8', '#e6decc', '#585c62', '#d4c4aa', '#849ba8', '#687985'];
-    const TONES_MID = ['#e6decc', '#d4c4aa', '#97adb8', '#7a93a1', '#585c62', '#cfc1a8', '#e2d9c5'];
-    const TONES_LOW_URBAN = ['#e6decc', '#d4c4aa', '#c9baa2', '#b9bdb8', '#c39a80', '#ddd0b8'];
-    const TONES_RESIDENTIAL = ['#e6decc', '#d4c4aa', '#be7960', '#c7856b', '#d9ccb6', '#97adb8', '#c6b49a'];
+    const TONES_HIGH = ['#a9b7bd', '#b9c4c7', '#e2dac8', '#98a4a9', '#d6cab4', '#b0bcc0'];
+    const TONES_MID = ['#ddd4c1', '#d2c6b0', '#b9c0c0', '#cfc4ae', '#d9cfba'];
+    const TONES_LOW_URBAN = ['#d9cfbb', '#d0c4ad', '#c8bba4', '#c4c1b4', '#d5c9b2'];
+    const TONES_RESIDENTIAL = ['#d9cfbb', '#d0c4ad', '#c7ab95', '#d3c7b0', '#c2bfb2', '#c8bba3'];
 
     const isResidentialBay = (bx, by) => {
       // SF Marina / Pacific Heights / Sunset / Richmond / Mission / Noe / Bernal
@@ -466,6 +515,7 @@ export function createBayDetailController({
         const bx = dv.getInt16(i * 2, true) / 1000;
         const by = dv.getInt16(nB * 2 + i * 2, true) / 1000;
         const hM = dv.getUint16(nB * 7 + i * 2, true) / 10;
+        if (hM >= 30 && sfSample(bx, by).sdf <= 0) continue;   // bridge towers are mapped as buildings too; the bridges have their own
         const cellSz = hM >= 30 ? 0.055 : 0.105;
         const key = `${Math.floor(bx / cellSz)},${Math.floor(by / cellSz)}`;
         if (sfGrid.has(key)) continue;
@@ -495,6 +545,7 @@ export function createBayDetailController({
         const m = t.p.length / 2;
         for (let q = 0; q < t.p.length; q += 2) { cx += t.p[q] / 1000; cy += t.p[q + 1] / 1000; }
         cx /= m; cy /= m;
+        if (sfSample(cx, cy).sdf <= 0) continue;
         const [wx, wz] = bayKmToCal(cx, cy);
         if (!clearHero(wx, wz)) continue;
         const h = Math.max(0.18, Math.min(1.85, (t.h || 35) * 0.0072));
@@ -503,6 +554,16 @@ export function createBayDetailController({
         if (t.h >= 35) {
           bayLightPts.push(new T.Vector3(wx, Math.max(0.08, sampleElev(wx, wz)) + h + 0.06, wz));
         }
+      }
+    }
+    if (isPhone) {   // the tallest real towers only, so both downtowns stand up from their streets
+      for (const t of sfMap.tall || []) {
+        if (!t.p || t.p.length < 6 || !(t.h >= 55)) continue;
+        let cx = 0, cy = 0; const m = t.p.length / 2;
+        for (let q = 0; q < t.p.length; q += 2) { cx += t.p[q] / 1000; cy += t.p[q + 1] / 1000; }
+        if (sfSample(cx / m, cy / m).sdf <= 0) continue;
+        const [wx, wz] = bayKmToCal(cx / m, cy / m);
+        if (clearHero(wx, wz)) allBlocks.push({ wx, wz, w: 0.12, d: 0.11, h: Math.min(1.6, t.h * 0.0072), rot: 0.14, tone: TONES_HIGH[Math.floor(rMain() * TONES_HIGH.length)] });
       }
     }
     metrics.sfBlocks = allBlocks.length;
@@ -635,7 +696,7 @@ export function createBayDetailController({
     // The towns go up a slice at a time after the first frame, so arriving in the Bay never stalls the page
     const buildTowns = (blockMat) => {
       const { b, m } = townBuf, n = Math.floor(b.byteLength / 7), dv = new DataView(b), take = isPhone ? 0.42 : 1;
-      const LOW = ['#ddceb0', '#d3bf9b', '#c99a78', '#b98a68', '#d8c59d', '#a6b09e', '#e2d7bb'];
+      const LOW = ['#d6ccb6', '#cec2aa', '#c5ab94', '#d1c5ad', '#bdbdae', '#d9d0bb'];
       let i = 0;
       const place = (list) => {
         const mesh = new T.InstancedMesh(townGeo, blockMat, list.length), o = new T.Object3D(), col = new T.Color();
@@ -662,7 +723,7 @@ export function createBayDetailController({
         if (rOut() < (tall ? 0.45 : h > 0.1 ? 0.10 : 0.06)) lamps.push(new T.Vector3(wx, Math.max(0.05, sampleElev(wx, wz)) + h + 0.04, wz));
         }
         if (list.length) place(list);
-        if (lamps.length) addPoints(lamps, 0.068, '#ffc67a', 0.86);
+        if (lamps.length) addPoints(lamps, 0.058, '#ffb765', 0.50);
         metrics.townBlocks = (metrics.townBlocks || 0) + list.length;
         applyNight(currentNight); onDirty?.();
         if (i < n) setTimeout(step, 24);
@@ -673,7 +734,7 @@ export function createBayDetailController({
 
     if (allBlocks.length) {
       const blockMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.84, metalness: 0.04 });
-      buildingMats.push(blockMat); litWindows(blockMat, 0.055, 0.42, 0, 0.44);
+      buildingMats.push(blockMat); litWindows(blockMat, 0.055, 0.42, 0, 0.44); calmFromAfar(blockMat, downtowns);
       if (townBuf && hasGround) buildTowns(blockMat);
       const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), blockMat, allBlocks.length);
       const o = new T.Object3D();
@@ -698,15 +759,16 @@ export function createBayDetailController({
     const heroGroup = new T.Group();
     const mLimestone = new T.MeshStandardMaterial({ color: '#e6decc', roughness: 0.84, metalness: 0.03 });
     const mBrightStone = new T.MeshStandardMaterial({ color: '#f0eadb', roughness: 0.82, metalness: 0.03 });
-    const mGlass = new T.MeshStandardMaterial({ color: '#7a93a1', roughness: 0.72, metalness: 0.12 });
+    const mGlass = new T.MeshStandardMaterial({ color: '#93a8b2', roughness: 0.72, metalness: 0.12 });
     const mGlassBright = new T.MeshStandardMaterial({ color: '#97adb8', roughness: 0.70, metalness: 0.14 });
-    const mBronze = new T.MeshStandardMaterial({ color: '#585c62', roughness: 0.84, metalness: 0.08 });
+    const mBronze = new T.MeshStandardMaterial({ color: '#83868a', roughness: 0.84, metalness: 0.08 });
     const mSandstone = new T.MeshStandardMaterial({ color: '#d4c4aa', roughness: 0.85, metalness: 0.03 });
-    const mTerra = new T.MeshStandardMaterial({ color: '#be7960', roughness: 0.86, metalness: 0.03 });
+    const mTerra = new T.MeshStandardMaterial({ color: '#c39c86', roughness: 0.86, metalness: 0.03 });
     const mCopper = new T.MeshStandardMaterial({ color: '#5c8f7d', roughness: 0.80, metalness: 0.08 });
     const mRed = new T.MeshStandardMaterial({ color: '#d15236', roughness: 0.80, metalness: 0.05 });
     const mCrown = new T.MeshStandardMaterial({ color: '#dde9ef', roughness: 0.64, metalness: 0.16 });
     buildingMats.push(mLimestone, mBrightStone, mGlass, mGlassBright, mBronze, mSandstone, mTerra, mCopper, mCrown);
+    ownGlow.push([mRed, 0.14]);
 
     const addHeroBox = (lat, lon, w, h, d, rot, mat, lit = true) => {
       const [wx, wz] = latLonToWorld(lat, lon);
@@ -1061,7 +1123,7 @@ export function createBayDetailController({
 
     // -- 5f. Port of Oakland container stacks + 8 gantry cranes --
     const rPort = makeRng(37812);
-    const boxTones = ['#be7960', '#7a93a1', '#d4c4aa', '#5c8f7d', '#a8644f', '#e6decc'];
+    const boxTones = ['#b98470', '#8a9da6', '#cfc2aa', '#7d9a8c', '#ab7a68', '#dbd2be'];
     const yardSpecs = [
       { lat: 37.8135, lon: -122.3075, rows: 3, cols: 5, stepX: 0.26, stepY: 0.15, rot: 0.68 },
       { lat: 37.8045, lon: -122.3135, rows: 3, cols: 4, stepX: 0.26, stepY: 0.15, rot: 0.05 },
@@ -1071,6 +1133,10 @@ export function createBayDetailController({
     for (const ys of yardSpecs) {
       const [cx, cz] = latLonToWorld(ys.lat, ys.lon);
       const cs = Math.cos(ys.rot), sn = Math.sin(ys.rot);
+      for (const u of [-0.5, 0, 0.5]) for (const v of [-0.7, 0.7]) {
+        const lx = u * ys.cols * ys.stepX, lz = v * ys.rows * ys.stepY, x = cx + lx * cs - lz * sn, z = cz + lx * sn + lz * cs;
+        yardLights.push(new T.Vector3(x, Math.max(0.06, sampleElev(x, z)) + 0.30, z));
+      }
       for (let ri = 0; ri < ys.rows; ri++) {
         for (let ci = 0; ci < ys.cols; ci++) {
           if (rPort() < 0.16) continue;
@@ -1090,6 +1156,7 @@ export function createBayDetailController({
     }
     if (stacks.length) {
       const smat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, metalness: 0.03 });
+      ownGlow.push([smat, 0.15, '#c98f58']);
       const smesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), smat, stacks.length);
       const o = new T.Object3D();
       const col = new T.Color();
@@ -1107,7 +1174,8 @@ export function createBayDetailController({
       heroGroup.add(smesh);
     }
     const craneSlate = new T.MeshStandardMaterial({ color: '#6b8290', roughness: 0.84, metalness: 0.06 });
-    const craneTerra = new T.MeshStandardMaterial({ color: '#be7960', roughness: 0.84, metalness: 0.05 });
+    const craneTerra = new T.MeshStandardMaterial({ color: '#b5826e', roughness: 0.84, metalness: 0.05 });
+    ownGlow.push([craneSlate, 0.22], [craneTerra, 0.22]);
     const CRANES = [
       [37.8168, -122.3128, -0.78, -0.62, true],
       [37.8148, -122.3148, -0.78, -0.62, false],
@@ -1149,15 +1217,18 @@ export function createBayDetailController({
     const towerMat = new T.MeshStandardMaterial({ color: '#d7cebb', roughness: 0.86, metalness: 0.05 });
     const cableMat = new T.MeshStandardMaterial({ color: '#c5bba8', roughness: 0.84, metalness: 0.06 });
     // Golden Gate International Orange (#d15236)
-    const ggMat = new T.MeshStandardMaterial({ color: '#d15236', roughness: 0.78, metalness: 0.06 });
-    const ggCableMat = new T.MeshStandardMaterial({ color: '#b9442a', roughness: 0.80, metalness: 0.06 });
+    const ggMat = new T.MeshStandardMaterial({ color: '#c9543b', roughness: 0.78, metalness: 0.06 });
+    const ggCableMat = new T.MeshStandardMaterial({ color: '#c08270', roughness: 0.80, metalness: 0.06 });
     // Bay Bridge bright warm silver (#e8e1d3)
     const bbDeckMat = new T.MeshStandardMaterial({ color: '#e8e1d3', roughness: 0.80, metalness: 0.08 });
     const bbTowerMat = new T.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.78, metalness: 0.10 });
     const bbPierMat = new T.MeshStandardMaterial({ color: '#d6cec0', roughness: 0.86, metalness: 0.04 });
     const bbCableMat = new T.MeshStandardMaterial({ color: '#e0d8c8', roughness: 0.78, metalness: 0.10 });
 
-    ownGlow.push([ggMat, 0.62], [ggCableMat, 0.62], ...[deckMat, pierMat, towerMat, cableMat, bbDeckMat, bbTowerMat, bbPierMat, bbCableMat].map((q) => [q, 0.30]));
+    const ggDeckMat = new T.MeshStandardMaterial({ color: '#c2a08c', roughness: 0.82, metalness: 0.04 });
+    // after dark the decks carry lamplight and the structure falls back into shadow
+    ownGlow.push([ggMat, 0.30], [ggCableMat, 0.16], ...[deckMat, bbDeckMat, ggDeckMat].map((q) => [q, 0.62, '#e39a4c']),
+      ...[pierMat, cableMat, bbPierMat, bbCableMat].map((q) => [q, 0.05, '#c98f58']), ...[towerMat, bbTowerMat].map((q) => [q, 0.17, '#e0a868']));
     const pierBase = -0.35;
     const to3 = (ll, y) => { const [wx, wz] = latLonToWorld(ll[0], ll[1]); return new T.Vector3(wx, y, wz); };
     const groundY = (ll) => { const [wx, wz] = latLonToWorld(ll[0], ll[1]); return Math.max(0.08, sampleElev(wx, wz)); };
@@ -1189,7 +1260,7 @@ export function createBayDetailController({
           pier.position.set(p.x, pierBase + ph * 0.5, p.z);
           pier.rotation.y = yaw;
           bridges.add(pier);
-          if (q % 2 === 0) bridgeDeckLights.push(new T.Vector3(p.x, p.y + deckH + 0.05, p.z));
+          bridgeDeckLights.push(new T.Vector3(p.x, p.y + deckH + 0.05, p.z));
         }
       }
     };
@@ -1263,117 +1334,82 @@ export function createBayDetailController({
       }
     };
 
-    // 1. Golden Gate Bridge (Presidio -> Marin Headlands): bold International Orange #d15236 towers, cross-bracing & cables
+    // Deck lines follow the OpenStreetMap roadway, and sit low enough that the model covers its painted road.
+    // 1. Golden Gate Bridge: two clear towers at their real places, one deck, two fine cables
     {
-      const gS0 = [37.8058, -122.4766], gS = [37.8105, -122.4775], gN = [37.8265, -122.4790], gN0 = [37.8328, -122.4800];
-      const GS0 = to3(gS0, groundY(gS0)), GS = to3(gS, 0.72), GN = to3(gN, 0.72), GN0 = to3(gN0, groundY(gN0));
-      addRibbon([GS0, GS, GN, GN0], 0.21, 0.070, 0.65, ggMat, ggMat);
+      const DY = 0.24, TOP = 0.90;
+      const gS0 = [37.8066, -122.4748], gS = [37.8094, -122.4773], gN = [37.8288, -122.4797], gN0 = [37.8322, -122.4806];
+      const GS0 = to3(gS0, groundY(gS0)), GS = to3(gS, DY), GN = to3(gN, DY), GN0 = to3(gN0, groundY(gN0));
+      const t1 = to3([37.8141, -122.4778], DY), t2 = to3([37.8256, -122.4793], DY);
+      addRibbon([GS0, GS, GN, GN0], 0.24, 0.060, 9, ggDeckMat, ggCableMat);
       const yaw = Math.atan2(GN.x - GS.x, GN.z - GS.z);
-      const t1 = GS.clone().lerp(GN, 0.24), t2 = GS.clone().lerp(GN, 0.76);
-      addPortal(t1, yaw, 0.21, 2.22, 0.078, ggMat, [0.22, 0.48, 0.73, 0.95], true);
-      addPortal(t2, yaw, 0.21, 2.22, 0.078, ggMat, [0.22, 0.48, 0.73, 0.95], true);
-      addCables(
-        [GS.clone().setY(0.76), t1.clone().setY(2.20), t2.clone().setY(2.20), GN.clone().setY(0.76)],
-        yaw,
-        0.21,
-        ggCableMat,
-        { radius: 0.022, deckY: 0.73, suspenders: true, midDropFactor: 0.72 },
-      );
+      for (const t of [t1, t2]) addPortal(t, yaw, 0.22, TOP, 0.085, ggMat, [0.45, 0.93]);
+      addCables([GS.clone().setY(DY + 0.03), t1.clone().setY(TOP - 0.02), t2.clone().setY(TOP - 0.02), GN.clone().setY(DY + 0.03)],
+        yaw, 0.22, ggCableMat, { radius: 0.008, deckY: DY, midDropFactor: 0.86 });
     }
 
-    // 2. SF-Oakland Bay Bridge (bright warm silver #e8e1d3 west double suspension + YBI + east SAS spire)
+    // 2. SF-Oakland Bay Bridge: west double suspension, Yerba Buena, east span with its single spire
     {
-      const bW0 = [37.7835, -122.3960], bW = [37.7890, -122.3890], bY = [37.8125, -122.3655], bE = [37.8240, -122.3150], bE0 = [37.8248, -122.2995];
-      const BW0 = to3(bW0, groundY(bW0)), BW = to3(bW, 0.72), BY = to3(bY, 0.74), BE = to3(bE, 0.68), BE0 = to3(bE0, groundY(bE0));
-      addRibbon([BW0, BW, BY, BE, BE0], 0.19, 0.065, 0.85, bbDeckMat, bbPierMat);
-
-      // West Span: authentic double suspension with central concrete anchorage pier
-      const wYaw = Math.atan2(BY.x - BW.x, BY.z - BW.z);
-      const wMid = BW.clone().lerp(BY, 0.50);
-      const anchH = wMid.y - pierBase + 0.14;
+      const DY = 0.30, TOP = 0.88;
+      const bW0 = [37.7820, -122.3966], bW = [37.7864, -122.3905], bY = [37.8081, -122.3673], bY2 = [37.8142, -122.3606], bM = [37.8222, -122.3278], bE = [37.8248, -122.3121], bE0 = [37.8246, -122.3035];
+      const BW0 = to3(bW0, groundY(bW0)), BW = to3(bW, DY), BY = to3(bY, DY), BY2 = to3(bY2, DY), BM = to3(bM, 0.26), BE = to3(bE, 0.22), BE0 = to3(bE0, groundY(bE0));
+      addRibbon([BW0, BW, BY, BY2, BM, BE, BE0], 0.19, 0.055, 0.85, bbDeckMat, bbPierMat);
+      const wYaw = Math.atan2(BY.x - BW.x, BY.z - BW.z), wMid = BW.clone().lerp(BY, 0.50), anchH = wMid.y - pierBase + 0.12;
       const anch = new T.Mesh(new T.BoxGeometry(0.26, anchH, 0.28), bbPierMat);
       anch.position.set(wMid.x, pierBase + anchH * 0.5, wMid.z);
       anch.rotation.y = wYaw;
       bridges.add(anch);
+      const [wt1, wt2, wt3, wt4] = [0.13, 0.37, 0.63, 0.87].map((u) => BW.clone().lerp(BY, u));
+      for (const wt of [wt1, wt2, wt3, wt4]) addPortal(wt, wYaw, 0.19, TOP, 0.066, bbTowerMat, [0.40, 0.92]);
+      const cable = { radius: 0.010, deckY: DY, midDropFactor: 0.80 };
+      addCables([BW.clone().setY(DY + 0.03), wt1.clone().setY(TOP - 0.02), wt2.clone().setY(TOP - 0.02), wMid.clone().setY(DY + 0.03)], wYaw, 0.19, bbCableMat, cable);
+      addCables([wMid.clone().setY(DY + 0.03), wt3.clone().setY(TOP - 0.02), wt4.clone().setY(TOP - 0.02), BY.clone().setY(DY + 0.03)], wYaw, 0.19, bbCableMat, cable);
 
-      const wt1 = BW.clone().lerp(BY, 0.15), wt2 = BW.clone().lerp(BY, 0.37);
-      const wt3 = BW.clone().lerp(BY, 0.63), wt4 = BW.clone().lerp(BY, 0.85);
-      for (const wt of [wt1, wt2, wt3, wt4]) {
-        addPortal(wt, wYaw, 0.19, 1.72, 0.056, bbTowerMat, [0.35, 0.66, 0.94], true);
-      }
-      addCables(
-        [BW.clone().setY(0.75), wt1.clone().setY(1.70), wt2.clone().setY(1.70), wMid.clone().setY(0.76)],
-        wYaw, 0.19, bbCableMat, { radius: 0.017, deckY: 0.73, suspenders: true, midDropFactor: 0.68 },
-      );
-      addCables(
-        [wMid.clone().setY(0.76), wt3.clone().setY(1.70), wt4.clone().setY(1.70), BY.clone().setY(0.76)],
-        wYaw, 0.19, bbCableMat, { radius: 0.017, deckY: 0.73, suspenders: true, midDropFactor: 0.68 },
-      );
-
-      // East Span: sleek white/warm-silver SAS single spire tower + asymmetric swept suspension cables
-      const eYaw = Math.atan2(BE.x - BY.x, BE.z - BY.z);
-      const sasAt = BY.clone().lerp(BE, 0.16);
-      const sasTopY = 2.04;
-      const sasH = sasTopY - pierBase;
-      const sasShaft = new T.Mesh(new T.CylinderGeometry(0.036, 0.068, sasH, 8), bbTowerMat);
+      const eYaw = Math.atan2(BM.x - BY2.x, BM.z - BY2.z), sasAt = BY2.clone().lerp(BM, 0.22), sasTopY = 1.16, sasH = sasTopY - pierBase;
+      const sasShaft = new T.Mesh(new T.CylinderGeometry(0.030, 0.066, sasH, 8), bbTowerMat);
       sasShaft.position.set(sasAt.x, pierBase + sasH * 0.5, sasAt.z);
       bridges.add(sasShaft);
-      const sasTip = new T.Mesh(new T.CylinderGeometry(0.014, 0.036, 0.18, 8), mBrightStone);
-      sasTip.position.set(sasAt.x, sasTopY + 0.08, sasAt.z);
-      bridges.add(sasTip);
-      bridgeBeacons.push(new T.Vector3(sasAt.x, sasTopY + 0.22, sasAt.z));
-
-      const sasWest = BY.clone().lerp(BE, 0.04).setY(0.76);
-      const sasEast = BY.clone().lerp(BE, 0.44).setY(0.73);
-      addCables(
-        [sasWest, sasAt.clone().setY(sasTopY - 0.04), sasEast],
-        eYaw, 0.19, bbCableMat, { radius: 0.016, deckY: 0.72, suspenders: true },
-      );
+      bridgeBeacons.push(new T.Vector3(sasAt.x, sasTopY + 0.05, sasAt.z));
+      addCables([BY2.clone().lerp(BM, 0.08).setY(DY + 0.03), sasAt.clone().setY(sasTopY - 0.03), BY2.clone().lerp(BM, 0.42).setY(DY + 0.02)], eYaw, 0.19, bbCableMat, { radius: 0.010, deckY: DY });
     }
 
     // 3. Richmond-San Rafael Bridge
     {
-      const aLand = [37.9412, -122.4908], aShore = [37.9372, -122.4795];
-      const b = [37.9324, -122.4112], cShore = [37.9317, -122.3855], cLand = [37.9312, -122.3755];
+      const aLand = [37.9448, -122.4840], aShore = [37.9422, -122.4795], b = [37.9326, -122.4063], cLand = [37.9322, -122.3990];
       const pts = [
-        to3(aLand, groundY(aLand)), to3(aShore, 0.56), to3(lerpLL(aShore, b, 0.28), 0.76),
-        to3(lerpLL(aShore, b, 0.52), 0.62), to3(lerpLL(aShore, b, 0.76), 0.74),
-        to3(b, 0.58), to3(cShore, 0.56), to3(cLand, groundY(cLand)),
+        to3(aLand, groundY(aLand)), to3(aShore, 0.26), to3(lerpLL([37.9372, -122.4695], b, 0.18), 0.40),
+        to3(lerpLL([37.9372, -122.4695], b, 0.45), 0.30), to3(lerpLL([37.9372, -122.4695], b, 0.70), 0.38),
+        to3(b, 0.24), to3(cLand, groundY(cLand)),
       ];
-      addRibbon(pts, 0.17, 0.055, 0.80);
+      addRibbon(pts, 0.17, 0.050, 0.80);
       const yaw = Math.atan2(pts[5].x - pts[1].x, pts[5].z - pts[1].z);
-      addPortal(pts[2], yaw, 0.17, 1.05, 0.048);
-      addPortal(pts[4], yaw, 0.17, 1.04, 0.048);
+      addPortal(pts[2], yaw, 0.17, 0.62, 0.048);
+      addPortal(pts[4], yaw, 0.17, 0.60, 0.048);
     }
 
-    // 4. San Mateo-Hayward Bridge
+    // 4. San Mateo-Hayward Bridge: the high rise by the west shore, then the long low trestle
     {
-      const aLand = [37.5670, -122.2768], aShore = [37.5718, -122.2625];
-      const b = [37.5844, -122.2508], cShore = [37.6132, -122.1445], cLand = [37.6195, -122.1265];
+      const aLand = [37.5675, -122.2690], aShore = [37.5729, -122.2631], b = [37.5844, -122.2508], cShore = [37.6167, -122.1557], cLand = [37.6190, -122.1483];
       addRibbon([
-        to3(aLand, groundY(aLand)), to3(aShore, 0.54), to3(lerpLL(aShore, b, 0.65), 0.76),
-        to3(b, 0.74), to3(lerpLL(b, cShore, 0.16), 0.56), to3(cShore, 0.54), to3(cLand, groundY(cLand)),
-      ], 0.17, 0.055, 0.95);
+        to3(aLand, groundY(aLand)), to3(aShore, 0.24), to3(lerpLL(aShore, b, 0.60), 0.42),
+        to3(b, 0.40), to3(lerpLL(b, cShore, 0.16), 0.24), to3(cShore, 0.22), to3(cLand, groundY(cLand)),
+      ], 0.17, 0.050, 0.95);
     }
 
     // 5. Dumbarton Bridge
     {
-      const aLand = [37.4898, -122.1455], aShore = [37.4955, -122.1327];
-      const b = [37.5042, -122.1213], cShore = [37.5150, -122.0942], cLand = [37.5218, -122.0780];
-      addRibbon([
-        to3(aLand, groundY(aLand)), to3(aShore, 0.52), to3(lerpLL(aShore, b, 0.55), 0.64),
-        to3(b, 0.70), to3(lerpLL(b, cShore, 0.35), 0.62), to3(cShore, 0.52), to3(cLand, groundY(cLand)),
-      ], 0.15, 0.05, 0.85);
+      const aLand = [37.4954, -122.1326], a = [37.4980, -122.1301], b = [37.5069, -122.1172], c = [37.5141, -122.1084], cLand = [37.5223, -122.1024];
+      addRibbon([to3(aLand, groundY(aLand)), to3(a, 0.24), to3(lerpLL(a, b, 0.65), 0.38), to3(b, 0.36), to3(c, 0.24), to3(cLand, groundY(cLand))], 0.16, 0.050, 0.85);
     }
 
     // 6. Carquinez Bridge
     {
-      const aLand = [38.0510, -122.2275], a = [38.0566, -122.2266], b = [38.0663, -122.2254], bLand = [38.0715, -122.2248];
-      const AL = to3(aLand, groundY(aLand)), A = to3(a, 0.72), B = to3(b, 0.72), BL = to3(bLand, groundY(bLand));
-      addRibbon([AL, A, B, BL], 0.16, 0.055, 0.65);
+      const aLand = [38.0522, -122.2280], a = [38.0562, -122.2257], b = [38.0655, -122.2256], bLand = [38.0677, -122.2260];
+      const AL = to3(aLand, groundY(aLand)), A = to3(a, 0.40), B = to3(b, 0.40), BL = to3(bLand, groundY(bLand));
+      addRibbon([AL, A, B, BL], 0.16, 0.050, 0.65);
       const yaw = Math.atan2(B.x - A.x, B.z - A.z);
-      addPortal(A.clone().lerp(B, 0.27), yaw, 0.16, 1.24, 0.048);
-      addPortal(A.clone().lerp(B, 0.73), yaw, 0.16, 1.24, 0.048);
+      addPortal(A.clone().lerp(B, 0.22), yaw, 0.16, 0.80, 0.048);
+      addPortal(A.clone().lerp(B, 0.78), yaw, 0.16, 0.80, 0.048);
     }
 
     group.add(bridges);
@@ -1405,12 +1441,23 @@ export function createBayDetailController({
       mesh.renderOrder = 6;
       group.add(mesh);
     };
-    addPoints(bayLightPts, 0.068, '#ffc67a', 0.86);
-    addPoints(bridgeDeckLights, 0.052, '#ffbe62', 0.92);
-    addPoints(bridgeBeacons, 0.072, '#ff5640', 0.98);
+    addPoints(bayLightPts, 0.058, '#ffb765', 0.55);
+    addPoints(yardLights, 0.075, '#ffd9a0', 0.95);
+    addPoints(bridgeDeckLights, 0.050, '#ffbe62', 0.92);
+    addPoints(bridgeBeacons, 0.050, '#ff5640', 0.85);
 
     // Subtle warm pools under SF, Oakland, Berkeley, San Mateo & San Jose when zoomed into Bay Area at night
     const glowTex = makeGlowTexture();
+    // a soft halo over each downtown and the port, wide view only
+    if (hasGround) for (const [lat, lon, rad, k] of [
+      [37.7900, -122.4030, 5.0, 0.26], [37.8055, -122.2705, 4.4, 0.24], [37.3352, -121.8895, 4.2, 0.20], [37.8705, -122.2665, 2.2, 0.16], [37.8060, -122.3080, 2.0, 0.20],
+    ]) {
+      const [wx, wz] = latLonToWorld(lat, lon);
+      const mat = new T.MeshBasicMaterial({ color: '#ff9f48', map: glowTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, toneMapped: false });
+      mat.visible = false; nightAddMats.push({ mat, k, wide: true });
+      const plane = new T.Mesh(new T.PlaneGeometry(rad * 2, rad * 2), mat);
+      plane.rotation.x = -Math.PI / 2; plane.position.set(wx, 0.35, wz); plane.renderOrder = 5; group.add(plane);
+    }
     for (const [lat, lon, rad, k] of hasGround ? [] : [
       [37.791, -122.402, 4.2, 0.36],
       [37.805, -122.271, 3.8, 0.32],
@@ -1450,8 +1497,8 @@ export function createBayDetailController({
       try {
         // towns around the Bay: buildings along the real streets, baked with the ground sheet
         const townReady = typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/bay-blocks.bin.gz?v=pass9-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/meta.json?v=pass9-dec22').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/bay-blocks.bin.gz?v=pass10-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/meta.json?v=pass10-dec22').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         const fetches = [
           fetch('./bay-public-data/sf-map.json').then((r) => { if (!r.ok) throw new Error('sf-map.json'); return r.json(); }),
@@ -1472,6 +1519,9 @@ export function createBayDetailController({
         const [sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf] = await Promise.all(fetches);
         hasGround = Boolean(await groundReady);
         buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf || null, await townReady);
+        // the graphics card gets its programs ready in the background, so the first frame of the Bay does not stall
+        await new Promise((r) => setTimeout(r, 30));
+        if (warm) await Promise.race([Promise.resolve(warm(group)).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
         status = 'ready';
         metrics.status = 'ready';
         metrics.loadMs = Math.round(performance.now() - t0);
@@ -1489,6 +1539,8 @@ export function createBayDetailController({
 
   function update({ zoom, targetX, targetZ, activePreset }) {
     lampScale.value = Math.max(0.16, Math.min(1, 15 / zoom));
+    const wide = 1 - Math.max(0, Math.min(1, (zoom - 24) / 26));
+    if (wide !== wideView.value) { wideView.value = wide; for (const q of nightAddMats) if (q.wide) q.mat.opacity = currentNight * q.k * wide; }
     const distKm = Math.hypot(targetX - bayCenterX, targetZ - bayCenterZ);
     const wantLoad = activePreset === 'bay' || (zoom >= 2.65 && distKm < 115);
     if (wantLoad && status === 'idle') {

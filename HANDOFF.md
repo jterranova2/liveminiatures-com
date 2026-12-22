@@ -1,3 +1,19 @@
+## Dec 22 PT - California pass 10: Bay Area buildings, night glow and bridges (live, owner: Claude)
+
+Justin: California and the Bay Area within it are the priority; put a subagent on it.
+
+- **Noon:** from the wide Bay view, low buildings share one calm warm stone tone and greenery shows between them. Each building's own color returns as you zoom in (`calmFromAfar` in `cali/bay-detail.js`).
+- **Night:** downtown San Francisco, Oakland, San Jose and Berkeley carry warm windows and a soft halo, so they outrank the freeways. The Port of Oakland is lit. Bridge decks are lit.
+- **Bridges:** the Golden Gate is two towers and a deck at under half its old height. Bay Bridge, San Mateo and Dumbarton follow the map's road coordinates; the middle of the Richmond bridge is estimated. Tall blocks that stood in the water are gone.
+- **Arrival:** graphics programs are prepared in the background before the Bay appears. Longest pause on a first visit, middle of three runs, old and new alternating: desktop 0.76 s to 0.67 s, phone 0.73 s to 0.53 s.
+- **Newark side-by-side (fresh reviewer, on these exact files): 7/8 at 1440 and 7/8 at 390. Meets the bar at both widths for the first time.** No hard failure. Overall polish: California 7.5 and 7.5, Newark 8.5 and 8.
+- **What to fix next, in order:** (1) noon cities are still flat: a little more roof variation and soft shade downtown; (2) pale blurry ground at the frame edge, phone Bay lower left and desktop Bay lower right; (3) bridge towers and San Francisco's skyline are now a bit too small at noon; (4) stair-stepped state edge, stray blue lines on the Colorado River and beside Tahoe; (5) Lake Tahoe, Mount Shasta and Salton Sea labels cover what they name; (6) Sacramento's night windows are uniform white dots.
+- **Checks:** 16 standard views, 8 night views with a cloudy forecast, the tour and `visual-check.cjs` with no page errors. Not tested on a real phone.
+- **Opening camera:** `/cali/`, build `pass10-dec22`. Cameras unchanged from pass 8.
+- **Pictures:** `liveminiatures-com/review/cali-dec22-desktop/` (`before`, `labels`, `after`, `after-cloud`), not in git.
+- **The standalone `/sacramento/` map** has its own session; this one only looks after the Sacramento view inside California.
+- **Rollback:** revert this commit. **Blocker:** none.
+
 ## Dec 22 PT - California pass 9: plain town names at both widths (live, owner: Claude)
 
 Justin: "Do desktop labels" after pass 8 (below).
@@ -5,7 +21,7 @@ Justin: "Do desktop labels" after pass 8 (below).
 - Towns are plain names with the dot on the town's true position in every California view, desktop and phone. Only places you can step into keep a pill.
 - Desktop Statewide names 15 places instead of about 22. Chico, Stockton, San Jose, San Luis Obispo, Palm Springs, El Centro, the Coast and Transverse Ranges, Mount Whitney, Pacific Ocean and Channel Islands wait for a closer view (`DESK_WIDE_HIDE` in `cali/model.js`). The "Topography & landmarks" use still names every landmark.
 - The Bay view now also names San Jose at both widths and Berkeley on phone. No new names were written; these were already in the map.
-- **Checks:** 16 standard views, `visual-check.cjs` and the tour with no page errors; Reset matches at both widths; speed unchanged. Not re-scored against Newark yet: the next pass (Bay buildings, night glow, bridges) is in progress and gets the fresh review.
+- **Checks:** 16 standard views, `visual-check.cjs` and the tour with no page errors; Reset matches at both widths; speed unchanged. Scored together with pass 10, above.
 - **Pictures:** `liveminiatures-com/review/cali-dec22-desktop/` (`before`, `labels`), not in git.
 - **Rollback:** revert this commit. **Blocker:** none.
 
