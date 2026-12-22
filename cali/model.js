@@ -1091,7 +1091,7 @@ try {
   groundClip.patch(terrainMat);
   // after dark every town in the state is lit from real built-up land; fetched the first time it is night
   const terrainNightTint = new T.Color('#aca6c4');
-  const terrainWideNight = new T.Color(1.42, 1.36, 1.44);
+  const terrainWideNight = new T.Color(1.86, 1.76, 1.80);
   let stateNightAsked = false;
   function lightTerrain(n) {
     terrainNightTint.set('#aca6c4').lerp(terrainWideNight, groundSheet ? groundSheet.farness() : 1);
@@ -3017,7 +3017,7 @@ try {
   const _proj = new T.Vector3();
 
   // names that would sit right on the small thing they name step aside, in screen pixels
-  const LABEL_ASIDE = { 'Lake Tahoe': [-42, -15], 'Mount Shasta': [0, -12], 'Salton Sea': [-6, -20], 'Channel Islands': [0, 24] };
+  const LABEL_ASIDE = { 'Lake Tahoe': [-42, -15], 'Mount Shasta': [0, -12], 'Salton Sea': [-6, -20], 'Channel Islands': [52, 30] };
 
   function projectLabels() {
     const w = stage.clientWidth;
