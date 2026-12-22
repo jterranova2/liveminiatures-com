@@ -1487,7 +1487,7 @@ try {
         q.x += Math.max(top, sum / 7);
       });
       // a ribbon stops at the state line: no stretch is drawn past the land onto the black mat
-      const inState = sampled.map((q) => readCell(Math.round((q.x - FRAME.x) / FRAME.step), Math.round((q.z - FRAME.z) / FRAME.step)) !== -32768 && !pastEast(q.x + 0.4, q.z));
+      const inState = sampled.map((q) => readCell(Math.round((q.x - FRAME.x) / FRAME.step), Math.round((q.z - FRAME.z) / FRAME.step)) !== -32768 && !pastEast(q.x + 0.05, q.z));
 
       for (let i = 0; i < sampled.length; i++) {
         const p = sampled[i];

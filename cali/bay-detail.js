@@ -575,7 +575,7 @@ export function createBayDetailController({
         vertexShader: `uniform vec4 uShadeBox; uniform vec2 uSun; varying vec2 vS; varying vec2 vUv2;
 void main() { vUv2 = uv; vS = (position.xz - uSun * 0.35 - uShadeBox.xy) * uShadeBox.zw; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `uniform sampler2D uShade; uniform float uWide, uWinN; varying vec2 vS; varying vec2 vUv2;
-void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor = vec4(vec3(0.020, 0.030, 0.034), 0.32 * texture2D(uShade, vS).r * e.x * e.y * uWide * (1.0 - uWinN)); }` });
+void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor = vec4(vec3(0.020, 0.030, 0.034), 0.20 * texture2D(uShade, vS).r * e.x * e.y * uWide * (1.0 - uWinN)); }` });
       for (const [lat, lon, km] of [[37.8060, -122.2690, 5], [37.8703, -122.2660, 3.5], [37.3345, -121.8905, 6]]) {
         const [cx, cz] = latLonToWorld(lat, lon), geo = new T.PlaneGeometry(km, km, 24, 24).rotateX(-Math.PI / 2).translate(cx, 0, cz), at = geo.attributes.position;
         for (let i = 0; i < at.count; i++) at.setY(i, Math.max(0.05, sampleElev(at.getX(i), at.getZ(i))) + 0.03);
@@ -794,9 +794,12 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
         for (; i < end; i++) {
         let h = dv.getUint8(n * 5 + i) / 200; const ind = dv.getUint8(n * 6 + i);
         const wx = m.x0 + dv.getUint16(i * 2, true) / 100, wz = m.z0 + dv.getUint16(n * 2 + i * 2, true) / 100;
-        // San Jose's centre steps up toward its towers (heights in the towns are illustrative)
-        const core = Math.exp(-((wx - sjX) ** 2 + (wz - sjZ) ** 2) / 1.3);
-        if (core > 0.12) h += core * (0.06 + 0.85 * rOut() ** 2);
+        // San Jose's centre rises in a few loose clusters with low blocks between, never one solid disc (heights in the towns are illustrative)
+        const far = Math.hypot(wx - sjX, wz - sjZ);
+        if (far < 3 && h > 0.12) {
+          const clump = 0.5 + 0.5 * Math.sin(wx * 5.1 + 1.3) * Math.sin(wz * 4.3 + 0.4), up = rOut() < 0.34 * clump + 0.26 * Math.exp(-far * far / 0.35);
+          h = up ? h * 0.9 + 0.22 * Math.exp(-far * far / 0.7) : 0.10 + 0.08 * rOut();
+        }
         if (h < 0.16 && rOut() > take) continue;
         const [bx, by] = calToBayKm(wx, wz);
         if (bx > sx0 && bx < sx1 && by > sy0 && by < sy1) continue;    // San Francisco and Oakland have their own

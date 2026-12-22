@@ -1,3 +1,15 @@
+## California round 11 (Dec 22): real state border, Bay skylines with form
+
+- Build `pass11-dec22`, owner: the California Mini session (the California work moved there on Dec 22).
+- **State border:** cut per pixel along the real Census line, not the 1.75 km grid. `tools/cali/bake_state_edge.py` makes `cali/land-coast-dec22.webp` (also paints Lake Tahoe's real shore) and `cali/state-line.json`, which the dark cut-board side and the road trimming follow. The land mesh runs two cells past the border (`reach`, `pastLine`, `cellKind` 3 in `model.js`).
+- **Labels:** Lake Tahoe, Mount Shasta and Salton Sea stand clear of what they name (`LABEL_ASIDE` in `model.js`).
+- **Bay by day (`bay-detail.js`):** low roofs share one tone per neighbourhood, soft shade and short shadows around the downtowns, tall blocks 45% and bridge towers 55% taller in the wide view only, fading out as you zoom in. San Jose has a small illustrative cluster.
+- **Score:** a fresh reviewer gave 7/8 at 1440 and 7/8 at 390 against Newark (material and lighting 1 of 2 at both). They found a grey disc over San Jose; it was fixed after that review and checked by eye, not scored again.
+- **Not checked:** a real phone; the Bay's arrival pause on a quiet computer.
+- **Next, in progress on their own branches:** sharper ground at the Bay view's edges and calmer town paint; Central Valley farmland, towns and the missing Channel Islands and Catalina; a detailed Los Angeles to San Diego ground sheet. Those touch `cali/ground.js`, `cali/ground/`, `cali/model.js` and `cali/statewide-cities.js`: check with this session before editing them.
+- Still weak: Bay suburbs read as speckle at noon, pixel steps on the border at 1x desktop, Sacramento busy at noon and its night windows uniform.
+- Pictures: `review/cali-dec22-r11/` in Justin's main checkout (not in git).
+
 ## Dec 22 PT - California pass 10: Bay Area buildings, night glow and bridges (live, owner: Claude)
 
 Justin: California and the Bay Area within it are the priority; put a subagent on it.
