@@ -1,12 +1,15 @@
 ## California round 15 (Dec 22): the Pacific and the land next door, bright night towns
 
-- Build `pass15-dec22`, owner: the California Mini session. Covers Statewide and NorCal.
+- **Live.** Build `pass15-dec22`, owner: the California Mini session. Covers Statewide and NorCal.
 - **Surroundings:** `cali/surround.js` draws `cali/surround-dec22.webp` (128 KB, phone copy 54 KB) flat under the raised state: the real sea floor and the real relief of Oregon, Nevada, Arizona and Baja, one quiet earth colour, unlabelled. Baked by `tools/cali/bake_surround.py`. The islands now stand on one real shelf. If it fails to load, the older sea and dark mat stay.
 - **`wideLook`** (0 to 1, in `surround.js`) switches everything new. It is on for the Statewide and NorCal views, off for the other four until someone zooms well out of them.
 - **Night:** brighter, cooler moonlight on the hills; every real town glows from `cali/state-towns-dec22.webp` (18 KB). `cali/state-night-dec22.webp` replaces `cali/ground/state-night.webp`, which is no longer read. Both come from `tools/cali/state_night.py`, which uses the current land picture, so Avalon is lit. The old `norcal-ground/state-night.py` is superseded.
 - **Edge:** on 1x desktop screens these two views draw at twice the pixels.
 - **Framing (desktop):** new Statewide and NorCal openings in `REGION_PRESETS`; phone framing unchanged.
 - **Careful:** `ground.js` must be imported with the same `?v=` everywhere, or the night value splits in two.
+- **Score against Newark:** Statewide 7/8 desktop and 6/8 phone; NorCal 7/8 at both; **whole map 6/8 at both**, because Central Valley still floats on black and SoCal keeps a black Mexico corner. No hard failure, no region worse. Published as an improvement.
+- **Speed:** longest pause and processor work per view change match round 14 when run back to back.
+- **Also weak:** blurry neighbouring relief past about 114.5 W with a visible detail seam; the cut face along the Nevada line reads as a black strip on phones; pale thick roads on the phone Statewide view.
 - **Still weak:** Central Valley keeps its black surround; Nevada's relief is soft in NorCal; the desert is greyish at night.
 
 ## California round 14 (Dec 22): calmer Bay suburbs
