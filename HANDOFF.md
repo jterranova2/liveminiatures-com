@@ -1,3 +1,13 @@
+## California round 20 (Dec 22): Bay Area town paint with form, real islands, crisp night towns
+
+- **Not live yet.** Build `pass20-dec22`, owner: the California Mini session.
+- **Bay towns by day** (`tools/cali/norcal-ground/bake.py`, only inside the Bay box): dense old street grids are clay, loose suburbs pale, leafy hill streets olive, the works along the shore grey, downtowns a deeper stone, plus the ground's own light and shade. All from real street density, tree cover, land use and heights; only the downtown centres are a hand list. Low roofs take the paint under them (`groundPaint` in `ground.js`), which removes most of the old grain.
+- **Skylines:** same real buildings, stretched further in the wide view (`TALL_LIFT` 0.95, was 0.45), warm on the sun side and dark on the far side. The stretch still fades out as you zoom in.
+- **Angel Island, Yerba Buena, Treasure Island:** real shoreline, cover and heights from `tools/cali/norcal-ground/islands.py` (`cali/ground/islands.*`, 14 KB). Angel Island is drawn at 0.74 of the shore hills' height scale, because at full scale it was a spike. The old mounds appear only if the files fail.
+- **Town glow:** `state-towns-dec22b.webp` (61 KB, was 18) at twice the detail: separate small lights with a soft halo.
+- **Baja:** one palette for both views (`tools/cali/baja_palette.py`), measured from California's ground just north of the line; matching earth at night in SoCal.
+- **Still weak:** Bay suburbs stay close in tone; San Jose's skyline is small.
+
 ## California round 19 (Dec 22): Sacramento view: real outlines, real trees, one height rule
 
 - Build `pass19-dec22`, owner: the California Mini session.

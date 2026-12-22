@@ -6,7 +6,7 @@
 // Projects directly into California's exact WGS84 world space (1 unit = 1 km, latLonToWorld + sampleElev)
 // with zero page reload, zero private grid data, and synchronized astronomical day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows, castShadows, sunShift, windowNight } from './ground.js?v=pass19-dec22';
+import { litWindows, castShadows, sunShift, windowNight, groundPaint } from './ground.js?v=pass20-dec22';
 
 const DEG = Math.PI / 180;
 const BAY_LAT0 = 37.775;
@@ -68,7 +68,7 @@ function makeUrbanPadTexture() {
 // Closer in (uWide falls to 0) every building is simply itself again.
 const wideView = { value: 1 };
 // Wide view only: tall blocks and bridge towers are drawn this much taller, so skylines still stand up from 100 km out.
-const TALL_LIFT = 0.45, BRIDGE_LIFT = 0.55;
+const TALL_LIFT = 0.95, BRIDGE_LIFT = 0.55;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const blockLift = (h) => TALL_LIFT * h * smooth(0.40, 0.80, h + 0.18);
 const lamp = (x, y, z, lift = 0) => Object.assign(new T.Vector3(x, y, z), { lift });
@@ -96,15 +96,16 @@ gl_Position = projectionMatrix * mvPosition;`);
   };
   mat.customProgramCacheKey = () => `lift${deckY}${k}`;
 }
+const ISLAND_RISE = 0.0112 * 0.56 * 0.74;      // gentler than the hills on shore: alone in the water, the full scale made a spike
 const DOWNTOWNS = [[37.7915, -122.4000, 1.5, 1.0], [37.8055, -122.2705, 1.25, 1.0], [37.3352, -121.8895, 1.25, 0.9], [37.8705, -122.2665, 0.8, 0.5]];
 function calmFromAfar(mat, downtowns, shade) {
   const lit = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (s, r) => {
     lit?.call(mat, s, r);
-    s.uniforms.uWide = wideView; s.uniforms.uDown = { value: downtowns }; s.uniforms.uShade = shade.tex; s.uniforms.uShadeBox = shade.box; s.uniforms.uSun = sunShift;
+    s.uniforms.uWide = wideView; s.uniforms.uDown = { value: downtowns }; s.uniforms.uShade = shade.tex; s.uniforms.uShadeBox = shade.box; s.uniforms.uSun = sunShift; s.uniforms.uPaint = groundPaint.map; s.uniforms.uPaintBox = groundPaint.box;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 uniform float uWide, uWinN; uniform vec4 uDown[${downtowns.length}]; varying float vLow; varying float vDown;
-uniform sampler2D uShade; uniform vec4 uShadeBox; uniform vec2 uSun; varying float vShade;
+uniform sampler2D uShade, uPaint; uniform vec4 uShadeBox, uPaintBox; uniform vec2 uSun; varying float vShade;
 float hoodHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float hoodNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hoodHash(i), hoodHash(i + vec2(1.0, 0.0)), f.x), mix(hoodHash(i + vec2(0.0, 1.0)), hoodHash(i + vec2(1.0, 1.0)), f.x), f.y); }`)
@@ -123,13 +124,15 @@ vLow = uWide * (1.0 - smoothstep(0.36, 0.50, length(instanceMatrix[1].xyz))) * (
 { // one roof tone per neighbourhood, drifting over a kilometre or two, with only a breath of difference between neighbours
   vec2 at = instanceMatrix[3].xz; float hood = 0.62 * hoodNoise(at * vec2(0.55, 0.62) + 3.7) + 0.38 * hoodNoise(at.yx * 1.35);
   vec3 roof = mix(vec3(0.44, 0.33, 0.235), vec3(0.67, 0.58, 0.44), smoothstep(0.22, 0.78, hood)) * (0.96 + 0.08 * fract(at.x * 7.31));
-  vColor.rgb = mix(vColor.rgb, roof, 0.88 * vLow);
-  // blocks of a skyline share a pale stone from afar, so a downtown reads as one cluster and not as salt and pepper
-  vColor.rgb = mix(vColor.rgb, vec3(0.72, 0.64, 0.52), 0.58 * uWide * (1.0 - vLow)); }
+  // and mostly the ground's own paint, so downtowns, works, parks and hill streets run on through the roofs
+  if (uPaintBox.z > 0.0) { vec2 pv = (at - uPaintBox.xy) * uPaintBox.zw; roof = mix(roof, textureLod(uPaint, pv, 3.2).rgb * vec3(0.95, 0.91, 0.84) * (0.98 + 0.04 * fract(at.x * 7.31)), 0.92); }
+  vColor.rgb = mix(vColor.rgb, roof, 0.92 * vLow);
+  // blocks of a skyline share a warm stone from afar, some lighter and some deeper, so a downtown reads as one cluster and not as salt and pepper
+  vColor.rgb = mix(vColor.rgb, mix(vec3(0.60, 0.46, 0.33), vec3(0.96, 0.83, 0.64), fract(at.x * 5.17 + at.y * 3.3)), 0.66 * uWide * (1.0 - vLow)); }
 #endif
 vShade = uWide * (1.0 - uWinN) * texture2D(uShade, (calmAt.xz - uSun * 0.35 - uShadeBox.xy) * uShadeBox.zw).r;`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-objectNormal = normalize(mix(objectNormal, vec3(0.0, 1.0, 0.0), 0.82 * vLow));`)
+objectNormal = normalize(mix(objectNormal, vec3(0.0, 1.0, 0.0), 0.94 * vLow));`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
 transformed.xz *= 1.0 + 0.04 * vLow + (0.38 - 0.16 * uWinN) * uWide * (1.0 - vLow);
@@ -143,13 +146,19 @@ transformed.xz *= 1.0 + 0.04 * vLow + (0.38 - 0.16 * uWinN) * uWide * (1.0 - vLo
 #endif
   mvPosition.xyz += viewMatrix[1].xyz * uWide * ${TALL_LIFT.toFixed(2)} * grow * max(0.0, (modelMatrix * tw).y - foot);
   gl_Position = projectionMatrix * mvPosition; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWide; varying float vLow; varying float vDown; varying float vShade;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.55, 0.47), uWinN * vLow);\ndiffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.55, 0.64), vShade * vLow);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWide; varying float vLow; varying float vDown; varying float vShade; uniform vec2 uSun;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.55, 0.47), uWinN * vLow);
+diffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.55, 0.64), vShade * vLow);
+{ // skyline by day: the sun side warm, the far side in real shade, a little darker toward the street
+  float up = smoothstep(0.4, 0.6, abs(vWinN3.y)), sunny = smoothstep(-0.25, 0.55, dot(normalize(vWinN3.xz + 1e-5), -normalize(uSun + 1e-5)));
+  vec3 form = mix(mix(vec3(0.34, 0.33, 0.38), vec3(1.18, 1.04, 0.86), sunny), vec3(1.10, 1.02, 0.90), up) * mix(mix(0.62, 1.0, smoothstep(0.2, 1.3, vWinP.y)), 1.0, up);
+  diffuseColor.rgb *= mix(vec3(1.0), form, uWide * (1.0 - uWinN) * (1.0 - vLow)); }`)
       .replace('#include <lights_physical_fragment>', `{ float wall = 1.0 - smoothstep(0.4, 0.6, abs(vWinN3.y)), side = vWinN3.x + vWinN3.z * 0.6 > 0.0 ? 1.0 : 0.34;
   totalEmissiveRadiance += uWinN * uWide * (vec3(0.050, 0.034, 0.016) * vLow + vec3(1.0, 0.64, 0.30) * vDown * mix(0.03, 0.38 * side, wall)); }
 #include <lights_physical_fragment>`);
   };
-  mat.customProgramCacheKey = () => `${key}calm3`;
+  mat.customProgramCacheKey = () => `${key}calm5`;
 }
 
 export function createBayDetailController({
@@ -191,7 +200,7 @@ export function createBayDetailController({
   const pushMat = buildingMats.push;
   buildingMats.push = (...mats) => { mats.forEach((q) => { litWindows(q, 0.055, 0.42); calmFromAfar(q, downtowns, shade); }); return pushMat.apply(buildingMats, mats); };
   const streetMats = [];
-  let bayWaterMat = null;
+  let bayWaterMat = null, islandMat = null;
 
   const calToBayKm = (x, z) => latLonToBayKm(37.2 - z / 110.57, -119.4 + x / (111.32 * Math.cos(37.2 * DEG)));
   function bayKmToCal(bx, by) {
@@ -216,6 +225,7 @@ export function createBayDetailController({
     }
     // floodlit bridges and moonlit islands keep their own colour after dark
     for (const [mat, k, c] of ownGlow) { if (c) mat.emissive.set(c); else mat.emissive.copy(mat.color); mat.emissiveIntensity = n * k; }
+    if (islandMat) islandMat.color.setRGB(1 + 0.35 * n, 1 + 0.28 * n, 1 + 0.38 * n);      // moonlit like the hills around it
     if (bayWaterMat) {
       bayWaterMat.color.set('#ffffff').lerp(new T.Color('#193a4d'), n * 0.72);
       bayWaterMat.emissive.set('#0e2736');
@@ -223,7 +233,24 @@ export function createBayDetailController({
     }
   }
 
-  function buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf, townBuf) {
+  // Angel Island, Yerba Buena and Treasure Island at their real shape, from their own small height grids and paint
+  // (tools/cali/norcal-ground/islands.py; the boxes are the same as there)
+  function buildIslands({ tex, h }) {
+    const G = 97, mat = new T.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.04, roughness: 0.93, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
+    islandMat = mat;
+    [[37.8625, -122.4315, 3.4], [37.8185, -122.3690, 3.4]].forEach(([lat, lon, km], b) => {
+      const [cx, cz] = latLonToWorld(lat, lon), geo = new T.PlaneGeometry(km, km, G - 1, G - 1).rotateX(-Math.PI / 2).translate(cx, 0, cz), at = geo.attributes.position, uv = geo.attributes.uv;
+      for (let i = 0; i < at.count; i++) {
+        const x = at.getX(i), z = at.getZ(i);
+        at.setY(i, Math.max(h[b * G * G + i] * (1 - h[b * G * G + i] / 800) * ISLAND_RISE, sampleElev(x, z) + 0.02, 0.05) + 0.03);
+        uv.setXY(i, ((x - cx) / km + 0.5 + b) / 2, (z - cz) / km + 0.5);
+      }
+      geo.computeVertexNormals();
+      const mesh = new T.Mesh(geo, mat); mesh.renderOrder = 2.4; group.add(mesh);
+    });
+  }
+
+  function buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf, townBuf, islands) {
     const g = sfMap.meta.grid;
     const nGrid = g.nx * g.ny;
     const sfH = new Int16Array(sfTerrainBuf, 0, nGrid);
@@ -1167,6 +1194,7 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
         return { wx, wz };
       };
 
+      if (!islands) {
       // Yerba Buena Island ([37.810, -122.366]) rising green under the Bay Bridge + flat Treasure Island north
       addMound(37.8100, -122.3660, 0.84, 0.30, 0.68, 0.25, mIslandRock, 0.0);
       addMound(37.8096, -122.3664, 0.72, 0.78, 0.56, 0.25, mIslandWood, 0.04);
@@ -1182,6 +1210,7 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
         tiPark.position.set(tx, 0.21, tz);
         tiPark.rotation.y = -0.18;
         heroGroup.add(tiPark);
+      }
       }
 
       // Alcatraz Island ([37.8270, -122.4230]): rocky mound + pale cellhouse + lighthouse + water tower
@@ -1201,11 +1230,13 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
         bridgeBeacons.push(new T.Vector3(alc.wx + 0.09, 0.66, alc.wz + 0.04));
       }
 
-      // Angel Island ([37.861, -122.432]): iconic wooded green Central Bay island
+      // Angel Island: rounded stand-ins, only if the real shapes did not load
+      if (!islands) {
       addMound(37.8610, -122.4320, 1.24, 0.28, 1.08, 0.15, mIslandRock, 0.0);
       addMound(37.8610, -122.4320, 1.06, 0.90, 0.92, 0.15, mIslandWood, 0.04);
       addMound(37.8602, -122.4248, 0.64, 0.62, 0.56, 0.40, mIslandWoodLight, 0.04);
       addMound(37.8652, -122.4372, 0.62, 0.56, 0.52, -0.20, mIslandWoodDark, 0.04);
+      } else buildIslands(islands);
     }
 
     // -- 5f. Port of Oakland container stacks + 8 gantry cranes --
@@ -1587,9 +1618,13 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
       try {
         // towns around the Bay: buildings along the real streets, baked with the ground sheet
         const townReady = typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/bay-blocks.bin.gz?v=pass19-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/meta.json?v=pass19-dec22').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/bay-blocks.bin.gz?v=pass20-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/meta.json?v=pass20-dec22').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
+        const islandReady = typeof DecompressionStream === 'undefined' ? null : Promise.all([
+          new T.TextureLoader().loadAsync('./ground/islands.webp?v=pass20-dec22'),
+          fetch('./ground/islands.bin.gz?v=pass20-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+        ]).then(([tex, b]) => { if (!b) return null; tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; return { tex, h: new Uint8Array(b) }; }).catch(() => null);
         const fetches = [
           fetch('./bay-public-data/sf-map.json').then((r) => { if (!r.ok) throw new Error('sf-map.json'); return r.json(); }),
           fetch('./bay-public-data/sf-terrain.bin').then((r) => { if (!r.ok) throw new Error('sf-terrain.bin'); return r.arrayBuffer(); }),
@@ -1608,7 +1643,7 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
         }
         const [sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf] = await Promise.all(fetches);
         hasGround = Boolean(await groundReady);
-        buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf || null, await townReady);
+        buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf || null, await townReady, hasGround ? await islandReady : null);
         // the graphics card gets its programs ready in the background, so the first frame of the Bay does not stall
         await new Promise((r) => setTimeout(r, 30));
         if (warm) await Promise.race([Promise.resolve(warm(group)).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);

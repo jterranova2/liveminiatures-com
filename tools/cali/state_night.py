@@ -1,5 +1,5 @@
 """California after dark, from built-up land (ESA WorldCover 2021, CC BY 4.0): every town as small warm lamps.
-   python -I state_night.py <cache> <cali folder>      writes state-night-dec22.webp and state-towns-dec22.webp (one grey channel, the widest views only), which line up with land-coast-dec22b.webp (the islands included)"""
+   python -I state_night.py <cache> <cali folder>      writes state-night-dec22.webp and state-towns-dec22b.webp (one grey channel, the widest views only), which line up with land-coast-dec22b.webp (the islands included)"""
 import sys, os, math, numpy as np, cv2
 from PIL import Image
 cache, out = sys.argv[1:3]
@@ -26,7 +26,10 @@ img = v[..., None] * (warm + (hot - warm) * np.clip(v * 1.5 * den - .25, 0, 1)[.
 Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(out + '/state-night-dec22.webp', quality=76, method=6); print(b.mean(), os.path.getsize(out + '/state-night-dec22.webp') / 1e6)
 # the two widest views: every real town, small ones lifted so they still read from far away; lone farms and roads left out
 sm = lambda a, b, q: (lambda t: t * t * (3 - 2 * t))(np.clip((q - a) / (b - a), 0, 1))
-town = np.clip(bl(b, 1.0), 0, 1) ** .7 * np.maximum(sm(.012, .07, bl(b, 7)), isle) * (.45 + .75 * tex) * land
-town = np.where(isle & (LAT < 33.45) & (LON > -118.45), np.clip(bl(b, 2.2) * 22, 0, 1) * bl(land.astype(np.float32), 1), town)      # Avalon, the only real town out there
-g = cv2.resize(town.astype(np.float32), (W // 2, H // 2), interpolation=cv2.INTER_AREA); f = out + '/state-towns-dec22.webp'
-Image.fromarray(np.clip(g * 255, 0, 255).astype(np.uint8)).save(f, quality=70, method=6); print(os.path.getsize(f) / 1e6)
+# each town is its own real streets as separate small lights, brighter toward the middle; the page adds the soft halo from the smaller mips
+mid = np.clip(bl(b, 2.2) * 1.5, 0, 1); lone = np.maximum(sm(.012, .07, bl(b, 7)), isle)
+star = (rng.random(b.shape) < .20 + .30 * mid) * (.45 + .75 * rng.random(b.shape)); town = sm(.22, .62, b) * lone * (.16 + .30 * mid ** 2) + bl((star * sm(.18, .5, b)).astype(np.float32), .42) * lone * (.55 + .75 * mid)
+town = town * land
+town = np.where(isle & (LAT < 33.45) & (LON > -118.45), np.clip(bl(b, 1.6) * 20, 0, 1) * bl(land.astype(np.float32), .7), town)      # Avalon, the only real town out there
+f = out + '/state-towns-dec22b.webp'
+Image.fromarray(np.clip(town * 255, 0, 255).astype(np.uint8)).save(f, quality=62, method=6); print(os.path.getsize(f) / 1e6)

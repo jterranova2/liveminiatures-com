@@ -2,7 +2,7 @@
 // footprint, and trees where ESA WorldCover sees tree cover. One height rule for everything: low buildings are drawn
 // about 1.8 times life, towers just over 3 times, so downtown leads without dwarfing the streets around it.
 import * as T from './vendor/three.module.js';
-import { windowNight, sunShift, castShadows } from './ground.js?v=pass19-dec22';
+import { windowNight, sunShift, castShadows } from './ground.js?v=pass20-dec22';
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));      // lets a frame through between the heavy steps
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
