@@ -4,6 +4,7 @@
     ['/sf/', 'San Francisco'],
     ['/sjc/', 'San José Airport'],
     ['/port/', 'New York Harbor'],
+    ['/charleston/', 'Port of Charleston'],
     ['/sacramento/', 'Sacramento'],
     ['/cali/', 'California']
   ];
