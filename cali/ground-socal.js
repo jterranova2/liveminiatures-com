@@ -5,7 +5,7 @@
 import * as T from './vendor/three.module.js';
 
 const DIR = './ground-socal/';
-const V = '?v=pass12-socal';
+const V = '?v=pass13-dec22';
 const BOX = { x0: (-119.35 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), x1: (-116.55 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), z0: (37.2 - 34.70) * 110.57, z1: (37.2 - 32.33) * 110.57 };
 const FEATHER = 0.075, RELIEF = 0.62;
 const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
@@ -28,12 +28,12 @@ export function createSocalGround({ scene, baseElev, elevScale, land, frame, isP
     const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey?.bind(mat);
     mat.onBeforeCompile = (s, r) => {
       prev?.call(mat, s, r);
-      s.uniforms.uSOn = onlyNear ? near : on; s.uniforms.uSBox = box;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSxz;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvSxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSxz; uniform float uSOn; uniform vec4 uSBox;')
+      s.uniforms.uLaOn = onlyNear ? near : on; s.uniforms.uLaBox = box;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLaXz;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvLaXz = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLaXz; uniform float uLaOn; uniform vec4 uLaBox;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-{ vec2 g = (vSxz - uSBox.xy) * uSBox.zw; vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); if (uSOn > 0.5 && e.x * e.y > ${edge.toFixed(2)}) discard; }`);
+{ vec2 g = (vLaXz - uLaBox.xy) * uLaBox.zw; vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); if (uLaOn > 0.5 && e.x * e.y > ${edge.toFixed(2)}) discard; }`);
     };
     const own = `${prevKey ? prevKey() : ''}|sclip${edge}`;
     mat.customProgramCacheKey = () => own;
@@ -148,7 +148,7 @@ export function createSocalGround({ scene, baseElev, elevScale, land, frame, isP
     onReady?.(tw); onDirty?.();
   }
 
-  const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.42, 1.36, 1.44), tmp = new T.Color();
+  const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.86, 1.76, 1.80), tmp = new T.Color();
   function light() {
     if (!sheet) return;
     sheet.mat.color.copy(dayTint).lerp(tmp.copy(nightTint).lerp(wideNight, uFar.value), night);

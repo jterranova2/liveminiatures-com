@@ -1,3 +1,28 @@
+## California round 12 (Dec 22): real farmland, towns by day, the Channel Islands
+
+- Build `pass12-dec22`, owner: the California Mini session.
+- **Statewide ground:** `tools/cali/bake_state_ground.py` repaints `cali/land-coast-dec22b.webp` (1.24 MB, was 1.07) from the USDA 2023 crop map, ESA WorldCover, OSM rivers and finer relief. Towns, lakes and the Salton Sea's real shore show by day. The coast, state border and Tahoe cut are the round 11 ones.
+- **Islands:** the Channel Islands and Catalina are now in `cali/height-dec22b.bin` (replaces `height.bin` for the page; `scene-dec10.js` is old) and in the picture.
+- **Bay edges:** a second small sheet around Monterey Bay (`cali/ground/south-*`, about 0.57 MB desktop, 0.25 MB phone) replaces the pale blurry corner in the Bay view.
+- **Score:** a fresh reviewer gave 7/8 at both widths against Newark (material and lighting 1 of 2). The night hills, the island label and the Bay corner they flagged were fixed after that and checked by eye, not scored again.
+- **Credits:** USDA is in the footer and details lines. Keep it while that data is used.
+- **Checked:** `visual-check.cjs` clean on 12 views, 22 views captured with no page errors, Bay unchanged. Not checked on a real phone.
+- **Still weak:** SoCal's opening view leaves the bottom third empty; outer islands sit in separate round glows; Avalon has no night lights (`state-night.py` still masks with the old picture).
+- **In progress on their own branches:** calmer Bay town paint (`cali/ground.js`, `cali/ground/`); a detailed Los Angeles to San Diego ground sheet with better framing.
+- Pictures: `review/cali-dec22-r12/` in Justin's main checkout (not in git).
+
+## California round 11 (Dec 22): real state border, Bay skylines with form
+
+- Build `pass11-dec22`, owner: the California Mini session (the California work moved there on Dec 22).
+- **State border:** cut per pixel along the real Census line, not the 1.75 km grid. `tools/cali/bake_state_edge.py` makes `cali/land-coast-dec22.webp` (also paints Lake Tahoe's real shore) and `cali/state-line.json`, which the dark cut-board side and the road trimming follow. The land mesh runs two cells past the border (`reach`, `pastLine`, `cellKind` 3 in `model.js`).
+- **Labels:** Lake Tahoe, Mount Shasta and Salton Sea stand clear of what they name (`LABEL_ASIDE` in `model.js`).
+- **Bay by day (`bay-detail.js`):** low roofs share one tone per neighbourhood, soft shade and short shadows around the downtowns, tall blocks 45% and bridge towers 55% taller in the wide view only, fading out as you zoom in. San Jose has a small illustrative cluster.
+- **Score:** a fresh reviewer gave 7/8 at 1440 and 7/8 at 390 against Newark (material and lighting 1 of 2 at both). They found a grey disc over San Jose; it was fixed after that review and checked by eye, not scored again.
+- **Not checked:** a real phone; the Bay's arrival pause on a quiet computer.
+- **Next, in progress on their own branches:** sharper ground at the Bay view's edges and calmer town paint; Central Valley farmland, towns and the missing Channel Islands and Catalina; a detailed Los Angeles to San Diego ground sheet. Those touch `cali/ground.js`, `cali/ground/`, `cali/model.js` and `cali/statewide-cities.js`: check with this session before editing them.
+- Still weak: Bay suburbs read as speckle at noon, pixel steps on the border at 1x desktop, Sacramento busy at noon and its night windows uniform.
+- Pictures: `review/cali-dec22-r11/` in Justin's main checkout (not in git).
+
 ## Dec 22 PT - California pass 10: Bay Area buildings, night glow and bridges (live, owner: Claude)
 
 Justin: California and the Bay Area within it are the priority; put a subagent on it.

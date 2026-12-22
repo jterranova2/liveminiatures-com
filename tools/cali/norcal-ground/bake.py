@@ -1,16 +1,17 @@
 """Paint the Northern California ground sheet (Bay Area, Delta, Sacramento) from the cached public data.
-   python -I bake.py <cache> <out folder> [scale | sac | blocks]     needs numpy, scipy, opencv, pillow
-   Writes day.webp, night.webp (street lights), their phone sizes, height.bin.gz (int16 steps of meta.q metres, row deltas), meta.json."""
+   python -I bake.py <cache> <out folder> [scale | sac | blocks | south]     needs numpy, scipy, opencv, pillow
+   Writes day.webp, night.webp (street lights), their phone sizes, height.bin.gz (int16 steps of meta.q metres, row deltas), meta.json.
+   south: the strip around Monterey Bay under the main sheet's lower edge, same brush and pixel size, as south-*.* (needs fetch.py dem|osm south)."""
 import sys, os, json, math, glob, gzip, time
 import numpy as np, cv2
 from scipy import ndimage as ndi
 from PIL import Image
-cache, out = sys.argv[1], sys.argv[2]; SAC = 'sac' in sys.argv; BLK = 'blocks' in sys.argv; SC = float(sys.argv[3]) if len(sys.argv) > 3 and not SAC and not BLK else 1
+cache, out = sys.argv[1], sys.argv[2]; SAC = 'sac' in sys.argv; BLK = 'blocks' in sys.argv; SOU = 'south' in sys.argv; SC = float(sys.argv[3]) if len(sys.argv) > 3 and not SAC and not BLK and not SOU else 1
 os.makedirs(out, exist_ok=True); t0 = time.time(); log = lambda *a: print(f'{time.time()-t0:5.1f}s', *a, flush=True)
-S, N, W, E = (38.435, 38.715, -121.69, -121.285) if SAC else (36.95, 38.90, -123.20, -120.90)
+S, N, W, E = (38.435, 38.715, -121.69, -121.285) if SAC else (36.64, 37.22, -122.50, -121.15) if SOU else (36.95, 38.90, -123.20, -120.90)
 KX, KY = 111.32 * math.cos(math.radians(37.2)), 110.57          # the page's own world frame, 1 unit = 1 km
 X0, X1, Z0, Z1 = (W + 119.4) * KX, (E + 119.4) * KX, (37.2 - N) * KY, (37.2 - S) * KY
-TW = 4096 if SAC else int(4096 * SC); PX = (X1 - X0) / TW; TH = round((Z1 - Z0) / PX); SH = (TH, TW); km = lambda k: k / PX
+TW = 4096 if SAC else round((E - W) / 2.30 * 4096) if SOU else int(4096 * SC); PX = (X1 - X0) / TW; TH = round((Z1 - Z0) / PX); SH = (TH, TW); km = lambda k: k / PX
 lon = (X0 + (np.arange(TW) + .5) * PX) / KX - 119.4; lat = 37.2 - (Z0 + (np.arange(TH) + .5) * PX) / KY
 if SAC: SC = 0.050 / PX                                          # brush sizes below are for a 50 m pixel
 RW = 1.0 if not SAC else .30                                    # road widths: real ones, not the wide-view ones
@@ -26,6 +27,7 @@ mos = np.zeros(((by - ay + 1) * 256, (bx - ax + 1) * 256), f32)
 for x, y in fs:
     a = np.asarray(Image.open(f'{cache}/dem11/{x}_{y}.png').convert('RGB')).astype(f32)
     mos[(y - ay) * 256:(y - ay + 1) * 256, (x - ax) * 256:(x - ax + 1) * 256] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
+if SOU: mos = np.maximum(mos, -300)                             # a few broken sea-floor samples in the source
 def dem(la, lo):
     tx = (lo + 180) / 360 * n11 * 256 - ax * 256 - .5; ty = (1 - np.arcsinh(np.tan(np.radians(la))) / math.pi) / 2 * n11 * 256 - ay * 256 - .5
     gx, gy = np.meshgrid(tx.astype(f32), ty.astype(f32)); return cv2.remap(mos, gx, gy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
@@ -51,7 +53,7 @@ def xy(g, s=1.0):
     return np.stack([((a[:, 0] + 119.4) * KX - X0) / PX * s, ((37.2 - a[:, 1]) * KY - Z0) / PX * s], 1)
 F = 4; SS = 2                                                   # sub-pixel bits; roads are drawn at twice the size
 roads = {k: [] for k in ('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'link', 'rail')}
-for e in list(load('main')) + list(load('minor')) + (list(load('minorsac')) if SAC else []):
+for e in list(load('main')) + list(load('minor')) + (list(load('minorsac')) if SAC else list(load('southmain')) + list(load('southminor')) if SOU else []):
     t, g = e.get('tags', {}), e.get('geometry')
     if not g or t.get('tunnel') == 'yes': continue
     h = t.get('highway', ''); k = 'rail' if t.get('railway') else 'link' if h.endswith('_link') else h if h in roads else 'minor'
@@ -59,7 +61,7 @@ for e in list(load('main')) + list(load('minor')) + (list(load('minorsac')) if S
     if a[:, 0].max() > -9 and a[:, 0].min() < TW + 9 and a[:, 1].max() > -9 and a[:, 1].min() < TH + 9: roads[k].append(a)
 log('roads', {k: len(v) for k, v in roads.items()})
 polys = {k: [] for k in ('park', 'golf', 'salt', 'ind', 'river', 'water', 'cem', 'aero')}; rivers = []
-for e in list(load('land')) + list(load('landsw')):
+for e in list(load('land')) + list(load('landsw')) + (list(load('southland')) if SOU else []):
     t = e.get('tags', {})
     k = ('golf' if t.get('leisure') == 'golf_course' else 'park' if t.get('leisure') else 'salt' if t.get('landuse') == 'salt_pond' or t.get('water') == 'salt_pond' else 'cem' if t.get('landuse') == 'cemetery'
          else 'ind' if t.get('landuse') else 'water' if t.get('natural') == 'water' else 'aero' if t.get('aeroway') else None)
@@ -210,7 +212,7 @@ mix(lines(['primary'], 2.4), '#8f8069', .5); mix(lines(['primary'], 1.5 if SAC e
 mix(lines(['link'], .6), '#f0cf90', .7); mix(lines(['motorway', 'trunk'], 4.4), '#6b563b', .66); mix(lines(['motorway', 'trunk'], 2.8), '#ecd6a4' if SAC else '#ffcb70', 1)
 log('painted')
 # alpha: 255 on land and in the bays; over the open sea it carries how far out it is, for the wide views
-alpha = 255 - (127 * sm(.5, 13, blur(d, km(.6))) * sm(.15, .75, ocean) * (wmask > .5))
+alpha = 255 - (127 * sm(.5, 13, blur(d, km(.6))) * (seaL if SOU else sm(.15, .75, ocean)) * (wmask > .5))
 day = np.dstack([np.clip(col, 0, 255), alpha]).astype(np.uint8)
 
 # ---- night: one lamp at a time, along the real streets
@@ -244,16 +246,17 @@ if SAC:
     half = lambda a: cv2.resize(a, (TW // 2, TH // 2), interpolation=cv2.INTER_AREA)
     save(day[..., :3], 'sac-day.webp', 80); save(night, 'sac-night.webp', 74); save(half(day[..., :3]), 'sac-day-phone.webp', 80); save(half(night), 'sac-night-phone.webp', 74)
     json.dump(dict(x0=X0, x1=X1, z0=Z0, z1=Z1), open(out + '/sac-meta.json', 'w')); sys.exit()
+PRE = 'south-' if SOU else ''
 if SC == 1:
     half = lambda a: cv2.resize(a, (TW // 2, TH // 2), interpolation=cv2.INTER_AREA)
-    save(day, 'day.webp', 80); save(half(day), 'day-phone.webp', 80); save(night, 'night.webp', 74); save(half(night), 'night-phone.webp', 76)
+    save(day, PRE + 'day.webp', 80); save(half(day), PRE + 'day-phone.webp', 80); save(night, PRE + 'night.webp', 74); save(half(night), PRE + 'night-phone.webp', 76)
 else: Image.fromarray(day).save(out + '/day.png'); Image.fromarray(night).save(out + '/night.png')
 # height: sea at zero, below-sea farmland flat and dry
-HW = 1024; HH = round(HW * TH / TW); hlon = (X0 + np.arange(HW) / (HW - 1) * (X1 - X0)) / KX - 119.4; hlat = 37.2 - (Z0 + np.arange(HH) / (HH - 1) * (Z1 - Z0)) / KY
+HW = round(1024 * TW / 4096) if SOU else 1024; HH = round(HW * TH / TW); hlon = (X0 + np.arange(HW) / (HW - 1) * (X1 - X0)) / KX - 119.4; hlat = 37.2 - (Z0 + np.arange(HH) / (HH - 1) * (Z1 - Z0)) / KY
 mos = blur(mos, 1.6); hh = np.maximum(dem(hlat, hlon), 1.5); ww = cv2.resize(wmask, (HW, HH), interpolation=cv2.INTER_AREA); hh = np.where((ww > .5) & (hh < 60), 0, hh)
 hh = blur(hh, .7); lk, nk = ndi.label(ww > .3, np.ones((3, 3)))
 for i in range(1, nk + 1):                                       # reservoirs lie flat at their own level instead of running up the banks
     m = lk == i; lv = np.percentile(hh[m], 12)
     if lv > 20: hh[ndi.binary_dilation(m)] = lv; ww[m] = 0
-q = np.round(np.where(ww > .5, 0, hh) / 2).astype(np.int32); dl = np.diff(q, axis=1, prepend=0).astype(np.int16); open(out + '/height.bin.gz', 'wb').write(gzip.compress(dl.tobytes(), 9, mtime=0))
-json.dump(dict(x0=X0, x1=X1, z0=Z0, z1=Z1, hw=HW, hh=HH, q=2, tw=TW, th=TH), open(out + '/meta.json', 'w')); log('height', os.path.getsize(out + '/height.bin.gz') / 1e6)
+q = np.round(np.where(ww > .5, 0, hh) / 2).astype(np.int32); dl = np.diff(q, axis=1, prepend=0).astype(np.int16); open(f'{out}/{PRE}height.bin.gz', 'wb').write(gzip.compress(dl.tobytes(), 9, mtime=0))
+json.dump(dict(x0=X0, x1=X1, z0=Z0, z1=Z1, hw=HW, hh=HH, q=2, tw=TW, th=TH), open(f'{out}/{PRE}meta.json', 'w')); log('height', os.path.getsize(f'{out}/{PRE}height.bin.gz') / 1e6)
