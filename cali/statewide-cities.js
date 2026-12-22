@@ -12,7 +12,8 @@
 // Strictly WGS84-grounded onto California's terrain (1 unit = 1 km, latLonToWorld + sampleElev)
 // with synchronized day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows, windowNight, castShadows } from './ground.js?v=pass18-dec22';
+import { litWindows, windowNight, castShadows, loadSacCover } from './ground.js?v=pass19-dec22';
+import { buildSacCity } from './sac-city.js?v=pass19-dec22';
 
 const DEG = Math.PI / 180;
 
@@ -78,6 +79,7 @@ export function createStatewideCitiesController({
   sampleElev,
   isPhone,
   onDirty,
+  warm = null,
   hasGround = false,
 }) {
   const group = new T.Group();
@@ -1117,6 +1119,7 @@ export function createStatewideCitiesController({
     metrics.statewideHeroLandmarks++;
   }
 
+  const sacHeroFrom = heroGroup.children.length;
   // --- 7) Sacramento Landmarks: California State Capitol, Downtown Skyline, Gold Tower Bridge & I Street Bridge ---
   // California State Capitol at [38.5766, -121.4936]
   {
@@ -1272,6 +1275,9 @@ export function createStatewideCitiesController({
     metrics.statewideHeroLandmarks++;
   }
 
+  // these stand tall for the wide views; the close-up brings its own, nearer to life size
+  const sacHeroes = heroGroup.children.slice(sacHeroFrom);
+
   // --- 8) Crisp Regional Hub Hero Accents (Fresno, Santa Barbara, Riverside, Redding, Pasadena) ---
   addHeroBox(36.7348, -119.7895, 0.28, 0.96, 0.24, 0.46, mSandstone, false); // Fresno Pacific Southwest Bldg
   addHeroBox(36.7365, -119.7868, 0.26, 0.78, 0.22, 0.46, mLimestone, false);
@@ -1316,7 +1322,7 @@ export function createStatewideCitiesController({
 
   const clearSacHero = (wx, wz) => sacHeroKeep.every(([kx, kz, kr]) => Math.hypot(wx - kx, wz - kz) > kr);
 
-  function buildSacramentoDetail(sacMap, sacBlocksBuf, sacTerrainBuf, lots) {
+  function buildSacramentoDetail(sacMap, sacBlocksBuf, sacTerrainBuf) {
     const sacLightPts = [];
     const sacCrestPts = [];
 
@@ -1330,8 +1336,7 @@ export function createStatewideCitiesController({
         const f = (t) => { const q = Math.max(0, Math.min(1, Math.min(t, 1 - t) / 0.17)); return q * q * (3 - 2 * q); };
         return f(u) * f(v);
       };
-      // the sharp Sacramento sheet in ground.js already carries the ground, rivers and streets
-      if (!hasGround && sacTerrainBuf) {
+      if (sacTerrainBuf) {
       const gSdf = new Int8Array(sacTerrainBuf, n * 2, n);
       const gCov = new Uint8Array(sacTerrainBuf, n * 3, n);
       const K = isPhone ? 3 : 4, CW = G.nx * K, CH = G.ny * K;
@@ -1405,7 +1410,7 @@ export function createStatewideCitiesController({
       const ground = new T.Mesh(gg, groundMat); ground.renderOrder = 3;
       sacDetailGroup.add(ground);
       metrics.sacGround = `${CW}x${CH}`;
-      } else if (hasGround) metrics.sacGround = 'sheet';
+      }
       // trees: Sacramento's street and park canopy, from the public tree points
       const tp = sacMap.trees || [], stepT = isPhone ? 4 : 2, nT = Math.floor(tp.length / 2 / stepT) ;
       if (nT) {
@@ -1415,8 +1420,8 @@ export function createStatewideCitiesController({
         const to = new T.Object3D(), tc = new T.Color(), GREENS = ['#6f9a5e', '#5c8a55', '#83a868'];
         for (let i = 0; i < nT; i++) {
           const [wx, wz] = sacKmToCal(tp[i * 2 * stepT] / 1000, tp[i * 2 * stepT + 1] / 1000);
-          const r = padAlphaAt(tp[i * 2 * stepT] / 1000, tp[i * 2 * stepT + 1] / 1000) < 0.5 ? 0 : (hasGround ? 0.018 + ((i * 37) % 11) * 0.0012 : 0.030 + ((i * 37) % 11) * 0.0022);
-          to.position.set(wx, Math.max(0.08, sampleElev(wx, wz)) + (hasGround ? 0.03 : 0.13) + r * 0.9, wz); to.scale.set(r, r * 1.25, r); to.updateMatrix();
+          const r = padAlphaAt(tp[i * 2 * stepT] / 1000, tp[i * 2 * stepT + 1] / 1000) < 0.5 ? 0 : 0.030 + ((i * 37) % 11) * 0.0022;
+          to.position.set(wx, Math.max(0.08, sampleElev(wx, wz)) + 0.13 + r * 0.9, wz); to.scale.set(r, r * 1.25, r); to.updateMatrix();
           tMesh.setMatrixAt(i, to.matrix); tMesh.setColorAt(i, tc.set(GREENS[i % 3]));
         }
         tMesh.instanceMatrix.needsUpdate = true; if (tMesh.instanceColor) tMesh.instanceColor.needsUpdate = true;
@@ -1512,7 +1517,6 @@ export function createStatewideCitiesController({
     const SAC_LOW = ['#f1ece2', '#e4dac8', '#d3c4ab', '#c2ad94', '#d6d9d6', '#c9967c', '#b9c2c6'];
     const rSac = makeRng(385816);
     const sacBlocks = [];
-    const homes = []; const homeAt = latLonToWorld(38.574, -121.492);
 
     if (sacBlocksBuf) {
       // Exact blocks.bin planar layout (n * 9 bytes):
@@ -1526,21 +1530,15 @@ export function createStatewideCitiesController({
         const hM = dv.getUint16(nB * 7 + i * 2, true) / 10;
         // Organic radial feathering past 3.5 km from Downtown so Sacramento has zero square tile edge
         const rDist = Math.hypot(sx, sy);
-        if (hasGround ? rDist > 10.5 : (rDist > 7.6 || padAlphaAt(sx, sy) < 0.6)) continue;
-        if (!hasGround && rDist > 4.6 && hM < 18 && rSac() > Math.max(0.05, 1 - (rDist - 4.6) / 3.0)) continue;
+        if (rDist > 7.6 || padAlphaAt(sx, sy) < 0.6) continue;
+        if (rDist > 4.6 && hM < 18 && rSac() > Math.max(0.05, 1 - (rDist - 4.6) / 3.0)) continue;
         const cellSz = (hM >= 26 ? 0.045 : hM >= 16 ? 0.06 : 0.078) * (isPhone ? 1.9 : 1);
         const key = `${Math.floor(sx / cellSz)},${Math.floor(sy / cellSz)}`;
-        const isHome = hasGround && hM < 9;             // every real house stands, so no thinning for these
-        if (!isHome) { if (cellSet.has(key)) continue; cellSet.add(key); }
+        if (cellSet.has(key)) continue;
+        cellSet.add(key);
 
         const [wx, wz] = sacKmToCal(sx, sy);
         if (!clearSacHero(wx, wz)) continue;
-        if (isHome) {
-          const a = (dv.getUint8(nB * 6 + i) / 256) * Math.PI;
-          homes.push([wx, wz, dv.getUint8(nB * 4 + i) / 2000, dv.getUint8(nB * 5 + i) / 2000, a, hM, Math.hypot(wx - homeAt[0], wz - homeAt[1])]);
-          continue;
-        }
-
         const rawW = dv.getUint8(nB * 4 + i) / 2000;
         const rawD = dv.getUint8(nB * 5 + i) / 2000;
         const ang = (dv.getUint8(nB * 6 + i) / 256) * Math.PI;
@@ -1695,57 +1693,6 @@ export function createStatewideCitiesController({
     }
     metrics.sacTallFootprints = tallAdded;
 
-    // Homes: one solid gabled house on each real footprint, nearest to downtown first
-    if (homes.length && lots) {
-      const { b, m } = lots, n = Math.floor(b.byteLength / 5), dv = new DataView(b);
-      for (let i = 0; i < n; i++) {
-        const wx = m.x0 + dv.getUint16(i * 2, true) / 1000, wz = m.z0 + dv.getUint16(n * 2 + i * 2, true) / 1000;
-        if (clearSacHero(wx, wz)) homes.push([wx, wz, 0.015 + rSac() * 0.005, 0.011 + rSac() * 0.003, dv.getUint8(n * 4 + i) / 255 * Math.PI, 6, Math.hypot(wx - homeAt[0], wz - homeAt[1])]);
-      }
-    }
-    if (homes.length) {
-      homes.sort((a, b) => a[6] - b[6]);
-      const nH = Math.min(homes.length, isPhone ? 42000 : 75000);
-      const v = [], cl = [], q = 0.5, e = 0.62;      // unit house: walls to 0.62, ridge at 1
-      const tri = (c, ...p) => { for (const r of p) { v.push(...r); cl.push(c, c, c); } };
-      const wall = 1.0, A = [-q, 0, -q], B = [q, 0, -q], C = [q, 0, q], D = [-q, 0, q], A1 = [-q, e, -q], B1 = [q, e, -q], C1 = [q, e, q], D1 = [-q, e, q], R0 = [-q, 1, 0], R1 = [q, 1, 0];
-      tri(wall, D, C, C1, D, C1, D1, B, A, A1, B, A1, B1, C, B, B1, C, B1, C1, A, D, D1, A, D1, A1, C1, B1, R1, A1, D1, R0);
-      tri(0, D1, C1, R1, D1, R1, R0, B1, A1, R0, B1, R0, R1);
-      const hg = new T.BufferGeometry();
-      hg.setAttribute('position', new T.Float32BufferAttribute(v, 3));
-      hg.setAttribute('aWall', new T.Float32BufferAttribute(cl.filter((_, i) => i % 3 === 0), 1));
-      hg.computeVertexNormals();
-      const hm = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, metalness: 0 });
-      hm.onBeforeCompile = (sh) => {
-        sh.uniforms.uWinN = windowNight;
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aWall; varying float vWall; varying float vHs; varying float vOut;')
-          .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWall = aWall; vHs = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453); vOut = smoothstep(0.8, 5.5, distance(instanceMatrix[3].xz, vec2(${homeAt[0].toFixed(3)}, ${homeAt[1].toFixed(3)})));`);
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWall; varying float vHs; varying float vOut; uniform float uWinN;')
-          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.76, 0.69) * (1.0 - 0.24 * vOut), vWall * 0.85); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.02, 1.0, 1.02), uWinN);')
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.66, 0.32) * vWall * step(0.58, vHs) * (0.25 + 1.1 * fract(vHs * 17.0)) * 0.85 * uWinN * (1.0 - 0.45 * vOut) + vec3(0.30, 0.19, 0.10) * (0.10 + 0.55 * vWall) * uWinN * (1.0 - 0.72 * vOut);');
-      };
-      hm.customProgramCacheKey = () => 'sac-home';
-      const mesh = new T.InstancedMesh(hg, hm, nH), o = new T.Object3D(), col = new T.Color();
-      // each neighborhood keeps to a few roof colors
-      const quiet = new T.Color('#a0957d');
-      const ROOFS = [['#cdbfa8', '#b9ab97', '#d9cdb8'], ['#b58468', '#c49a7c', '#cdbfa8'], ['#a7a49d', '#bdb8ae', '#8f979b']];
-      for (let i = 0; i < nH; i++) {
-        const [wx, wz, w, d, a] = homes[i];
-        const lw = Math.max(0.013, Math.min(0.06, w * 1.12)), ld = Math.max(0.011, Math.min(0.05, d * 1.12)), long = lw >= ld;
-        o.position.set(wx, Math.max(0.08, sampleElev(wx, wz)) + 0.026, wz);
-        o.rotation.set(0, a + (long ? 0 : Math.PI / 2), 0);
-        o.scale.set(long ? lw : ld, 0.0125 + rSac() * 0.004 + Math.min(0.006, w * 0.12), long ? ld : lw);
-        o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
-        const hood = ROOFS[Math.abs(Math.floor(wx / 1.7) * 7 + Math.floor(wz / 1.4) * 13) % 3];
-        col.set(hood[Math.floor(rSac() * 3)]).multiplyScalar(0.92 + rSac() * 0.16);
-        col.lerp(quiet, 0.12 + 0.5 * Math.min(1, Math.max(0, (homes[i][6] - 1.2) / 4)));   // calmer roofs away from downtown
-        mesh.setColorAt(i, col);
-      }
-      mesh.frustumCulled = false;
-      sacDetailGroup.add(mesh);
-      metrics.sacHomes = nH;
-    }
-
     if (sacBlocks.length) {
       const sacMat = new T.MeshStandardMaterial({
         color: '#ffffff',
@@ -1760,7 +1707,7 @@ export function createStatewideCitiesController({
       for (let i = 0; i < sacBlocks.length; i++) {
         const b = sacBlocks[i];
         // stand on the painted city ground (it rides 0.13 above the valley floor), not under it
-        const g0 = Math.max(0.08, sampleElev(b.wx, b.wz)) + (hasGround ? 0.03 : metrics.sacGround ? 0.13 : 0);
+        const g0 = Math.max(0.08, sampleElev(b.wx, b.wz)) + (metrics.sacGround ? 0.13 : 0);
         o.position.set(b.wx, g0 - sink + (b.h + sink) * 0.5, b.wz);
         o.scale.set(b.w, b.h + sink, b.d);
         o.rotation.set(0, b.rot, 0);
@@ -1771,14 +1718,6 @@ export function createStatewideCitiesController({
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       sacDetailGroup.add(mesh);
-      if (hasGround) {
-        const at = (lat, lon, w, h, d, rot) => { const [wx, wz] = latLonToWorld(lat, lon); return { wx, wz, w, h, d, rot }; };
-        const casts = [...sacBlocks.filter((b) => b.h > 0.05),
-          at(38.5785, -121.5023, 0.32, 1.38, 0.26, 0.14), at(38.5788, -121.4991, 0.30, 1.32, 0.24, 0.14), at(38.5818, -121.4921, 0.30, 1.22, 0.26, 0.14),
-          at(38.5779, -121.5015, 0.26, 1.12, 0.22, 0.14), at(38.5785, -121.4903, 0.26, 1.04, 0.22, 0.14), at(38.5766, -121.4936, 0.36, 0.30, 0.42, 0)];
-        // skyscrapers are drawn tall for effect, so their shadows are shortened to stay inside downtown
-        sacDetailGroup.add(castShadows(T, casts.map((b) => ({ ...b, h: b.h > 0.3 ? 0.3 + (b.h - 0.3) * 0.35 : b.h, g: Math.max(0.08, sampleElev(b.wx, b.wz)) + 0.03 }))));
-      }
     }
 
     // Golden 1 Center landmark from map.json marks.golden1 footprint
@@ -1820,7 +1759,7 @@ export function createStatewideCitiesController({
       toneMapped: false,
     });
     poolMat.visible = false;
-    nightAddMats.push({ mat: poolMat, k: hasGround ? 0.42 : 0.28 });
+    nightAddMats.push({ mat: poolMat, k: 0.28 });
     const [pWx, pWz] = latLonToWorld(38.5790, -121.4955);
     const pool = new T.Mesh(new T.PlaneGeometry(5.6, 5.6), poolMat);
     pool.rotation.x = -Math.PI / 2;
@@ -1842,8 +1781,8 @@ export function createStatewideCitiesController({
       try {
         // homes for streets the building file has no footprints on
         const lotsReady = !hasGround || typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/sac-lots.bin.gz?v=pass18-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/sac-meta.json?v=pass18-dec22').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/sac-lots.bin.gz?v=pass19-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/sac-meta.json?v=pass19-dec22').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         const fetches = [
           fetch('./sac-public-data/map.json').then((r) => {
@@ -1867,7 +1806,19 @@ export function createStatewideCitiesController({
         }
 
         const [sacMap, sacTerrainBuf, sacBlocksBuf] = await Promise.all(fetches), lots = await lotsReady;
-        buildSacramentoDetail(sacMap, sacBlocksBuf || null, sacTerrainBuf || null, lots);
+        if (hasGround) {
+          const city = await buildSacCity({ map: sacMap, blocks: sacBlocksBuf, lots, cover: await loadSacCover(), sampleElev, toWorld: sacKmToCal, latLonToWorld, isPhone, rng: makeRng(385816) });
+          // shaders first, then one part per frame: everything at once would hold the page for most of a second
+          await warm?.(city.group)?.catch?.(() => {});
+          const parts = [...city.group.children];
+          for (const m of parts) m.visible = false;
+          sacDetailGroup.add(city.group);
+          const reveal = () => { const m = parts.shift(); if (!m) return; m.visible = true; onDirty?.(); if (parts[0] && !parts[0].isInstancedMesh && !m.isInstancedMesh) reveal(); else requestAnimationFrame(reveal); };
+          requestAnimationFrame(reveal);
+          Object.assign(metrics, city.stats, { sacGround: 'sheet' });
+          addLightInstanced(sacDetailGroup, city.beacons, 0.007, '#ff5640', 0.95);
+          applyNight(currentNight);
+        } else buildSacramentoDetail(sacMap, sacBlocksBuf || null, sacTerrainBuf || null);
         sacStatus = 'ready';
         metrics.sacStatus = 'ready';
         metrics.sacLoadMs = Math.round(performance.now() - t0);
@@ -1904,6 +1855,7 @@ export function createStatewideCitiesController({
     }
     if (sacDetailGroup.visible !== wantSacVisible) {
       sacDetailGroup.visible = wantSacVisible;
+      if (hasGround) for (const m of sacHeroes) m.visible = !wantSacVisible;
       changed = true;
     }
     if (group.visible !== wantGroupVisible) {

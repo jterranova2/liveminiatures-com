@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass18-dec22';
-import { createSurround, wideLook, townGlow, loadTowns, earthFace } from './surround.js?v=pass18-dec22';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass18-dec22';
-import { createSocalGround } from './ground-socal.js?v=pass18-dec22';
+import { createBayDetailController } from './bay-detail.js?v=pass19-dec22';
+import { createSurround, wideLook, townGlow, loadTowns, earthFace } from './surround.js?v=pass19-dec22';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass19-dec22';
+import { createSocalGround } from './ground-socal.js?v=pass19-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass18-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass19-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -107,7 +107,7 @@ const DETAIL_CATALOG = [
     accentHex: '#f2ce94',
     dashed: false,
     note: 'In-map Sacramento close-up · Capitol, Tower Bridge & river confluence',
-    aliases: ['sac', 'sacramento', 'tower bridge', 'golden 1'],
+    aliases: ['sac', 'sacramento', 'golden 1'],
   },
   {
     id: 'sjc',
@@ -176,7 +176,8 @@ const REGIONAL_PLACES = [
   { name: 'Mount Shasta', lat: 41.4092, lon: -122.1949, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 3.8, note: '14,179 ft stratovolcano · Cascade Range', aliases: ['mt shasta', 'mount shasta', 'shasta'] },
   { name: 'Mount Whitney', lat: 36.5786, lon: -118.2920, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 3.9, note: '14,505 ft · Highest summit in the contiguous U.S.', aliases: ['mt whitney', 'mount whitney', 'whitney'] },
   { name: 'Death Valley', lat: 36.2419, lon: -116.8258, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 1.8, zoom: 3.5, note: 'Badwater Basin (-282 ft) · Eastern Mojave', aliases: ['death valley', 'badwater'] },
-  { name: 'State Capitol', lat: 38.5738, lon: -121.4928, lift: 0.05, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 60, minZoom: 20, note: 'California State Capitol · Sacramento', aliases: ['capitol', 'state capitol'] },
+  { name: 'State Capitol', lat: 38.5746, lon: -121.4940, lift: 0.05, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 60, minZoom: 20, note: 'California State Capitol · Sacramento', aliases: ['capitol', 'state capitol'] },
+  { name: 'Tower Bridge', lat: 38.5792, lon: -121.5098, lift: 0.03, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 60, minZoom: 20, note: 'Tower Bridge · Sacramento River', aliases: ['tower bridge'] },
   { name: 'Sacramento River', lat: 38.5480, lon: -121.5122, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['sacramento river'] },
   { name: 'American River', lat: 38.5906, lon: -121.4560, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['american river'] },
   { name: 'Yosemite', lat: 37.7456, lon: -119.5936, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.9, zoom: 3.8, note: 'Glacial valley · Central Sierra Nevada', aliases: ['yosemite', 'yosemite valley', 'half dome', 'tioga'] },
@@ -387,8 +388,8 @@ const REGION_PRESETS = {
     ? { lat: 37.745, lon: -122.300, zoom: 17.8, polar: 0.72, azimuth: 0.62 }
     : { lat: 37.690, lon: -122.165, zoom: 14.8, polar: 0.82, azimuth: -0.30 },
   sacramento: IS_NARROW
-    ? { lat: 38.5770, lon: -121.4960, zoom: 205.0, polar: 0.86, azimuth: -0.26 }
-    : { lat: 38.5745, lon: -121.4900, zoom: 172.0, polar: 0.92, azimuth: -0.34 },
+    ? { lat: 38.5768, lon: -121.5000, zoom: 285.0, polar: 0.90, azimuth: -0.80 }
+    : { lat: 38.5765, lon: -121.4965, zoom: 290.0, polar: 0.95, azimuth: -0.82 },
   valley: IS_NARROW
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
@@ -663,11 +664,11 @@ try {
   controls.listenToKeyEvents(canvas);
 
   const [res, land, ground, stateLine] = await Promise.all([
-    fetch('./height-dec22b.bin?v=pass18-dec22'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass18-dec22'),
+    fetch('./height-dec22b.bin?v=pass19-dec22'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass19-dec22'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
-    fetch('./state-line.json?v=pass18-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('./state-line.json?v=pass19-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -1121,7 +1122,7 @@ try {
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
     loadTowns(() => { dirty = true; });
-    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass18-dec22').then((t) => {
+    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass19-dec22').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();
@@ -1703,7 +1704,7 @@ try {
     latLonToWorld,
     sampleElev,
     isPhone: IS_NARROW,
-    onDirty: () => { dirty = true; },
+    onDirty: () => { dirty = true; }, warm: (g) => renderer.compileAsync(g, camera, scene),
   });
 
   function syncFootprintOpacity() {
@@ -2676,7 +2677,15 @@ try {
     controls.update();
   }
 
+  // Sacramento has real buildings to look at, so the camera may go closer there than anywhere else
+  const [sacX, sacZ] = latLonToWorld(38.5790, -121.4945);
+  function setReach(tx, tz) {
+    if (Math.hypot(tx - sacX, tz - sacZ) < 12) controls.maxZoom = 360.0;
+    else if (camera.zoom <= 240) controls.maxZoom = 240.0;
+  }
+
   function setCameraPose(tx, tz, zoom, polar, azimuth, syncControls = true) {
+    setReach(tx, tz);
     controls.target.set(tx, 0, tz);
     _sph.set(DEFAULT_RADIUS, polar, azimuth);
     _offset.setFromSpherical(_sph);
@@ -2692,6 +2701,7 @@ try {
   }
 
   function flyTo({ tx, tz, zoom, polar, azimuth, duration = 760, instant = false }) {
+    setReach(tx, tz);
     _offset.copy(camera.position).sub(controls.target);
     _sph.setFromVector3(_offset);
     const fromPolar = _sph.phi;
@@ -3277,6 +3287,7 @@ try {
 
     if (!dirty && !moved) return;
     dirty = false;
+    if (!activeFlight) setReach(controls.target.x, controls.target.z);
 
     if (layerState.roads) {
       updateRoadDetailForZoom();

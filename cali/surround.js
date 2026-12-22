@@ -16,7 +16,7 @@ export const wideLook = { value: 0 };
 // at: shader code for a point's place in the state picture.
 const uTowns = { value: null };
 export function loadTowns(done) {
-  new T.TextureLoader().loadAsync('./state-towns-dec22.webp?v=pass18-dec22').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
+  new T.TextureLoader().loadAsync('./state-towns-dec22.webp?v=pass19-dec22').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
 }
 export function townGlow(mat, windowNight, at) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
@@ -122,7 +122,7 @@ void main() {
   };
   oceanMat.needsUpdate = true;
 
-  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass18-dec22`).then((t) => {
+  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass19-dec22`).then((t) => {
     t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; uMap.value = t; loaded = true; last = performance.now(); onDirty();
   }).catch(() => {});
 
@@ -139,7 +139,7 @@ void main() {
     close.value = Math.max(0, around.value - wideLook.value);
     if (CLOSE.has(preset) && !bajaAsked) {
       bajaAsked = true;
-      new T.TextureLoader().loadAsync('./baja-dec22.webp?v=pass18-dec22').then((t) => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; baja.value = t; bajaOn.value = 1; onDirty(); }).catch(() => {});
+      new T.TextureLoader().loadAsync('./baja-dec22.webp?v=pass19-dec22').then((t) => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; baja.value = t; bajaOn.value = 1; onDirty(); }).catch(() => {});
     }
     mesh.visible = around.value > 0.002;
   }

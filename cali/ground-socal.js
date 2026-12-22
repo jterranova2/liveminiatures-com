@@ -6,7 +6,7 @@
 import * as T from './vendor/three.module.js';
 
 const DIR = './ground-socal/';
-const V = '?v=pass18-dec22';
+const V = '?v=pass19-dec22';
 const X = (lon) => (lon + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), Z = (lat) => (37.2 - lat) * 110.57;
 const BOX = { x0: X(-120.15), x1: X(-115.25), z0: Z(35.65), z1: Z(32.33) }, CORE = { x0: X(-119.35), x1: X(-116.55), z0: Z(34.70), z1: Z(32.33) };
 // the Mexican border: a point on it and its northward direction, set a hair inside the line so the cut is always on painted ground
