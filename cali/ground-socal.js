@@ -134,7 +134,7 @@ export function createSocalGround({ scene, baseElev, elevScale, land, frame, isP
   px.rgb *= mix(vec3(1.0), k, blend * dry);
   float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b);
   px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk * (1.0 - uFar));
-  float rim = e.x * e.y; rim = mix(rim, smoothstep(0.0, 0.30, min(vMapUv.x, 1.0 - vMapUv.y)), wet);
+  float rim = e.x * e.y; rim = mix(rim, smoothstep(0.0, 0.30, vMapUv.x) * smoothstep(0.0, 0.085, 1.0 - vMapUv.y), wet);
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= rim * here * (1.0 - sea * uFar); }`);
     };
     mat.customProgramCacheKey = () => 'groundsocal1';

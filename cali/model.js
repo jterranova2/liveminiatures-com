@@ -392,8 +392,8 @@ const REGION_PRESETS = {
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
   socal: IS_NARROW
-    ? { lat: 33.62, lon: -117.62, zoom: 5.4, polar: 0.60, azimuth: 0.30 }
-    : { lat: 33.52, lon: -117.62, zoom: 6.2, polar: 0.68, azimuth: -0.38 },
+    ? { lat: 33.84, lon: -117.62, zoom: 6.2, polar: 0.60, azimuth: 0.30 }
+    : { lat: 33.64, lon: -117.71, zoom: 6.3, polar: 0.68, azimuth: -0.36 },
 };
 
 // Focused geographic bounds per region chunk so labels outside the active chunk stay out of your way

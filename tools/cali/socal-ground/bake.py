@@ -152,7 +152,7 @@ ngt = 1 - np.exp(-(g(.55 * SC) * 1.15 + g(1.6 * SC) * .62 + g(9 * SC) * .42) * 1
 
 def save(a, nm, q): Image.fromarray(a).save(f'{out}/{nm}', quality=q, method=5, exact=False, alpha_quality=100); log(nm, a.shape, f'{os.path.getsize(out+"/"+nm)/1e6:.2f}MB')
 half = lambda a: cv2.resize(a, (a.shape[1] // 2, a.shape[0] // 2), interpolation=cv2.INTER_AREA)
-save(day, 'day.webp', 82); save(half(day), 'day-phone.webp', 78); save(night, 'night.webp', 70); save(half(night), 'night-phone.webp', 66)
+save(day, 'day.webp', 74); save(half(day), 'day-phone.webp', 70); save(night, 'night.webp', 66); save(half(night), 'night-phone.webp', 66)
 mos = blur(mos, 1.6)
 def heights(HW, nm):
     HH = round(HW * TH / TW); hlon = (X0 + np.arange(HW) / (HW - 1) * (X1 - X0)) / KX - 119.4; hlat = 37.2 - (Z0 + np.arange(HH) / (HH - 1) * (Z1 - Z0)) / KY

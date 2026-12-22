@@ -136,13 +136,14 @@ export function createStatewideCitiesController({
     return latLonToWorld(lat, lon);
   }
 
-  let sacGroundMat = null;
+  let sacGroundMat = null, towerMat = null;
   const mTruss = new T.MeshStandardMaterial({ color: '#a3a9ad', roughness: 0.8, metalness: 0.1, emissive: '#8d8272', emissiveIntensity: 0 });
   // the Capitol is floodlit after dark, so it leads the skyline by night as it does by day
   const capitolMat = new T.MeshStandardMaterial({ color: '#f3efe6', roughness: 0.86, metalness: 0.02, emissive: '#ffe6bd', emissiveIntensity: 0 });
   function applyNight(n) {
     currentNight = n;
     capitolMat.emissiveIntensity = n * 0.26; mTruss.emissiveIntensity = n * 0.3;
+    if (towerMat) { towerMat.emissive.set('#d99a58'); towerMat.emissiveIntensity = n * 0.12; }
     if (sacGroundMat) sacGroundMat.emissiveIntensity = n * 0.14;
     for (const mat of buildingMats) {
       mat.emissive.set('#6a5c50');
@@ -1072,11 +1073,11 @@ export function createStatewideCitiesController({
   // Coronado Bridge: graceful curved span [32.687, -117.163] -> [32.690, -117.143]
   {
     const ctrlLL = [
-      [32.6870, -117.1630, 0.18],
-      [32.6876, -117.1582, 0.38],
-      [32.6896, -117.1532, 0.68], // high graceful mid-bay navigation arch
-      [32.6908, -117.1480, 0.42],
-      [32.6900, -117.1430, 0.20],
+      [32.6870, -117.1630, 0.08],
+      [32.6876, -117.1582, 0.17],
+      [32.6896, -117.1532, 0.28], // high graceful mid-bay navigation arch
+      [32.6908, -117.1480, 0.19],
+      [32.6900, -117.1430, 0.09],
     ];
     const ctrlPts = ctrlLL.map(([lat, lon, lift]) => {
       const [wx, wz] = latLonToWorld(lat, lon);
@@ -1924,7 +1925,7 @@ export function createStatewideCitiesController({
   // Once the finer Southern California ground is in place, everything built on the old ground there moves to its
   // height. The city pads, the San Diego Bay ribbon and the made-up blocks give way to the painted city and to the
   // real tall buildings of the area (towers: OpenStreetMap footprint boxes and heights, drawn taller than life).
-  const CORES = [[34.0512, -118.2550, 1.6], [34.0575, -118.4163, 0.9], [33.7675, -118.1915, 0.9], [32.7135, -117.1650, 1.4]]
+  const CORES = [[34.0512, -118.2550, 1.6], [34.0575, -118.4163, 0.9], [33.7675, -118.1915, 0.9], [32.7135, -117.1650, 1.4], [34.1184, -118.3004, 0.3], [34.1031, -118.3262, 0.3]]
     .map(([lat, lon, r]) => [...latLonToWorld(lat, lon), r]);
   const inCore = (x, z) => CORES.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
   function settle(old, newElev, inside, towers) {
@@ -1960,10 +1961,10 @@ export function createStatewideCitiesController({
     const keep = [];
     for (let i = 0; i < x.length; i++) if (!taken.some(([tx, tz]) => Math.hypot(tx - x[i], tz - z[i]) < 0.11)) keep.push(i);
     const mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, metalness: 0.03 });
-    buildingMats.push(mat);
+    litWindows(mat, 0.045, 0.62, 2.2); towerMat = mat;
     const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat, keep.length), o = new T.Object3D(), c = new T.Color(), sink = 0.15, r = makeRng(34118);
     keep.forEach((i, n) => {
-      const tall = h[i] * 3.4, pal = h[i] > 0.09 ? PAL_GLASS : PAL_WARM;
+      const tall = h[i] * 3.4, pal = h[i] > 0.09 ? ['#9fb0b8', '#b3c0c4', '#e5dfd2', '#8f999d', '#c5cdd0'] : ['#e5dfd2', '#d9cdb8', '#cfc4b0', '#c9c2b4', '#d3cfc6'];
       o.position.set(x[i], ground(x[i], z[i]) + (tall - sink) * 0.5, z[i]);
       o.scale.set(Math.min(0.34, Math.max(0.07, w[i] * 1.45)), tall + sink, Math.min(0.34, Math.max(0.07, d[i] * 1.45)));
       o.rotation.set(0, rot[i], 0); o.updateMatrix(); mesh.setMatrixAt(n, o.matrix); mesh.setColorAt(n, c.set(pal[Math.floor(r() * pal.length)]));
