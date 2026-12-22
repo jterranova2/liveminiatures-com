@@ -6,7 +6,7 @@
    osm    OpenStreetMap roads, water, parks (ODbL) through Overpass, one small box at a time"""
 import sys, os, math, struct, zlib, json, time, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
-S, N, W, E = 32.32, 34.72, -119.37, -116.53
+S, N, W, E = 32.28, 35.70, -120.20, -115.20
 UA = {'user-agent': 'miniature-map-build/0.2'}
 cache, what = sys.argv[1] + '/socal', sys.argv[2]
 os.makedirs(cache, exist_ok=True)
@@ -27,8 +27,8 @@ if what == 'dem':
     print('dem', len(jobs))
 if what == 'cover':
     import numpy as np
-    for name in ('N30W120', 'N33W120', 'N30W117', 'N33W117'):
-        out = f'{cache}/{what}-{name}.npy'
+    for name in ('N30W120', 'N33W120', 'N30W117', 'N33W117', 'N33W123', 'N30W123'):
+        out = f'{cache}/cover-wide-{name}.npy'          # only the part inside the box is read, so a new box needs a new name
         if os.path.exists(out): continue
         u = f'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{name}_Map.tif'
         rng = lambda a, b: get(u, {'range': f'bytes={a}-{b}'})

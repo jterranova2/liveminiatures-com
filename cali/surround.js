@@ -4,7 +4,8 @@
 import * as T from './vendor/three.module.js';
 
 const BOX = { x0: -1250, x1: 1190, z0: -1180, z1: 1010 };   // same box as the bake
-const VIEWS = new Set(['state', 'norcal']);
+const VIEWS = new Set(['state', 'norcal', 'valley']);
+const CLOSE = new Set(['socal']);                             // closer views that keep their own light but still look out on the sea and Baja
 const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
 
 // How much of the wide look is on, 0 to 1. The other regions keep their own look until someone zooms well out of them.
@@ -15,7 +16,7 @@ export const wideLook = { value: 0 };
 // at: shader code for a point's place in the state picture.
 const uTowns = { value: null };
 export function loadTowns(done) {
-  new T.TextureLoader().loadAsync('./state-towns-dec22.webp?v=pass15-dec22').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
+  new T.TextureLoader().loadAsync('./state-towns-dec22.webp?v=pass16-dec22').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
 }
 export function townGlow(mat, windowNight, at) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
@@ -43,25 +44,33 @@ if (uWideLook > 0.0) {
 
 export function createSurround({ scene, dusk, oceanMat, isPhone, instant, onDirty }) {
   const uMap = { value: null }, uBox = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
+  const around = { value: 0 };                                // how much of this layer is drawn, 0 to 1
+  const close = { value: 0 };                                 // 1 where only this layer is on: Baja is near there, so it is lighter
   let loaded = false, last = 0;
 
   const mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uMap, uBox, uOn: wideLook, uDusk: dusk },
+    uniforms: { uMap, uBox, uOn: around, uDusk: dusk, uClose: close },
     vertexShader: 'varying vec2 vXz; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXz = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform float uOn, uDusk; varying vec2 vXz;
+    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform float uOn, uDusk, uClose; varying vec2 vXz;
 void main() {
   vec2 uv = (vXz - uBox.xy) * uBox.zw;
+  // from up close the raised border shows a sliver of what lies under it: carry Baja's ground on beneath, not the sea
+  float north = dot(vXz - vec2(201.85, 515.88), vec2(-0.0953, -0.9954));
+  bool under = uClose > 0.5 && vXz.x > 202.0 && north > -6.0 && north < 20.0;
+  if (under) uv += vec2(0.0953, 0.9954) * 2.0 * (north + 6.0) * uBox.zw;
   vec4 px = texture2D(uMap, uv);
-  float sea = smoothstep(-0.005, 0.03, px.b - px.r);
-  vec3 day = px.rgb * mix(0.50, 0.94, sea);
+  float sea = under ? 0.0 : smoothstep(-0.005, 0.03, px.b - px.r);
+  // the picture's packing leaves colour blotches on dark land; up close the land keeps one earth colour and only its light and shade
+  px.rgb = mix(px.rgb, dot(px.rgb, vec3(0.30, 0.58, 0.12)) * vec3(1.14, 1.0, 0.68), uClose * (1.0 - sea));
+  vec3 day = px.rgb * mix(mix(vec3(0.50), vec3(1.25), uClose), vec3(0.94), sea);
   // after dark: moonlit slate land, deep blue water, the relief still there
   float lum = dot(px.rgb, vec3(0.30, 0.58, 0.12));
   vec3 night = mix(lum * vec3(0.115, 0.135, 0.20), px.rgb * vec3(0.25, 0.24, 0.33), sea);
   vec3 c = mix(day, night, uDusk);
   // the light falls off evenly with distance from the state, land sooner than water, and is gone before the picture ends
   float far = length((vXz - vec2(-20.0, -10.0)) / vec2(1.12, 1.0));
-  float land = mix(1.0, 0.16, smoothstep(330.0, 900.0, far)), water = mix(1.0, 0.34, smoothstep(420.0, 1050.0, far));
+  float land = mix(1.0, 0.16, smoothstep(mix(330.0, 560.0, uClose), 900.0, far)), water = mix(1.0, 0.34, smoothstep(420.0, 1050.0, far));
   vec2 e = smoothstep(0.0, 0.10, min(uv, 1.0 - uv));
   c *= mix(land, water, sea) * e.x * e.y;
   gl_FragColor = linearToOutputTexel(vec4(c, 1.0));
@@ -76,7 +85,7 @@ void main() {
 
   // the older sea sheet steps aside wherever this one is drawn; the lakes it paints inside the state stay
   oceanMat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uSurMap: uMap, uSurBox: uBox, uSurOn: wideLook });
+    Object.assign(s.uniforms, { uSurMap: uMap, uSurBox: uBox, uSurOn: around });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSurXz;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvSurXz = (modelMatrix * vec4(transformed, 1.0)).xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSurXz; uniform sampler2D uSurMap; uniform vec4 uSurBox; uniform float uSurOn;')
@@ -84,7 +93,7 @@ void main() {
   };
   oceanMat.needsUpdate = true;
 
-  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass15-dec22`).then((t) => {
+  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass16-dec22`).then((t) => {
     t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; uMap.value = t; loaded = true; last = performance.now(); onDirty();
   }).catch(() => {});
 
@@ -92,10 +101,14 @@ void main() {
   function update(zoom, preset) {
     const want = !loaded ? 0 : VIEWS.has(preset) ? 1 - ease((zoom - 2.6) / 1.4) : 1 - ease((zoom - 1.5) / 0.5);
     const now = performance.now(), step = instant() ? 1 : Math.min(1, (now - last) / 420); last = now;
-    const gap = want - wideLook.value;
-    wideLook.value = Math.abs(gap) <= step ? want : wideLook.value + Math.sign(gap) * step;
-    mesh.visible = wideLook.value > 0.002;
-    if (wideLook.value !== want) onDirty();
+    const drawn = loaded && CLOSE.has(preset) ? 1 : want;
+    for (const [u, to] of [[wideLook, want], [around, drawn]]) {
+      const gap = to - u.value;
+      u.value = Math.abs(gap) <= step ? to : u.value + Math.sign(gap) * step;
+      if (u.value !== to) onDirty();
+    }
+    close.value = Math.max(0, around.value - wideLook.value);
+    mesh.visible = around.value > 0.002;
   }
   return { update };
 }

@@ -1,13 +1,17 @@
 // Southern California ground sheet: Los Angeles basin to San Diego, painted the same way as the Northern California
-// one in ground.js (streets, land cover, water, relief, street lights). Nothing is fetched until someone opens SoCal
+// one in ground.js (streets, land cover, water, relief, street lights). One mesh carries two pictures: a wide one from the
+// Channel Islands to the Salton Sea and Bakersfield, and a sharper one laid into it over the cities. Nothing is fetched until someone opens SoCal
 // or zooms into that area. Baked by tools/cali/socal-ground/ from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If a file fails to load, the statewide ground simply stays.
 import * as T from './vendor/three.module.js';
 
 const DIR = './ground-socal/';
-const V = '?v=pass15-dec22';
-const BOX = { x0: (-119.35 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), x1: (-116.55 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), z0: (37.2 - 34.70) * 110.57, z1: (37.2 - 32.33) * 110.57 };
-const FEATHER = 0.075, RELIEF = 0.62;
+const V = '?v=pass16-dec22';
+const X = (lon) => (lon + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), Z = (lat) => (37.2 - lat) * 110.57;
+const BOX = { x0: X(-120.15), x1: X(-115.25), z0: Z(35.65), z1: Z(32.33) }, CORE = { x0: X(-119.35), x1: X(-116.55), z0: Z(34.70), z1: Z(32.33) };
+// the Mexican border: a point on it and its northward direction, set a hair inside the line so the cut is always on painted ground
+const LINE = (() => { const ax = X(-117.1236), az = Z(32.5343), bx = X(-114.7196), bz = Z(32.7187), l = Math.hypot(bx - ax, bz - az); return new T.Vector4(ax, az - 0.3, (bz - az) / l, -(bx - ax) / l); })();
+const FEATHER = 0.05, RELIEF = 0.62;
 const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
 const inside = (x, z) => {
   const u = (x - BOX.x0) / (BOX.x1 - BOX.x0), v = (z - BOX.z0) / (BOX.z1 - BOX.z0);
@@ -21,18 +25,19 @@ const breath = () => new Promise((r) => setTimeout(r, 0));
 
 // baseElev: the page's heights without this sheet. dusk: the shared night value. onReady runs once the sheet is showing.
 export function createSocalGround({ scene, baseElev, elevScale, land, frame, isPhone, maxAnisotropy, dusk, warm, onDirty, onReady }) {
-  const on = { value: 0 }, near = { value: 0 }, box = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
+  const on = { value: 0 }, near = { value: 0 }, sea = { value: 0 }, box = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
   const uFar = { value: 0 };
   let at = null, sheet = null, asked = false, night = 0, nightAsked = false;
   const size = isPhone ? '-phone' : '';
 
   // Cuts the sheet's solid middle out of the old ground, and (onlyNear) out of the drawn highways once zoomed in.
   // Chains after any clip already on the material, so both sheets can have their own hole.
+  // onlyNear 'sea': the old sea steps aside only while this sheet's own sea is fully opaque.
   function patch(mat, edge = 0.97, onlyNear = false, sink = 1) {
     const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey?.bind(mat);
     mat.onBeforeCompile = (s, r) => {
       prev?.call(mat, s, r);
-      s.uniforms.uLaOn = onlyNear ? near : on; s.uniforms.uLaBox = box; s.uniforms.uLaUp = on;
+      s.uniforms.uLaOn = onlyNear === 'sea' ? sea : onlyNear ? near : on; s.uniforms.uLaBox = box; s.uniforms.uLaUp = on;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLaXz; uniform float uLaUp; uniform vec4 uLaBox;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
 if (uLaUp > 0.5) { vec2 g = ((modelMatrix * vec4(transformed, 1.0)).xz - uLaBox.xy) * uLaBox.zw; vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); float f = e.x * e.y, c = transformed.y;
@@ -91,7 +96,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   async function build() {
     const tall = towers().catch(() => null);
     const m = await fetch(`${DIR}meta.json${V}`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
-    const [{ h, hw, hh }, map] = await Promise.all([heights(m), load(`day${size}`)]);
+    const [{ h, hw, hh }, map, core] = await Promise.all([heights(m), load(`wide-day${size}`), load(`day${size}`)]);
     const read = (x, z) => {
       const fx = Math.max(0, Math.min(hw - 1.001, (x - BOX.x0) / (BOX.x1 - BOX.x0) * (hw - 1)));
       const fz = Math.max(0, Math.min(hh - 1.001, (z - BOX.z0) / (BOX.z1 - BOX.z0) * (hh - 1)));
@@ -112,7 +117,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     const ntex = new T.DataTexture(nrm, hw, hh);
     ntex.magFilter = T.LinearFilter; ntex.minFilter = T.LinearMipmapLinearFilter; ntex.generateMipmaps = true; ntex.needsUpdate = true;
 
-    const nx = isPhone ? 300 : 600, nz = Math.round(nx * (BOX.z1 - BOX.z0) / (BOX.x1 - BOX.x0)), nV = (nx + 1) * (nz + 1);
+    const nx = isPhone ? 420 : 840, nz = Math.round(nx * (BOX.z1 - BOX.z0) / (BOX.x1 - BOX.x0)), nV = (nx + 1) * (nz + 1);
     const pos = new Float32Array(nV * 3), uv = new Float32Array(nV * 2), nor = new Float32Array(nV * 3), idx = new Uint32Array(nx * nz * 6);
     for (let j = 0, k = 0, q = 0; j <= nz; j++) {
       for (let i = 0; i <= nx; i++, k++) {
@@ -129,15 +134,20 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setIndex(new T.BufferAttribute(idx, 1));
     const mat = new T.MeshStandardMaterial({ map, roughness: 0.93, metalness: 0, transparent: true, normalMap: ntex, normalMapType: T.ObjectSpaceNormalMap,
       emissive: new T.Color('#ffffff'), emissiveIntensity: 0 });
-    const uLand = { value: land }, uFrame = { value: new T.Vector4(frame.x, frame.z, 1 / frame.texW, 1 / frame.texH) }, uLod = { value: isPhone ? 6.5 : 7.5 };
+    const uLand = { value: land }, uFrame = { value: new T.Vector4(frame.x, frame.z, 1 / frame.texW, 1 / frame.texH) }, uLod = { value: isPhone ? 5.5 : 6.5 };
+    const none = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); none.needsUpdate = true;
+    const uCore = { value: core }, uWideN = { value: none }, uCoreN = { value: none }, uLine = { value: LINE };
+    const uCBox = { value: new T.Vector4(CORE.x0, CORE.z0, 1 / (CORE.x1 - CORE.x0), 1 / (CORE.z1 - CORE.z0)) };
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uDusk: dusk, uFar, uLand, uFrame, uLod });
+      Object.assign(s.uniforms, { uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;').replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // alpha is a key: land 1, open sea two thirds, across the border 0. How far out the sea is shows in its own blue.
       // In the wide views the sheet takes the statewide picture's broad colour, so it never reads as a pasted square.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk; uniform sampler2D uLand; uniform vec4 uFrame;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW; vec2 laUv;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(texture2D(uWideN, vMapUv).rgb, texture2D(uCoreN, laUv).rgb, laW);')
         .replace('#include <map_fragment>', `
-{ vec4 px = texture2D(map, vMapUv);
+{ laUv = (vWxz - uCBox.xy) * uCBox.zw; vec2 ce = smoothstep(0.0, 0.07, vec2(min(laUv.x, 1.0 - laUv.x), laUv.y)); laW = ce.x * ce.y;
+  vec4 px = mix(texture2D(map, vMapUv), texture2D(uCore, laUv), laW);
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
   float wet = 1.0 - smoothstep(0.70, 0.95, px.a), here = smoothstep(0.25, 0.45, px.a);
   float sea = wet * (1.0 - smoothstep(0.036, 0.110, px.r));
@@ -150,16 +160,21 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   px.rgb *= mix(vec3(1.0), k, blend * dry);
   float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b);
   px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk * (1.0 - uFar));
-  float rim = e.x * e.y; rim = mix(rim, smoothstep(0.0, 0.30, vMapUv.x) * smoothstep(0.0, 0.085, 1.0 - vMapUv.y), wet);
+  float rim = e.x * e.y; rim = mix(rim, smoothstep(0.0, 0.05, vMapUv.x) * smoothstep(0.0, 0.085, 1.0 - vMapUv.y), wet);
+  // one clean cut along the border, with the last few kilometres of land going quietly darker toward it
+  float bd = dot(vWxz - uLine.xy, uLine.zw), land = max(1.0 - wet, step(${X(-117.115).toFixed(2)}, vWxz.x));
+  px.rgb *= mix(1.0, mix(0.72, 1.0, smoothstep(0.0, 5.0, bd)), land * smoothstep(${X(-117.6).toFixed(1)}, ${X(-117.2).toFixed(1)}, vWxz.x));
+  here *= mix(1.0, clamp(bd / max(fwidth(bd) * 1.5, 1e-4), 0.0, 1.0), land * step(${X(-117.2).toFixed(1)}, vWxz.x));
+  rim *= mix(1.0, smoothstep(-14.0, -0.5, bd), wet * smoothstep(${X(-117.35).toFixed(1)}, ${X(-117.16).toFixed(1)}, vWxz.x));      // off Tijuana the sea hands over to the wide sea floor
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= rim * here * (1.0 - sea * uFar); }`);
     };
-    mat.customProgramCacheKey = () => 'groundsocal1';
+    mat.customProgramCacheKey = () => 'groundsocal2';
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
-    await warm?.(mesh, [map, ntex]);
+    await warm?.(mesh, [map, ntex, core]);
     const tw = await tall; await breath();
     scene.add(mesh); mesh.visible = true;
-    sheet = { mesh, mat }; at = read; on.value = 1;
+    sheet = { mesh, mat, uWideN, uCoreN, lit: false }; at = read; on.value = 1;
     setNight(night);
     onReady?.(tw); onDirty?.();
   }
@@ -168,13 +183,13 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   function light() {
     if (!sheet) return;
     sheet.mat.color.copy(dayTint).lerp(tmp.copy(nightTint).lerp(wideNight, uFar.value), night);
-    sheet.mat.emissiveIntensity = sheet.mat.emissiveMap ? night * (0.95 + 1.3 * uFar.value) : 0;
+    sheet.mat.emissiveIntensity = sheet.lit ? night * (0.95 + 1.3 * uFar.value) : 0;
   }
   function setNight(n) {
     night = n; light();
     if (n > 0.02 && sheet && !nightAsked) {
       nightAsked = true;
-      load(`night${size}`).then((t) => { sheet.mat.emissiveMap = t; sheet.mat.needsUpdate = true; light(); onDirty?.(); }).catch(() => {});
+      Promise.all([load(`wide-night${size}`), load(`night${size}`)]).then(([a, b]) => { sheet.uWideN.value = a; sheet.uCoreN.value = b; sheet.lit = true; light(); onDirty?.(); }).catch(() => {});
     }
   }
   function ask() {
@@ -185,7 +200,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     if (!asked && (preset === 'socal' || (zoom > 3.6 && inside(x, z) > 0.02))) ask();
     if (!sheet) return;
     uFar.value = 1 - ease((zoom - 1.5) / 2.3);
-    near.value = zoom > 2.8 ? 1 : 0;
+    near.value = zoom > 2.8 ? 1 : 0; sea.value = uFar.value < 0.01 ? 1 : 0;
     light();
   }
   return {

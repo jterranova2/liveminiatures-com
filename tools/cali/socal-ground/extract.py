@@ -1,10 +1,10 @@
 """Pull the streets, water, parks and tall buildings the Southern California sheet needs out of a Geofabrik
    OpenStreetMap extract (ODbL), with nothing but numpy. Used because the live Overpass servers were full.
-   python extract.py <cache>      reads <cache>/socal/*.osm.pbf, writes <cache>/socal/osm-<S>.npz (kept if there)"""
+   python extract.py <cache>      reads <cache>/socal/*.osm.pbf, writes <cache>/socal/osm-wide.npz (kept if there)"""
 import sys, os, glob, struct, zlib, math, time
 import numpy as np
 from multiprocessing import Pool
-S, N, W, E = 32.32, 34.72, -119.37, -116.53
+S, N, W, E = 32.28, 35.70, -120.20, -115.20
 HW = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary'}; MIN = {'residential', 'unclassified', 'living_street'}
 
 def fields(b, p=0, e=None):
@@ -87,8 +87,8 @@ def scan(j):                                     # ways and water relations of o
             if k == 3:
                 typ |= 2; d = dict(fields(v)); tk = small(d.get(2, b''))
                 wid = d[1]; refs = d.get(8, b'')
-                if ks.isdisjoint(tk): ways.append((wid, None, refs)) if len(refs) > 1200 else None; continue
-                tv = small(d[3]); K = kind({st[a].decode(): st[b].decode('utf-8', 'ignore') for a, b in zip(tk, tv)}); ways.append((wid, K, refs)) if K or len(refs) > 300 else None
+                if ks.isdisjoint(tk): ways.append((wid, None, refs)) if len(refs) > 60 else None; continue
+                tv = small(d[3]); K = kind({st[a].decode(): st[b].decode('utf-8', 'ignore') for a, b in zip(tk, tv)}); ways.append((wid, K, refs)) if K or len(refs) > 90 else None
             if k == 4:
                 typ |= 4; d = dict(fields(v)); t = {st[a].decode(): st[b].decode('utf-8', 'ignore') for a, b in zip(small(d.get(2, b'')), small(d.get(3, b'')))}; K = kind(t)
                 if K in ('water', 'park', 'golf', 'salt'):
@@ -105,7 +105,7 @@ def nodes(j):
             if ok.any(): out.append((q[ok], (m[20] + m[17] * np.cumsum(packed(d[9]))[ok]) * 1e-9, (m[19] + m[17] * np.cumsum(packed(d[8]))[ok]) * 1e-9))
     return out
 if __name__ == '__main__':
-    c = sys.argv[1] + '/socal'; src = sorted(glob.glob(c + '/*.osm.pbf'))[-1]; dst = c + '/osm.npz'; t0 = time.time()
+    c = sys.argv[1] + '/socal'; src = sorted(glob.glob(c + '/*.osm.pbf'))[-1]; dst = c + '/osm-wide.npz'; t0 = time.time()
     if os.path.exists(dst): sys.exit('already there: ' + dst)
     js = blobs(src); print(len(js), 'blocks', flush=True); ways, rels, dense = {}, [], []
     with Pool(5) as P:
@@ -131,7 +131,7 @@ if __name__ == '__main__':
                 seg.pop(n_)
             if r[0] == r[-1] and len(r) > 3: L.append((K, r))
     print('member ways not kept', miss, flush=True)
-    ids = np.unique(np.concatenate([r for _, r in L])); tmp = c + '/need-nodes.npy'; np.save(tmp, ids); lon = np.full(len(ids), np.nan); lat = lon.copy()
+    ids = np.unique(np.concatenate([r for _, r in L])); tmp = c + '/need-nodes-wide.npy'; np.save(tmp, ids); lon = np.full(len(ids), np.nan); lat = lon.copy()
     with Pool(5, init, (tmp,)) as P:
         for o in P.imap_unordered(nodes, dense, 4):
             for q, x, y in o: lon[q] = x; lat[q] = y

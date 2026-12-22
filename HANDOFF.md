@@ -1,3 +1,13 @@
+## California round 16 (Dec 22): Southern California second pass, no more black surrounds
+
+- Build `pass16-dec22`, owner: the California Mini session.
+- **Second sheet:** a lighter one (`cali/ground-socal/wide-*`) runs from Santa Cruz Island to the Salton Sea and north to Bakersfield, so no join shows in either SoCal opening view.
+- **Surroundings:** `cali/surround.js` is now on for SoCal and Central Valley too: Baja, Nevada and the real sea floor replace the black.
+- **Cities:** calmer, warmer town paint. Real towers (OpenStreetMap positions) are drawn larger from far off and shrink as you zoom in; heights are exaggerated for the view.
+- **Download on a SoCal visit:** 3.03 MB desktop and 0.88 MB phone by day, 0.82 and 0.19 MB more at night.
+- **Rebuild:** `tools/cali/socal-ground/` (`fetch.py`, `extract.py`, `bake.py`); needs `osm-wide.npz` and `cover-wide-*.npy` in `review/cali-ground-cache/socal`. The shipped pictures come straight from `bake.py`.
+- **Still weak:** skylines are small and the San Diego pin partly covers its towers; Baja is soft; desert towns are dim at night.
+
 ## California round 15 (Dec 22): the Pacific and the land next door, bright night towns
 
 - **Live.** Build `pass15-dec22`, owner: the California Mini session. Covers Statewide and NorCal.
@@ -18,7 +28,6 @@
 - **Bay town paint:** suburbs are even warm stone with broad soft green instead of grey speckle, and roads read clearly (`cali/ground/day.webp`, `day-phone.webp`; rebuild with `tools/cali/norcal-ground/bake.py`). Night, height and position files are unchanged. The day picture is slightly smaller than before.
 - **Checks:** `visual-check.cjs` passed on this build; compared by eye with round 13, not scored again against Newark.
 - **Still weak:** town green is subtle, so suburbs look calm but a little plain; soft ground south of Monterey and a slight crease near Pacheco Pass when panning there.
-- **In progress on its own branch:** second Southern California pass (`cali/round-12-socal`).
 
 ## California round 13 (Dec 22): Los Angeles to San Diego in detail
 
@@ -26,7 +35,7 @@
 - **Ground:** `cali/ground-socal.js` drapes a painted sheet from Ventura to the Mexican border (`cali/ground-socal/`), with every street, real land cover, San Diego Bay's real shape and street lights at night. It loads only for the SoCal view or a zoom into that area: 1.95 MB desktop (0.57 more at night), 0.57 MB phone (0.14 more). It has its own heights and its own clip of the statewide ground and highways.
 - **Buildings:** about 4,000 real tall buildings (OpenStreetMap positions, heights exaggerated for the view) replace the made-up LA and San Diego blocks in `cali/statewide-cities.js`.
 - **Framing:** new SoCal opening views at both widths (`cali/model.js` presets).
-- **Rebuild:** `tools/cali/socal-ground/` (`fetch.py`, `extract.py`, `bake.py`, `rekey.py`). The shipped pictures are an earlier bake with the sea mask repaired by `rekey.py`; the final `bake.py` has not been run end to end, so compare before replacing them. The source extract is in `review/cali-ground-cache/socal` in Justin's main checkout (not in git).
+- **Rebuild:** see round 16.
 - **Join:** the statewide relief is drawn taller than the sheet's, so `ground-socal.js` eases it down across the join (`settled`, `drop`), and highways narrow and warm into the painted roads.
 - **Score against Newark:** 7/8 at 390, **6/8 at 1440** (one short of the bar: terrain 1 of 2, light 1 of 2). No hard failure, no region worse than round 12. Published as an improvement to an already public map (Justin's rule, Dec 10). Next here: extend the sheet east past Palm Springs, soften the Mexico border cut, even out the sea near San Nicolas and Oxnard, give Los Angeles a visible skyline.
 - **Still weak:** softer ground past the sheet's east and north edges (Palm Springs, Mojave); streets blur when zoomed far into LA; towers barely show from the opening view; a black wedge where Mexico starts.

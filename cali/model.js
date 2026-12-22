@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass15-dec22';
-import { createSurround, wideLook, townGlow, loadTowns } from './surround.js?v=pass15-dec22';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass15-dec22';
-import { createSocalGround } from './ground-socal.js?v=pass15-dec22';
+import { createBayDetailController } from './bay-detail.js?v=pass16-dec22';
+import { createSurround, wideLook, townGlow, loadTowns } from './surround.js?v=pass16-dec22';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass16-dec22';
+import { createSocalGround } from './ground-socal.js?v=pass16-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass15-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass16-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -663,11 +663,11 @@ try {
   controls.listenToKeyEvents(canvas);
 
   const [res, land, ground, stateLine] = await Promise.all([
-    fetch('./height-dec22b.bin?v=pass15-dec22'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass15-dec22'),
+    fetch('./height-dec22b.bin?v=pass16-dec22'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass16-dec22'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
-    fetch('./state-line.json?v=pass15-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('./state-line.json?v=pass16-dec22').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -717,10 +717,11 @@ try {
     maxAnisotropy: Math.min(renderer.capabilities.getMaxAnisotropy(), 8), onDirty: () => { dirty = true; },
     warm: async (mesh, maps) => {
       mesh.visible = true; await renderer.compileAsync(mesh, camera, scene); mesh.visible = false;
-      for (const t of maps) { await new Promise((q) => setTimeout(q, 0)); renderer.initTexture(t); }
+      for (const t of maps) { await new Promise((q) => { requestAnimationFrame(() => setTimeout(q, 0)); setTimeout(q, 80); }); renderer.initTexture(t); }
     },
     onReady: (towers) => {
-      statewideCities?.settle(norcalElev, sampleElev, socalGround.inside, towers);
+      const fresh = statewideCities?.settle(norcalElev, sampleElev, socalGround.inside, towers) || [];
+      Promise.all(fresh.map((m) => renderer.compileAsync(m, camera, scene))).catch(() => {}).then(() => { for (const m of fresh) m.visible = true; dirty = true; });
       for (const pin of [...pinItems, ...shieldItems]) {
         if (socalGround.inside(pin.pos.x, pin.pos.z) <= 0) continue;
         pin.pos.y += sampleElev(pin.pos.x, pin.pos.z) - norcalElev(pin.pos.x, pin.pos.z); pin.ground = null;
@@ -1120,7 +1121,7 @@ try {
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
     loadTowns(() => { dirty = true; });
-    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass15-dec22').then((t) => {
+    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass16-dec22').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();
@@ -1160,6 +1161,7 @@ try {
       metalness: 0.0,
       side: T.DoubleSide,
     });
+    socalGround.patch(skirtMat, 0);
     scene.add(new T.Mesh(skirtGeo, skirtMat));
   }
 
@@ -1293,6 +1295,7 @@ try {
   scene.add(oceanPlane);
   // the real sea floor and the land next door, in the two widest views only
   const surround = createSurround({ scene, dusk: windowNight, oceanMat, isPhone: IS_NARROW, instant: () => reducedMotion.matches, onDirty: () => { dirty = true; } });
+  socalGround.patch(oceanMat, 0.97, 'sea');
 
   // --- Statewide Night City Glow (subtle warm metropolitan illumination after dark; hidden by day) ---
   const nightCityGroup = new T.Group();
