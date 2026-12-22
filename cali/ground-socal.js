@@ -6,7 +6,7 @@
 import * as T from './vendor/three.module.js';
 
 const DIR = './ground-socal/';
-const V = '?v=pass16-dec22';
+const V = '?v=pass18-dec22';
 const X = (lon) => (lon + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), Z = (lat) => (37.2 - lat) * 110.57;
 const BOX = { x0: X(-120.15), x1: X(-115.25), z0: Z(35.65), z1: Z(32.33) }, CORE = { x0: X(-119.35), x1: X(-116.55), z0: Z(34.70), z1: Z(32.33) };
 // the Mexican border: a point on it and its northward direction, set a hair inside the line so the cut is always on painted ground
@@ -158,7 +158,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   float blend = max(uFar * 0.8, 0.85 * (1.0 - smoothstep(0.3, 1.0, e.x * e.y)));       // and toward its own rim at any distance
   px.rgb = mix(px.rgb, textureLod(map, vMapUv, uLod - 2.6).rgb, uFar * 0.7 * dry);
   px.rgb *= mix(vec3(1.0), k, blend * dry);
-  float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b);
+  float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b) * (1.0 - 0.5 * smoothstep(0.55, 0.66, px.b));      // the white dry lakes keep some moonlight
   px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk * (1.0 - uFar));
   float rim = e.x * e.y; rim = mix(rim, smoothstep(0.0, 0.05, vMapUv.x) * smoothstep(0.0, 0.085, 1.0 - vMapUv.y), wet);
   // one clean cut along the border, with the last few kilometres of land going quietly darker toward it

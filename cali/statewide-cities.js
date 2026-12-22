@@ -136,14 +136,14 @@ export function createStatewideCitiesController({
     return latLonToWorld(lat, lon);
   }
 
-  let sacGroundMat = null, towerMat = null;
+  let sacGroundMat = null; const towerMats = [];
   const mTruss = new T.MeshStandardMaterial({ color: '#a3a9ad', roughness: 0.8, metalness: 0.1, emissive: '#8d8272', emissiveIntensity: 0 });
   // the Capitol is floodlit after dark, so it leads the skyline by night as it does by day
   const capitolMat = new T.MeshStandardMaterial({ color: '#f3efe6', roughness: 0.86, metalness: 0.02, emissive: '#ffe6bd', emissiveIntensity: 0 });
   function applyNight(n) {
     currentNight = n;
     capitolMat.emissiveIntensity = n * 0.26; mTruss.emissiveIntensity = n * 0.3;
-    if (towerMat) { towerMat.emissive.set('#d99a58'); towerMat.emissiveIntensity = n * 0.12; }
+    for (const m of towerMats) { m.emissive.set('#d99a58'); m.emissiveIntensity = n * 0.12; }
     if (sacGroundMat) sacGroundMat.emissiveIntensity = n * 0.14;
     for (const mat of buildingMats) {
       mat.emissive.set('#6a5c50');
@@ -1897,7 +1897,7 @@ export function createStatewideCitiesController({
       && (activePreset === 'sacramento' || (zoom >= 4.8 && distToSacKm < 45));
     const wantGroupVisible = wantStateVisible || wantSacVisible;
 
-    let changed = towerMat ? growFor(zoom) : false;
+    let changed = towerMats.length ? growFor(zoom) : false;
     if (statewideGroup.visible !== wantStateVisible) {
       statewideGroup.visible = wantStateVisible;
       changed = true;
@@ -1927,14 +1927,22 @@ export function createStatewideCitiesController({
   // real tall buildings of the area (towers: OpenStreetMap footprint boxes and heights, drawn taller than life).
   const CORES = [[34.0512, -118.2550, 1.6], [34.0575, -118.4163, 0.9], [33.7675, -118.1915, 0.9], [32.7135, -117.1650, 1.4], [34.1184, -118.3004, 0.3], [34.1031, -118.3262, 0.3]]
     .map(([lat, lon, r]) => [...latLonToWorld(lat, lon), r]);
-  const inCore = (x, z, from = 0) => CORES.slice(from).some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
-  // From far off the real tall buildings are drawn larger, so a skyline shows; they come back to size on the way in.
-  const grow = { value: new T.Vector2(1, 1) }, coreHeroes = [];
+  const inCore = (x, z) => CORES.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
+  // From far off each downtown is drawn larger as a whole: its real buildings keep their places and proportions and spread
+  // from a fixed corner (inland of the water), so it reads as one skyline. It comes back to size on the way in. The tall
+  // buildings between the downtowns only show from closer.
+  const ANCHOR = [null, null, [33.7640, -118.1915], [32.7100, -117.1720], null, null].map((a, i) => (a ? latLonToWorld(...a) : CORES[i].slice(0, 2)));
+  const coreOf = (x, z) => CORES.slice(0, 4).findIndex(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
+  const grow = { value: new T.Vector2(1, 1) }, skyline = [];
+  let grown = -1, skyGround = null;
   function growFor(zoom) {
-    const t = Math.max(0, Math.min(1, (zoom - 7) / 19)), g = 1 - t * t * (3 - 2 * t), w = 1 + 2.9 * g, h = 1 + 5.4 * g;
-    if (grow.value.x === w) return false;
-    grow.value.set(w, h);
-    for (const { m, s, y, up } of coreHeroes) { m.scale.set(s.x * w, s.y * h, s.z * w); m.position.y = y + up * h; }
+    const ease = (a, b) => { const t = Math.max(0, Math.min(1, (zoom - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const g = 1 - ease(8, 24);
+    grow.value.setScalar(ease(7.5, 11));
+    if (g === grown) return false;
+    grown = g; metrics.skyline = g;
+    const w = 1 + 2.1 * g, h = 1 + 2.5 * g;
+    for (const it of skyline) it.place(w, h);
     return true;
   }
   const growing = (mat, floor) => {
@@ -1942,7 +1950,7 @@ export function createStatewideCitiesController({
     mat.onBeforeCompile = (s, r) => {
       prev.call(mat, s, r); s.uniforms.uGrow = grow;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uGrow;').replace('#include <begin_vertex>', `#include <begin_vertex>
-{ vec2 k = mix(vec2(1.0), uGrow, smoothstep(0.32, 0.62, length(instanceMatrix[1].xyz))); transformed.xz *= k.x; transformed.y = (transformed.y - ${floor}) * k.y + ${floor}; }`);
+transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y + ${floor};`);
     };
     mat.customProgramCacheKey = () => `${key}grow${floor}`;
   };
@@ -1971,7 +1979,11 @@ export function createStatewideCitiesController({
       if (!inCore(x, z)) continue;
       // the landmark towers come down to the scale of the real ones around them
       m.position.y = ground(x, z) + (m.position.y - ground(x, z)) * K; m.scale.multiplyScalar(K); taken.push([x, z]);
-      if (!inCore(x, z, 4)) coreHeroes.push({ m, s: m.scale.clone(), y: ground(x, z), up: m.position.y - ground(x, z) });
+      const at = coreOf(x, z);
+      if (at >= 0) {
+        const s = m.scale.clone(), up = m.position.y - ground(x, z), [ax, az] = ANCHOR[at];
+        skyline.push({ place(kw, kh) { const wx = ax + (x - ax) * kw, wz = az + (z - az) * kw; m.scale.set(s.x * kw, s.y * kh, s.z * kw); m.position.set(wx, (kw === 1 ? ground(x, z) : ground(wx, wz)) + up * kh, wz); } });
+      }
     }
     const fresh = towers ? addTowers(towers, ground, taken) : [];
     onDirty?.();
@@ -1980,21 +1992,38 @@ export function createStatewideCitiesController({
   function addTowers({ x, z, w, d, rot, h }, ground, taken) {
     const keep = [];
     for (let i = 0; i < x.length; i++) if (!taken.some(([tx, tz]) => Math.hypot(tx - x[i], tz - z[i]) < 0.11)) keep.push(i);
-    const mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, metalness: 0.03 });
-    litWindows(mat, 0.045, 0.62, 2.2); growing(mat, '-0.5'); towerMat = mat;
-    const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat, keep.length), o = new T.Object3D(), c = new T.Color(), sink = 0.15, r = makeRng(34118);
-    keep.forEach((i, n) => {
-      const tall = h[i] * 3.4, pal = h[i] > 0.09 ? ['#f0e4cc', '#e3cba6', '#b4c0c4', '#f2ead9', '#d4b08a', '#cdd2ce'] : ['#efe3cb', '#e2d2b4', '#d6c4a4', '#d9ccb4', '#e6dcc8'];
-      o.position.set(x[i], ground(x[i], z[i]) + (tall - sink) * 0.5, z[i]);
-      o.scale.set(Math.min(0.34, Math.max(0.07, w[i] * 1.45)), tall + sink, Math.min(0.34, Math.max(0.07, d[i] * 1.45)));
-      o.rotation.set(0, rot[i], 0); o.updateMatrix(); mesh.setMatrixAt(n, o.matrix); mesh.setColorAt(n, c.set(pal[Math.floor(r() * pal.length)]));
-    });
-    const casts = keep.filter((i) => h[i] > 0.055).map((i) => ({ wx: x[i], wz: z[i], w: Math.min(0.34, Math.max(0.07, w[i] * 1.45)), d: Math.min(0.34, Math.max(0.07, d[i] * 1.45)), h: h[i] * 3.4, rot: rot[i], g: ground(x[i], z[i]) }));
-    const shade = castShadows(T, casts); growing(shade.material, '0.0'); statewideGroup.add(shade);
-    mesh.name = 'socal-towers'; mesh.frustumCulled = false; statewideGroup.add(mesh);
-    metrics.socalTowers = keep.length;
+    skyGround = ground;
+    const o = new T.Object3D(), c = new T.Color(), sink = 0.15, r = makeRng(34118), base = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, metalness: 0.03 });
+    litWindows(base, 0.045, 0.62, 2.2); towerMats.push(base);
+    const far = base.clone(); litWindows(far, 0.045, 0.62, 2.2); growing(far, '-0.5'); towerMats.push(far);
+    const box = (i, lo) => ({ wx: x[i], wz: z[i], w: Math.min(0.34, Math.max(lo, w[i] * 1.45)), d: Math.min(0.34, Math.max(lo, d[i] * 1.45)), h: h[i] * 3.4, rot: rot[i], g: ground(x[i], z[i]) });
+    const made = [];
+    for (const core of [true, false]) {
+      const list = keep.filter((i) => (coreOf(x[i], z[i]) >= 0) === core).map((i) => box(i, core ? 0.10 : 0.07));
+      const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), core ? base : far, list.length), casts = list.filter((q) => q.h > 0.187), shade = castShadows(T, casts);
+      const put = (m, n, q, wx, wz, kw, kh, isShade) => {
+        const g = kw === 1 ? q.g : skyGround(wx, wz), tall = q.h * kh;
+        o.position.set(wx, isShade ? g + 0.03 : g + (tall - sink) * 0.5, wz); o.scale.set(q.w * kw, isShade ? tall : tall + sink, q.d * kw);
+        o.rotation.set(0, q.rot, 0); o.updateMatrix(); m.setMatrixAt(n, o.matrix);
+      };
+      list.forEach((q, n) => {
+        const pal = q.h > 0.31 ? ['#fff2da', '#f2dcb8', '#cfd8d8', '#fff8ea', '#e8c9a4', '#e2e4dc'] : ['#fbf0da', '#f0e0c4', '#e6d6b8', '#e8dcc6', '#f2e8d6'];
+        put(mesh, n, q, q.wx, q.wz, 1, 1, false); mesh.setColorAt(n, c.set(pal[Math.floor(r() * pal.length)]));
+      });
+      if (core) {
+        shade.material.opacity = 0.26;
+        const all = [...list.map((q, n) => [mesh, n, q, false]), ...casts.map((q, n) => [shade, n, q, true])];
+        skyline.push({ place(kw, kh) {
+          for (const [m, n, q, isShade] of all) { const [ax, az] = ANCHOR[coreOf(q.wx, q.wz)]; put(m, n, q, ax + (q.wx - ax) * kw, az + (q.wz - az) * kw, kw, kh, isShade); }
+          mesh.instanceMatrix.needsUpdate = shade.instanceMatrix.needsUpdate = true;
+        } });
+      } else growing(shade.material, '0.0');
+      mesh.name = core ? 'socal-downtowns' : 'socal-towers'; mesh.frustumCulled = false; statewideGroup.add(shade, mesh); made.push(mesh, shade);
+    }
+    metrics.socalTowers = keep.length; grown = -1;
     applyNight(currentNight);
-    mesh.visible = shade.visible = false; return [mesh, shade];
+    for (const m of made) m.visible = false;
+    return made;
   }
 
   // Initialize night state (daytime default)

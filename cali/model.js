@@ -3,9 +3,9 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { createBayDetailController } from './bay-detail.js?v=pass16-dec22';
 import { createSurround, wideLook, townGlow, loadTowns } from './surround.js?v=pass16-dec22';
 import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass16-dec22';
-import { createSocalGround } from './ground-socal.js?v=pass16-dec22';
+import { createSocalGround } from './ground-socal.js?v=pass18-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass16-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass18-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -393,7 +393,7 @@ const REGION_PRESETS = {
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
   socal: IS_NARROW
-    ? { lat: 34.02, lon: -117.62, zoom: 6.2, polar: 0.60, azimuth: 0.30 }
+    ? { lat: 33.72, lon: -117.62, zoom: 8.0, polar: 0.66, azimuth: 0.60 }
     : { lat: 33.64, lon: -117.71, zoom: 6.3, polar: 0.68, azimuth: -0.36 },
 };
 
@@ -3054,6 +3054,7 @@ try {
   const _proj = new T.Vector3();
 
   // names that would sit right on the small thing they name step aside, in screen pixels
+  const SKYLINE_KM = { 'Los Angeles': 4.6, 'San Diego': 6.2 };
   const LABEL_ASIDE = { 'Lake Tahoe': [-42, -15], 'Mount Shasta': [0, -12], 'Salton Sea': [-6, -20], 'Channel Islands': [52, 30] };
 
   function projectLabels() {
@@ -3164,9 +3165,12 @@ try {
       if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.el.hidden=true;continue;}
       // a plain name has a bare dot, so the dot sits exactly on the town and the name runs beside it
       const plain = pin.kind === 'city';
-      const aside = LABEL_ASIDE[pin.name];
+      // where a downtown stands enlarged, its skyline marks the spot and the name steps clear to its right
+      const past = camera.zoom < 4 ? 0 : SKYLINE_KM[pin.name] * (statewideCities?.getMetrics().skyline || 0) || 0;
+      const aside = past ? [past * camera.zoom * h / (camera.top - camera.bottom), 0] : LABEL_ASIDE[pin.name];
+      pin.el.classList.toggle('cal-pin--skyline', past > 0.8);
       if (plain) { pin.el.hidden = false; pin.ground ||= new T.Vector3(pin.pos.x, sampleElev(pin.pos.x, pin.pos.z), pin.pos.z); }
-      if(tryPlace(plain ? pin.ground : pin.pos, pin.el, pin.estW, pin.estH, tight && pin.kind === 'exhibit' ? 3 : 8, 5, false, pin.id === 'sf', plain ? pin.el.offsetWidth * 0.5 - 7 : tight && pin.id === 'sacramento' ? 18 : aside ? aside[0] : 0, aside ? aside[1] : 0)&&pin.kind==='camera')visibleCameras++;
+      if(tryPlace(plain ? pin.ground : pin.pos, pin.el, pin.estW, pin.estH, tight && pin.kind === 'exhibit' ? 3 : 8, 5, false, pin.id === 'sf', plain ? pin.el.offsetWidth * 0.5 - 7 + (past ? aside[0] : 0) : tight && pin.id === 'sacramento' ? 18 : aside ? aside[0] : 0, aside ? aside[1] : 0)&&pin.kind==='camera')visibleCameras++;
     }
 
     alertCameras.draw();
