@@ -6,7 +6,7 @@
 // Projects directly into California's exact WGS84 world space (1 unit = 1 km, latLonToWorld + sampleElev)
 // with zero page reload, zero private grid data, and synchronized astronomical day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows } from './ground.js?v=pass10-dec22';
+import { litWindows, castShadows, sunShift, windowNight } from './ground.js?v=pass10-dec22';
 
 const DEG = Math.PI / 180;
 const BAY_LAT0 = 37.775;
@@ -67,14 +67,47 @@ function makeUrbanPadTexture() {
 // nearly even stone, towers keep their own colour and form, and after dark the downtowns carry a warm window glow.
 // Closer in (uWide falls to 0) every building is simply itself again.
 const wideView = { value: 1 };
+// Wide view only: tall blocks and bridge towers are drawn this much taller, so skylines still stand up from 100 km out.
+const TALL_LIFT = 0.45, BRIDGE_LIFT = 0.55;
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const blockLift = (h) => TALL_LIFT * h * smooth(0.40, 0.80, h + 0.18);
+const lamp = (x, y, z, lift = 0) => Object.assign(new T.Vector3(x, y, z), { lift });
+// Soft shade around tall blocks: a coarse picture of how much tower stands near each place, read a little toward the sun.
+function makeShade([x0, z0], [x1, z1], cell = 0.2) {
+  const nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell), sum = new Float32Array(nx * nz), px = new Uint8Array(nx * nz);
+  const tex = new T.DataTexture(px, nx, nz, T.RedFormat); tex.magFilter = tex.minFilter = T.LinearFilter; tex.unpackAlignment = 1;
+  const add = (x, z, h) => {
+    const ci = (x - x0) / cell - 0.5, cj = (z - z0) / cell - 0.5;
+    for (let j = Math.max(0, Math.ceil(cj - 4)); j <= Math.min(nz - 1, cj + 4); j++) for (let i = Math.max(0, Math.ceil(ci - 4)); i <= Math.min(nx - 1, ci + 4); i++) {
+      sum[j * nx + i] += h * Math.exp(-((i - ci) ** 2 + (j - cj) ** 2) / 4.5);
+    }
+  };
+  const done = () => { for (let k = 0; k < sum.length; k++) px[k] = 255 * (1 - Math.exp(-sum[k] * 0.42)); tex.needsUpdate = true; };
+  return { tex: { value: tex }, box: { value: new T.Vector4(x0, z0, 1 / (nx * cell), 1 / (nz * cell)) }, add, done };
+}
+// Bridge towers and cables rise above their deck in the wide view; the deck itself stays put.
+function liftAbove(mat, deckY, k = BRIDGE_LIFT) {
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.uWide = wideView;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWide;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+mvPosition.xyz += viewMatrix[1].xyz * uWide * ${k.toFixed(2)} * max(0.0, (modelMatrix * vec4(transformed, 1.0)).y - ${deckY.toFixed(2)});
+gl_Position = projectionMatrix * mvPosition;`);
+  };
+  mat.customProgramCacheKey = () => `lift${deckY}${k}`;
+}
 const DOWNTOWNS = [[37.7915, -122.4000, 1.5, 1.0], [37.8055, -122.2705, 1.25, 1.0], [37.3352, -121.8895, 1.25, 0.9], [37.8705, -122.2665, 0.8, 0.5]];
-function calmFromAfar(mat, downtowns) {
+function calmFromAfar(mat, downtowns, shade) {
   const lit = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (s, r) => {
     lit?.call(mat, s, r);
-    s.uniforms.uWide = wideView; s.uniforms.uDown = { value: downtowns };
+    s.uniforms.uWide = wideView; s.uniforms.uDown = { value: downtowns }; s.uniforms.uShade = shade.tex; s.uniforms.uShadeBox = shade.box; s.uniforms.uSun = sunShift;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-uniform float uWide, uWinN; uniform vec4 uDown[${downtowns.length}]; varying float vLow; varying float vDown;`)
+uniform float uWide, uWinN; uniform vec4 uDown[${downtowns.length}]; varying float vLow; varying float vDown;
+uniform sampler2D uShade; uniform vec4 uShadeBox; uniform vec2 uSun; varying float vShade;
+float hoodHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float hoodNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hoodHash(i), hoodHash(i + vec2(1.0, 0.0)), f.x), mix(hoodHash(i + vec2(0.0, 1.0)), hoodHash(i + vec2(1.0, 1.0)), f.x), f.y); }`)
       .replace('#include <color_vertex>', `#include <color_vertex>
 vLow = 0.0; vDown = 0.0;
 vec4 calmAt = vec4(position, 1.0);
@@ -87,21 +120,36 @@ for (int i = 0; i < ${downtowns.length}; i++) { vec2 q = (calmAt.xz - uDown[i].x
 vLow = uWide * (1.0 - smoothstep(0.36, 0.50, length(instanceMatrix[1].xyz))) * (1.0 - 0.85 * smoothstep(0.25, 0.7, vDown) * smoothstep(0.30, 0.38, length(instanceMatrix[1].xyz)));
 #endif
 #ifdef USE_INSTANCING_COLOR
-vColor.rgb = mix(vColor.rgb, vec3(0.62, 0.50, 0.36) * (0.86 + 0.28 * fract(instanceMatrix[3].x * 7.31)), 0.62 * vLow);
-#endif`)
+{ // one roof tone per neighbourhood, drifting over a kilometre or two, with only a breath of difference between neighbours
+  vec2 at = instanceMatrix[3].xz; float hood = 0.62 * hoodNoise(at * vec2(0.55, 0.62) + 3.7) + 0.38 * hoodNoise(at.yx * 1.35);
+  vec3 roof = mix(vec3(0.44, 0.33, 0.235), vec3(0.67, 0.58, 0.44), smoothstep(0.22, 0.78, hood)) * (0.96 + 0.08 * fract(at.x * 7.31));
+  vColor.rgb = mix(vColor.rgb, roof, 0.88 * vLow);
+  // blocks of a skyline share a pale stone from afar, so a downtown reads as one cluster and not as salt and pepper
+  vColor.rgb = mix(vColor.rgb, vec3(0.72, 0.64, 0.52), 0.58 * uWide * (1.0 - vLow)); }
+#endif
+vShade = uWide * (1.0 - uWinN) * texture2D(uShade, (calmAt.xz - uSun * 0.35 - uShadeBox.xy) * uShadeBox.zw).r;`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-objectNormal = normalize(mix(objectNormal, vec3(0.0, 1.0, 0.0), 0.50 * vLow));`)
+objectNormal = normalize(mix(objectNormal, vec3(0.0, 1.0, 0.0), 0.82 * vLow));`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
-transformed.xz *= 1.0 + 0.04 * vLow + 0.22 * uWide * (1.0 - vLow);
-#endif`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWide; varying float vLow; varying float vDown;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.55, 0.47), uWinN * vLow);')
+transformed.xz *= 1.0 + 0.04 * vLow + (0.38 - 0.16 * uWinN) * uWide * (1.0 - vLow);
+#endif`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+{ vec4 tw = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  tw = instanceMatrix * tw; float tall = length(instanceMatrix[1].xyz), foot = instanceMatrix[3].y - 0.5 * tall + 0.18, grow = smoothstep(0.40, 0.80, tall);
+#else
+  float foot = 0.10, grow = smoothstep(0.06, 0.20, vDown);
+#endif
+  mvPosition.xyz += viewMatrix[1].xyz * uWide * ${TALL_LIFT.toFixed(2)} * grow * max(0.0, (modelMatrix * tw).y - foot);
+  gl_Position = projectionMatrix * mvPosition; }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWide; varying float vLow; varying float vDown; varying float vShade;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.55, 0.47), uWinN * vLow);\ndiffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.55, 0.64), vShade * vLow);')
       .replace('#include <lights_physical_fragment>', `{ float wall = 1.0 - smoothstep(0.4, 0.6, abs(vWinN3.y)), side = vWinN3.x + vWinN3.z * 0.6 > 0.0 ? 1.0 : 0.34;
   totalEmissiveRadiance += uWinN * uWide * (vec3(0.050, 0.034, 0.016) * vLow + vec3(1.0, 0.64, 0.30) * vDown * mix(0.03, 0.38 * side, wall)); }
 #include <lights_physical_fragment>`);
   };
-  mat.customProgramCacheKey = () => `${key}calm1`;
+  mat.customProgramCacheKey = () => `${key}calm3`;
 }
 
 export function createBayDetailController({
@@ -136,11 +184,12 @@ export function createBayDetailController({
     assetsLoaded: [],
   };
 
+  const shade = makeShade(latLonToWorld(38.25, -122.75), latLonToWorld(37.15, -121.65));
   const nightAddMats = [];
   const buildingMats = [];
   const downtowns = DOWNTOWNS.map(([lat, lon, km, k]) => new T.Vector4(...latLonToWorld(lat, lon), km, k));
   const pushMat = buildingMats.push;
-  buildingMats.push = (...mats) => { mats.forEach((q) => { litWindows(q, 0.055, 0.42); calmFromAfar(q, downtowns); }); return pushMat.apply(buildingMats, mats); };
+  buildingMats.push = (...mats) => { mats.forEach((q) => { litWindows(q, 0.055, 0.42); calmFromAfar(q, downtowns, shade); }); return pushMat.apply(buildingMats, mats); };
   const streetMats = [];
   let bayWaterMat = null;
 
@@ -503,6 +552,37 @@ export function createBayDetailController({
       return false;
     };
 
+    // Shadows of the tall blocks, following the map's sun. In the wide view they lie on the low roofs, which hide the streets.
+    const addShadows = (list) => {
+      const boxes = list.filter((b) => b.h > 0.42).map((b) => ({ ...b, h: Math.min(b.h, 0.85), g: Math.max(0.05, sampleElev(b.wx, b.wz)) }));
+      for (const b of list) shade.add(b.wx, b.wz, b.h);
+      shade.done();
+      if (!boxes.length) return;
+      const mesh = castShadows(T, boxes), mat = mesh.material, base = mat.onBeforeCompile;
+      mat.opacity = 0.24;
+      mat.onBeforeCompile = (s, r) => {
+        base(s, r); s.uniforms.uWide = wideView;
+        s.vertexShader = s.vertexShader.replace('uniform vec2 uSun;', 'uniform vec2 uSun; uniform float uWide;').replace('wp.y -= up;', 'wp.y += 0.13 * uWide - up;');
+      };
+      mat.customProgramCacheKey = () => 'bayshadow1';
+      group.add(mesh);
+    };
+    const heroBoxes = [];
+    // the same soft shade on the open ground under the East Bay and San Jose downtowns, by day in the wide view
+    if (hasGround) {
+      const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
+        uniforms: { uShade: shade.tex, uShadeBox: shade.box, uSun: sunShift, uWide: wideView, uWinN: windowNight },
+        vertexShader: `uniform vec4 uShadeBox; uniform vec2 uSun; varying vec2 vS; varying vec2 vUv2;
+void main() { vUv2 = uv; vS = (position.xz - uSun * 0.35 - uShadeBox.xy) * uShadeBox.zw; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform sampler2D uShade; uniform float uWide, uWinN; varying vec2 vS; varying vec2 vUv2;
+void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor = vec4(vec3(0.020, 0.030, 0.034), 0.32 * texture2D(uShade, vS).r * e.x * e.y * uWide * (1.0 - uWinN)); }` });
+      for (const [lat, lon, km] of [[37.8060, -122.2690, 5], [37.8703, -122.2660, 3.5], [37.3345, -121.8905, 6]]) {
+        const [cx, cz] = latLonToWorld(lat, lon), geo = new T.PlaneGeometry(km, km, 24, 24).rotateX(-Math.PI / 2).translate(cx, 0, cz), at = geo.attributes.position;
+        for (let i = 0; i < at.count; i++) at.setY(i, Math.max(0.05, sampleElev(at.getX(i), at.getZ(i))) + 0.03);
+        const mesh = new T.Mesh(geo, mat); mesh.renderOrder = 2.6; group.add(mesh);
+      }
+    }
+
     const allBlocks = []; // { wx, wz, w, d, h, rot, tone }
     const rMain = makeRng(20261209);
 
@@ -535,7 +615,7 @@ export function createBayDetailController({
             : (isResidentialBay(bx, by) ? TONES_RESIDENTIAL : TONES_LOW_URBAN);
         allBlocks.push({ wx, wz, w, d, h, rot: ang, tone: pal[Math.floor(rMain() * pal.length)] });
         if (hM >= 26 || rMain() < 0.07) {
-          bayLightPts.push(new T.Vector3(wx, Math.max(0.08, sampleElev(wx, wz)) + h + 0.06, wz));
+          bayLightPts.push(lamp(wx, Math.max(0.08, sampleElev(wx, wz)) + h + 0.06, wz, blockLift(h)));
         }
       }
       // Also include SF tall towers from sf-map.json
@@ -552,7 +632,7 @@ export function createBayDetailController({
         const pal = t.h >= 40 ? TONES_HIGH : TONES_MID;
         allBlocks.push({ wx, wz, w: 0.11, d: 0.10, h, rot: 0.14, tone: pal[Math.floor(rMain() * pal.length)] });
         if (t.h >= 35) {
-          bayLightPts.push(new T.Vector3(wx, Math.max(0.08, sampleElev(wx, wz)) + h + 0.06, wz));
+          bayLightPts.push(lamp(wx, Math.max(0.08, sampleElev(wx, wz)) + h + 0.06, wz, blockLift(h)));
         }
       }
     }
@@ -618,7 +698,7 @@ export function createBayDetailController({
           : (!isInd && isResidentialBay(bx, by) ? TONES_RESIDENTIAL : TONES_LOW_URBAN);
       allBlocks.push({ wx, wz, w, d, h, rot: ang, tone: pal[Math.floor(rStreet() * pal.length)] });
       if (rStreet() < (hubBoost > 0.08 ? 0.16 : 0.055)) {
-        bayLightPts.push(new T.Vector3(wx, Math.max(0.08, sampleElev(wx, wz)) + h + 0.05, wz));
+        bayLightPts.push(lamp(wx, Math.max(0.08, sampleElev(wx, wz)) + h + 0.05, wz, blockLift(h)));
       }
     };
 
@@ -697,6 +777,7 @@ export function createBayDetailController({
     const buildTowns = (blockMat) => {
       const { b, m } = townBuf, n = Math.floor(b.byteLength / 7), dv = new DataView(b), take = isPhone ? 0.42 : 1;
       const LOW = ['#d6ccb6', '#cec2aa', '#c5ab94', '#d1c5ad', '#bdbdae', '#d9d0bb'];
+      const [sjX, sjZ] = latLonToWorld(37.3345, -121.8905);
       let i = 0;
       const place = (list) => {
         const mesh = new T.InstancedMesh(townGeo, blockMat, list.length), o = new T.Object3D(), col = new T.Color();
@@ -711,18 +792,21 @@ export function createBayDetailController({
       const step = () => {
         const list = [], lamps = [], end = Math.min(n, i + 6000);
         for (; i < end; i++) {
-        const h = dv.getUint8(n * 5 + i) / 200, ind = dv.getUint8(n * 6 + i);
-        if (h < 0.16 && rOut() > take) continue;
+        let h = dv.getUint8(n * 5 + i) / 200; const ind = dv.getUint8(n * 6 + i);
         const wx = m.x0 + dv.getUint16(i * 2, true) / 100, wz = m.z0 + dv.getUint16(n * 2 + i * 2, true) / 100;
+        // San Jose's centre steps up toward its towers (heights in the towns are illustrative)
+        const core = Math.exp(-((wx - sjX) ** 2 + (wz - sjZ) ** 2) / 1.3);
+        if (core > 0.12) h += core * (0.06 + 0.85 * rOut() ** 2);
+        if (h < 0.16 && rOut() > take) continue;
         const [bx, by] = calToBayKm(wx, wz);
         if (bx > sx0 && bx < sx1 && by > sy0 && by < sy1) continue;    // San Francisco and Oakland have their own
         if (!clearHero(wx, wz)) continue;
         const pal = h > 0.34 ? TONES_HIGH : h > 0.2 ? TONES_MID : LOW, tall = h > 0.2;
         list.push({ wx, wz, h: tall ? h : h * 0.7, rot: dv.getUint8(n * 4 + i) / 255 * Math.PI, tone: pal[Math.floor(rOut() * pal.length)],
           w: ind ? 0.12 + rOut() * 0.09 : tall ? 0.08 + rOut() * 0.05 : 0.075 + rOut() * 0.055, d: ind ? 0.09 + rOut() * 0.05 : 0.058 + rOut() * 0.04 });
-        if (rOut() < (tall ? 0.45 : h > 0.1 ? 0.10 : 0.06)) lamps.push(new T.Vector3(wx, Math.max(0.05, sampleElev(wx, wz)) + h + 0.04, wz));
+        if (rOut() < (tall ? 0.45 : h > 0.1 ? 0.10 : 0.06)) lamps.push(lamp(wx, Math.max(0.05, sampleElev(wx, wz)) + h + 0.04, wz, blockLift(h)));
         }
-        if (list.length) place(list);
+        if (list.length) { place(list); addShadows(list.filter((b) => b.h > 0.26)); }
         if (lamps.length) addPoints(lamps, 0.058, '#ffb765', 0.50);
         metrics.townBlocks = (metrics.townBlocks || 0) + list.length;
         applyNight(currentNight); onDirty?.();
@@ -734,7 +818,7 @@ export function createBayDetailController({
 
     if (allBlocks.length) {
       const blockMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.84, metalness: 0.04 });
-      buildingMats.push(blockMat); litWindows(blockMat, 0.055, 0.42, 0, 0.44); calmFromAfar(blockMat, downtowns);
+      buildingMats.push(blockMat); litWindows(blockMat, 0.055, 0.42, 0, 0.44); calmFromAfar(blockMat, downtowns, shade);
       if (townBuf && hasGround) buildTowns(blockMat);
       const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), blockMat, allBlocks.length);
       const o = new T.Object3D();
@@ -776,8 +860,8 @@ export function createBayDetailController({
       const m = new T.Mesh(new T.BoxGeometry(w, h + 0.16, d), mat);
       m.position.set(wx, g0 + (h + 0.16) * 0.5, wz);
       m.rotation.y = rot;
-      heroGroup.add(m);
-      if (lit) bayLightPts.push(new T.Vector3(wx, g0 + h + 0.22, wz));
+      heroGroup.add(m); if (h > 0.5) heroBoxes.push({ wx, wz, w, d, h, rot });
+      if (lit) bayLightPts.push(lamp(wx, g0 + h + 0.22, wz, TALL_LIFT * h));
       return { wx, wz, g0 };
     };
     const addHeroCyl = (lat, lon, rTop, rBot, h, segs, mat, rot = 0, lit = true) => {
@@ -786,8 +870,8 @@ export function createBayDetailController({
       const m = new T.Mesh(new T.CylinderGeometry(rTop, rBot, h + 0.16, segs), mat);
       m.position.set(wx, g0 + (h + 0.16) * 0.5, wz);
       m.rotation.y = rot;
-      heroGroup.add(m);
-      if (lit) bayLightPts.push(new T.Vector3(wx, g0 + h + 0.22, wz));
+      heroGroup.add(m); if (h > 0.5) heroBoxes.push({ wx, wz, w: rBot * 1.5, d: rBot * 1.5, h, rot });
+      if (lit) bayLightPts.push(lamp(wx, g0 + h + 0.22, wz, TALL_LIFT * h));
       return { wx, wz, g0 };
     };
 
@@ -814,7 +898,7 @@ export function createBayDetailController({
         toneMapped: false,
       });
       crownGlowMat.visible = false;
-      nightAddMats.push({ mat: crownGlowMat, k: 0.72 });
+      nightAddMats.push({ mat: crownGlowMat, k: 0.72 }); liftAbove(crownGlowMat, 0.10, TALL_LIFT);
       const crownGlow = new T.Mesh(new T.CylinderGeometry(0.118, 0.132, 0.28, 16), crownGlowMat);
       crownGlow.position.set(sfT.wx, sfT.g0 + 2.58 + 0.04, sfT.wz);
       heroGroup.add(crownGlow);
@@ -835,7 +919,7 @@ export function createBayDetailController({
       spire.position.set(tp.wx, tp.g0 + 2.22 + 0.24, tp.wz);
       spire.rotation.y = Math.PI / 4;
       heroGroup.add(spire);
-      bridgeBeacons.push(new T.Vector3(tp.wx, tp.g0 + 2.56, tp.wz));
+      bridgeBeacons.push(lamp(tp.wx, tp.g0 + 2.56, tp.wz, TALL_LIFT * 2.4));
     }
 
     // 555 California: dark granite stepped monolith
@@ -969,7 +1053,7 @@ export function createBayDetailController({
       const tribTop = new T.Mesh(new T.CylinderGeometry(0.015, 0.10, 0.56, 4).rotateY(Math.PI / 4), mCopper);
       tribTop.position.set(trib.wx, trib.g0 + 0.98 + 0.30 + 0.28, trib.wz);
       heroGroup.add(tribTop);
-      bridgeBeacons.push(new T.Vector3(trib.wx, trib.g0 + 1.88, trib.wz));
+      bridgeBeacons.push(lamp(trib.wx, trib.g0 + 1.88, trib.wz, TALL_LIFT * 1.75));
     }
 
     // Twin Federal Towers (Ronald V. Dellums) + elevated connecting skybridge
@@ -1209,6 +1293,7 @@ export function createBayDetailController({
       heroGroup.add(cg);
     }
     group.add(heroGroup);
+    addShadows([...heroBoxes, ...allBlocks.filter((b) => b.h > 0.26)]);
 
     // ---- 6. All 6 Grounded Bay Bridges (exact WGS84 coordinates seated into California terrain)
     const bridges = new T.Group();
@@ -1229,6 +1314,7 @@ export function createBayDetailController({
     // after dark the decks carry lamplight and the structure falls back into shadow
     ownGlow.push([ggMat, 0.30], [ggCableMat, 0.16], ...[deckMat, bbDeckMat, ggDeckMat].map((q) => [q, 0.62, '#e39a4c']),
       ...[pierMat, cableMat, bbPierMat, bbCableMat].map((q) => [q, 0.05, '#c98f58']), ...[towerMat, bbTowerMat].map((q) => [q, 0.17, '#e0a868']));
+    liftAbove(ggMat, 0.24); liftAbove(ggCableMat, 0.27); liftAbove(bbTowerMat, 0.30); liftAbove(bbCableMat, 0.33);
     const pierBase = -0.35;
     const to3 = (ll, y) => { const [wx, wz] = latLonToWorld(ll[0], ll[1]); return new T.Vector3(wx, y, wz); };
     const groundY = (ll) => { const [wx, wz] = latLonToWorld(ll[0], ll[1]); return Math.max(0.08, sampleElev(wx, wz)); };
@@ -1265,7 +1351,7 @@ export function createBayDetailController({
       }
     };
 
-    const addPortal = (at, yaw, deckW, topY, legW = 0.055, mat = towerMat, struts = [0.62, 0.94], xBrace = false) => {
+    const addPortal = (at, yaw, deckW, topY, legW = 0.055, mat = towerMat, struts = [0.62, 0.94], xBrace = false, lift = 0) => {
       const side = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
       const halfSpan = deckW * 0.60;
       const h = topY - pierBase;
@@ -1296,7 +1382,7 @@ export function createBayDetailController({
           }
         }
       }
-      bridgeBeacons.push(new T.Vector3(at.x, topY + 0.05, at.z));
+      bridgeBeacons.push(lamp(at.x, topY + 0.05, at.z, lift * (topY - at.y)));
     };
 
     const addCables = (anchors, yaw, deckW, mat = cableMat, opts = {}) => {
@@ -1343,7 +1429,7 @@ export function createBayDetailController({
       const t1 = to3([37.8141, -122.4778], DY), t2 = to3([37.8256, -122.4793], DY);
       addRibbon([GS0, GS, GN, GN0], 0.24, 0.060, 9, ggDeckMat, ggCableMat);
       const yaw = Math.atan2(GN.x - GS.x, GN.z - GS.z);
-      for (const t of [t1, t2]) addPortal(t, yaw, 0.22, TOP, 0.085, ggMat, [0.45, 0.93]);
+      for (const t of [t1, t2]) addPortal(t, yaw, 0.22, TOP, 0.085, ggMat, [0.45, 0.93], false, BRIDGE_LIFT);
       addCables([GS.clone().setY(DY + 0.03), t1.clone().setY(TOP - 0.02), t2.clone().setY(TOP - 0.02), GN.clone().setY(DY + 0.03)],
         yaw, 0.22, ggCableMat, { radius: 0.008, deckY: DY, midDropFactor: 0.86 });
     }
@@ -1360,7 +1446,7 @@ export function createBayDetailController({
       anch.rotation.y = wYaw;
       bridges.add(anch);
       const [wt1, wt2, wt3, wt4] = [0.13, 0.37, 0.63, 0.87].map((u) => BW.clone().lerp(BY, u));
-      for (const wt of [wt1, wt2, wt3, wt4]) addPortal(wt, wYaw, 0.19, TOP, 0.066, bbTowerMat, [0.40, 0.92]);
+      for (const wt of [wt1, wt2, wt3, wt4]) addPortal(wt, wYaw, 0.19, TOP, 0.066, bbTowerMat, [0.40, 0.92], false, BRIDGE_LIFT);
       const cable = { radius: 0.010, deckY: DY, midDropFactor: 0.80 };
       addCables([BW.clone().setY(DY + 0.03), wt1.clone().setY(TOP - 0.02), wt2.clone().setY(TOP - 0.02), wMid.clone().setY(DY + 0.03)], wYaw, 0.19, bbCableMat, cable);
       addCables([wMid.clone().setY(DY + 0.03), wt3.clone().setY(TOP - 0.02), wt4.clone().setY(TOP - 0.02), BY.clone().setY(DY + 0.03)], wYaw, 0.19, bbCableMat, cable);
@@ -1369,7 +1455,7 @@ export function createBayDetailController({
       const sasShaft = new T.Mesh(new T.CylinderGeometry(0.030, 0.066, sasH, 8), bbTowerMat);
       sasShaft.position.set(sasAt.x, pierBase + sasH * 0.5, sasAt.z);
       bridges.add(sasShaft);
-      bridgeBeacons.push(new T.Vector3(sasAt.x, sasTopY + 0.05, sasAt.z));
+      bridgeBeacons.push(lamp(sasAt.x, sasTopY + 0.05, sasAt.z, BRIDGE_LIFT * (sasTopY - DY)));
       addCables([BY2.clone().lerp(BM, 0.08).setY(DY + 0.03), sasAt.clone().setY(sasTopY - 0.03), BY2.clone().lerp(BM, 0.42).setY(DY + 0.02)], eYaw, 0.19, bbCableMat, { radius: 0.010, deckY: DY });
     }
 
@@ -1429,11 +1515,12 @@ export function createBayDetailController({
       mat.visible = false;
       // lamps shrink as you come closer, so they stay points of light instead of turning into balls
       mat.onBeforeCompile = (s) => {
-        s.uniforms.uLamp = lampScale;
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLamp;').replace('#include <begin_vertex>', 'vec3 transformed = position * uLamp;');
+        s.uniforms.uLamp = lampScale; s.uniforms.uWide = wideView;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLamp, uWide; attribute float lift;').replace('#include <begin_vertex>', 'vec3 transformed = position * uLamp; transformed.y += lift * uWide;');
       };
       nightAddMats.push({ mat, k });
       const mesh = new T.InstancedMesh(new T.SphereGeometry(radius, 6, 4), mat, pts.length);
+      mesh.geometry.setAttribute('lift', new T.InstancedBufferAttribute(Float32Array.from(pts, (p) => p.lift || 0), 1));
       const o = new T.Object3D();
       pts.forEach((p, i) => { o.position.copy(p); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
       mesh.instanceMatrix.needsUpdate = true;
