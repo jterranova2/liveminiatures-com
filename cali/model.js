@@ -660,10 +660,12 @@ try {
   controls.maxPolarAngle = 1.24;
   controls.listenToKeyEvents(canvas);
 
-  const [res, land, ground] = await Promise.all([
+  const [res, land, ground, stateLine] = await Promise.all([
     fetch('./height.bin'),
-    new T.TextureLoader().loadAsync('./land-coast-dec10.webp'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22.webp'),
     loadGroundHeights(FRAME.elevScale),
+    // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
+    fetch('./state-line.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -820,7 +822,28 @@ try {
   const cols = Math.ceil(FRAME.w / stride);
   const rows = Math.ceil(FRAME.h / stride);
   const ids = new Int32Array(cols * rows).fill(-1);
-  const cellKind = new Uint8Array(cols * rows); // 0 = inland empty, 1 = land, 2 = tucked Pacific coastal fringe
+  const cellKind = new Uint8Array(cols * rows); // 0 = inland empty, 1 = land, 2 = tucked Pacific coastal fringe, 3 = just past the inland state line
+
+  // The land runs a little past the state line (heights carried over from the nearest land), so the picture's own
+  // per-pixel cut along the real border decides the edge, not the 1.75 km grid.
+  const reach = Int16Array.from(height);
+  const pastLine = new Uint8Array(totalCells);
+  for (let pass = 0; pass < 2 * stride; pass++) {
+    const add = [];
+    for (let y = 0; y < FRAME.h; y++) for (let x = 0; x < FRAME.w; x++) {
+      const k = y * FRAME.w + x;
+      if (reach[k] !== -32768 || isPacific[k]) continue;
+      let sum = 0, cnt = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= FRAME.w || ny >= FRAME.h) continue;
+        const v = reach[ny * FRAME.w + nx];
+        if (v !== -32768) { sum += v; cnt++; }
+      }
+      if (cnt) add.push(k, Math.round(sum / cnt));
+    }
+    for (let q = 0; q < add.length; q += 2) { reach[add[q]] = add[q + 1]; pastLine[add[q]] = 1; }
+  }
 
   const verts = [];
   const uvs = [];
@@ -858,19 +881,20 @@ try {
     for (let i = 0; i < cols; i++) {
       const gx = Math.min(FRAME.w - 1, i * stride);
       const gz = Math.min(FRAME.h - 1, j * stride);
-      const raw = readCell(gx, gz);
+      const raw = reach[gz * FRAME.w + gx];
       const gridIdx = j * cols + i;
 
       if (raw !== -32768) {
-        cellKind[gridIdx] = 1;
+        const past = pastLine[gz * FRAME.w + gx];
+        cellKind[gridIdx] = past ? 3 : 1;
         const wx = FRAME.x + gx * FRAME.step;
         // Keep below-sea-level basins (Death Valley / Salton Trough) visibly recessed without dipping under the ocean plane (-0.82)
         const wy = Math.max(-0.58, raw * FRAME.elevScale);
         const wz = FRAME.z + gz * FRAME.step;
-        if (wx < minX) minX = wx;
-        if (wx > maxX) maxX = wx;
-        if (wz < minZ) minZ = wz;
-        if (wz > maxZ) maxZ = wz;
+        if (!past && wx < minX) minX = wx;
+        if (!past && wx > maxX) maxX = wx;
+        if (!past && wz < minZ) minZ = wz;
+        if (!past && wz > maxZ) maxZ = wz;
 
         ids[gridIdx] = verts.length / 3;
         verts.push(wx, wy, wz);
@@ -903,7 +927,6 @@ try {
         const forestBand = smoothstep(36.0, 38.6, lat) * smoothstep(260, 720, raw) * (1 - smoothstep(1750, 2450, raw));
 
         // 5. Crisp alpine/inland lake accents (Lake Tahoe & Salton Sea)
-        const isTahoe = lat > 38.92 && lat < 39.26 && lon > -120.17 && lon < -119.92 && raw < 1940;
         const isSalton = lat > 33.08 && lat < 33.54 && lon > -116.08 && lon < -115.56 && raw < -45;
 
         let r = 1.0;
@@ -930,8 +953,7 @@ try {
         g += granite * 0.07 + snow * 0.26 + slope * 0.10;
         b += granite * 0.11 + snow * 0.30 + slope * 0.08;
 
-        if (isTahoe) { r = 0.42; g = 0.72; b = 0.94; }
-        else if (isSalton) { r = 0.46; g = 0.76; b = 0.80; }
+        if (isSalton) { r = 0.46; g = 0.76; b = 0.80; }
 
         colors.push(r, g, b);
         normals.push(nx, ny, nz);
@@ -1032,7 +1054,7 @@ try {
       const C = ids[idx + cols];
       const D = ids[idx + cols + 1];
       if (A >= 0 && B >= 0 && C >= 0 && D >= 0) {
-        if (cellKind[idx] === 1 || cellKind[idx + 1] === 1 || cellKind[idx + cols] === 1 || cellKind[idx + cols + 1] === 1) {
+        if ((cellKind[idx] | cellKind[idx + 1] | cellKind[idx + cols] | cellKind[idx + cols + 1]) & 1) {
           cells.push(A, C, B, B, C, D);
         }
       }
@@ -1049,6 +1071,7 @@ try {
   const terrainMat = new T.MeshStandardMaterial({
     map: land,
     alphaTest: 0.5,
+    alphaToCoverage: true,        // smooths the per-pixel shore and state line
     vertexColors: true,
     roughness: 0.94,
     metalness: 0.01,
@@ -1076,31 +1099,22 @@ try {
   // Clean architectural cut-board terrain skirt ONLY along inland borders (Oregon/Nevada/Arizona/Mexico)
   const skirtVerts = [];
   const skirtBaseY = -1.25;
-  const pushSkirtQuad = (i1, i2) => {
-    const x1 = verts[i1 * 3], y1 = verts[i1 * 3 + 1], z1 = verts[i1 * 3 + 2];
-    const x2 = verts[i2 * 3], y2 = verts[i2 * 3 + 1], z2 = verts[i2 * 3 + 2];
-    skirtVerts.push(
-      x1, y1, z1, x2, y2, z2, x1, skirtBaseY, z1,
-      x2, y2, z2, x2, skirtBaseY, z2, x1, skirtBaseY, z1
-    );
+  const topAt = (wx, wz) => {
+    const gx = (wx - FRAME.x) / FRAME.step, gz = (wz - FRAME.z) / FRAME.step;
+    let low = Infinity;
+    for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const v = reach[Math.min(FRAME.h - 1, Math.max(0, Math.floor(gz) + dz)) * FRAME.w + Math.min(FRAME.w - 1, Math.max(0, Math.floor(gx) + dx))];
+      if (v !== -32768) low = Math.min(low, v);
+    }
+    return low === Infinity ? skirtBaseY : Math.max(-0.58, low * FRAME.elevScale) - 0.05;
   };
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const idx = j * cols + i;
-      if (cellKind[idx] !== 1) continue;
-      const a = ids[idx];
-      if (i + 1 < cols && cellKind[idx + 1] === 1) {
-        const b = ids[idx + 1];
-        const northInland = j === 0 || cellKind[(j - 1) * cols + i] === 0 || cellKind[(j - 1) * cols + i + 1] === 0;
-        const southInland = j === rows - 1 || cellKind[(j + 1) * cols + i] === 0 || cellKind[(j + 1) * cols + i + 1] === 0;
-        if (northInland || southInland) pushSkirtQuad(a, b);
-      }
-      if (j + 1 < rows && cellKind[(j + 1) * cols + i] === 1) {
-        const c = ids[(j + 1) * cols + i];
-        const westInland = i === 0 || cellKind[j * cols + i - 1] === 0 || cellKind[(j + 1) * cols + i - 1] === 0;
-        const eastInland = i === cols - 1 || cellKind[j * cols + i + 1] === 0 || cellKind[(j + 1) * cols + i + 1] === 0;
-        if (westInland || eastInland) pushSkirtQuad(a, c);
-      }
+  for (let q = 0; q + 3 < stateLine.length; q += 2) {
+    const ax = stateLine[q] / 100, az = stateLine[q + 1] / 100, bx = stateLine[q + 2] / 100, bz = stateLine[q + 3] / 100;
+    const cuts = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (FRAME.step * stride)));
+    for (let c = 0; c < cuts; c++) {
+      const x1 = ax + (bx - ax) * c / cuts, z1 = az + (bz - az) * c / cuts, x2 = ax + (bx - ax) * (c + 1) / cuts, z2 = az + (bz - az) * (c + 1) / cuts;
+      const y1 = topAt(x1, z1), y2 = topAt(x2, z2);
+      skirtVerts.push(x1, y1, z1, x2, y2, z2, x1, skirtBaseY, z1, x2, y2, z2, x2, skirtBaseY, z2, x1, skirtBaseY, z1);
     }
   }
   if (skirtVerts.length) {
@@ -1123,7 +1137,6 @@ try {
   const boardD = (maxZ - minZ) + 180;
 
   // a lake is water well inside the state line; the ragged picture edge along Nevada and Arizona is not
-  const lakeTahoe = (wx, wz) => { const [lx, lz] = latLonToWorld(39.09, -120.03); return Math.hypot(wx - lx, wz - lz) < 22; };
   const nearLine = (ix, iz) => {
     for (const [a, b] of [[4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, 3], [3, -3], [-3, -3], [7, 0], [0, 7], [0, -7], [5, 5], [5, -5]]) if (readCell(ix + a, iz + b) === -32768) return true;
     return false;
@@ -1198,8 +1211,8 @@ try {
         const edgeIn = Math.min(px, py, size - 1 - px, size - 1 - py) / size;
         const insideState = height[(tz < 0.5 ? iz0 : iz1) * FRAME.w + (tx < 0.5 ? ix0 : ix1)] !== -32768 && outX === 0 && outZ === 0;
         const latP = 37.2 - wz / 110.57, lonP = -119.4 + wx / 88.67;
-        const nevadaLine = latP > 39 ? lonP > -120.35 : latP > 35.1 && lonP > -120.35 + (39 - latP) * 1.35;
-        const lake = insideState && (!nevadaLine || lakeTahoe(wx, wz)) && (om > 0.3 || !nearLine(ix0, iz0) || lakeTahoe(wx, wz));   // never a blue sliver along the inland state line
+        const nevadaLine = lonP > -115.3 || latP > 39 ? lonP > -120.35 : latP > 35.1 && lonP > -120.35 + (39 - latP) * 1.35;
+        const lake = insideState && !nevadaLine && (om > 0.3 || !nearLine(ix0, iz0));   // never a blue sliver along the inland state line
         // the desert basins lie below sea level but are dry: only the Salton Sea's own bed (about 885 square km, matching the real lake) is water
         const basin = latP < 37.2 && lonP > -117.05;
         const wet = lake && (!basin || (latP > 32.9 && latP < 33.7 && (height[i00] + (height[i10] - height[i00]) * tx) * (1 - tz) + (height[i01] + (height[i11] - height[i01]) * tx) * tz < -66.5));
@@ -1435,6 +1448,16 @@ try {
   const roadsGroup = new T.Group();
   scene.add(roadsGroup);
 
+  // is a point east of the Nevada and Arizona line?
+  const pastEast = (wx, wz) => {
+    let edge = -Infinity;
+    for (let q = 0; q + 3 < stateLine.length; q += 2) {
+      const z1 = stateLine[q + 1] / 100, z2 = stateLine[q + 3] / 100;
+      if (z1 === z2 || (wz - z1) * (wz - z2) > 0) continue;
+      edge = Math.max(edge, (stateLine[q] + (stateLine[q + 2] - stateLine[q]) * (wz - z1) / (z2 - z1)) / 100);
+    }
+    return edge !== -Infinity && wx > edge;
+  };
   function buildRoadTierRibbon(routes, { halfWidth, lift, color, opacity, samplesPerSeg = 6 }) {
     const pos = [];
     const sideAttr = [];
@@ -1464,7 +1487,7 @@ try {
         q.x += Math.max(top, sum / 7);
       });
       // a ribbon stops at the state line: no stretch is drawn past the land onto the black mat
-      const inState = sampled.map((q) => readCell(Math.round((q.x - FRAME.x) / FRAME.step), Math.round((q.z - FRAME.z) / FRAME.step)) !== -32768);
+      const inState = sampled.map((q) => readCell(Math.round((q.x - FRAME.x) / FRAME.step), Math.round((q.z - FRAME.z) / FRAME.step)) !== -32768 && !pastEast(q.x + 0.4, q.z));
 
       for (let i = 0; i < sampled.length; i++) {
         const p = sampled[i];
@@ -2981,6 +3004,9 @@ try {
   // --- Render & Collision-Aware Label / Shield / Microclimate Projection ---
   const _proj = new T.Vector3();
 
+  // names that would sit right on the small thing they name step aside, in screen pixels
+  const LABEL_ASIDE = { 'Lake Tahoe': [-42, -15], 'Mount Shasta': [0, -12], 'Salton Sea': [-6, -20] };
+
   function projectLabels() {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
@@ -2990,10 +3016,10 @@ try {
 
     const placed = [];
 
-    const tryPlace = (pos, el, estW, estH, padX = 8, padY = 5, clampEdgeX = false, seaward = false, nudgeX = 0) => {
+    const tryPlace = (pos, el, estW, estH, padX = 8, padY = 5, clampEdgeX = false, seaward = false, nudgeX = 0, nudgeY = 0) => {
       _proj.copy(pos).project(camera);
       let x = (_proj.x + 1) * w * 0.5 + nudgeX;
-      let y = (1 - _proj.y) * h * 0.5;
+      let y = (1 - _proj.y) * h * 0.5 + nudgeY;
       if (seaward) {                      // beside the city, over the ocean, so the bridge and the bay stay in view
         const half = (el.offsetWidth || estW) * 0.5;
         if (x - half * 2 - 20 > 6) x -= half + 14; else { const want = x - half - 14; x = Math.max(half + 6, want); y += Math.min(26, Math.max(0, x - want) * 0.9) * (camera.zoom < 2.6 ? 1 : -1); }   // stays at the city's own latitude unless there is no sea room
@@ -3089,8 +3115,9 @@ try {
       if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.el.hidden=true;continue;}
       // a plain name has a bare dot, so the dot sits exactly on the town and the name runs beside it
       const plain = pin.kind === 'city';
+      const aside = LABEL_ASIDE[pin.name];
       if (plain) { pin.el.hidden = false; pin.ground ||= new T.Vector3(pin.pos.x, sampleElev(pin.pos.x, pin.pos.z), pin.pos.z); }
-      if(tryPlace(plain ? pin.ground : pin.pos, pin.el, pin.estW, pin.estH, tight && pin.kind === 'exhibit' ? 3 : 8, 5, false, pin.id === 'sf', plain ? pin.el.offsetWidth * 0.5 - 7 : tight && pin.id === 'sacramento' ? 18 : 0)&&pin.kind==='camera')visibleCameras++;
+      if(tryPlace(plain ? pin.ground : pin.pos, pin.el, pin.estW, pin.estH, tight && pin.kind === 'exhibit' ? 3 : 8, 5, false, pin.id === 'sf', plain ? pin.el.offsetWidth * 0.5 - 7 : tight && pin.id === 'sacramento' ? 18 : aside ? aside[0] : 0, aside ? aside[1] : 0)&&pin.kind==='camera')visibleCameras++;
     }
 
     alertCameras.draw();
