@@ -12,6 +12,7 @@
 // Strictly WGS84-grounded onto California's terrain (1 unit = 1 km, latLonToWorld + sampleElev)
 // with synchronized day/night lighting.
 import * as T from './vendor/three.module.js';
+import { litWindows } from './ground.js?v=pass6-dec21';
 
 const DEG = Math.PI / 180;
 
@@ -77,6 +78,7 @@ export function createStatewideCitiesController({
   sampleElev,
   isPhone,
   onDirty,
+  hasGround = false,
 }) {
   const group = new T.Group();
   group.name = 'statewide-california-cities';
@@ -100,6 +102,8 @@ export function createStatewideCitiesController({
   let sacLoadPromise = null;
 
   const buildingMats = [];
+  const pushMat = buildingMats.push;
+  buildingMats.push = (...mats) => { mats.forEach((q) => litWindows(q, 0.026, 0.46, 3.5)); return pushMat.apply(buildingMats, mats); };
   const streetMats = [];
   const waterMats = [];
   const nightAddMats = [];
@@ -133,13 +137,17 @@ export function createStatewideCitiesController({
   }
 
   let sacGroundMat = null;
+  // the Capitol is floodlit after dark, so it leads the skyline by night as it does by day
+  const capitolMat = new T.MeshStandardMaterial({ color: '#f3efe6', roughness: 0.86, metalness: 0.02, emissive: '#ffe6bd', emissiveIntensity: 0 });
   function applyNight(n) {
     currentNight = n;
+    capitolMat.emissiveIntensity = n * 0.26;
     if (sacGroundMat) sacGroundMat.emissiveIntensity = n * 0.14;
     for (const mat of buildingMats) {
-      mat.emissive.set('#4a556a');
+      mat.emissive.set('#6a5c50');
       mat.emissiveIntensity = 0.18 * n;
     }
+    mGold.emissive.copy(mGold.color); mGoldDark.emissive.copy(mGoldDark.color); mGold.emissiveIntensity = mGoldDark.emissiveIntensity = n * 0.45;   // Tower Bridge
     for (const mat of streetMats) {
       mat.emissive.set('#ffbe70');
       mat.emissiveIntensity = 0.15 * n;
@@ -178,6 +186,7 @@ export function createStatewideCitiesController({
     mesh.frustumCulled = false;
     mesh.renderOrder = 6;
     parent.add(mesh);
+    return mesh;
   }
 
   // Terrain-draped matte water ribbon (San Diego Bay, Sacramento River, American River, Delta)
@@ -407,6 +416,8 @@ export function createStatewideCitiesController({
     [32.608, -117.116, 2.25],
   ], '#1b5369', 0.08, 2);
 
+  // with the Northern California ground sheet the rivers and the Delta are part of the picture
+  if (!hasGround) {
   // Sacramento River from Natomas through Downtown Sacramento into the Delta -> Suisun Bay
   addWaterRibbon(statewideGroup, [
     [38.790, -121.610, 0.03],
@@ -451,6 +462,7 @@ export function createStatewideCitiesController({
     [37.994, -121.410, 0.32],
     [37.962, -121.335, 0.06],
   ], '#3f7896', 0.08, 2);
+  }
 
   // ---- A2. Subtle Warm-Slate Urban Base Pads under dense cores (LA, San Diego, Sacramento, Fresno)
   addUrbanPad(statewideGroup, 34.050, -118.255, 8.2, 6.2, 0.28, '#686764', 0.28); // DTLA
@@ -460,7 +472,7 @@ export function createStatewideCitiesController({
   addUrbanPad(statewideGroup, 33.835, -117.915, 5.2, 4.2, 0.04, '#726e68', 0.20); // Anaheim
   addUrbanPad(statewideGroup, 33.685, -117.828, 5.2, 4.0, 0.42, '#6e6f6c', 0.20); // Irvine
   addUrbanPad(statewideGroup, 32.716, -117.160, 5.4, 4.2, 0.18, '#6c6b67', 0.26); // Downtown San Diego
-  addUrbanPad(statewideGroup, 38.579, -121.492, 5.6, 4.4, 0.12, '#6c6a66', 0.26); // Downtown Sacramento
+  if (!hasGround) addUrbanPad(statewideGroup, 38.579, -121.492, 5.6, 4.4, 0.12, '#6c6a66', 0.26); // Downtown Sacramento
   addUrbanPad(statewideGroup, 36.738, -119.787, 5.0, 4.2, 0.24, '#746f67', 0.22); // Fresno
 
   // ---- A3. Instanced Urban Clusters (Single InstancedMesh across all statewide cities outside Bay Area)
@@ -1109,26 +1121,27 @@ export function createStatewideCitiesController({
     g.position.set(wx, g0 - HERO_SINK, wz);
     g.rotation.y = 0.14;
     const bodyH = 0.34 + HERO_SINK;
-    const body = new T.Mesh(new T.BoxGeometry(0.42, bodyH, 0.72), mWhite);
+    const body = new T.Mesh(new T.BoxGeometry(0.42, bodyH, 0.72), capitolMat);
     body.position.y = bodyH * 0.5;
-    const center = new T.Mesh(new T.BoxGeometry(0.48, bodyH + 0.06, 0.30), mWhite);
+    const center = new T.Mesh(new T.BoxGeometry(0.48, bodyH + 0.06, 0.30), capitolMat);
     center.position.y = (bodyH + 0.06) * 0.5;
     const portico = new T.Mesh(new T.BoxGeometry(0.12, bodyH * 0.92, 0.24), mLimestone);
     portico.position.set(-0.26, bodyH * 0.46, 0);
     const drumBase = bodyH + 0.06;
     const drumH = 0.24;
-    const drum = new T.Mesh(new T.CylinderGeometry(0.135, 0.145, drumH, 16), mWhite);
+    const drum = new T.Mesh(new T.CylinderGeometry(0.135, 0.145, drumH, 16), capitolMat);
     drum.position.y = drumBase + drumH * 0.5;
     const ring = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.035, 16), mLimestone);
     ring.position.y = drumBase + drumH * 0.90;
-    const dome = new T.Mesh(new T.SphereGeometry(0.138, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(1, 1.25, 1), mWhite);
+    const dome = new T.Mesh(new T.SphereGeometry(0.138, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(1, 1.25, 1), capitolMat);
     dome.position.y = drumBase + drumH;
     const lanH = 0.12;
-    const lantern = new T.Mesh(new T.CylinderGeometry(0.036, 0.042, lanH, 10), mWhite);
+    const lantern = new T.Mesh(new T.CylinderGeometry(0.036, 0.042, lanH, 10), capitolMat);
     lantern.position.y = drumBase + drumH + 0.138 * 1.25 + lanH * 0.45;
     const finial = new T.Mesh(new T.SphereGeometry(0.038, 10, 8), mGold);
     finial.position.y = drumBase + drumH + 0.138 * 1.25 + lanH + 0.02;
     g.add(body, center, portico, drum, ring, dome, lantern, finial);
+    g.scale.setScalar(0.74);
     heroGroup.add(g);
     stateSparkles.push(new T.Vector3(wx, g0 - HERO_SINK + drumBase + drumH + 0.34, wz));
     metrics.statewideHeroLandmarks++;
@@ -1176,9 +1189,9 @@ export function createStatewideCitiesController({
     const len = Math.hypot(dx, dz);
     const yaw = Math.atan2(-dz, dx);
     const riverY = Math.max(0.08, sampleElev(midX, midZ)) + 0.08;
-    const deckY = riverY + 0.18;
+    const deckY = riverY + 0.09;
     const deckW = 0.13;
-    const towerH = 0.58;
+    const towerH = 0.27;
     const gap = Math.min(len * 0.42, 0.28);
 
     const tg = new T.Group();
@@ -1197,19 +1210,19 @@ export function createStatewideCitiesController({
       pier.position.set(tx, (deckY - 0.28) * 0.5, 0);
       tg.add(pier);
       for (const s of [-1, 1]) {
-        const leg = new T.Mesh(new T.BoxGeometry(0.048, towerH, 0.048), mGold);
+        const leg = new T.Mesh(new T.BoxGeometry(0.034, towerH, 0.034), mGold);
         leg.position.set(tx, deckY + towerH * 0.5, s * (deckW * 0.54));
         tg.add(leg);
       }
-      const house = new T.Mesh(new T.BoxGeometry(0.072, 0.095, deckW + 0.09), mGold);
-      house.position.set(tx, deckY + towerH + 0.04, 0);
-      const cap = new T.Mesh(new T.BoxGeometry(0.082, 0.025, deckW + 0.10), mGoldDark);
-      cap.position.set(tx, deckY + towerH + 0.095, 0);
+      const house = new T.Mesh(new T.BoxGeometry(0.052, 0.055, deckW + 0.05), mGold);
+      house.position.set(tx, deckY + towerH + 0.02, 0);
+      const cap = new T.Mesh(new T.BoxGeometry(0.060, 0.018, deckW + 0.06), mGoldDark);
+      cap.position.set(tx, deckY + towerH + 0.055, 0);
       tg.add(house, cap);
     }
     // Lift span truss
     for (const s of [-1, 1]) {
-      const truss = new T.Mesh(new T.BoxGeometry(gap, 0.075, 0.020), mGold);
+      const truss = new T.Mesh(new T.BoxGeometry(gap, 0.045, 0.016), mGold);
       truss.position.set(0, deckY + 0.055, s * (deckW * 0.5));
       tg.add(truss);
     }
@@ -1278,9 +1291,9 @@ export function createStatewideCitiesController({
   }
 
   // ---- A5. Statewide Night Sparkles, Bridge Deck Lights & Aviation Beacons
-  addLightInstanced(statewideGroup, stateSparkles, 0.075, '#ffc67a', 0.84);
-  addLightInstanced(statewideGroup, stateBridgeLights, 0.056, '#ffbe62', 0.92);
-  addLightInstanced(statewideGroup, stateBeacons, 0.078, '#ff5640', 0.98);
+  const sparkleMesh = addLightInstanced(statewideGroup, stateSparkles, 0.075, '#ffc67a', 0.84);
+  const deckMesh = addLightInstanced(statewideGroup, stateBridgeLights, 0.056, '#ffbe62', 0.92);
+  const beaconMesh = addLightInstanced(statewideGroup, stateBeacons, 0.078, '#ff5640', 0.98);
   metrics.nightSparkles = stateSparkles.length;
   metrics.bridgeLights = stateBridgeLights.length;
   metrics.aviationBeacons = stateBeacons.length;
@@ -1306,13 +1319,15 @@ export function createStatewideCitiesController({
     // ---- B0. City ground: one painted sheet from the public 40 m grid (rivers, parks, districts) with every
     //          street drawn on it, draped on the valley floor and feathered out into the statewide terrain.
     let padAlphaAt = () => 1;
-    if (sacTerrainBuf && sacMap.meta?.grid) {
+    if (sacMap.meta?.grid) {
       const G = sacMap.meta.grid, n = G.nx * G.ny;
       padAlphaAt = (sx, sy) => {
         const u = (sx - G.x0) / (G.nx * G.cell), v = (sy - G.y0) / (G.ny * G.cell);
         const f = (t) => { const q = Math.max(0, Math.min(1, Math.min(t, 1 - t) / 0.17)); return q * q * (3 - 2 * q); };
         return f(u) * f(v);
       };
+      // the sharp Sacramento sheet in ground.js already carries the ground, rivers and streets
+      if (!hasGround && sacTerrainBuf) {
       const gSdf = new Int8Array(sacTerrainBuf, n * 2, n);
       const gCov = new Uint8Array(sacTerrainBuf, n * 3, n);
       const K = isPhone ? 3 : 4, CW = G.nx * K, CH = G.ny * K;
@@ -1386,6 +1401,7 @@ export function createStatewideCitiesController({
       const ground = new T.Mesh(gg, groundMat); ground.renderOrder = 3;
       sacDetailGroup.add(ground);
       metrics.sacGround = `${CW}x${CH}`;
+      } else if (hasGround) metrics.sacGround = 'sheet';
       // trees: Sacramento's street and park canopy, from the public tree points
       const tp = sacMap.trees || [], stepT = isPhone ? 4 : 2, nT = Math.floor(tp.length / 2 / stepT) ;
       if (nT) {
@@ -1395,8 +1411,8 @@ export function createStatewideCitiesController({
         const to = new T.Object3D(), tc = new T.Color(), GREENS = ['#6f9a5e', '#5c8a55', '#83a868'];
         for (let i = 0; i < nT; i++) {
           const [wx, wz] = sacKmToCal(tp[i * 2 * stepT] / 1000, tp[i * 2 * stepT + 1] / 1000);
-          const r = padAlphaAt(tp[i * 2 * stepT] / 1000, tp[i * 2 * stepT + 1] / 1000) < 0.5 ? 0 : 0.030 + ((i * 37) % 11) * 0.0022;
-          to.position.set(wx, Math.max(0.08, sampleElev(wx, wz)) + 0.13 + r * 0.9, wz); to.scale.set(r, r * 1.25, r); to.updateMatrix();
+          const r = padAlphaAt(tp[i * 2 * stepT] / 1000, tp[i * 2 * stepT + 1] / 1000) < 0.5 ? 0 : (hasGround ? 0.018 + ((i * 37) % 11) * 0.0012 : 0.030 + ((i * 37) % 11) * 0.0022);
+          to.position.set(wx, Math.max(0.08, sampleElev(wx, wz)) + (hasGround ? 0.03 : 0.13) + r * 0.9, wz); to.scale.set(r, r * 1.25, r); to.updateMatrix();
           tMesh.setMatrixAt(i, to.matrix); tMesh.setColorAt(i, tc.set(GREENS[i % 3]));
         }
         tMesh.instanceMatrix.needsUpdate = true; if (tMesh.instanceColor) tMesh.instanceColor.needsUpdate = true;
@@ -1505,8 +1521,8 @@ export function createStatewideCitiesController({
         const hM = dv.getUint16(nB * 7 + i * 2, true) / 10;
         // Organic radial feathering past 3.5 km from Downtown so Sacramento has zero square tile edge
         const rDist = Math.hypot(sx, sy);
-        if (rDist > 7.6 || padAlphaAt(sx, sy) < 0.6) continue;
-        if (rDist > 4.6 && hM < 18 && rSac() > Math.max(0.05, 1 - (rDist - 4.6) / 3.0)) continue;
+        if (hasGround ? rDist > 10.5 : (rDist > 7.6 || padAlphaAt(sx, sy) < 0.6)) continue;
+        if (!hasGround && rDist > 4.6 && hM < 18 && rSac() > Math.max(0.05, 1 - (rDist - 4.6) / 3.0)) continue;
         const cellSz = (hM >= 26 ? 0.045 : hM >= 16 ? 0.06 : 0.078) * (isPhone ? 1.9 : 1);
         const key = `${Math.floor(sx / cellSz)},${Math.floor(sy / cellSz)}`;
         if (cellSet.has(key)) continue;
@@ -1520,7 +1536,9 @@ export function createStatewideCitiesController({
         const ang = (dv.getUint8(nB * 6 + i) / 256) * Math.PI;
         const w = Math.max(0.030, Math.min(0.16, rawW * 1.2));
         const d = Math.max(0.028, Math.min(0.14, rawD * 1.2));
-        const h = Math.max(0.045, Math.min(1.15, hM * 0.0080 + (hM < 18 ? 0.015 : 0.05)));
+        if (hasGround && hM < 9) continue;             // the ground sheet already carries a roof for every home
+        // homes are low and wide; only real mid-rises and towers get height
+        const h = Math.min(1.10, hM < 14 ? 0.012 + hM * 0.0022 : 0.043 + (hM - 14) * 0.0075);
         const pal = hM >= 32 ? SAC_HIGH : hM >= 16 ? SAC_MID : SAC_LOW;
         sacBlocks.push({
           wx,
@@ -1531,7 +1549,7 @@ export function createStatewideCitiesController({
           rot: ang,
           tone: pal[Math.floor(rSac() * pal.length)],
         });
-        if (hM >= 22 || rSac() < 0.02) {
+        if (hM >= 22 || rSac() < 0.06) {
           sacLightPts.push(new T.Vector3(wx, Math.max(0.06, sampleElev(wx, wz)) + h + 0.05, wz));
         }
       }
@@ -1682,7 +1700,7 @@ export function createStatewideCitiesController({
       for (let i = 0; i < sacBlocks.length; i++) {
         const b = sacBlocks[i];
         // stand on the painted city ground (it rides 0.13 above the valley floor), not under it
-        const g0 = Math.max(0.08, sampleElev(b.wx, b.wz)) + (metrics.sacGround ? 0.13 : 0);
+        const g0 = Math.max(0.08, sampleElev(b.wx, b.wz)) + (hasGround ? 0.03 : metrics.sacGround ? 0.13 : 0);
         o.position.set(b.wx, g0 - sink + (b.h + sink) * 0.5, b.wz);
         o.scale.set(b.w, b.h + sink, b.d);
         o.rotation.set(0, b.rot, 0);
@@ -1720,7 +1738,7 @@ export function createStatewideCitiesController({
     }
 
     // Sacramento close-up night lights & soft downtown pool
-    addLightInstanced(sacDetailGroup, sacLightPts, 0.020, '#ffd9a0', 0.9);
+    addLightInstanced(sacDetailGroup, sacLightPts, 0.014, '#ffd9a0', 0.9);
     addLightInstanced(sacDetailGroup, sacCrestPts, 0.026, '#8fbdf0', 0.90);
 
     const glowTex = makeGlowTexture();
@@ -1734,7 +1752,7 @@ export function createStatewideCitiesController({
       toneMapped: false,
     });
     poolMat.visible = false;
-    nightAddMats.push({ mat: poolMat, k: 0.28 });
+    nightAddMats.push({ mat: poolMat, k: hasGround ? 0.42 : 0.28 });
     const [pWx, pWz] = latLonToWorld(38.5790, -121.4955);
     const pool = new T.Mesh(new T.PlaneGeometry(5.6, 5.6), poolMat);
     pool.rotation.x = -Math.PI / 2;
@@ -1817,6 +1835,11 @@ export function createStatewideCitiesController({
     }
     if (group.visible !== wantGroupVisible) {
       group.visible = wantGroupVisible;
+      changed = true;
+    }
+    // the statewide lamps are drawn for wide views; up close they would sit on the city as big dots
+    if (sparkleMesh && sparkleMesh.visible !== (zoom < 14)) {
+      for (const q of [sparkleMesh, deckMesh, beaconMesh]) if (q) q.visible = zoom < 14;
       changed = true;
     }
     if (cityMeshRef) {

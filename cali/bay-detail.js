@@ -6,6 +6,7 @@
 // Projects directly into California's exact WGS84 world space (1 unit = 1 km, latLonToWorld + sampleElev)
 // with zero page reload, zero private grid data, and synchronized astronomical day/night lighting.
 import * as T from './vendor/three.module.js';
+import { litWindows } from './ground.js?v=pass6-dec21';
 
 const DEG = Math.PI / 180;
 const BAY_LAT0 = 37.775;
@@ -66,7 +67,10 @@ export function createBayDetailController({
   sampleElev,
   isPhone,
   onDirty,
+  groundReady,
 }) {
+  let hasGround = false;
+  const lampScale = { value: 1 };
   const group = new T.Group();
   group.name = 'bay-area-in-scene-detail';
   group.visible = false;
@@ -90,6 +94,8 @@ export function createBayDetailController({
 
   const nightAddMats = [];
   const buildingMats = [];
+  const pushMat = buildingMats.push;
+  buildingMats.push = (...mats) => { mats.forEach((q) => litWindows(q, 0.055, 0.42)); return pushMat.apply(buildingMats, mats); };
   const streetMats = [];
   let bayWaterMat = null;
 
@@ -98,6 +104,7 @@ export function createBayDetailController({
     return latLonToWorld(lat, lon);
   }
 
+  const ownGlow = [];
   function applyNight(n) {
     currentNight = n;
     for (const item of nightAddMats) {
@@ -112,6 +119,8 @@ export function createBayDetailController({
       mat.emissive.set('#ffbe70');
       mat.emissiveIntensity = n * 0.75;
     }
+    // floodlit bridges and moonlit islands keep their own colour after dark
+    for (const [mat, k] of ownGlow) { mat.emissive.copy(mat.color); mat.emissiveIntensity = n * k; }
     if (bayWaterMat) {
       bayWaterMat.color.set('#ffffff').lerp(new T.Color('#193a4d'), n * 0.72);
       bayWaterMat.emissive.set('#0e2736');
@@ -230,7 +239,7 @@ export function createBayDetailController({
           wi.push(a, c, b, a, d, c);
         }
       }
-      if (wi.length) {
+      if (wi.length && !hasGround) {
         const wgeo = new T.BufferGeometry();
         wgeo.setAttribute('position', new T.Float32BufferAttribute(wp, 3));
         wgeo.setAttribute('color', new T.Float32BufferAttribute(wc, 3));
@@ -275,7 +284,7 @@ export function createBayDetailController({
         { lat: 37.3350, lon: -121.8905, rx: 2.35, rz: 1.95, rot: 0.48, segs: 14 }, // Downtown San Jose
         { lat: 37.5625, lon: -122.3235, rx: 1.65, rz: 1.40, rot: 0.56, segs: 12 }, // San Mateo
       ];
-      for (const pad of URBAN_PADS) {
+      for (const pad of hasGround ? [] : URBAN_PADS) {
         const segs = pad.segs;
         const nSide = segs + 1;
         const pos = [];
@@ -401,10 +410,10 @@ export function createBayDetailController({
     };
 
     let totalStreets = 0;
-    if (bayMap?.roads?.motorway) {
+    if (bayMap?.roads?.motorway && !hasGround) {
       totalStreets += buildOsmStreets(bayMap.roads.motorway, 0.30, '#d8c79c', 0.28, 6, false);
     }
-    totalStreets += buildOsmStreets(sfMap.roads.primary || [], 0.11, '#c9c2b2', 0.22, 6, true);
+    if (!hasGround) totalStreets += buildOsmStreets(sfMap.roads.primary || [], 0.11, '#c9c2b2', 0.22, 6, true);
     metrics.streetSegments = totalStreets;
 
     // ---- 2. Real public SF blocks (desktop: spatial-cell thinned from sf-blocks.bin + tall footprints)
@@ -958,6 +967,7 @@ export function createBayDetailController({
       const mIslandWoodDark = new T.MeshStandardMaterial({ color: '#3f5c3b', roughness: 0.94, metalness: 0.02 });
       const mIslandFlat = new T.MeshStandardMaterial({ color: '#b4afa0', roughness: 0.90, metalness: 0.02 });
 
+      ownGlow.push(...[mIslandRock, mIslandWood, mIslandWoodLight, mIslandWoodDark, mIslandFlat].map((q) => [q, 0.16]));
       const addMound = (lat, lon, rx, h, rz, rot, mat, baseY = 0.02) => {
         const [wx, wz] = latLonToWorld(lat, lon);
         const geo = new T.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56);
@@ -1108,6 +1118,7 @@ export function createBayDetailController({
     const bbPierMat = new T.MeshStandardMaterial({ color: '#d6cec0', roughness: 0.86, metalness: 0.04 });
     const bbCableMat = new T.MeshStandardMaterial({ color: '#e0d8c8', roughness: 0.78, metalness: 0.10 });
 
+    ownGlow.push([ggMat, 0.62], [ggCableMat, 0.62], ...[deckMat, pierMat, towerMat, cableMat, bbDeckMat, bbTowerMat, bbPierMat, bbCableMat].map((q) => [q, 0.30]));
     const pierBase = -0.35;
     const to3 = (ll, y) => { const [wx, wz] = latLonToWorld(ll[0], ll[1]); return new T.Vector3(wx, y, wz); };
     const groundY = (ll) => { const [wx, wz] = latLonToWorld(ll[0], ll[1]); return Math.max(0.08, sampleElev(wx, wz)); };
@@ -1341,6 +1352,11 @@ export function createBayDetailController({
         toneMapped: false,
       });
       mat.visible = false;
+      // lamps shrink as you come closer, so they stay points of light instead of turning into balls
+      mat.onBeforeCompile = (s) => {
+        s.uniforms.uLamp = lampScale;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLamp;').replace('#include <begin_vertex>', 'vec3 transformed = position * uLamp;');
+      };
       nightAddMats.push({ mat, k });
       const mesh = new T.InstancedMesh(new T.SphereGeometry(radius, 6, 4), mat, pts.length);
       const o = new T.Object3D();
@@ -1356,7 +1372,7 @@ export function createBayDetailController({
 
     // Subtle warm pools under SF, Oakland, Berkeley, San Mateo & San Jose when zoomed into Bay Area at night
     const glowTex = makeGlowTexture();
-    for (const [lat, lon, rad, k] of [
+    for (const [lat, lon, rad, k] of hasGround ? [] : [
       [37.791, -122.402, 4.2, 0.36],
       [37.805, -122.271, 3.8, 0.32],
       [37.870, -122.270, 2.5, 0.24],
@@ -1410,6 +1426,7 @@ export function createBayDetailController({
           metrics.assetsLoaded.push('bay-public-data/sf-blocks.bin');
         }
         const [sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf] = await Promise.all(fetches);
+        hasGround = Boolean(await groundReady);
         buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf || null);
         status = 'ready';
         metrics.status = 'ready';
@@ -1427,6 +1444,7 @@ export function createBayDetailController({
   }
 
   function update({ zoom, targetX, targetZ, activePreset }) {
+    lampScale.value = Math.max(0.16, Math.min(1, 15 / zoom));
     const distKm = Math.hypot(targetX - bayCenterX, targetZ - bayCenterZ);
     const wantLoad = activePreset === 'bay' || (zoom >= 2.65 && distKm < 115);
     if (wantLoad && status === 'idle') {

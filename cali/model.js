@@ -1,8 +1,9 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass5-dec10';
+import { createBayDetailController } from './bay-detail.js?v=pass6-dec21';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet } from './ground.js?v=pass6-dec21';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass5-dec10';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass6-dec21';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -74,7 +75,7 @@ const DETAIL_CATALOG = [
     kind: 'exhibit',
     tier: 'city',
     center: [37.7749, -122.4194],
-    labelPos: [37.79, -122.47],
+    labelPos: [37.752, -122.50],
     bounds: [[37.70, -122.52], [37.83, -122.35]],
     url: '/sf/',
     enterZoom: 3.1,
@@ -104,7 +105,7 @@ const DETAIL_CATALOG = [
     accentHex: '#f2ce94',
     dashed: false,
     note: 'In-map Sacramento close-up · Capitol, Tower Bridge & river confluence',
-    aliases: ['sac', 'sacramento', 'capitol', 'state capitol', 'tower bridge', 'golden 1', 'american river'],
+    aliases: ['sac', 'sacramento', 'tower bridge', 'golden 1'],
   },
   {
     id: 'sjc',
@@ -173,6 +174,9 @@ const REGIONAL_PLACES = [
   { name: 'Mount Shasta', lat: 41.4092, lon: -122.1949, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 3.8, note: '14,179 ft stratovolcano · Cascade Range', aliases: ['mt shasta', 'mount shasta', 'shasta'] },
   { name: 'Mount Whitney', lat: 36.5786, lon: -118.2920, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 3.9, note: '14,505 ft · Highest summit in the contiguous U.S.', aliases: ['mt whitney', 'mount whitney', 'whitney'] },
   { name: 'Death Valley', lat: 36.2419, lon: -116.8258, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 1.8, zoom: 3.5, note: 'Badwater Basin (-282 ft) · Eastern Mojave', aliases: ['death valley', 'badwater'] },
+  { name: 'State Capitol', lat: 38.5738, lon: -121.4928, lift: 0.05, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 60, minZoom: 20, note: 'California State Capitol · Sacramento', aliases: ['capitol', 'state capitol'] },
+  { name: 'Sacramento River', lat: 38.5480, lon: -121.5122, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['sacramento river'] },
+  { name: 'American River', lat: 38.5906, lon: -121.4560, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['american river'] },
   { name: 'Yosemite', lat: 37.7456, lon: -119.5936, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.9, zoom: 3.8, note: 'Glacial valley · Central Sierra Nevada', aliases: ['yosemite', 'yosemite valley', 'half dome', 'tioga'] },
   { name: 'Big Sur', lat: 36.2704, lon: -121.8081, layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 2.1, zoom: 3.8, note: 'Santa Lucia Range meeting the Pacific along CA-1', aliases: ['big sur', 'santa lucia'] },
   { name: 'Mojave Desert', lat: 35.01, lon: -115.95, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 2.0, zoom: 2.7, note: 'High desert basin · Southeastern California', aliases: ['mojave', 'mojave desert', 'barstow'] },
@@ -372,17 +376,17 @@ const REGION_PRESETS = {
   state: USE_PREV_OPENING
     ? { lat: 37.15, lon: -119.45, zoom: 1.0, polar: 0.36, azimuth: 0 }
     : (IS_NARROW
-      ? { lat: 37.55, lon: -120.45, zoom: 1.40, polar: 0.44, azimuth: 0.60 }
-      : { lat: 37.25, lon: -119.45, zoom: 1.10, polar: 0.46, azimuth: -0.15 }),
+      ? { lat: 37.95, lon: -120.30, zoom: 1.34, polar: 0.44, azimuth: 0.60 }
+      : { lat: 37.72, lon: -119.45, zoom: 1.10, polar: 0.46, azimuth: -0.15 }),
   norcal: IS_NARROW
     ? { lat: 39.25, lon: -121.85, zoom: 1.85, polar: 0.44, azimuth: -0.10 }
-    : { lat: 39.20, lon: -121.85, zoom: 2.05, polar: 0.48, azimuth: -0.16 },
+    : { lat: 39.66, lon: -121.50, zoom: 1.84, polar: 0.50, azimuth: -0.16 },
   bay: IS_NARROW
-    ? { lat: 37.700, lon: -122.190, zoom: 12.5, polar: 0.74, azimuth: 0.62 }
+    ? { lat: 37.760, lon: -122.275, zoom: 16.8, polar: 0.74, azimuth: 0.62 }
     : { lat: 37.770, lon: -122.130, zoom: 12.6, polar: 0.82, azimuth: -0.30 },
   sacramento: IS_NARROW
-    ? { lat: 38.5800, lon: -121.4930, zoom: 138.0, polar: 0.84, azimuth: -0.26 }
-    : { lat: 38.5730, lon: -121.4890, zoom: 104.0, polar: 0.90, azimuth: -0.34 },
+    ? { lat: 38.5770, lon: -121.4960, zoom: 205.0, polar: 0.86, azimuth: -0.26 }
+    : { lat: 38.5745, lon: -121.4900, zoom: 172.0, polar: 0.92, azimuth: -0.34 },
   valley: IS_NARROW
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
@@ -649,14 +653,15 @@ try {
   controls.enableDamping = !reducedMotion.matches;
   controls.dampingFactor = 0.08;
   controls.minZoom = 0.62;
-  controls.maxZoom = 150.0;
+  controls.maxZoom = 240.0;
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = 1.24;
   controls.listenToKeyEvents(canvas);
 
-  const [res, land] = await Promise.all([
+  const [res, land, ground] = await Promise.all([
     fetch('./height.bin'),
     new T.TextureLoader().loadAsync('./land-coast-dec10.webp'),
+    loadGroundHeights(FRAME.elevScale),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -671,7 +676,7 @@ try {
     Math.min(FRAME.h - 1, Math.max(0, iz)) * FRAME.w + Math.min(FRAME.w - 1, Math.max(0, ix))
   ];
 
-  const sampleElev = (wx, wz) => {
+  const coarseElev = (wx, wz) => {
     const gx = (wx - FRAME.x) / FRAME.step;
     const gz = (wz - FRAME.z) / FRAME.step;
     const x0 = Math.max(0, Math.min(FRAME.w - 1, Math.floor(gx)));
@@ -692,6 +697,15 @@ try {
     const bot = h01 + (h11 - h01) * tx;
     return Math.max(-0.7, (top + (bot - top) * tz) * FRAME.elevScale);
   };
+  // Northern California reads from the finer ground sheet, blending into the statewide grid at its edges
+  const sampleElev = ground ? (wx, wz) => {
+    const f = ground.inside(wx, wz);
+    if (f <= 0) return coarseElev(wx, wz);
+    const g = ground.at(wx, wz);
+    return f >= 1 ? g : g * f + coarseElev(wx, wz) * (1 - f);
+  } : coarseElev;
+  const groundClip = makeGroundClip(ground);
+  let groundSheet = null;
 
   // --- Exact Pacific Ocean Flood-Fill Mask (keeps Oregon/Nevada/Arizona/Mexico dark mat board!) ---
   const totalCells = FRAME.w * FRAME.h;
@@ -1037,6 +1051,23 @@ try {
     roughness: 0.94,
     metalness: 0.01,
   });
+  groundClip.patch(terrainMat);
+  // after dark every town in the state is lit from real built-up land; fetched the first time it is night
+  const terrainNightTint = new T.Color('#aca6c4');
+  const terrainWideNight = new T.Color(1.42, 1.36, 1.44);
+  let stateNightAsked = false;
+  function lightTerrain(n) {
+    terrainNightTint.set('#aca6c4').lerp(terrainWideNight, groundSheet ? groundSheet.farness() : 1);
+    terrainMat.color.set('#ffffff').lerp(terrainNightTint, n);
+    terrainMat.emissiveIntensity = terrainMat.emissiveMap ? n * (0.25 + 1.45 * (groundSheet ? groundSheet.farness() : 1)) : 0;   // the coarse statewide lamps soften up close
+    if (n <= 0.02 || stateNightAsked) return;
+    stateNightAsked = true;
+    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass6-dec21').then((t) => {
+      t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+      terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
+      applyAstronomicalLighting();
+    }).catch(() => {});
+  }
   const terrainMesh = new T.Mesh(terrainGeo, terrainMat);
   scene.add(terrainMesh);
 
@@ -1089,6 +1120,12 @@ try {
   const boardW = (maxX - minX) + 180;
   const boardD = (maxZ - minZ) + 180;
 
+  // a lake is water well inside the state line; the ragged picture edge along Nevada and Arizona is not
+  const lakeTahoe = (wx, wz) => { const [lx, lz] = latLonToWorld(39.09, -120.03); return Math.hypot(wx - lx, wz - lz) < 22; };
+  const nearLine = (ix, iz) => {
+    for (const [a, b] of [[4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, 3], [3, -3], [-3, -3], [7, 0], [0, 7], [0, -7], [5, 5], [5, -5]]) if (readCell(ix + a, iz + b) === -32768) return true;
+    return false;
+  };
   function buildBathymetryTexture() {
     const size = 1024;
     const c = document.createElement('canvas');
@@ -1158,11 +1195,14 @@ try {
         const om = Math.max(0, Math.min(1, oceanMask));
         const edgeIn = Math.min(px, py, size - 1 - px, size - 1 - py) / size;
         const insideState = height[(tz < 0.5 ? iz0 : iz1) * FRAME.w + (tx < 0.5 ? ix0 : ix1)] !== -32768 && outX === 0 && outZ === 0;
-        const matFade = insideState ? 1 : (1 - om) * (1 - smoothstep(2, 60, trueDist + fogNoise * 2.5)) * smoothstep(0.0, 0.07, edgeIn) * 0.6;
+        const latP = 37.2 - wz / 110.57, lonP = -119.4 + wx / 88.67;
+        const nevadaLine = latP > 39 ? lonP > -120.35 : latP > 35.1 && lonP > -120.35 + (39 - latP) * 1.35;
+        const lake = insideState && (!nevadaLine || lakeTahoe(wx, wz)) && (om > 0.3 || !nearLine(ix0, iz0) || lakeTahoe(wx, wz));   // never a blue sliver along the inland state line
+        const matFade = insideState ? (lake ? 1 : 0) : (1 - om) * (1 - smoothstep(2, 60, trueDist + fogNoise * 2.5)) * smoothstep(0.0, 0.07, edgeIn) * 0.12;
         const grainN = fbm2(px * 0.05 + 11.3, py * 0.05 + 2.7) * 10 - 5;
         // inside the state this sheet only shows through lakes and reservoirs, so there it is lake blue
-        const mR = insideState ? 58 : 96 + grainN, mG = insideState ? 108 : 98 + grainN, mB = insideState ? 134 : 96 + grainN;
-        const aSea = Math.max(0, Math.min(1, shelfAlpha));
+        const mR = lake ? 58 : 96 + grainN, mG = lake ? 108 : 98 + grainN, mB = lake ? 134 : 96 + grainN;
+        const aSea = insideState && !lake ? 0 : Math.max(0, Math.min(1, shelfAlpha)) * smoothstep(0.1, 0.4, om);
         const aAll = Math.max(aSea, matFade);
         const wSea = aAll > 0 ? aSea / (aSea + matFade + 1e-6) : 1;
         data[o] = Math.min(255, Math.round(oceanR * wSea + mR * (1 - wSea)));
@@ -1253,7 +1293,7 @@ try {
         blending: T.AdditiveBlending,
         toneMapped: false,
       });
-      nightCityMats.push({ mat, k:k * 0.62 });
+      nightCityMats.push({ mat, k: k * 0.62, x: mx, z: mz });
       const pool = new T.Mesh(new T.PlaneGeometry(rad * 1.30, rad * 1.30), mat);
       pool.rotation.x = -Math.PI / 2;
       pool.position.set(mx, my, mz);
@@ -1354,18 +1394,21 @@ try {
 
     const nightGlow = 1 - smoothstep(-6, 3, solar.altDeg);
     currentNightGlow = nightGlow;
-    nightCityGroup.visible = nightGlow > 0.02;
+    lightTerrain(nightGlow);
+    nightCityGroup.visible = nightGlow > 0.02 && !terrainMat.emissiveMap;
     for (const item of nightCityMats) {
-      item.mat.opacity = nightGlow * item.k;
+      item.mat.opacity = groundSheet?.covers(item.x, item.z) ? 0 : nightGlow * item.k;
     }
     // after dark the highways carry warm light
-    roadTier1Mesh.material.color.set('#e6d3a2').lerp(new T.Color('#ffb961'), nightGlow);
-    roadTier2Mesh.material.color.set('#b9afa0').lerp(new T.Color('#f0a85a'), nightGlow);
+    roadTier1Mesh.material.color.set('#e6d3a2').lerp(new T.Color('#c98f52'), nightGlow);
+    roadTier2Mesh.material.color.set('#b9afa0').lerp(new T.Color('#b07c48'), nightGlow);
     roadTier1Mesh.material.toneMapped = roadTier2Mesh.material.toneMapped = nightGlow < 0.5;
 
     oceanMat.color.copy(cNightOceanTint).lerp(cDayOceanTint, twilightFactor).lerp(cGoldenOceanTint, goldenFactor * 0.50);
     oceanMat.emissiveIntensity = 0.10 + dayFactor * 0.07;
     if (typeof syncFootprintOpacity === 'function') syncFootprintOpacity();
+    windowNight.value = nightGlow;
+    if (groundSheet) groundSheet.setNight(nightGlow);
     if (bayDetail) bayDetail.setNight(nightGlow);
     if (statewideCities) statewideCities.setNight(nightGlow);
 
@@ -1466,6 +1509,7 @@ try {
         .replace('#include <common>', '#include <common>\nattribute vec2 aSide;\nuniform float uHalf;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz += aSide * uHalf;');
     };
+    groundClip.patch(mat, 0.5, true);
     const mesh = new T.Mesh(geo, mat);
     mesh.frustumCulled = false;
     mesh.renderOrder = 3;
@@ -1509,7 +1553,7 @@ try {
     const close = smoothstep(1.1, 3.8, z);
 
     roadTier1Casing.material.opacity = (0.22 + 0.10 * close) * wxDim;
-    roadTier1Mesh.material.opacity = (0.66 + 0.16 * close) * wxDim;
+    roadTier1Mesh.material.opacity = (0.66 + 0.16 * close) * wxDim * (1 - 0.35 * currentNightGlow);
     // on-screen half-widths in pixels, turned into kilometres at this zoom
     const kmPerPx = ((camera.top - camera.bottom) / camera.zoom) / Math.max(1, renderer.domElement.clientHeight);
     const px = (m, halfPx) => { m.material.userData.uHalf.value = Math.max(m.material.userData.baseHalf * 0.5, halfPx * kmPerPx); };
@@ -1541,7 +1585,14 @@ try {
   const footprintsGroup = new T.Group();
   scene.add(footprintsGroup);
   const footprintEntries = [];
+  groundSheet = createGroundSheet({
+    scene, ground, clip: groundClip, coarseElev, land, frame: FRAME, isPhone: IS_NARROW,
+    maxAnisotropy: Math.min(renderer.capabilities.getMaxAnisotropy(), 8),
+    onDirty: () => { dirty = true; },
+  });
+
   bayDetail = createBayDetailController({
+    groundReady: groundSheet?.ready,
     scene,
     latLonToWorld,
     sampleElev,
@@ -1550,6 +1601,7 @@ try {
   });
 
   statewideCities = createStatewideCitiesController({
+    hasGround: Boolean(groundSheet),
     scene,
     latLonToWorld,
     sampleElev,
@@ -1564,8 +1616,9 @@ try {
     footprintsGroup.visible = layerState.footprints && (boostExhibits || bayCloseFade > 0);
     for (const fp of footprintEntries) {
       if (fp.item.dashed) {
-        fp.lineMat.opacity = (boostExhibits ? 0.90 : 0.48) * nightDim;
-        fp.beaconMat.opacity = (boostExhibits ? 0.85 : 0.42) * nightDim;
+        fp.lineMat.opacity = (boostExhibits ? 0.90 : 0) * nightDim;
+        fp.beaconMat.opacity = (boostExhibits ? 0.85 : 0) * nightDim;
+        fp.lineMat.visible = fp.beaconMat.visible = boostExhibits;
       } else {
         fp.lineMat.opacity = (boostExhibits ? 1.0 : 0.84) * nightDim;
         fp.beaconMat.opacity = (boostExhibits ? 1.0 : 0.82) * nightDim;
@@ -1732,6 +1785,7 @@ try {
   }
 
   const weatherCanopy = buildWeatherCanopy();
+  weatherCanopy.renderOrder = 2.8;          // over the ground sheets, under roads and lights
   weatherGroup.add(weatherCanopy);
 
   // Animated wind flow streamlines (180 trails x 4 segments = 720 segments in 1 draw call)
@@ -2300,6 +2354,7 @@ try {
       ? `cal-pin cal-pin--landmark${place.subtype === 'water' ? ' cal-pin--water' : ''}`
       : 'cal-pin cal-pin--city';
     el.textContent = place.name;
+    if (place.lift !== undefined) el.classList.add('cal-pin--close');
     stage.append(el);
 
     pinItems.push({
@@ -2312,7 +2367,7 @@ try {
       kind: place.kind,
       priority: place.priority,
       el,
-      pos: new T.Vector3(wx, sampleElev(wx, wz) + (place.kind === 'landmark' ? 7.5 : 5.0), wz),
+      pos: new T.Vector3(wx, sampleElev(wx, wz) + (place.lift ?? (place.kind === 'landmark' ? 7.5 : 5.0)), wz),
       estW: place.name.length * 6.8 + 20,
       estH: 22,
     });
@@ -2917,10 +2972,14 @@ try {
 
     const placed = [];
 
-    const tryPlace = (pos, el, estW, estH, padX = 8, padY = 5, clampEdgeX = false) => {
+    const tryPlace = (pos, el, estW, estH, padX = 8, padY = 5, clampEdgeX = false, seaward = false) => {
       _proj.copy(pos).project(camera);
       let x = (_proj.x + 1) * w * 0.5;
-      const y = (1 - _proj.y) * h * 0.5;
+      let y = (1 - _proj.y) * h * 0.5;
+      if (seaward) {                      // beside the city, over the ocean, so the bridge and the bay stay in view
+        const half = (el.offsetWidth || estW) * 0.5;
+        if (x - half * 2 - 20 > 6) x -= half + 14; else { x = Math.max(half + 8, x - half - 14); y += 10; }
+      }
 
       const rawInBounds = _proj.z > -1
         && _proj.z < 1
@@ -3003,7 +3062,7 @@ try {
         continue;
       }
       if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.el.hidden=true;continue;}
-      if(tryPlace(pin.pos, pin.el, pin.estW, pin.estH, 8, 5, false)&&pin.kind==='camera')visibleCameras++;
+      if(tryPlace(pin.pos, pin.el, pin.estW, pin.estH, 8, 5, false, pin.id === 'sf')&&pin.kind==='camera')visibleCameras++;
     }
 
     alertCameras.draw();
@@ -3050,6 +3109,8 @@ try {
     bayMetrics: () => (bayDetail ? bayDetail.getMetrics() : null),
     cityMetrics: () => (statewideCities ? statewideCities.getMetrics() : null),
     goToPreset: (k, opts) => goToPreset(k, opts),
+    // tools only: put the camera at an exact place for a check picture
+    pose: (lat, lon, zoom, polar, az) => { const [x, z] = latLonToWorld(lat, lon); cancelFlight(); setCameraPose(x, z, zoom, polar, az); },
   };
 
   let lastFrameMs = performance.now();
@@ -3096,6 +3157,8 @@ try {
     if (layerState.roads) {
       updateRoadDetailForZoom();
     }
+    if (groundSheet) groundSheet.update(camera.zoom, controls.target.x, controls.target.z);
+    if (currentNightGlow > 0.02) lightTerrain(currentNightGlow);
     let closeDetailHandOff = false;
     if (bayDetail) {
       bayDetail.update({
@@ -3119,7 +3182,7 @@ try {
     if (nightCityGroup.visible) {
       const statePoolScale = closeDetailHandOff ? 0.16 : (camera.zoom > 6 ? 0.55 : 1);
       for (const item of nightCityMats) {
-        item.mat.opacity = currentNightGlow * item.k * statePoolScale;
+        item.mat.opacity = groundSheet?.covers(item.x, item.z) ? 0 : currentNightGlow * item.k * statePoolScale;
       }
     }
     syncFootprintOpacity();

@@ -1,3 +1,19 @@
+## Dec 21 PT - California visual pass 6: real ground for Northern California (live, owner: Claude)
+
+Justin: bring `/cali/` up to Newark's visual quality; visuals before data layers, Northern California and the Bay Area first, one California map with Bay Area and Sacramento as views inside it.
+
+- **New ground sheet** (`cali/ground.js`, pictures in `cali/ground/`): Bay Area, Delta and Sacramento are painted from OpenStreetMap streets and water, ESA WorldCover land cover and AWS Terrain heights, with the same streets lit at night. It replaces the old Bay water sheet, city pads and road tubes where it loads. If its height or main day picture fails to load, the older ground stays. A sharper Sacramento picture loads only when someone goes there.
+- **Rebuild it** with `tools/cali/norcal-ground/`: `fetch.py <cache> dem|cover|coverstate|osm [sac|sw]`, `bake.py <cache> cali/ground 1`, then `bake.py <cache> cali/ground sac`, and `state-night.py <cache> cali/ground`. The downloaded data is in `liveminiatures-com/review/cali-ground-cache/` on JTDesktop (not in git; the public map servers are slow, so keep it).
+- **Also changed:** night hills stay readable; lit windows; floodlit Capitol, Golden Gate and Tower Bridge at night; Sacramento view moved closer, landmarks nearer true scale; San Francisco label sits over the ocean so the bridge shows; clouds draw above the ground; blue sliver along the Nevada line removed; state and NorCal tops clear the toolbar; closest zoom raised from 150 to 240.
+- **New words:** labels "State Capitol", "Sacramento River", "American River" with short search notes. Fresh risk review: wording and claims fine; it moved both river labels onto the water, done.
+- **Newark side-by-side (six fresh reviewers, last one on the shipped files):** 6/8 at 1440, 5/8 at 390. The bar is 7/8, so **it does not pass yet**. No hard failures. Before this pass it was 5/8 at both. Shipped because the page was already public and this is better in every view.
+- **What still holds it back, in order:** (1) Sacramento's outer neighborhoods at noon are painted roofs, not solid buildings; (2) San Jose and East Bay at night read as a road map, they need lit buildings like San Francisco and Oakland; (3) phone NorCal cuts off the Sierra with empty black above; (4) soft statewide ground shows at the lower left of the phone Bay view; (5) blocks crowd Tower Bridge and the I Street Bridge.
+- **Opening camera:** `/cali/`, build `pass6-dec21`. Desktop: whole state, center 37.72, -119.45, zoom 1.10. Phone: center 37.95, -120.30, zoom 1.34. Reset pressed twice matches at both widths; reduced motion opens on the same view; reviewer: fresh-context, Dec 21.
+- **Checks:** `visual-check.cjs` 12 of 12 views, no page errors; 96 to 181 frames a second in five view changes; opening download 8.4 MB desktop and 6.0 MB phone (about 4.3 MB without the new ground). Camera tour play and pause match the earlier live page; its pictures were not stepped through.
+- **Pictures:** `liveminiatures-com/review/cali-dec21/` (`before`, `after`, `after-cloud`, `newark`, `round1`, `round2`, `round5`), not in git.
+- **Homepage board:** the Dec 11 thin-board fix is live and correct, left alone.
+- **Next step:** items 1 and 2 above. **Blocker:** none.
+
 ## Dec 15 PT - Permit tracker moves to justinterranova.com (owner: Claude, Justin's call by voice)
 
 Justin: keep the permit tools on the SF map, "Don't remove it. Just have it take people to just to the justinterranova.com link." The one home for the street permit tracker is now https://www.justinterranova.com/permit-watch/.

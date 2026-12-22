@@ -1255,3 +1255,9 @@ body[data-sky="night"] #cal-stage {
   .cal-view { justify-content: space-between; overflow: visible; }
   .sf-seg { flex: 1 1 auto; padding: 0 5px; font-size: 11.5px; }
 }
+
+/* names over the busy close-up ground need a firmer edge */
+.cal-pin--landmark.cal-pin--close{opacity:1;color:#fff;font-weight:700;text-shadow:0 0 3px rgba(6,14,18,.95),0 1px 6px rgba(6,14,18,.9),0 0 12px rgba(6,14,18,.7)}
+.cal-pin--water.cal-pin--close{color:#d9f1ff}
+.cal-pin--landmark:not(.cal-pin--close){opacity:.95;color:#f4f7f2;text-shadow:0 0 3px rgba(6,14,18,.85),0 1px 5px rgba(6,14,18,.8)}
+.cal-pin--landmark.cal-pin--water:not(.cal-pin--close){color:#cfe8f7}

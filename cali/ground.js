@@ -1,0 +1,204 @@
+// Northern California ground sheet: one painted picture of the Bay Area, Delta and Sacramento (land cover, farm
+// fields, hills, water, every real road) draped on finer heights, with the same streets lit after dark.
+// Baked by tools/cali/norcal-ground/bake.py from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
+// If any file fails to load the page keeps its statewide ground and the older Bay sheets.
+import * as T from './vendor/three.module.js';
+
+const DIR = './ground/';
+const V = '?v=pass6-dec21';
+const FEATHER = 0.085;            // share of the sheet that blends into the statewide ground at each edge
+const RELIEF = 0.56;              // finer hills are steeper, so they are drawn a little lower than the statewide ones
+
+const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
+
+export async function loadGroundHeights(elevScale) {
+  try {
+    if (typeof DecompressionStream === 'undefined') return null;
+    const [mr, hr] = await Promise.all([fetch(`${DIR}meta.json${V}`), fetch(`${DIR}height.bin.gz${V}`)]);
+    if (!mr.ok || !hr.ok) return null;
+    const m = await mr.json();
+    const buf = await new Response(hr.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const d = new Int16Array(buf);
+    const { hw, hh } = m;
+    if (d.length !== hw * hh) return null;
+    const h = new Float32Array(hw * hh);
+    for (let j = 0; j < hh; j++) { let s = 0; for (let i = 0; i < hw; i++) { s += d[j * hw + i]; h[j * hw + i] = s * m.q * elevScale * RELIEF; } }
+    const inside = (x, z) => {
+      const u = (x - m.x0) / (m.x1 - m.x0), v = (z - m.z0) / (m.z1 - m.z0);
+      return ease(Math.min(u, 1 - u) / FEATHER) * ease(Math.min(v, 1 - v) / FEATHER);
+    };
+    const at = (x, z) => {
+      const fx = Math.max(0, Math.min(hw - 1.001, (x - m.x0) / (m.x1 - m.x0) * (hw - 1)));
+      const fz = Math.max(0, Math.min(hh - 1.001, (z - m.z0) / (m.z1 - m.z0) * (hh - 1)));
+      const i = fx | 0, j = fz | 0, tx = fx - i, tz = fz - j, k = j * hw + i;
+      return (h[k] * (1 - tx) + h[k + 1] * tx) * (1 - tz) + (h[k + hw] * (1 - tx) + h[k + hw + 1] * tx) * tz;
+    };
+    return { meta: m, h, inside, at };
+  } catch { return null; }
+}
+
+// Cuts the sheet's solid middle out of anything drawn for the statewide view (old ground, schematic highways).
+export function makeGroundClip(ground) {
+  const m = ground?.meta;
+  const on = { value: 0 }, near = { value: 0 }, box = { value: m ? new T.Vector4(m.x0, m.z0, 1 / (m.x1 - m.x0), 1 / (m.z1 - m.z0)) : new T.Vector4() };
+  const patch = (mat, edge = 0.97, onlyNear = false) => {
+    if (!m) return;
+    const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (s, r) => {
+      prev?.call(mat, s, r);
+      s.uniforms.uGOn = onlyNear ? near : on; s.uniforms.uGBox = box;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGxz;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvGxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGxz; uniform float uGOn; uniform vec4 uGBox;')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+{ vec2 g = (vGxz - uGBox.xy) * uGBox.zw; vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); if (uGOn > 0.5 && e.x * e.y > ${edge.toFixed(2)}) discard; }`);
+    };
+    mat.customProgramCacheKey = () => `gclip${edge}${prev ? 'p' : ''}`;
+  };
+  return { on, near, patch };
+}
+
+export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame, isPhone, maxAnisotropy, onDirty }) {
+  if (!ground) return null;
+  const { meta: m, h, inside, at } = ground;
+  // the relief is lit from the full height grid, so ridges stay crisp whatever the mesh density
+  const nrm = new Uint8Array(m.hw * m.hh * 4), dx = (m.x1 - m.x0) / (m.hw - 1), dz = (m.z1 - m.z0) / (m.hh - 1);
+  for (let j = 0; j < m.hh; j++) for (let i = 0; i < m.hw; i++) {
+    const k = j * m.hw + i, l = h[i ? k - 1 : k], r = h[i < m.hw - 1 ? k + 1 : k], t = h[j ? k - m.hw : k], b = h[j < m.hh - 1 ? k + m.hw : k];
+    const gx = (l - r) / (2 * dx) * 0.82, gz = (t - b) / (2 * dz) * 0.82, n = 127.5 / Math.hypot(gx, 1, gz);
+    nrm[k * 4] = 127.5 + gx * n; nrm[k * 4 + 1] = 127.5 + n; nrm[k * 4 + 2] = 127.5 + gz * n; nrm[k * 4 + 3] = 255;
+  }
+  const ntex = new T.DataTexture(nrm, m.hw, m.hh);
+  ntex.magFilter = T.LinearFilter; ntex.minFilter = T.LinearMipmapLinearFilter; ntex.generateMipmaps = true; ntex.channel = 1; ntex.needsUpdate = true;
+
+  const uFar = { value: 1 }, uLand = { value: land }, uFrame = { value: new T.Vector4(frame.x, frame.z, 1 / frame.texW, 1 / frame.texH) };
+  const uLod = { value: isPhone ? 6.5 : 7.5 };
+  const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.42, 1.36, 1.44), tmpTint = new T.Color();
+
+  function makeSheet(box, nx, lift, main) {
+    const nz = Math.round(nx * (box.z1 - box.z0) / (box.x1 - box.x0)), nV = (nx + 1) * (nz + 1);
+    const pos = new Float32Array(nV * 3), uv = new Float32Array(nV * 2), uv1 = new Float32Array(nV * 2), nor = new Float32Array(nV * 3);
+    for (let j = 0, k = 0; j <= nz; j++) for (let i = 0; i <= nx; i++, k++) {
+      const u = i / nx, v = j / nz, x = box.x0 + u * (box.x1 - box.x0), z = box.z0 + v * (box.z1 - box.z0), f = inside(x, z);
+      let y = at(x, z) + lift;
+      if (f < 1) { const c = coarseElev(x, z); y = Math.max(c + 0.22, y * f + c * (1 - f)); }
+      pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; uv[k * 2] = u; uv[k * 2 + 1] = v; nor[k * 3 + 1] = 1;
+      uv1[k * 2] = (x - m.x0) / (m.x1 - m.x0); uv1[k * 2 + 1] = (z - m.z0) / (m.z1 - m.z0);
+    }
+    const idx = new Uint32Array(nx * nz * 6);
+    for (let j = 0, q = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+      idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d;
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setAttribute('uv1', new T.BufferAttribute(uv1, 2));
+    geo.setIndex(new T.BufferAttribute(idx, 1));
+    const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, transparent: true, normalMap: ntex, normalMapType: T.ObjectSpaceNormalMap,
+      emissive: new T.Color('#ffffff'), emissiveIntensity: 0 });
+    mat.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { uFar, uLand, uFrame, uLod });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
+      // Wide views: the sheet takes the statewide picture's broad colour (its own fine detail stays) and lets the
+      // open sea fade out, so it never reads as a pasted square. Close up it is simply itself.
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod; uniform sampler2D uLand; uniform vec4 uFrame;')
+        .replace('#include <map_fragment>', `
+{ vec4 px = texture2D(map, vMapUv);
+  vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
+  ${main ? `float sea = clamp((1.0 - px.a) * 2.0, 0.0, 1.0);
+  vec3 low = textureLod(map, vMapUv, uLod).rgb, wide = textureLod(uLand, (vWxz - uFrame.xy) * uFrame.zw, 5.5).rgb;
+  vec3 k = clamp(wide / max(low, vec3(0.02)), vec3(0.6), vec3(2.2));
+  float dry = smoothstep(-0.02, 0.05, max(px.r, px.g) - px.b);
+  // from far away the fine town and field speckle is calmed, so the sheet has the same grain as its neighbours
+  px.rgb = mix(px.rgb, textureLod(map, vMapUv, uLod - 2.4).rgb, uFar * 0.85 * dry);
+  px.rgb *= mix(vec3(1.0), k, uFar * dry * 0.9);
+  float off = smoothstep(0.02, 0.26, vMapUv.x) * smoothstep(0.02, 0.22, 1.0 - vMapUv.y);
+  float a = (1.0 - sea * uFar) * mix(1.0, off, sea);` : 'float a = 1.0;'}
+  diffuseColor.rgb *= px.rgb; diffuseColor.a *= e.x * e.y * a; }`);
+    };
+    mat.customProgramCacheKey = () => (main ? 'groundmain' : 'groundclose');
+    const mesh = new T.Mesh(geo, mat);
+    mesh.renderOrder = main ? 2 : 2.5; mesh.visible = false; mesh.frustumCulled = false;
+    if (!main) { mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -4; }
+    scene.add(mesh);
+    return { mesh, mat, nightAsked: false };
+  }
+
+  const load = async (name) => {
+    const t = await new T.TextureLoader().loadAsync(`${DIR}${name}.webp${V}`);
+    t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = maxAnisotropy; return t;
+  };
+  let night = 0, sac = null, sacAsked = false;
+  const size = isPhone ? '-phone' : '';
+  // moonlit relief in the wide views, darker ground close up where the street lamps carry the picture
+  const tint = (sh) => sh.mat.color.copy(dayTint).lerp(tmpTint.copy(nightTint).lerp(wideNight, uFar.value), night);
+  function light(sh, nightName) {
+    tint(sh);
+    sh.mat.emissiveIntensity = sh.mat.emissiveMap ? night * (0.92 + 2.1 * uFar.value) : 0;
+    if (night > 0.02 && !sh.nightAsked) {
+      sh.nightAsked = true;
+      load(nightName).then((t) => { sh.mat.emissiveMap = t; sh.mat.needsUpdate = true; apply(night); }).catch(() => {});
+    }
+  }
+  const main = makeSheet(m, isPhone ? 300 : 620, 0, true);
+  main.mesh.name = 'norcal-ground';
+  function apply(n) {
+    night = n;
+    light(main, `night${size}`);
+    if (sac) light(sac, `sac-night${size}`);
+    onDirty?.();
+  }
+  const ready = load(`day${size}`).then((t) => {
+    main.mat.map = t; main.mat.needsUpdate = true; main.mesh.visible = true; clip.on.value = 1; apply(night); return true;
+  }).catch(() => false);
+  // the sharper sheet around Sacramento is fetched only when someone goes there
+  async function askSac() {
+    sacAsked = true;
+    try {
+      const [r, t] = await Promise.all([fetch(`${DIR}sac-meta.json${V}`).then((q) => q.json()), load(`sac-day${size}`)]);
+      const sh = makeSheet(r, 150, 0.03, false);
+      sh.mat.map = t; sh.mesh.visible = true; sh.mesh.name = 'sacramento-ground'; sac = sh; apply(night);
+    } catch { /* the main sheet carries on alone */ }
+  }
+  const [sx, sz] = [(-121.4944 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), (37.2 - 38.5816) * 110.57];
+  function update(zoom, x, z) {
+    uFar.value = 1 - ease((zoom - 3.2) / 4.8);
+    clip.near.value = clip.on.value && zoom > 3.6 ? 1 : 0;     // the drawn highways run right through the sheet in wide views
+    tint(main);
+    if (main.mat.emissiveMap) main.mat.emissiveIntensity = night * (0.92 + 2.1 * uFar.value);
+    if (sac) sac.mesh.visible = zoom > 14;
+    else if (!sacAsked && zoom > 24 && Math.hypot(x - sx, z - sz) < 45) void askSac();
+  }
+  return { ready, setNight: apply, update, farness: () => uFar.value, covers: (x, z) => main.mesh.visible && inside(x, z) > 0.5 };
+}
+
+// Lit windows after dark: a small warm grid on the walls of anything that uses the material. From far away the
+// grid melts into an even glow, so it never shimmers.
+export const windowNight = { value: 0 };
+export function litWindows(mat, cellKm = 0.026, share = 0.46, tall = 0) {
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.uWinN = windowNight;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWinP; varying vec3 vWinN3;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+{ mat4 wm = modelMatrix;
+#ifdef USE_INSTANCING
+  wm = modelMatrix * instanceMatrix;
+#endif
+  vWinP = (wm * vec4(transformed, 1.0)).xyz; vWinN3 = normalize(mat3(wm) * (objectNormal / vec3(dot(wm[0].xyz, wm[0].xyz), dot(wm[1].xyz, wm[1].xyz), dot(wm[2].xyz, wm[2].xyz)))); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWinP; varying vec3 vWinN3; uniform float uWinN;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if (abs(vWinN3.y) < 0.5) {
+  vec2 q = vec2(dot(vWinP.xz, vec2(-vWinN3.z, vWinN3.x)), vWinP.y) / ${cellKm.toFixed(4)};
+  vec2 c = floor(q), f = fract(q); float far = smoothstep(0.35, 1.1, max(fwidth(q.x), fwidth(q.y)));
+  float on = step(${(1 - share).toFixed(3)}, fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453));
+  // floors go dark in blocks and one side of each tower sits in shade, so towers keep their shape
+  float lit = 0.25 + 0.95 * fract(sin(dot(floor(c / vec2(4.0, 6.0)), vec2(41.3, 17.7))) * 9631.7); lit *= vWinN3.x + vWinN3.z * 0.6 > 0.0 ? 1.0 : 0.42;
+  float pane = lit * on * step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.75);
+  // by day the same panes are glass, a shade darker than the wall
+  diffuseColor.rgb *= 1.0 - 0.34 * (1.0 - uWinN) * mix(step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.75), 0.3, far);
+  totalEmissiveRadiance += vec3(1.0, 0.72, 0.40) * mix(pane * 1.9, ${(share * 0.12).toFixed(3)} * lit, far) * uWinN * (1.0 + ${tall.toFixed(1)} * smoothstep(0.10, 0.45, vWinP.y));
+}`);
+  };
+  mat.customProgramCacheKey = () => `win${cellKm}${share}${tall}`;
+}

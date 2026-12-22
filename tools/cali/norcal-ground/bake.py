@@ -1,0 +1,212 @@
+"""Paint the Northern California ground sheet (Bay Area, Delta, Sacramento) from the cached public data.
+   python -I bake.py <cache> <out folder> [scale | sac]     needs numpy, scipy, opencv, pillow
+   Writes day.webp, night.webp (street lights), their phone sizes, height.bin.gz (int16 steps of meta.q metres, row deltas), meta.json."""
+import sys, os, json, math, glob, gzip, time
+import numpy as np, cv2
+from scipy import ndimage as ndi
+from PIL import Image
+cache, out = sys.argv[1], sys.argv[2]; SAC = 'sac' in sys.argv; SC = float(sys.argv[3]) if len(sys.argv) > 3 and not SAC else 1
+os.makedirs(out, exist_ok=True); t0 = time.time(); log = lambda *a: print(f'{time.time()-t0:5.1f}s', *a, flush=True)
+S, N, W, E = (38.435, 38.715, -121.69, -121.285) if SAC else (36.95, 38.90, -123.20, -120.90)
+KX, KY = 111.32 * math.cos(math.radians(37.2)), 110.57          # the page's own world frame, 1 unit = 1 km
+X0, X1, Z0, Z1 = (W + 119.4) * KX, (E + 119.4) * KX, (37.2 - N) * KY, (37.2 - S) * KY
+TW = 4096 if SAC else int(4096 * SC); PX = (X1 - X0) / TW; TH = round((Z1 - Z0) / PX); SH = (TH, TW); km = lambda k: k / PX
+lon = (X0 + (np.arange(TW) + .5) * PX) / KX - 119.4; lat = 37.2 - (Z0 + (np.arange(TH) + .5) * PX) / KY
+if SAC: SC = 0.050 / PX                                          # brush sizes below are for a 50 m pixel
+RW = 1.0 if not SAC else .30                                    # road widths: real ones, not the wide-view ones
+f32 = np.float32; blur = lambda a, s: cv2.GaussianBlur(a.astype(f32), (0, 0), s) if s > .2 else a.astype(f32)
+sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)).astype(f32)
+def hx(h): return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], f32)
+rng = np.random.default_rng(7)
+
+# ---- height
+n11 = 2 ** 11; fs = [tuple(map(int, os.path.basename(p)[:-4].split('_'))) for p in glob.glob(cache + '/dem11/*.png')]
+ax, ay = min(f[0] for f in fs), min(f[1] for f in fs); bx, by = max(f[0] for f in fs), max(f[1] for f in fs)
+mos = np.zeros(((by - ay + 1) * 256, (bx - ax + 1) * 256), f32)
+for x, y in fs:
+    a = np.asarray(Image.open(f'{cache}/dem11/{x}_{y}.png').convert('RGB')).astype(f32)
+    mos[(y - ay) * 256:(y - ay + 1) * 256, (x - ax) * 256:(x - ax + 1) * 256] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
+def dem(la, lo):
+    tx = (lo + 180) / 360 * n11 * 256 - ax * 256 - .5; ty = (1 - np.arcsinh(np.tan(np.radians(la))) / math.pi) / 2 * n11 * 256 - ay * 256 - .5
+    gx, gy = np.meshgrid(tx.astype(f32), ty.astype(f32)); return cv2.remap(mos, gx, gy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+elev = dem(lat, lon); log('dem', elev.min(), elev.max())
+
+# ---- land cover -> class weights
+cov = np.full(SH, 0, np.uint8)
+for name, lw in (('N36W126', -126), ('N36W123', -123)):
+    a = np.load(f'{cache}/cover-{name}.npy'); h, w = a.shape
+    ix = ((lon - lw) / 3 * w).astype(int); ok = (ix >= 0) & (ix < w); iy = np.clip(((39 - lat) / 3 * h).astype(int), 0, h - 1)
+    cov[:, ok] = a[np.ix_(iy, ix[ok])]
+wet = ((cov == 80) | (cov == 0)).astype(f32)
+
+# ---- OpenStreetMap
+def load(nm):
+    seen = set()
+    for p in sorted(glob.glob(f'{cache}/osm/{nm}-*.json')):
+        for e in json.load(open(p, encoding='utf-8'))['elements']:
+            k = (e['type'], e['id'])
+            if k not in seen: seen.add(k); yield e
+def xy(g, s=1.0):
+    a = np.array([(q['lon'], q['lat']) for q in g if q], np.float64)
+    return np.stack([((a[:, 0] + 119.4) * KX - X0) / PX * s, ((37.2 - a[:, 1]) * KY - Z0) / PX * s], 1)
+F = 4; SS = 2                                                   # sub-pixel bits; roads are drawn at twice the size
+roads = {k: [] for k in ('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'link', 'rail')}
+for e in list(load('main')) + list(load('minor')) + (list(load('minorsac')) if SAC else []):
+    t, g = e.get('tags', {}), e.get('geometry')
+    if not g or t.get('tunnel') == 'yes': continue
+    h = t.get('highway', ''); k = 'rail' if t.get('railway') else 'link' if h.endswith('_link') else h if h in roads else 'minor'
+    a = xy(g)
+    if a[:, 0].max() > -9 and a[:, 0].min() < TW + 9 and a[:, 1].max() > -9 and a[:, 1].min() < TH + 9: roads[k].append(a)
+log('roads', {k: len(v) for k, v in roads.items()})
+polys = {k: [] for k in ('park', 'golf', 'salt', 'ind', 'river', 'water', 'cem', 'aero')}; rivers = []
+for e in list(load('land')) + list(load('landsw')):
+    t = e.get('tags', {})
+    k = ('golf' if t.get('leisure') == 'golf_course' else 'park' if t.get('leisure') else 'salt' if t.get('landuse') == 'salt_pond' or t.get('water') == 'salt_pond' else 'cem' if t.get('landuse') == 'cemetery'
+         else 'ind' if t.get('landuse') else 'water' if t.get('natural') == 'water' else 'aero' if t.get('aeroway') else None)
+    if t.get('waterway') == 'river' and e.get('geometry'): rivers.append(xy(e['geometry'])); continue
+    if t.get('intermittent') == 'yes' or k is None: continue
+    if e['type'] == 'way' and e.get('geometry'): polys[k].append([xy(e['geometry'])])
+    elif e['type'] == 'relation':
+        # closed member ways only; WorldCover already carries the big open water
+        r = [xy(m['geometry']) for m in e.get('members', []) if m.get('geometry') and m['geometry'][0] == m['geometry'][-1]]
+        if r: polys[k].append(r)
+def fill(k):
+    m = np.zeros((TH, TW), np.uint8)
+    for r in polys[k]: cv2.fillPoly(m, [np.round(a * 16).astype(np.int32) for a in r], 255, cv2.LINE_AA, F)
+    return m.astype(f32) / 255
+def lines(ks, w, ss=SS):
+    m = np.zeros((TH * ss, TW * ss), np.uint8)
+    for k in ks:
+        L = [np.round(a * 16 * ss).astype(np.int32) for a in (roads[k] if isinstance(k, str) else k)]
+        if L: cv2.polylines(m, L, False, 255, max(1, round(w * ss * SC * RW)), cv2.LINE_AA, F)
+    return cv2.resize(m, (TW, TH), interpolation=cv2.INTER_AREA).astype(f32) / 255
+
+# ---- water: one smooth shore, shaded by distance from it
+wmask = np.maximum(sm(.38, .62, blur(wet, 1.15 * SC)), fill('water'))
+wmask = np.maximum(wmask, lines([rivers], 1.2) * (elev < 60))
+lab, nl = ndi.label(wmask > .5); sz = np.bincount(lab.ravel()); big = sz >= km(.45) ** 2; big[0] = False
+wmask *= blur(big[lab], 1) > .02
+# sea rocks such as the Farallones keep a thin shore, not a wide pale halo
+ll, nn = ndi.label(wmask <= .5); rock = np.bincount(ll.ravel()) < km(2.5) ** 2; rock[0] = False; rock = rock[ll]
+dist = lambda m: cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5) * PX
+dsh = dist((wmask > .5) | rock); near = dist(wmask > .5); dsh = np.where(near < .6, near, dsh)
+LON, LAT = np.meshgrid(lon.astype(f32), lat.astype(f32))
+seaL = (lab == lab[int(TH * .75), 4]) & (not SAC); d = dsh
+ocean = sm(0, 5, (-122.53 - .26 * np.clip(37.72 - LAT, 0, 1.2) * -1 - LON) * KX) * seaL     # west of the Golden Gate
+cs, cm, cd, co = hx('#98c6c0'), hx('#62a3ae'), hx('#46849b'), hx('#336488')
+if SAC: d = d * 16                                              # rivers get the same deep middle as the bays
+wcol = cs + (cm - cs) * sm(0, .75, d)[..., None]; wcol += (cd - wcol) * sm(.6, 4.2, d)[..., None]
+wcol += (co - wcol) * (sm(2, 26, d) * ocean)[..., None]
+noise = lambda s: (lambda a: (a - a.mean()) / a.std())(cv2.resize(blur(rng.standard_normal((max(8, int(TH / s * 3)), max(8, int(TW / s * 3)))), 1.5), (TW, TH), interpolation=cv2.INTER_CUBIC))
+wcol *= (1 + .022 * noise(km(3)) + .012 * noise(km(.7)))[..., None]
+salt = fill('salt'); sid = np.zeros(SH, np.int32)
+pal = [hx(c) for c in ('#b9836f', '#c7a67f', '#8fb7a8', '#a9b98d', '#c9b9a0', '#9a7f86')]
+for i, r in enumerate(polys['salt']): cv2.fillPoly(sid, [np.round(a).astype(np.int32) for a in r], i + 1)
+scol = np.array([[0, 0, 0]] + [pal[(i * 7) % 6] for i in range(len(polys['salt']))], f32)[sid]
+log('water', wmask.mean(), 'salt', len(polys['salt']))
+
+# ---- land colours
+C = {10: '#66825a', 20: '#96975f', 30: '#b9ae74', 40: '#a5ae67', 50: '#cfc5b1', 60: '#c3b28d', 70: '#ffffff', 90: '#8f9f70', 95: '#8f9f70', 100: '#a8a878'}
+col = np.zeros(SH + (3,), f32); wsum = np.zeros(SH, f32)
+for c, h in C.items():
+    m = blur(cov == c, .85 * SC); col += m[..., None] * hx(h); wsum += m
+near = ndi.distance_transform_edt(wsum < .05, return_distances=False, return_indices=True)
+col = np.where((wsum < .05)[..., None], (col / np.maximum(wsum, .05)[..., None])[near[0], near[1]], col / np.maximum(wsum, .05)[..., None])
+built = blur(cov == 50, 1.2 * SC); crop = blur(cov == 40, 1.0 * SC); tree = blur(cov == 10, 1.0 * SC)
+# farm fields: a quiet patchwork on the half-mile survey grid, only where WorldCover says cropland
+fx = (np.arange(TW) * PX / .80).astype(int); fz = (np.arange(TH) * PX / .40).astype(int)
+FX, FZ = np.meshgrid(fx, fz); tab = rng.random((997,)); r1 = tab[(FX * 131 + FZ * 71) % 997]; r2 = tab[(FX * 17 + FZ * 331 + 5) % 997]
+fpal = np.stack([hx(c) for c in ('#8ea257', '#a9b268', '#c4b679', '#7d9550', '#b5a56c', '#98a95f', '#d0c48c')])
+fc = fpal[(r1 * 7).astype(int)] * (.95 + .1 * r2)[..., None]
+col += (fc - col) * (np.clip(crop * 1.1, 0, 1) * .78)[..., None]
+# hills: golden grass on the sun side of things, darker oak and redwood in the folds
+lap = blur(elev, 2.2 * SC) - blur(elev, 9 * SC); fold = np.clip(-lap / 45, -1, 1)
+gy, gx = np.gradient(blur(elev, 1.4 * SC), PX * 1000); slope = np.hypot(gx, gy)
+col *= (1 - .20 * np.clip(fold, 0, 1) + .15 * np.clip(-fold, 0, 1) - .10 * sm(.12, .5, slope))[..., None]
+col *= (1 + .030 * noise(km(6)) + .028 * noise(km(.8)))[..., None]; col += rng.normal(0, 2.2, SH + (1,)).astype(f32) * (1 + tree[..., None])
+def mix(m, h, k=1.0):
+    global col; m = np.clip(m * k, 0, 1)[..., None]; col = col + (hx(h) - col) * m
+mix(fill('ind') * built, '#b9b4ab', .8); mix(fill('park') * sm(.0, .5, built + .25), '#86a765', .42); mix(fill('golf'), '#7fae62', .75); mix(fill('cem'), '#93b071', .6)
+# homes: a fine roof grain inside the built-up area
+gr = rng.random((TH, TW)).astype(f32); gr = blur(gr, .55 * SC); gr = (gr - gr.mean()) / gr.std()
+roof = np.stack([hx(c) for c in ('#e4dccb', '#c98f72', '#a9a39a', '#d6c3a2', '#8e9aa3', '#dfd2bb')])[(rng.random(SH) * 6).astype(int)]
+roof = np.stack([blur(roof[..., i], .5 * SC) for i in range(3)], -1); col += (roof - col) * (np.clip(built * 1.25 - .15, 0, 1) * (0 if SAC else 1) * (.34 + .10 * np.clip(gr, -2, 2)))[..., None]
+beach = np.clip(1 - cv2.distanceTransform((wmask < .5).astype(np.uint8), cv2.DIST_L2, 5) / (.7 * SC if SAC else 2.2 * SC), 0, 1)
+mix(beach, '#e6d9b8', .62)
+# compose land, ponds, water, roads
+col += (scol - col) * (salt * .72)[..., None]; w3 = np.clip(wmask, 0, 1)[..., None]; col += (wcol - col) * w3
+if SAC:
+    # calmer ground so streets and roofs read, then one small roof (with its shadow) per lot along the real home streets
+    b2 = np.clip(blur(built, 3) * 1.3, 0, 1); mix(b2, '#97ab78', .74)
+    P = []
+    for a in roads['minor'] + roads['tertiary']:
+        seg = np.hypot(*np.diff(a, axis=0).T); L = np.r_[0, np.cumsum(seg)]
+        if L[-1] < 5: continue
+        s = np.arange(2.0, L[-1] - 1.5, 2.9); x = np.interp(s, L, a[:, 0]); y = np.interp(s, L, a[:, 1])
+        k = np.clip(np.searchsorted(L, s) - 1, 0, len(seg) - 1); tx, ty = (np.diff(a, axis=0) / np.maximum(seg, 1e-6)[:, None])[k].T
+        for sd in (-1, 1): P.append(np.stack([x - ty * 3.1 * sd, y + tx * 3.1 * sd, tx, ty], 1))
+    P = np.concatenate(P); ix, iy = P[:, 0].astype(int), P[:, 1].astype(int); ok = (ix > 3) & (iy > 3) & (ix < TW - 4) & (iy < TH - 4); P, ix, iy = P[ok], ix[ok], iy[ok]
+    street = np.maximum(lines(['minor', 'tertiary', 'secondary'], 1.6), lines(['primary', 'motorway', 'trunk', 'link'], 4)) + wmask
+    ok = (street[iy, ix] < .25) & (built[iy, ix] > .3) & (rng.random(len(P)) < .9); P = P[ok]
+    RF = [(np.clip(hx(c), 0, 255)).tolist() for c in ('#e6dfd0', '#d8cdb9', '#c79f86', '#c2bdb2', '#a5abab', '#dccbab', '#b98a74', '#ebe5d9')]
+    big = np.clip(col, 0, 255).astype(np.uint8).repeat(2, 0).repeat(2, 1); 
+    # each neighbourhood keeps to its own few roof colours and its own share of street trees
+    nb, nt = noise(km(1.6))[P[:, 1].astype(int), P[:, 0].astype(int)], noise(km(1.1))[P[:, 1].astype(int), P[:, 0].astype(int)]
+    ks = np.where(rng.random(len(P)) < .82, np.array([[1, 5, 1], [3, 4, 3], [2, 6, 1]])[np.digitize(nb, (-.45, .45)), rng.integers(0, 3, len(P))], rng.integers(0, len(RF), len(P))); hw, hh2 = 1.05 + .35 * rng.random(len(P)), .85 + .25 * rng.random(len(P))
+    t, nrm = P[:, 2:4], np.stack([-P[:, 3], P[:, 2]], 1); cen = P[:, :2]
+    quad = np.stack([cen + t * hw[:, None] * a + nrm * hh2[:, None] * b for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 1) * 32
+    cv2.fillPoly(big, list(np.round(quad + 30).astype(np.int32)), [74, 82, 60], cv2.LINE_AA, F)
+    for c in range(len(RF)): cv2.fillPoly(big, list(np.round(quad[ks == c]).astype(np.int32)), RF[c], cv2.LINE_AA, F)
+    for x, y in P[rng.random(len(P)) < np.clip(.34 + .3 * nt, .04, .85), :2]:
+        cv2.circle(big, (int((x + rng.normal(0, 1.1)) * 32), int((y + rng.normal(0, 1.1)) * 32)), int(16 * (1.3 + .9 * rng.random())), ([92, 122, 72], [108, 136, 80], [80, 108, 68])[int(rng.integers(3))], -1, cv2.LINE_AA, F)
+    col = cv2.resize(big, (TW, TH), interpolation=cv2.INTER_AREA).astype(f32); log('roofs', len(P))
+mm = lines(['minor'], .5); mix(mm * (1 - wmask), '#c4beb0' if SAC else '#f3ecdd', .72 if SAC else .58)
+mix(lines(['tertiary'], .8) * (1 - wmask), '#ddd6c6' if SAC else '#f8f2e4', .72); mix(lines(['secondary'], 1.1), '#fbf5e6', .84)
+mix(lines(['rail'], .5), '#6f6860', .55)
+mix(lines(['primary'], 2.4), '#8f8069', .5); mix(lines(['primary'], 1.5), '#fff3d3', .95)
+mix(lines(['link'], .6), '#f0cf90', .7); mix(lines(['motorway', 'trunk'], 4.4), '#6b563b', .66); mix(lines(['motorway', 'trunk'], 2.8), '#ecd6a4' if SAC else '#ffcb70', 1)
+log('painted')
+# alpha: 255 on land and in the bays; over the open sea it carries how far out it is, for the wide views
+alpha = 255 - (127 * sm(.5, 13, blur(d, km(.6))) * sm(.15, .75, ocean) * (wmask > .5))
+day = np.dstack([np.clip(col, 0, 255), alpha]).astype(np.uint8)
+
+# ---- night: one lamp at a time, along the real streets
+nl = np.zeros(SH + (3,), f32)
+town = np.clip(blur(built, km(.45)) * 2.2, 0, 1)                 # country roads stay dark, streets in town are lit
+def lamps(ks, step, amp, c, base=.05, j=.12):
+    P = []
+    for k in ks:
+        for a in roads[k]:
+            seg = np.hypot(*np.diff(a, axis=0).T); L = np.r_[0, np.cumsum(seg)]; 
+            if L[-1] < .2: continue
+            s = np.arange(rng.random() * step, L[-1], step); P.append(np.stack([np.interp(s, L, a[:, 0]), np.interp(s, L, a[:, 1])], 1))
+    if not P: return
+    P = np.concatenate(P) + rng.normal(0, .3 if SAC else j, (sum(map(len, P)), 2)); ix, iy = P[:, 0].astype(int), P[:, 1].astype(int)
+    ok = (ix > 0) & (iy > 0) & (ix < TW - 1) & (iy < TH - 1); a = amp * (.55 + .9 * rng.random(ok.sum())); m = np.zeros(SH, f32); a *= base + (1 - base) * town[iy[ok], ix[ok]]; np.add.at(m, (iy[ok], ix[ok]), a)
+    nl[...] += np.minimum(m, amp * 3.2)[..., None] * (hx(c) / 255)
+u = 1 / PX / 1000
+# close sheet: each lamp is a small point with its own pool of light on the street
+core_k, tight_k, glow_k, cs1, ts1, gs1 = (13, 20, 26, 1.05, 3.6, 24) if SAC else (1.25, .75, .60, .55 * SC, 1.6 * SC, 9 * SC)
+lamps(['minor'], 150 * u, .17 if SAC else .34, '#ffcf94'); lamps(['tertiary'], 110 * u, .50, '#ffc583'); lamps(['secondary'], 85 * u, .66, '#ffbd74')
+lamps(['primary'], 65 * u, .80, '#ffb566', .14); hwy = .42 if SAC else 1                                          # close up, the freeways must not outshine downtown
+lamps(['motorway', 'trunk'], 52 * u, .95 * hwy, '#ffa84f', .42); lamps(['link'], 90 * u, .6 * hwy, '#ffb060')
+glow = np.stack([blur(nl[..., i], gs1) for i in range(3)], -1); tight = np.stack([blur(nl[..., i], ts1) for i in range(3)], -1); core = np.stack([blur(nl[..., i], cs1) for i in range(3)], -1)
+ngt = core * core_k + tight * tight_k + glow * glow_k; ngt = 1 - np.exp(-ngt * 1.25)
+if SAC:                                                          # the light gathers downtown and thins out toward the edges
+    r = np.hypot((LON + 121.493) * KX, (LAT - 38.578) * KY); ngt *= (.42 + .58 * np.exp(-(r / 3.4) ** 2))[..., None]
+night = np.clip(ngt * 255, 0, 255).astype(np.uint8); log('night')
+
+def save(a, nm, q): Image.fromarray(a).save(f'{out}/{nm}', quality=q, method=4, exact=True); log(nm, a.shape, f'{os.path.getsize(out+"/"+nm)/1e6:.2f}MB')
+if SAC:
+    half = lambda a: cv2.resize(a, (TW // 2, TH // 2), interpolation=cv2.INTER_AREA)
+    save(day[..., :3], 'sac-day.webp', 80); save(night, 'sac-night.webp', 74); save(half(day[..., :3]), 'sac-day-phone.webp', 80); save(half(night), 'sac-night-phone.webp', 74)
+    json.dump(dict(x0=X0, x1=X1, z0=Z0, z1=Z1), open(out + '/sac-meta.json', 'w')); sys.exit()
+if SC == 1:
+    half = lambda a: cv2.resize(a, (TW // 2, TH // 2), interpolation=cv2.INTER_AREA)
+    save(day, 'day.webp', 80); save(half(day), 'day-phone.webp', 80); save(night, 'night.webp', 74); save(half(night), 'night-phone.webp', 76)
+else: Image.fromarray(day).save(out + '/day.png'); Image.fromarray(night).save(out + '/night.png')
+# height: sea at zero, below-sea farmland flat and dry
+HW = 1024; HH = round(HW * TH / TW); hlon = (X0 + np.arange(HW) / (HW - 1) * (X1 - X0)) / KX - 119.4; hlat = 37.2 - (Z0 + np.arange(HH) / (HH - 1) * (Z1 - Z0)) / KY
+mos = blur(mos, 1.6); hh = np.maximum(dem(hlat, hlon), 1.5); ww = cv2.resize(wmask, (HW, HH), interpolation=cv2.INTER_AREA); hh = np.where((ww > .5) & (hh < 60), 0, hh)
+hh = blur(hh, .7); q = np.round(np.where(ww > .5, 0, hh) / 2).astype(np.int32); dl = np.diff(q, axis=1, prepend=0).astype(np.int16); open(out + '/height.bin.gz', 'wb').write(gzip.compress(dl.tobytes(), 9, mtime=0))
+json.dump(dict(x0=X0, x1=X1, z0=Z0, z1=Z1, hw=HW, hh=HH, q=2, tw=TW, th=TH), open(out + '/meta.json', 'w')); log('height', os.path.getsize(out + '/height.bin.gz') / 1e6)
