@@ -62,8 +62,10 @@ def raw(j):
 def num(t):
     try: return float(t.split()[0].replace('m', '').replace("'", ''))
     except Exception: return 0.0
-DRY = 'dry' in sys.argv
+DRY = 'dry' in sys.argv; SHEDS = 'sheds' in sys.argv
+HOMES = {'house', 'detached', 'residential', 'garage', 'garages', 'apartments', 'semidetached_house', 'terrace', 'shed', 'roof', 'carport', 'static_caravan', 'mobile_home', 'hut', 'bungalow', 'no'}
 def kind(t):
+    if SHEDS: return 'shed' if t.get('building', 'no') not in HOMES else None      # third run, big low buildings only: python extract.py <cache> sheds
     if DRY:                                      # second run, dry lakes only: python extract.py <cache> dry
         n, w = t.get('natural'), t.get('water', '')
         return 'dry' if (n == 'water' and (t.get('intermittent') == 'yes' or t.get('seasonal', 'no') != 'no' or 'dry' in w)) or n in ('mud', 'salt_flat', 'salt_pan', 'playa', 'dry_lake') or t.get('desert') == 'playa' or t.get('geological') == 'playa' or t.get('landform') in ('dry_lake', 'playa') or 'playa' in w else None
@@ -91,15 +93,15 @@ def scan(j):                                     # ways and water relations of o
             if k == 3:
                 typ |= 2; d = dict(fields(v)); tk = small(d.get(2, b''))
                 wid = d[1]; refs = d.get(8, b'')
-                if ks.isdisjoint(tk): ways.append((wid, None, refs)) if len(refs) > (15 if DRY else 60) else None; continue
-                tv = small(d[3]); K = kind({st[a].decode(): st[b].decode('utf-8', 'ignore') for a, b in zip(tk, tv)}); ways.append((wid, K, refs)) if K or len(refs) > 90 else None
+                if ks.isdisjoint(tk): ways.append((wid, None, refs)) if len(refs) > (15 if DRY else 60) and not SHEDS else None; continue
+                tv = small(d[3]); K = kind({st[a].decode(): st[b].decode('utf-8', 'ignore') for a, b in zip(tk, tv)}); ways.append((wid, K, refs)) if K or (len(refs) > 90 and not SHEDS) else None
             if k == 4:
                 typ |= 4; d = dict(fields(v)); t = {st[a].decode(): st[b].decode('utf-8', 'ignore') for a, b in zip(small(d.get(2, b'')), small(d.get(3, b'')))}; K = kind(t)
                 if K in ('dry', 'water', 'park', 'golf', 'salt'):
                     rels.append((K, np.cumsum(packed(d[9]))[np.frombuffer(d[10], np.uint8) == 1]))
     return typ, ways, rels
 need = None
-def init(p): global need; need = np.load(p)
+def init(p): global need; need = np.load(p, mmap_mode='r')
 def nodes(j):
     st, groups, m = raw(j); out = []
     for g in groups:
@@ -109,7 +111,7 @@ def nodes(j):
             if ok.any(): out.append((q[ok], (m[20] + m[17] * np.cumsum(packed(d[9]))[ok]) * 1e-9, (m[19] + m[17] * np.cumsum(packed(d[8]))[ok]) * 1e-9))
     return out
 if __name__ == '__main__':
-    c = sys.argv[1] + '/socal'; src = sorted(glob.glob(c + '/*.osm.pbf'))[-1]; dst = c + ('/osm-dry.npz' if DRY else '/osm-wide.npz'); t0 = time.time()
+    c = sys.argv[1] + '/socal'; src = sorted(glob.glob(c + '/*.osm.pbf'))[-1]; dst = c + ('/osm-dry.npz' if DRY else '/osm-sheds.npz' if SHEDS else '/osm-wide.npz'); t0 = time.time()
     if os.path.exists(dst): sys.exit('already there: ' + dst)
     js = blobs(src); print(len(js), 'blocks', flush=True); ways, rels, dense = {}, [], []
     with Pool(5) as P:
@@ -135,7 +137,7 @@ if __name__ == '__main__':
                 seg.pop(n_)
             if r[0] == r[-1] and len(r) > 3: L.append((K, r))
     print('member ways not kept', miss, flush=True)
-    ids = np.unique(np.concatenate([r for _, r in L])); tmp = c + ('/need-nodes-dry.npy' if DRY else '/need-nodes-wide.npy'); np.save(tmp, ids); lon = np.full(len(ids), np.nan); lat = lon.copy()
+    ids = np.unique(np.concatenate([r for _, r in L])); tmp = c + ('/need-nodes-dry.npy' if DRY else '/need-nodes-sheds.npy' if SHEDS else '/need-nodes-wide.npy'); np.save(tmp, ids); lon = np.full(len(ids), np.nan); lat = lon.copy()
     with Pool(5, init, (tmp,)) as P:
         for o in P.imap_unordered(nodes, dense, 4):
             for q, x, y in o: lon[q] = x; lat[q] = y
@@ -144,6 +146,9 @@ if __name__ == '__main__':
     for K, r in L:
         q = np.searchsorted(ids, r); a = np.stack([lon[q], lat[q]], 1); a = a[~np.isnan(a[:, 0])]
         if len(a) < 2 or a[:, 0].max() < W or a[:, 0].min() > E or a[:, 1].max() < S or a[:, 1].min() > N: continue
+        if K == 'shed':                          # a warehouse, mall or hangar of 3000 square metres or more
+            b = (a - a[0]) * (111320 * math.cos(math.radians(a[0, 1])), 110570)
+            if abs(np.dot(b[:-1, 0], b[1:, 1]) - np.dot(b[1:, 0], b[:-1, 1])) < 6000: continue
         if K.startswith('tall'): 
             kx = 111.32 * math.cos(math.radians(a[0, 1])); b = (a - a.mean(0)) * (kx, 110.57); e = np.diff(b, axis=0); e = e[np.argmax(np.hypot(*e.T))]; an = math.atan2(e[1], e[0]); co, si = math.cos(an), math.sin(an)
             u, v = b[:, 0] * co + b[:, 1] * si, -b[:, 0] * si + b[:, 1] * co; tall.append((a[:, 0].mean(), a[:, 1].mean(), np.ptp(u), np.ptp(v), an, float(K[4:]))); continue

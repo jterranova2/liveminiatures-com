@@ -3,9 +3,9 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { createBayDetailController } from './bay-detail.js?v=pass18-dec22';
 import { createSurround, wideLook, townGlow, loadTowns, earthFace } from './surround.js?v=pass18-dec22';
 import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass18-dec22';
-import { createSocalGround } from './ground-socal.js?v=pass18-dec22';
+import { createSocalGround } from './ground-socal.js?v=pass21-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass18-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass21-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -721,7 +721,7 @@ try {
     },
     onReady: (towers) => {
       const fresh = statewideCities?.settle(norcalElev, sampleElev, socalGround.inside, towers) || [];
-      Promise.all(fresh.map((m) => renderer.compileAsync(m, camera, scene))).catch(() => {}).then(() => { for (const m of fresh) m.visible = true; dirty = true; });
+      Promise.all(fresh.map((m) => renderer.compileAsync(m, camera, scene))).catch(() => {}).then(() => { for (const m of fresh) { m.visible = true; m.userData.ready?.(); } dirty = true; });
       for (const pin of [...pinItems, ...shieldItems]) {
         if (socalGround.inside(pin.pos.x, pin.pos.z) <= 0) continue;
         pin.pos.y += sampleElev(pin.pos.x, pin.pos.z) - norcalElev(pin.pos.x, pin.pos.z); pin.ground = null;
