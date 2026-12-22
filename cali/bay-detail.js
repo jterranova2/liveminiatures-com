@@ -6,7 +6,7 @@
 // Projects directly into California's exact WGS84 world space (1 unit = 1 km, latLonToWorld + sampleElev)
 // with zero page reload, zero private grid data, and synchronized astronomical day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows } from './ground.js?v=pass7-dec22';
+import { litWindows } from './ground.js?v=pass8-dec22';
 
 const DEG = Math.PI / 180;
 const BAY_LAT0 = 37.775;
@@ -437,7 +437,7 @@ export function createBayDetailController({
     // Rich architectural paper-craft palettes: warm limestone, cool slate-glass, warm sandstone, dark bronze/granite, subtle terracotta roofs
     const TONES_HIGH = ['#7a93a1', '#97adb8', '#e6decc', '#585c62', '#d4c4aa', '#849ba8', '#687985'];
     const TONES_MID = ['#e6decc', '#d4c4aa', '#97adb8', '#7a93a1', '#585c62', '#cfc1a8', '#e2d9c5'];
-    const TONES_LOW_URBAN = ['#e6decc', '#d4c4aa', '#c9baa2', '#8f9fa8', '#7a93a1', '#585c62'];
+    const TONES_LOW_URBAN = ['#e6decc', '#d4c4aa', '#c9baa2', '#b9bdb8', '#c39a80', '#ddd0b8'];
     const TONES_RESIDENTIAL = ['#e6decc', '#d4c4aa', '#be7960', '#c7856b', '#d9ccb6', '#97adb8', '#c6b49a'];
 
     const isResidentialBay = (bx, by) => {
@@ -634,8 +634,8 @@ export function createBayDetailController({
     }
     // The towns go up a slice at a time after the first frame, so arriving in the Bay never stalls the page
     const buildTowns = (blockMat) => {
-      const { b, m } = townBuf, n = Math.floor(b.byteLength / 7), dv = new DataView(b), take = isPhone ? 0.5 : 1;
-      const LOW = ['#d2c7b4', '#cdc2ae', '#c8bca8', '#d4c9b7', '#c7b7a2'];
+      const { b, m } = townBuf, n = Math.floor(b.byteLength / 7), dv = new DataView(b), take = isPhone ? 0.42 : 1;
+      const LOW = ['#ddceb0', '#d3bf9b', '#c99a78', '#b98a68', '#d8c59d', '#a6b09e', '#e2d7bb'];
       let i = 0;
       const place = (list) => {
         const mesh = new T.InstancedMesh(townGeo, blockMat, list.length), o = new T.Object3D(), col = new T.Color();
@@ -658,7 +658,7 @@ export function createBayDetailController({
         if (!clearHero(wx, wz)) continue;
         const pal = h > 0.34 ? TONES_HIGH : h > 0.2 ? TONES_MID : LOW, tall = h > 0.2;
         list.push({ wx, wz, h: tall ? h : h * 0.7, rot: dv.getUint8(n * 4 + i) / 255 * Math.PI, tone: pal[Math.floor(rOut() * pal.length)],
-          w: ind ? 0.12 + rOut() * 0.09 : tall ? 0.08 + rOut() * 0.05 : 0.10 + rOut() * 0.07, d: ind ? 0.09 + rOut() * 0.05 : 0.075 + rOut() * 0.05 });
+          w: ind ? 0.12 + rOut() * 0.09 : tall ? 0.08 + rOut() * 0.05 : 0.075 + rOut() * 0.055, d: ind ? 0.09 + rOut() * 0.05 : 0.058 + rOut() * 0.04 });
         if (rOut() < (tall ? 0.45 : h > 0.1 ? 0.10 : 0.06)) lamps.push(new T.Vector3(wx, Math.max(0.05, sampleElev(wx, wz)) + h + 0.04, wz));
         }
         if (list.length) place(list);
@@ -1450,8 +1450,8 @@ export function createBayDetailController({
       try {
         // towns around the Bay: buildings along the real streets, baked with the ground sheet
         const townReady = typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/bay-blocks.bin.gz?v=pass7-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/meta.json?v=pass7-dec22').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/bay-blocks.bin.gz?v=pass8-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/meta.json?v=pass8-dec22').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         const fetches = [
           fetch('./bay-public-data/sf-map.json').then((r) => { if (!r.ok) throw new Error('sf-map.json'); return r.json(); }),

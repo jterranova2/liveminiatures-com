@@ -151,12 +151,17 @@ col *= (1 - .20 * np.clip(fold, 0, 1) + .15 * np.clip(-fold, 0, 1) - .10 * sm(.1
 col *= (1 + .030 * noise(km(6)) + .028 * noise(km(.8)))[..., None]; col += rng.normal(0, 2.2, SH + (1,)).astype(f32) * (1 + tree[..., None])
 def mix(m, h, k=1.0):
     global col; m = np.clip(m * k, 0, 1)[..., None]; col = col + (hx(h) - col) * m
-mix(fill('ind') * built, '#b9b4ab', .8); mix(fill('park') * sm(.0, .5, built + .25), '#86a765', .42); mix(fill('golf'), '#7fae62', .75); mix(fill('cem'), '#93b071', .6)
+mix(fill('ind') * built, '#b9b4ab', .8); mix(fill('park') * sm(.0, .5, built + .25), '#7fa35c', .42 if SAC else .72); mix(fill('golf'), '#7fae62', .75); mix(fill('cem'), '#93b071', .6)
 # homes: a fine roof grain inside the built-up area
 gr = rng.random((TH, TW)).astype(f32); gr = blur(gr, .55 * SC); gr = (gr - gr.mean()) / gr.std()
 roof = np.stack([hx(c) for c in ('#e4dccb', '#c98f72', '#a9a39a', '#d6c3a2', '#8e9aa3', '#dfd2bb')])[(rng.random(SH) * 6).astype(int)]
 roof = np.stack([blur(roof[..., i], .5 * SC) for i in range(3)], -1); col += (roof - col) * (np.clip(built * 1.25 - .15, 0, 1) * (0 if SAC else 1) * (.20 + .06 * np.clip(gr, -2, 2)))[..., None]
-if not SAC: mix(built * sm(.1, 1.2, noise(km(.55)) + .5 * noise(km(2.2))), '#8a9d6c', .46)   # street trees and yards, in patches
+if not SAC:
+    # each neighbourhood leans to its own roofs (clay, cream, slate), under street trees and yards; blocks get a lit and a shaded side
+    home = np.clip(built * 1.3 - .2, 0, 1) * (1 - fill('ind')); hood = noise(km(3.2)) + .5 * noise(km(1.1))
+    mix(home * sm(.35, 1.0, hood), '#bd8666', .58); mix(home * sm(.45, 1.2, -hood), '#a4a8a0', .34)
+    mix(home * sm(-.15, 1.0, noise(km(.6)) + .9 * noise(km(2.4))), '#73925a', .78)
+    bl = noise(km(.22)); col *= (1 + np.clip(built, 0, 1) * .085 * np.clip(bl - np.roll(bl, (2, 2), (0, 1)), -1.6, 1.6))[..., None]
 beach = np.clip(1 - cv2.distanceTransform((wmask < .5).astype(np.uint8), cv2.DIST_L2, 5) / (.7 * SC if SAC else 2.2 * SC), 0, 1)
 mix(beach, '#e6d9b8', .62)
 # compose land, ponds, water, roads
@@ -198,10 +203,10 @@ if SAC:
     for x, y in P[rng.random(len(P)) < np.clip(.50 + .3 * nt, .10, .9), :2]:
         cv2.circle(big, (int((x + rng.normal(0, 1.1)) * 32), int((y + rng.normal(0, 1.1)) * 32)), int(16 * (1.3 + .9 * rng.random())), ([92, 122, 72], [108, 136, 80], [80, 108, 68])[int(rng.integers(3))], -1, cv2.LINE_AA, F)
     col = cv2.resize(big, (TW, TH), interpolation=cv2.INTER_AREA).astype(f32); log('roofs', len(P))
-mm = lines(['minor'], .5); mix(mm * (1 - wmask), '#b7b1a2' if SAC else '#efe6d4', .70 if SAC else .50)
-mix(lines(['tertiary'], .8) * (1 - wmask), '#ddd6c6' if SAC else '#f8f2e4', .72); mix(lines(['secondary'], 1.1), '#fbf5e6', .84)
+mm = lines(['minor'], .5); mix(mm * (1 - wmask), '#b7b1a2' if SAC else '#ded3bd', .70 if SAC else .34)
+mix(lines(['tertiary'], .8) * (1 - wmask), '#ddd6c6' if SAC else '#e6dbc3', .72 if SAC else .40); mix(lines(['secondary'], 1.1 if SAC else .95), '#fbf5e6' if SAC else '#f1e6cd', .84 if SAC else .62)
 mix(lines(['rail'], .5), '#6f6860', .55)
-mix(lines(['primary'], 2.4), '#8f8069', .5); mix(lines(['primary'], 1.5), '#fff3d3', .95)
+mix(lines(['primary'], 2.4), '#8f8069', .5); mix(lines(['primary'], 1.5 if SAC else 1.3), '#fff3d3' if SAC else '#f8e4b6', .95 if SAC else .85)
 mix(lines(['link'], .6), '#f0cf90', .7); mix(lines(['motorway', 'trunk'], 4.4), '#6b563b', .66); mix(lines(['motorway', 'trunk'], 2.8), '#ecd6a4' if SAC else '#ffcb70', 1)
 log('painted')
 # alpha: 255 on land and in the bays; over the open sea it carries how far out it is, for the wide views
@@ -246,5 +251,9 @@ else: Image.fromarray(day).save(out + '/day.png'); Image.fromarray(night).save(o
 # height: sea at zero, below-sea farmland flat and dry
 HW = 1024; HH = round(HW * TH / TW); hlon = (X0 + np.arange(HW) / (HW - 1) * (X1 - X0)) / KX - 119.4; hlat = 37.2 - (Z0 + np.arange(HH) / (HH - 1) * (Z1 - Z0)) / KY
 mos = blur(mos, 1.6); hh = np.maximum(dem(hlat, hlon), 1.5); ww = cv2.resize(wmask, (HW, HH), interpolation=cv2.INTER_AREA); hh = np.where((ww > .5) & (hh < 60), 0, hh)
-hh = blur(hh, .7); q = np.round(np.where(ww > .5, 0, hh) / 2).astype(np.int32); dl = np.diff(q, axis=1, prepend=0).astype(np.int16); open(out + '/height.bin.gz', 'wb').write(gzip.compress(dl.tobytes(), 9, mtime=0))
+hh = blur(hh, .7); lk, nk = ndi.label(ww > .3, np.ones((3, 3)))
+for i in range(1, nk + 1):                                       # reservoirs lie flat at their own level instead of running up the banks
+    m = lk == i; lv = np.percentile(hh[m], 12)
+    if lv > 20: hh[ndi.binary_dilation(m)] = lv; ww[m] = 0
+q = np.round(np.where(ww > .5, 0, hh) / 2).astype(np.int32); dl = np.diff(q, axis=1, prepend=0).astype(np.int16); open(out + '/height.bin.gz', 'wb').write(gzip.compress(dl.tobytes(), 9, mtime=0))
 json.dump(dict(x0=X0, x1=X1, z0=Z0, z1=Z1, hw=HW, hh=HH, q=2, tw=TW, th=TH), open(out + '/meta.json', 'w')); log('height', os.path.getsize(out + '/height.bin.gz') / 1e6)

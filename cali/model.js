@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass7-dec22';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass7-dec22';
+import { createBayDetailController } from './bay-detail.js?v=pass8-dec22';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass8-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass7-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass8-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -379,7 +379,7 @@ const REGION_PRESETS = {
       ? { lat: 37.70, lon: -120.62, zoom: 1.34, polar: 0.44, azimuth: 0.60 }
       : { lat: 37.72, lon: -119.45, zoom: 1.10, polar: 0.46, azimuth: -0.15 }),
   norcal: IS_NARROW
-    ? { lat: 39.02, lon: -121.44, zoom: 1.89, polar: 0.46, azimuth: 0.54 }
+    ? { lat: 39.20, lon: -121.84, zoom: 2.24, polar: 0.50, azimuth: 0.24 }
     : { lat: 39.66, lon: -121.50, zoom: 1.84, polar: 0.50, azimuth: -0.16 },
   bay: IS_NARROW
     ? { lat: 37.745, lon: -122.300, zoom: 17.8, polar: 0.72, azimuth: 0.62 }
@@ -396,6 +396,7 @@ const REGION_PRESETS = {
 };
 
 // Focused geographic bounds per region chunk so labels outside the active chunk stay out of your way
+const PHONE_WIDE_HIDE = new Set(['Chico', 'San Luis Obispo', 'El Centro', 'Channel Islands']);
 const REGION_FOCUS_BOUNDS = {
   norcal: { minLat: 36.3, maxLat: 42.3, minLon: -125.0, maxLon: -118.4 },
   bay: { minLat: 37.15, maxLat: 38.45, minLon: -123.1, maxLon: -121.55 },
@@ -1062,7 +1063,7 @@ try {
     terrainMat.emissiveIntensity = terrainMat.emissiveMap ? n * (0.25 + 1.45 * (groundSheet ? groundSheet.farness() : 1)) : 0;   // the coarse statewide lamps soften up close
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
-    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass7-dec22').then((t) => {
+    new T.TextureLoader().loadAsync('./ground/state-night.webp?v=pass8-dec22').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();
@@ -1339,11 +1340,11 @@ try {
 
   const cDaySun = new T.Color('#fff0d6');
   const cGoldenSun = new T.Color('#ff984e');
-  const cNightSun = new T.Color('#7caee2');
+  const cNightSun = new T.Color('#b4c4de');
 
   const cDaySky = new T.Color('#eaf4fc');
   const cGoldenSky = new T.Color('#e8c3a2');
-  const cNightSky = new T.Color('#6496cc');
+  const cNightSky = new T.Color('#7186a6');
 
   const cDayGround = new T.Color('#5a5446');
   const cNightGround = new T.Color('#182433');
@@ -1382,18 +1383,18 @@ try {
         boardCenterZ - (sz - boardCenterZ) * 0.7
       );
     } else {
-      sunLight.position.set(boardCenterX - 540, 680, boardCenterZ - 380);
+      sunLight.position.set(boardCenterX - 640, 400, boardCenterZ - 420);
       fillLight.position.set(boardCenterX + 480, 520, boardCenterZ + 400);
     }
 
     sunLight.color.copy(cNightSun).lerp(cDaySun, dayFactor).lerp(cGoldenSun, goldenFactor * 0.80);
-    sunLight.intensity = 0.34 + dayFactor * 1.56 + goldenFactor * 0.16;
+    sunLight.intensity = 0.78 + dayFactor * 1.12 + goldenFactor * 0.16;
 
     hemiLight.color.copy(cNightSky).lerp(cDaySky, dayFactor).lerp(cGoldenSky, goldenFactor * 0.45);
     hemiLight.groundColor.copy(cNightGround).lerp(cDayGround, dayFactor);
-    hemiLight.intensity = 0.50 + dayFactor * 0.56;
+    hemiLight.intensity = 0.34 + dayFactor * 0.72;
 
-    fillLight.intensity = 0.38 - dayFactor * 0.08;
+    fillLight.intensity = 0.16 + dayFactor * 0.14;
 
     const nightGlow = 1 - smoothstep(-6, 3, solar.altDeg);
     currentNightGlow = nightGlow;
@@ -2994,7 +2995,7 @@ try {
       let y = (1 - _proj.y) * h * 0.5;
       if (seaward) {                      // beside the city, over the ocean, so the bridge and the bay stay in view
         const half = (el.offsetWidth || estW) * 0.5;
-        if (x - half * 2 - 20 > 6) x -= half + 14; else { const want = x - half - 14; x = Math.max(half + 6, want); y -= Math.min(26, Math.max(0, x - want) * 0.9); }   // stays at the city's own latitude unless there is no sea room
+        if (x - half * 2 - 20 > 6) x -= half + 14; else { const want = x - half - 14; x = Math.max(half + 6, want); y += Math.min(26, Math.max(0, x - want) * 0.9) * (camera.zoom < 2.6 ? 1 : -1); }   // stays at the city's own latitude unless there is no sea room
       }
 
       const rawInBounds = _proj.z > -1
@@ -3064,7 +3065,7 @@ try {
     });
 
     const focusBox = REGION_FOCUS_BOUNDS[activePreset] || null;
-    const tight = w < 760 && camera.zoom < 2.4;     // phone, whole state or NorCal: room for two pills across, no more
+    const tight = w < 760 && camera.zoom < 2.6;     // phone, whole state or NorCal: room for two pills across, no more
     for (const pin of ordered) {
       if (!layerState[pin.layer] || camera.zoom < (pin.minZoom || 0)) {
         pin.el.hidden = true;
@@ -3072,6 +3073,10 @@ try {
       }
       // on a phone the whole-state view names the cities; the airport model gets its pill from the next view in
       if (pin.id === 'sjc' && tight) { pin.el.hidden = true; continue; }
+      // on a phone's wide views every town is a plain name; only the places you can step into get a pill
+      const wide = w < 760 && camera.zoom < 1.7;
+      if (wide && PHONE_WIDE_HIDE.has(pin.name)) { pin.el.hidden = true; continue; }
+      pin.el.classList.toggle('cal-pin--quiet', tight && (pin.kind === 'city' || pin.kind === 'exhibit'));
       if (pin.id === 'sacramento' && activePreset === 'sacramento' && camera.zoom >= 16) {
         pin.el.hidden = true;
         continue;
@@ -3081,7 +3086,10 @@ try {
         continue;
       }
       if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.el.hidden=true;continue;}
-      if(tryPlace(pin.pos, pin.el, pin.estW, pin.estH, tight && pin.kind === 'exhibit' ? 3 : 8, 5, false, pin.id === 'sf', tight && pin.id === 'sacramento' ? 18 : w < 760 && activePreset === 'bay' && pin.name === 'Oakland' ? 46 : 0)&&pin.kind==='camera')visibleCameras++;
+      // a plain name has a bare dot, so the dot sits exactly on the town and the name runs beside it
+      const plain = tight && pin.kind === 'city';
+      if (plain) { pin.el.hidden = false; pin.ground ||= new T.Vector3(pin.pos.x, sampleElev(pin.pos.x, pin.pos.z), pin.pos.z); }
+      if(tryPlace(plain ? pin.ground : pin.pos, pin.el, pin.estW, pin.estH, tight && pin.kind === 'exhibit' ? 3 : 8, 5, false, pin.id === 'sf', plain ? pin.el.offsetWidth * 0.5 - 7 : tight && pin.id === 'sacramento' ? 18 : w < 760 && activePreset === 'bay' && pin.name === 'Oakland' ? 46 : 0)&&pin.kind==='camera')visibleCameras++;
     }
 
     alertCameras.draw();

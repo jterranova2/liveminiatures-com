@@ -1,3 +1,18 @@
+## Dec 22 PT - California visual pass 8: phone round (live, owner: Claude)
+
+Justin: "Do phone round" after pass 7 (below).
+
+- **Phone NorCal** now runs from the Oregon border to just past Fresno. It is turned closer to north-up (39.20, -121.84, zoom 2.24, azimuth 0.24).
+- **Phone Statewide and NorCal labels:** towns are plain names with the dot on the town's true position (pills used to be centered on the town, which hid that the dot was off to the left). Only San Francisco and Sacramento, the places to step into, keep a pill. Chico, San Luis Obispo, El Centro and Channel Islands wait for a closer view in Statewide.
+- **Phone "Step into" button** sits on the credit's row, so it no longer covers San Jose. Phones under 375 wide keep it above.
+- **Both widths:** Bay cities have greenery, warmer neighborhoods and quieter side streets; the near-black blocks around Oakland are gone; reservoirs lie flat; night light is neutral and lower, so ridges have shape instead of a teal wash.
+- **Newark side-by-side (four fresh reviewers; the last one scored the shipped files):** phone 6, 6, 6, then **7/8, which meets the bar**. Desktop 7, 7, 7, then **6/8, which misses it**: the last reviewer marked down about 22 equal-weight labels in desktop Statewide, which this round did not change. No hard failures.
+- **What to fix next, in order:** (1) bring the plain-name labels to desktop Statewide and NorCal, about 12 to 14 names; (2) Bay cities still read as speckle at noon; (3) San Francisco and Oakland are dim at night on phone; (4) jagged state edge; (5) Golden Gate reads as a red tangle; (6) blurry patch at the lower left of phone Bay.
+- **Opening camera:** `/cali/`, build `pass8-dec22`. Statewide opening unchanged at both widths. Reset pressed twice matches.
+- **Checks:** 16 standard views, 8 night views with a cloudy forecast, the tour and `visual-check.cjs` with no page errors; about 180 frames a second after loading; first Bay visit pauses 0.1 to 0.3 s on phone and about 0.6 s on desktop; download 7.4 MB desktop, 5.7 MB phone. Not tested on a real phone.
+- **Pictures:** `liveminiatures-com/review/cali-dec22-phone/` (`before`, `round1`, `round2`, `after`, `after-cloud`), not in git.
+- **Rollback:** revert this commit. **Blocker:** none.
+
 ## Dec 22 PT - California visual pass 7: solid buildings, phone framing, map errors fixed (live, owner: Claude)
 
 Justin: "Do next round" after pass 6 (below).

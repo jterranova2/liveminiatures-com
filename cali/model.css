@@ -1261,3 +1261,15 @@ body[data-sky="night"] #cal-stage {
 .cal-pin--water.cal-pin--close{color:#d9f1ff}
 .cal-pin--landmark:not(.cal-pin--close){opacity:1;color:#fff;text-shadow:0 0 2px rgba(6,14,18,.95),0 0 5px rgba(6,14,18,.9),0 1px 10px rgba(6,14,18,.8)}
 .cal-pin--landmark.cal-pin--water:not(.cal-pin--close){color:#cfe8f7}
+
+/* phone, wide views: towns are plain names, and the two places you can step into keep a small pill */
+.cal-pin--city.cal-pin--quiet{background:none;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-width:0;padding:2px 5px;font-size:11.5px;font-weight:600;color:#fff;text-shadow:0 0 2px rgba(6,14,18,.95),0 0 5px rgba(6,14,18,.9),0 0 9px rgba(6,14,18,.85),0 1px 14px rgba(6,14,18,.7)}
+.cal-pin--city.cal-pin--quiet::before{background:#fff;box-shadow:0 0 0 1.5px rgba(6,14,18,.75)}
+.cal-pin--exhibit.cal-pin--quiet{font-size:11px;padding:3px 7px;gap:4px;min-height:0}
+.cal-pin--exhibit.cal-pin--quiet .cal-pin-arrow{display:none}
+
+/* phone: the way into a city sits on the credit's row, off the map's own towns (very narrow phones keep it above) */
+@media (min-width:375px) and (max-width:759px){
+  .sf-step-in{left:auto;right:58px;transform:none;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 46px);font-size:11.5px;padding:0 10px;min-height:30px;height:30px;white-space:nowrap}
+  .sf-step-in:hover{transform:none}
+}
