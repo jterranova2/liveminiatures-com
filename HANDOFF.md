@@ -1,6 +1,12 @@
+## California: PAUSED (Dec 22, Justin: "That's enough with the California stuff for now")
+
+- Everything finished is live (round 20). Don't start more California work until Justin asks.
+- **Unfinished, on the PC only:** SoCal fourth pass, local branch `cali/round-19-socal` (`df7a1f1`, untested, built on round 18, so merge round 20 into it first). It aims at crisper noon cities, San Diego's towers on the real downtown, Los Angeles as the brightest night core, softer dry lakes and red-brown desert rock.
+- **To resume:** score round 20 against Newark first (fresh reviewer), then finish that branch, then the "still weak" lines below.
+
 ## California round 20 (Dec 22): Bay Area town paint with form, real islands, crisp night towns
 
-- **Not live yet.** Build `pass20-dec22`, owner: the California Mini session.
+- **Live.** Build `pass20-dec22`, owner: the California Mini session. Includes round 19. Full visual check passed; not scored against Newark.
 - **Bay towns by day** (`tools/cali/norcal-ground/bake.py`, only inside the Bay box): dense old street grids are clay, loose suburbs pale, leafy hill streets olive, the works along the shore grey, downtowns a deeper stone, plus the ground's own light and shade. All from real street density, tree cover, land use and heights; only the downtown centres are a hand list. Low roofs take the paint under them (`groundPaint` in `ground.js`), which removes most of the old grain.
 - **Skylines:** same real buildings, stretched further in the wide view (`TALL_LIFT` 0.95, was 0.45), warm on the sun side and dark on the far side. The stretch still fades out as you zoom in.
 - **Angel Island, Yerba Buena, Treasure Island:** real shoreline, cover and heights from `tools/cali/norcal-ground/islands.py` (`cali/ground/islands.*`, 14 KB). Angel Island is drawn at 0.74 of the shore hills' height scale, because at full scale it was a spike. The old mounds appear only if the files fail.
@@ -10,8 +16,7 @@
 
 ## California round 19 (Dec 22): Sacramento view: real outlines, real trees, one height rule
 
-- Build `pass19-dec22`, owner: the California Mini session.
-- **Not live.** Branch `cali/round-18-sac`, build string `pass19-dec22`. Not scored against Newark yet.
+- **Live (inside round 20).** Full visual check passed and dragging is as smooth as round 18; not scored against Newark. Known flaw: a few trees stand on the US-50 bridge.
 - **City:** `cali/sac-city.js` draws the close-up. Every building over the public footprint files stands on its real outline or footprint box. Low buildings are drawn about 1.8 times life, towers just over 3 times; the Capitol and Tower Bridge are a little larger than life so they stay easy to find. Stand-in houses on streets with no footprints are as before (illustrative).
 - **Land use:** `cali/ground/sac-cover.bin.gz` (66 KB) says where there is tree cover, industry, shops and parks (ESA WorldCover, OpenStreetMap; rebuild with `tools/cali/norcal-ground/sac_cover.py`). It places the trees and tints the ground.
 - **Wide views** keep their taller Sacramento landmarks; they hide while the close-up shows.
