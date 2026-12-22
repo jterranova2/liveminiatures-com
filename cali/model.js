@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { createBayDetailController } from './bay-detail.js?v=pass13-dec22';
 import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass13-dec22';
-import { createSocalGround } from './ground-socal.js?v=pass13-dec22';
+import { createSocalGround } from './ground-socal.js?v=pass16-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
 import { createStatewideCitiesController } from './statewide-cities.js?v=pass13-dec22';
 
@@ -1157,6 +1157,7 @@ try {
       metalness: 0.0,
       side: T.DoubleSide,
     });
+    socalGround.patch(skirtMat, 0);
     scene.add(new T.Mesh(skirtGeo, skirtMat));
   }
 
@@ -1283,6 +1284,7 @@ try {
     transparent: true,
     depthWrite: false,
   });
+  socalGround.patch(oceanMat, 0.97, 'sea');
   const oceanPlane = new T.Mesh(new T.PlaneGeometry(boardW, boardD), oceanMat);
   oceanPlane.rotateX(-Math.PI / 2);
   oceanPlane.position.set(boardCenterX, -0.1, boardCenterZ);
