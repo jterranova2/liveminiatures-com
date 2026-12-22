@@ -1,5 +1,5 @@
 """Fetch public source data for the Northern California ground sheet into a cache folder (not in git).
-   python fetch.py <cache> dem|cover|coverstate|osm
+   python fetch.py <cache> dem|cover|coverstate|osm [south]      south: the strip around Monterey Bay below the main sheet
    dem    AWS Terrain Tiles (terrarium), zoom 11
    cover  ESA WorldCover 2021 v200, 40 m overview, read by HTTP range (CC BY 4.0)
    osm    OpenStreetMap roads, water, parks (ODbL) through Overpass, one small box at a time"""
@@ -8,6 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 S, N, W, E = 36.93, 38.92, -123.22, -120.88
 UA = {'user-agent': 'miniature-map-build/0.2'}
 cache, what = sys.argv[1], sys.argv[2]
+SOUTH = sys.argv[3:] == ['south']
+if SOUTH: S, N, W, E = 36.50, 36.94, -122.52, -121.12
 def get(u, hdr=None, data=None, t=60):
     for k in range(4):
         try: return urllib.request.urlopen(urllib.request.Request(u, data=data, headers={**UA, **(hdr or {})}), timeout=t).read()
@@ -69,6 +71,7 @@ if what == 'osm':
         N, E = S + (N - S) / 2, W + (E - W) / 2; jobs = [('landsw', 3, jobs[1][2])]
     if sys.argv[3:] == ['sac']:                     # python fetch.py <cache> osm sac : home streets around Sacramento, for the close sheet
         S, N, W, E = 38.42, 38.74, -121.73, -121.21; jobs = [('minorsac', 2, jobs[2][2])]
+    if SOUTH: W = -122.15; jobs = [('south' + nm, 2 if nm == 'minor' else 1, q) for nm, _, q in jobs]
     todo = []
     for nm, m, q in jobs:
         for i in range(m):
