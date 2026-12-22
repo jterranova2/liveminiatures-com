@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>About Live Miniatures: How the Live 3D Maps Are Made</title>
-<meta name="description" content="How Live Miniatures turns real airports and cities into 3D maps that run on live public data (ADS-B flights, today’s weather, the real sun), plus a container port with simulated ships. Created by Justin Terranova.">
+<meta name="description" content="How Live Miniatures turns real airports and cities into 3D maps that run on live public data (ADS-B flights, today’s weather, the real sun), plus a container port with real ships from a recorded day. Created by Justin Terranova.">
 <meta name="author" content="Justin Terranova">
 <meta name="theme-color" content="#0a0c0d">
 <link rel="canonical" href="https://liveminiatures.com/about/">
@@ -19,7 +19,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:alt" content="Four 3D miniatures: Newark Liberty and San José airports with live aircraft, San Francisco and the bay, and Port Newark with simulated ships.">
+<meta property="og:image:alt" content="Four 3D miniatures: Newark Liberty and San José airports with live aircraft, San Francisco and the bay, and Port Newark with its ships.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="About Live Miniatures: how the models are made">
 <meta name="twitter:description" content="What Live Miniatures is and how the models are made: real map data, live public feeds and the real sun, running in your browser.">
@@ -29,7 +29,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Live Miniatures", "item": "https://liveminiatures.com/"}, {"@type": "ListItem", "position": 2, "name": "About", "item": "https://liveminiatures.com/about/"}]}, {"@type": "AboutPage", "@id": "https://liveminiatures.com/about/#page", "url": "https://liveminiatures.com/about/", "name": "About Live Miniatures: How the Live 3D Maps Are Made", "description": "How Live Miniatures turns real airports and cities into 3D maps that run on live public data (ADS-B flights, today’s weather, the real sun), plus a container port with simulated ships. Created by Justin Terranova.", "isPartOf": {"@type": "WebSite", "@id": "https://liveminiatures.com/#website", "name": "Live Miniatures", "url": "https://liveminiatures.com/"}, "creator": {"@type": "Person", "@id": "https://liveminiatures.com/#creator", "name": "Justin Terranova", "url": "https://www.justinterranova.com/"}}]}
+{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Live Miniatures", "item": "https://liveminiatures.com/"}, {"@type": "ListItem", "position": 2, "name": "About", "item": "https://liveminiatures.com/about/"}]}, {"@type": "AboutPage", "@id": "https://liveminiatures.com/about/#page", "url": "https://liveminiatures.com/about/", "name": "About Live Miniatures: How the Live 3D Maps Are Made", "description": "How Live Miniatures turns real airports and cities into 3D maps that run on live public data (ADS-B flights, today’s weather, the real sun), plus a container port with real ships from a recorded day. Created by Justin Terranova.", "isPartOf": {"@type": "WebSite", "@id": "https://liveminiatures.com/#website", "name": "Live Miniatures", "url": "https://liveminiatures.com/"}, "creator": {"@type": "Person", "@id": "https://liveminiatures.com/#creator", "name": "Justin Terranova", "url": "https://www.justinterranova.com/"}}]}
 </script>
 <style>
 @font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -179,7 +179,7 @@ figcaption b{color:var(--ink);font-weight:500}
   </section>
 
   <section aria-labelledby="col-h">
-    <div class="shelf"><h2 id="col-h">The collection</h2><span>3 live · 1 simulated</span></div>
+    <div class="shelf"><h2 id="col-h">The collection</h2><span>3 live · 1 recorded</span></div>
     <ul class="rack">
       <li>
         <a class="tile" href="../ewr/">
@@ -201,8 +201,8 @@ figcaption b{color:var(--ink);font-weight:500}
       </li>
       <li>
         <a class="tile" href="../port/">
-          <div class="shot"><img src="../media/port.webp" width="900" height="675" alt="Port Newark and Elizabeth in miniature, with container yards, cranes and ships on Newark Bay" loading="lazy"></div>
-          <div class="cap"><div class="meta"><span>Shipping · Port</span><span class="live sim">Simulated</span></div><h3>Port Newark and Elizabeth</h3><p>Container terminals on Newark Bay from real map data. The ships are simulated, not live positions.</p></div>
+          <div class="shot"><img src="../media/port-dec22.webp" width="900" height="675" alt="Port Newark and Elizabeth in miniature, with container yards, cranes and ships on Newark Bay" loading="lazy"></div>
+          <div class="cap"><div class="meta"><span>Shipping · Port</span><span class="live sim">Recorded</span></div><h3>Port Newark and Elizabeth</h3><p>Container terminals on Newark Bay from real map data. The ships are real, replayed from a recorded day, not live.</p></div>
         </a>
       </li>
     </ul>
@@ -220,7 +220,7 @@ figcaption b{color:var(--ink);font-weight:500}
       <div class="step">
         <span class="k">02 · Live feeds</span>
         <h3>What moves is moving now.</h3>
-        <p>Aircraft positions come from public ADS-B receivers, which pick up the signals planes broadcast to everyone. The airport models also read the airport’s runway information (ATIS), FAA delay status, the weather and, at Newark, the AirTrain’s status and its live shuttle buses. At the port, the ships are simulated rather than live positions, and the weather and water readings come from the National Weather Service and NOAA.</p>
+        <p>Aircraft positions come from public ADS-B receivers, which pick up the signals planes broadcast to everyone. The airport models also read the airport’s runway information (ATIS), FAA delay status, the weather and, at Newark, the AirTrain’s status and its live shuttle buses. At the port, the ships are a replay of September 22 to 23, 2026, from public NOAA and U.S. Coast Guard data, not live positions, and the weather and water readings come from the National Weather Service and NOAA.</p>
       </div>
       <div class="step">
         <span class="k">03 · The real sun</span>
@@ -294,7 +294,7 @@ figcaption b{color:var(--ink);font-weight:500}
         <dl class="credits">
           <div><dt>Map</dt><dd>OpenStreetMap, as above</dd></div>
           <div><dt>Weather and water</dt><dd><a href="https://www.weather.gov">National Weather Service</a> and <a href="https://tidesandcurrents.noaa.gov">NOAA Tides and Currents</a></dd></div>
-          <div><dt>Ships</dt><dd>Simulated, not live positions</dd></div>
+          <div><dt>Ships</dt><dd><a href="https://hub.marinecadastre.gov/pages/vesseltraffic">Marine Cadastre</a>, NOAA and the U.S. Coast Guard, recorded September 22 to 23, 2026. Not live positions</dd></div>
         </dl>
       </div>
     </div>
