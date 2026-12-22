@@ -269,6 +269,7 @@ export function createStatewideCitiesController({
     waterMats.push({ mat, dayColor, nightColor });
     const mesh = new T.Mesh(geo, mat);
     mesh.renderOrder = 2;
+    mesh.userData.flat = [worldPts[0].wx, worldPts[0].wz];
     parent.add(mesh);
     metrics.waterRibbons++;
   }
@@ -359,6 +360,7 @@ export function createStatewideCitiesController({
     buildingMats.push(mat);
     const mesh = new T.Mesh(geo, mat);
     mesh.renderOrder = 1;
+    mesh.userData.flat = [cx, cz];
     parent.add(mesh);
     metrics.urbanPads++;
   }
@@ -1919,6 +1921,58 @@ export function createStatewideCitiesController({
     if (changed) onDirty?.();
   }
 
+  // Once the finer Southern California ground is in place, everything built on the old ground there moves to its
+  // height. The city pads, the San Diego Bay ribbon and the made-up blocks give way to the painted city and to the
+  // real tall buildings of the area (towers: OpenStreetMap footprint boxes and heights, drawn taller than life).
+  const CORES = [[34.0512, -118.2550, 1.6], [34.0575, -118.4163, 0.9], [33.7675, -118.1915, 0.9], [32.7135, -117.1650, 1.4]]
+    .map(([lat, lon, r]) => [...latLonToWorld(lat, lon), r]);
+  const inCore = (x, z) => CORES.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
+  function settle(old, newElev, inside, towers) {
+    const o = new T.Matrix4(), v = new T.Vector3();
+    const ground = (x, z) => Math.max(0.03, newElev(x, z));
+    const shift = (x, z) => (inside(x, z) > 0 ? ground(x, z) - Math.max(0.03, old(x, z)) : 0);
+    statewideGroup.traverse((m) => {
+      if (m.userData.flat && inside(...m.userData.flat) > 0.5) { m.visible = false; return; }
+      if (!m.isInstancedMesh) return;
+      const gone = towers && (m === cityMeshRef || m === sparkleMesh || m === beaconMesh);
+      for (let i = 0, n = m.instanceMatrix.count; i < n; i++) {
+        m.getMatrixAt(i, o); v.setFromMatrixPosition(o);
+        const f = inside(v.x, v.z);
+        if (f <= 0) continue;
+        if (gone && f > 0.5) { o.makeScale(0, 0, 0); o.setPosition(v.x, -5, v.z); } else o.elements[13] += shift(v.x, v.z);
+        m.setMatrixAt(i, o);
+      }
+      m.instanceMatrix.needsUpdate = true;
+    });
+    const K = 0.52, taken = [];
+    for (const m of heroGroup.children) {
+      const { x, z } = m.position;
+      if (m.isInstancedMesh || inside(x, z) <= 0) continue;
+      m.position.y += shift(x, z);
+      if (!inCore(x, z)) continue;
+      // the landmark towers come down to the scale of the real ones around them
+      m.position.y = ground(x, z) + (m.position.y - ground(x, z)) * K; m.scale.multiplyScalar(K); taken.push([x, z]);
+    }
+    if (towers) addTowers(towers, ground, taken);
+    onDirty?.();
+  }
+  function addTowers({ x, z, w, d, rot, h }, ground, taken) {
+    const keep = [];
+    for (let i = 0; i < x.length; i++) if (!taken.some(([tx, tz]) => Math.hypot(tx - x[i], tz - z[i]) < 0.11)) keep.push(i);
+    const mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, metalness: 0.03 });
+    buildingMats.push(mat);
+    const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat, keep.length), o = new T.Object3D(), c = new T.Color(), sink = 0.15, r = makeRng(34118);
+    keep.forEach((i, n) => {
+      const tall = h[i] * 3.4, pal = h[i] > 0.09 ? PAL_GLASS : PAL_WARM;
+      o.position.set(x[i], ground(x[i], z[i]) + (tall - sink) * 0.5, z[i]);
+      o.scale.set(Math.min(0.34, Math.max(0.07, w[i] * 1.45)), tall + sink, Math.min(0.34, Math.max(0.07, d[i] * 1.45)));
+      o.rotation.set(0, rot[i], 0); o.updateMatrix(); mesh.setMatrixAt(n, o.matrix); mesh.setColorAt(n, c.set(pal[Math.floor(r() * pal.length)]));
+    });
+    mesh.name = 'socal-towers'; mesh.frustumCulled = false; statewideGroup.add(mesh);
+    metrics.socalTowers = keep.length;
+    applyNight(currentNight);
+  }
+
   // Initialize night state (daytime default)
   applyNight(0);
 
@@ -1926,6 +1980,7 @@ export function createStatewideCitiesController({
     group,
     ensureSacramentoLoaded,
     update,
+    settle,
     setNight: applyNight,
     getMetrics: () => ({
       ...metrics,

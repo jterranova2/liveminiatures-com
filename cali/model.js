@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { createBayDetailController } from './bay-detail.js?v=pass10-dec22';
 import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass10-dec22';
+import { createSocalGround } from './ground-socal.js?v=pass12-socal';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
 import { createStatewideCitiesController } from './statewide-cities.js?v=pass10-dec22';
 
@@ -391,8 +392,8 @@ const REGION_PRESETS = {
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
   socal: IS_NARROW
-    ? { lat: 33.85, lon: -117.75, zoom: 2.25, polar: 0.44, azimuth: -0.10 }
-    : { lat: 33.85, lon: -117.75, zoom: 2.50, polar: 0.50, azimuth: -0.18 },
+    ? { lat: 33.62, lon: -117.62, zoom: 5.4, polar: 0.60, azimuth: 0.30 }
+    : { lat: 33.52, lon: -117.62, zoom: 6.2, polar: 0.68, azimuth: -0.38 },
 };
 
 // Focused geographic bounds per region chunk so labels outside the active chunk stay out of your way
@@ -702,13 +703,30 @@ try {
     return Math.max(-0.7, (top + (bot - top) * tz) * FRAME.elevScale);
   };
   // Northern California reads from the finer ground sheet, blending into the statewide grid at its edges
-  const sampleElev = ground ? (wx, wz) => {
+  const norcalElev = ground ? (wx, wz) => {
     const f = ground.inside(wx, wz);
     if (f <= 0) return coarseElev(wx, wz);
     const g = ground.at(wx, wz);
     return f >= 1 ? g : g * f + coarseElev(wx, wz) * (1 - f);
   } : coarseElev;
   const groundClip = makeGroundClip(ground);
+  // Southern California has its own sheet, fetched only when someone goes there
+  const socalGround = createSocalGround({
+    scene, baseElev: norcalElev, elevScale: FRAME.elevScale, land, frame: FRAME, isPhone: IS_NARROW, dusk: windowNight,
+    maxAnisotropy: Math.min(renderer.capabilities.getMaxAnisotropy(), 8), onDirty: () => { dirty = true; },
+    warm: async (mesh, maps) => {
+      mesh.visible = true; await renderer.compileAsync(mesh, camera, scene); mesh.visible = false;
+      for (const t of maps) { await new Promise((q) => setTimeout(q, 0)); renderer.initTexture(t); }
+    },
+    onReady: (towers) => {
+      statewideCities?.settle(norcalElev, sampleElev, socalGround.inside, towers);
+      for (const pin of [...pinItems, ...shieldItems]) {
+        if (socalGround.inside(pin.pos.x, pin.pos.z) <= 0) continue;
+        pin.pos.y += sampleElev(pin.pos.x, pin.pos.z) - norcalElev(pin.pos.x, pin.pos.z); pin.ground = null;
+      }
+    },
+  });
+  const sampleElev = socalGround.elev;
   let groundSheet = null;
 
   // --- Exact Pacific Ocean Flood-Fill Mask (keeps Oregon/Nevada/Arizona/Mexico dark mat board!) ---
@@ -1076,7 +1094,7 @@ try {
     roughness: 0.94,
     metalness: 0.01,
   });
-  groundClip.patch(terrainMat);
+  groundClip.patch(terrainMat); socalGround.patch(terrainMat);
   // after dark every town in the state is lit from real built-up land; fetched the first time it is night
   const terrainNightTint = new T.Color('#aca6c4');
   const terrainWideNight = new T.Color(1.42, 1.36, 1.44);
@@ -1427,6 +1445,7 @@ try {
     if (typeof syncFootprintOpacity === 'function') syncFootprintOpacity();
     windowNight.value = nightGlow;
     if (groundSheet) groundSheet.setNight(nightGlow);
+    socalGround.setNight(nightGlow);
     if (bayDetail) bayDetail.setNight(nightGlow);
     if (statewideCities) statewideCities.setNight(nightGlow);
 
@@ -1550,7 +1569,7 @@ try {
         .replace('#include <common>', '#include <common>\nattribute vec2 aSide;\nuniform float uHalf;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz += aSide * uHalf;');
     };
-    groundClip.patch(mat, 0.5, true);
+    groundClip.patch(mat, 0.5, true); socalGround.patch(mat, 0.5, true);
     const mesh = new T.Mesh(geo, mat);
     mesh.frustumCulled = false;
     mesh.renderOrder = 3;
@@ -3213,6 +3232,7 @@ try {
       updateRoadDetailForZoom();
     }
     if (groundSheet) groundSheet.update(camera.zoom, controls.target.x, controls.target.z);
+    socalGround.update(camera.zoom, controls.target.x, controls.target.z, activePreset);
     if (currentNightGlow > 0.02) lightTerrain(currentNightGlow);
     let closeDetailHandOff = false;
     if (bayDetail) {
