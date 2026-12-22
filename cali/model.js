@@ -661,8 +661,8 @@ try {
   controls.listenToKeyEvents(canvas);
 
   const [res, land, ground, stateLine] = await Promise.all([
-    fetch('./height.bin'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22.webp'),
+    fetch('./height-dec22b.bin'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
     fetch('./state-line.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
@@ -816,6 +816,23 @@ try {
     }
   }
 
+  // Offshore, the distance is averaged with its surroundings, so the glow round each island runs into the coast's without a dark seam
+  {
+    const R = 7, W = FRAME.w, H = FRAME.h;
+    let a = Float32Array.from(distToLand);
+    for (const [n, m, s, t] of [[H, W, W, 1], [W, H, 1, W], [H, W, W, 1], [W, H, 1, W]]) {
+      const b = new Float32Array(totalCells);
+      for (let j = 0; j < n; j++) {
+        const at = (i) => a[j * s + Math.max(0, Math.min(m - 1, i)) * t];
+        let sum = 0;
+        for (let i = -R; i <= R; i++) sum += at(i);
+        for (let i = 0; i < m; i++) { b[j * s + i * t] = sum / (2 * R + 1); sum += at(i + R + 1) - at(i - R); }
+      }
+      a = b;
+    }
+    for (let k = 0; k < totalCells; k++) distToLand[k] += (a[k] - distToLand[k]) * smoothstep(3, 16, distToLand[k]);
+  }
+
   // Adaptive resolution: full stride=1 on desktop for razor-smooth coastlines, stride=2 on phones/light devices
   const lowPowerDevice = window.innerWidth < 820 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
   const stride = lowPowerDevice ? 2 : 1;
@@ -926,22 +943,19 @@ try {
         // 4. Cool coastal forest & redwood mountain depth (North/Central Coast Ranges & mid-Sierra conifer belt)
         const forestBand = smoothstep(36.0, 38.6, lat) * smoothstep(260, 720, raw) * (1 - smoothstep(1750, 2450, raw));
 
-        // 5. Crisp alpine/inland lake accents (Lake Tahoe & Salton Sea)
-        const isSalton = lat > 33.08 && lat < 33.54 && lon > -116.08 && lon < -115.56 && raw < -45;
-
         let r = 1.0;
         let g = 1.0;
         let b = 1.0;
 
-        // Apply Central Valley golden alluvial warmth
-        r += valleyMask * 0.14;
-        g += valleyMask * 0.06;
-        b -= valleyMask * 0.12;
+        // Light touches only: fields, desert, snow and lakes are painted in the picture (tools/cali/bake_state_ground.py)
+        r += valleyMask * 0.03;
+        g += valleyMask * 0.02;
+        b -= valleyMask * 0.02;
 
         // Apply Mojave / Colorado Desert terracotta-sandstone warmth + pale Death Valley salt basins
-        r += desertMask * 0.22 + saltFlat * 0.10;
-        g += desertMask * 0.04 + saltFlat * 0.10;
-        b -= desertMask * 0.17 - saltFlat * 0.14;
+        r += desertMask * 0.07 + saltFlat * 0.04;
+        g += desertMask * 0.02 + saltFlat * 0.04;
+        b -= desertMask * 0.05 - saltFlat * 0.05;
 
         // Apply deep coastal/Sierra conifer contrast
         r -= forestBand * 0.08;
@@ -949,11 +963,9 @@ try {
         b -= forestBand * 0.04;
 
         // Apply Sierra granite & high-elevation snowcap lift + crisp slope rock highlight
-        r += granite * 0.06 + snow * 0.24 + slope * 0.12;
-        g += granite * 0.07 + snow * 0.26 + slope * 0.10;
-        b += granite * 0.11 + snow * 0.30 + slope * 0.08;
-
-        if (isSalton) { r = 0.46; g = 0.76; b = 0.80; }
+        r += granite * 0.06 + snow * 0.08 + slope * 0.12;
+        g += granite * 0.07 + snow * 0.09 + slope * 0.10;
+        b += granite * 0.11 + snow * 0.11 + slope * 0.08;
 
         colors.push(r, g, b);
         normals.push(nx, ny, nz);
