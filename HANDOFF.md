@@ -1,10 +1,12 @@
 ## California round 13 (Dec 22): Los Angeles to San Diego in detail
 
-- Build `pass13-dec22`, owner: the California Mini session.
+- **Live.** Build `pass13-dec22`, owner: the California Mini session.
 - **Ground:** `cali/ground-socal.js` drapes a painted sheet from Ventura to the Mexican border (`cali/ground-socal/`), with every street, real land cover, San Diego Bay's real shape and street lights at night. It loads only for the SoCal view or a zoom into that area: 1.95 MB desktop (0.57 more at night), 0.57 MB phone (0.14 more). It has its own heights and its own clip of the statewide ground and highways.
 - **Buildings:** about 4,000 real tall buildings (OpenStreetMap positions, heights exaggerated for the view) replace the made-up LA and San Diego blocks in `cali/statewide-cities.js`.
 - **Framing:** new SoCal opening views at both widths (`cali/model.js` presets).
 - **Rebuild:** `tools/cali/socal-ground/` (`fetch.py`, `extract.py`, `bake.py`, `rekey.py`). The shipped pictures are an earlier bake with the sea mask repaired by `rekey.py`; the final `bake.py` has not been run end to end, so compare before replacing them. The source extract is in `review/cali-ground-cache/socal` in Justin's main checkout (not in git).
+- **Join:** the statewide relief is drawn taller than the sheet's, so `ground-socal.js` eases it down across the join (`settled`, `drop`), and highways narrow and warm into the painted roads.
+- **Score against Newark:** 7/8 at 390, **6/8 at 1440** (one short of the bar: terrain 1 of 2, light 1 of 2). No hard failure, no region worse than round 12. Published as an improvement to an already public map (Justin's rule, Dec 10). Next here: extend the sheet east past Palm Springs, soften the Mexico border cut, even out the sea near San Nicolas and Oxnard, give Los Angeles a visible skyline.
 - **Still weak:** softer ground past the sheet's east and north edges (Palm Springs, Mojave); streets blur when zoomed far into LA; towers barely show from the opening view; a black wedge where Mexico starts.
 - **In progress on its own branch:** calmer Bay town paint (`cali/ground/`, `tools/cali/norcal-ground/`).
 - Pictures: `review/cali-dec22-r13/` in Justin's main checkout (not in git).
