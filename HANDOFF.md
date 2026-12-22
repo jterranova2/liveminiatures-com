@@ -1,3 +1,14 @@
+## California round 12 (Dec 22): real farmland, towns by day, the Channel Islands
+
+- Build `pass12-dec22`, owner: the California Mini session.
+- **Statewide ground:** `tools/cali/bake_state_ground.py` repaints `cali/land-coast-dec22b.webp` (1.24 MB, was 1.07) from the USDA 2023 crop map, ESA WorldCover, OSM rivers and finer relief. Towns, lakes and the Salton Sea's real shore show by day. The coast, state border and Tahoe cut are the round 11 ones.
+- **Islands:** the Channel Islands and Catalina are now in `cali/height-dec22b.bin` (replaces `height.bin` for the page; `scene-dec10.js` is old) and in the picture.
+- **Credits:** USDA is in the footer and details lines. Keep it while that data is used.
+- **Checked:** `visual-check.cjs` clean on 12 views, 22 views captured with no page errors, Bay unchanged. Not checked on a real phone.
+- **Still weak:** SoCal's opening view leaves the bottom third empty; outer islands sit in separate round glows; Avalon has no night lights (`state-night.py` still masks with the old picture).
+- **In progress on their own branches:** calmer Bay town paint and sharper ground around Monterey Bay (`cali/ground.js`, `cali/ground/`); a detailed Los Angeles to San Diego ground sheet with better framing.
+- Pictures: `review/cali-dec22-r12/` in Justin's main checkout (not in git).
+
 ## California round 11 (Dec 22): real state border, Bay skylines with form
 
 - Build `pass11-dec22`, owner: the California Mini session (the California work moved there on Dec 22).
