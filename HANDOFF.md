@@ -1,8 +1,19 @@
+## California round 18 (Dec 22): Southern California third pass
+
+- Build `pass18-dec22`, owner: the California Mini session.
+- **Geography fixed:** the Coachella Valley "lakes" were hundreds of golf ponds running together, so ponds under 0.07 sq km are left out. Rogers, Rosamond, El Mirage and the other real dry lakes are back, found from dead-level bare ground plus OpenStreetMap.
+- **Los Angeles basin:** broad variation from real land cover (leafy suburbs, industrial yards, parks, denser downtowns).
+- **Skylines:** downtown Los Angeles, Century City, Long Beach and San Diego are each enlarged as a whole, real buildings only, and shrink to size on the way in. Other tall buildings appear only from closer.
+- **Phone view:** Los Angeles to San Diego, both clear of the controls. Desert towns are brighter at night.
+- **Rebuild:** as round 16, plus `extract.py <cache> dry`, which makes `osm-dry.npz` in the cache.
+- **Still weak:** the basin is still fairly pale at noon on desktop; enlarged downtowns cover more ground than they really do; Tijuana is blank ground.
+- **In progress on their own branches:** Sacramento view (`cali/round-18-sac`); Bay cities at noon, town glow and Baja colour (`cali/round-18-bay`).
+
 ## California round 17, wide views (Dec 22): even relief next door, Central Valley filled in
 
 - **Live.** Build `pass17-dec22`, owner: the California Mini session. Published together with round 16.
 - **Score against Newark:** 7/8 at both widths (light and material 1 of 2). By region, both widths: Statewide, NorCal, Bay and Central Valley 7; Sacramento and SoCal 6. No hard failure.
-- **Known mistakes, being fixed next:** Rosamond and Rogers dry lakes missing on the phone SoCal view; blue patches in the Coachella Valley that are really city and golf land; Tijuana is blank ground.
+- **Known mistakes in this round** (dry lakes, Coachella ponds) are fixed in round 18; Tijuana is still blank ground.
 - **Next, biggest first:** Sacramento (oversized towers over a carpet of small houses, no clear noon light), pale flat Los Angeles at noon, one-tone desert, Baja a different colour in the State and SoCal views, Bay cities one beige mass at noon, blurry town glow in Central Valley.
 - **Central Valley** keeps round 16's surroundings, now with the finer land next door.
 - **Neighbouring land:** baked again from one source at one detail (AWS Terrain Tiles zoom 7, `tools/cali/fetch_surround_tiles.py`), so the seam and the smears are gone. Broad climate colour only: green west of the Cascades, tan in the Great Basin, red-brown in the southern deserts. Still unlabelled.

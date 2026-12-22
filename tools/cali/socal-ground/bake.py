@@ -54,17 +54,19 @@ mexico = LAT < 32.5343 + (LON + 117.1236) * (32.7187 - 32.5343) / (117.1236 - 11
 nevada = LAT > 35.0018 + (-114.6336 - LON) * .7450
 
 # ---- OpenStreetMap
-Q = np.load(cache + '/osm-wide.npz')
+Q = {**np.load(cache + '/osm-wide.npz'), **np.load(cache + '/osm-dry.npz')}
 def get(k):
     if k + '_n' not in Q: return []
     a = Q[k + '_xy']; a = np.stack([((a[:, 0] + 119.4) * KX - X0) / PX, ((37.2 - a[:, 1]) * KY - Z0) / PX], 1)
     return [q for q in np.split(a, np.cumsum(Q[k + '_n'])[:-1]) if q[:, 0].max() > -9 and q[:, 0].min() < TW + 9 and q[:, 1].max() > -9 and q[:, 1].min() < TH + 9]
 F = 4; SS = 2
 roads = {k: get(k) for k in ('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'link', 'rail', 'runway')}; log('roads', {k: len(v) for k, v in roads.items()})
-def fill(*ks):
+def fill(*ks, least=0):                          # least: leave out anything under so many square km
     m = np.zeros(SH, np.uint8)
     for k in ks:
-        for a in get(k): cv2.fillPoly(m, [np.round(a * 16).astype(np.int32)], 255, cv2.LINE_AA, F)
+        for a in get(k):
+            if least and cv2.contourArea((a - a[0]).astype(f32)) * PX * PX < least: continue
+            cv2.fillPoly(m, [np.round(a * 16).astype(np.int32)], 255, cv2.LINE_AA, F)
     return m.astype(f32) / 255
 def lines(ks, w, ss=SS):
     m = np.zeros((TH * ss, TW * ss), np.uint8)
@@ -74,7 +76,7 @@ def lines(ks, w, ss=SS):
     return cv2.resize(m, (TW, TH), interpolation=cv2.INTER_AREA).astype(f32) / 255
 
 # ---- water: one smooth shore, shaded by distance from it
-wmask = np.maximum(sm(.38, .62, blur(wet, 1.0 * SC)), fill('water') * (elev < 2200))
+wmask = np.maximum(sm(.38, .62, blur(wet, 1.0 * SC)), fill('water', least=.07) * (elev < 2200))      # a golf course's many small ponds would run together into a lake that is not there
 lab, nl = ndi.label(wmask > .5); sz = np.bincount(lab.ravel()); big = sz >= km(.32) ** 2; big[0] = False
 wmask *= blur(big[lab], 1) > .02
 dist = lambda m: cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5) * PX
@@ -99,6 +101,10 @@ for c, h in C.items():
     col += m[..., None] * p; wsum += m
 nr = ndi.distance_transform_edt(wsum < .05, return_distances=False, return_indices=True); base = col / np.maximum(wsum, .05)[..., None]
 col = np.where((wsum < .05)[..., None], base[nr[0], nr[1]], base); del base, nr
+# the Mojave's real dry lakes: bare ground that is dead level (they lie flat to a metre), and the mapped ones
+m1 = blur(elev, km(.35)); lev = np.sqrt(np.maximum(blur((elev - m1) ** 2, km(.35)), 0)); gy, gx = np.gradient(m1, PX * 1000); lean = np.hypot(gx, gy); bare = blur(cov == 60, km(.25))
+where = (LAT > 34.2) & (LON > -118.6); lk, nk = ndi.label((lev < .8) & (lean < .0016) & (bare > .8) & where); keep = np.bincount(lk.ravel()) * PX * PX > 2; keep[0] = False
+playa = np.maximum(blur(ndi.binary_dilation(keep[lk], iterations=max(1, round(km(.2)))), km(.16)), blur(fill('dry', least=1), km(.12)) * where * (lean < .006) * (bare > .5) * (wmask < .5)); del m1, lev, lean, bare, lk
 built = blur(cov == 50, 1.2 * SC); crop = blur(cov == 40, 1.0 * SC); tree = blur(cov == 10, 1.0 * SC)
 fx = ((np.arange(TW) * PX + X0 - GX0) / .80).astype(int); fz = ((np.arange(TH) * PX + Z0 - GZ0) / .40).astype(int)
 FX, FZ = np.meshgrid(fx, fz); tab = rng.random((997,)); r1 = tab[(FX * 131 + FZ * 71) % 997]; r2 = tab[(FX * 17 + FZ * 331 + 5) % 997]
@@ -113,21 +119,29 @@ wild = 1 - np.clip(built * 1.6, 0, 1)
 mix(sm(900, 1900, elev) * (1 - east * .8) * wild, '#5d7650', .42)     # pine belts on the San Gabriels, San Bernardinos and Palomar
 mix(sm(2450, 2950, elev + 60 * noise(1.2)), '#cfc8b6', .55)      # bare rock on the highest tops
 col *= (1 + .030 * noise(6) + .028 * noise(.8))[..., None]; col += rng.normal(0, 2.0, SH + (1,)).astype(f32) * (1 + tree[..., None])
+rim = np.clip(4 * playa * (1 - playa), 0, 1); mix(rim, '#a8936a', .28); mix(sm(.35, .8, playa) * (1 + .06 * noise(2.2)), '#f1e9d8', .86); log('dry lakes', (playa > .5).sum() * PX * PX, 'sq km')
 # ---- the city: districts first, then neighbourhoods, then a fine roof grain
 ind, com = fill('ind'), fill('com'); park = fill('park', 'golf'); res_ = fill('reserve')
 town = np.clip(built * 1.3 - .15, 0, 1); home = town * (1 - ind) * (1 - com)
 # a warm, even stone: single tree and grass pixels melt together, so greenery shows as larger quiet areas (as in the Bay)
 even = sm(.30, .62, blur(built, km(.22))) * (1 - np.clip(wmask, 0, 1)); soft = np.stack([blur(col[..., i], km(.30)) for i in range(3)], -1)
-col += (soft - col) * (even * .80)[..., None]; mix(even, '#e0c391', .56); del soft
+col += (soft - col) * (even * .80)[..., None]; mix(even, '#dcc194', .44)
+# what each district is really made of, seen broadly: leafy streets and hillsides, working yards, the built-up middle
+share = lambda m, k: blur(m * town, km(k)) / np.maximum(blur(town, km(k)), .04)
+leaf = blur((cov == 10) | (cov == 20) | (cov == 30), km(1.1)); works = share(np.clip(ind, 0, 1), .9); shops = share(np.clip(com, 0, 1), 1.0)
+mix(even * sm(.09, .34, leaf), '#7d9350', .70); mix(even * sm(.13, .03, leaf), '#cfa681', .46)
+mix(even * sm(.10, .48, works), '#8f9184', .72); mix(even * sm(.14, .45, shops), '#ead0a0', .50)
+T_ = np.load(cache + '/osm-wide.npz')['tall']; core = np.zeros(SH, f32); q = np.stack([((T_[:, 0] + 119.4) * KX - X0) / PX, ((37.2 - T_[:, 1]) * KY - Z0) / PX], 1).astype(int); q = q[(q[:, 0] >= 0) & (q[:, 1] >= 0) & (q[:, 0] < TW) & (q[:, 1] < TH)]
+np.add.at(core, (q[:, 1], q[:, 0]), 1 / PX ** 2); mix(even * sm(1.5, 14, blur(core, km(.8))), '#9d8f7a', .66); del soft
 gr = blur(rng.random(SH), .55 * SC); gr = (gr - gr.mean()) / gr.std()
 roof = np.stack([hx(c) for c in ('#e4dccb', '#c98f72', '#a9a39a', '#d6c3a2', '#8e9aa3', '#dfd2bb')])[(rng.random(SH) * 6).astype(int)]
 roof = np.stack([blur(roof[..., i], .5 * SC) for i in range(3)], -1); col += (roof - col) * (town * (.08 + .035 * np.clip(gr, -2, 2)))[..., None]; del roof
 hood = noise(4.2) + .5 * noise(1.4)
 mix(home * sm(.1, 1.8, hood), '#c99a74', .26); mix(home * sm(.1, 1.8, -hood), '#c9b99a', .18)
-mix(home * sm(-.4, 1.4, .25 * noise(.7) + noise(3.0)), '#83995f', .56)
-mix(ind * town, '#bfb093', .60); mix(com * town, '#ecd2a0', .60)
+mix(home * sm(.2, 1.8, noise(3.0)), '#97a56b', .30)
+mix(ind * town, '#9c9c8e', .50); mix(com * town, '#ecd2a0', .60)
 bl = noise(.22); col *= (1 + np.clip(built, 0, 1) * .032 * np.clip(bl - np.roll(bl, (2, 2), (0, 1)), -1.6, 1.6))[..., None]
-mix(park * (.35 + .65 * np.clip(town * 2 + (slope < .12), 0, 1)), '#7da45b', .74); mix(fill('cem'), '#93b071', .6)
+mix(park * (.35 + .65 * np.clip(town * 2 + (slope < .12), 0, 1)), '#6f9a4e', .84); mix(fill('cem'), '#93b071', .6)
 mix(np.clip(1 - cv2.distanceTransform((wmask < .5).astype(np.uint8), cv2.DIST_L2, 5) / (2.4 * SC), 0, 1) * (blur(sea, 3) > .02), '#ecdfbd', .75)
 air = fill('aerodrome') * (elev < 1500); mix(air, '#b9b79f', .55)
 w3 = np.clip(wmask, 0, 1)[..., None]; col += (wcol - col) * w3; dry = 1 - wmask
@@ -150,7 +164,7 @@ def lamps(ks, step, amp, c, base=.05, j=.12):
             if L[-1] < .2: continue
             s = np.arange(rng.random() * step, L[-1], step); P.append(np.stack([np.interp(s, L, a[:, 0]), np.interp(s, L, a[:, 1])], 1))
     P = np.concatenate(P); P += rng.normal(0, j, P.shape); ix, iy = P[:, 0].astype(int), P[:, 1].astype(int); ok = (ix > 0) & (iy > 0) & (ix < TW - 1) & (iy < TH - 1)
-    amp *= SC ** 1.6                              # a coarser pixel gathers more lamps
+    amp *= SC ** .95                              # a coarser pixel gathers more lamps
     a = amp * (.55 + .9 * rng.random(ok.sum())); m = np.zeros(SH, f32); a *= base + (1 - base) * lit[iy[ok], ix[ok]]; np.add.at(m, (iy[ok], ix[ok]), a)
     nl[...] += np.minimum(m, amp * 3.2)[..., None] * (hx(c) / 255) * (~(mexico | nevada))[..., None]
 u = 1 / PX / 1000
@@ -158,7 +172,7 @@ lamps(['minor'], 170 * u, .36, '#ffcf94'); lamps(['tertiary'], 110 * u, .42, '#f
 lamps(['motorway', 'trunk'], 52 * u, .80, '#ffa84f', .42); lamps(['link'], 90 * u, .5, '#ffb060')
 # the light gathers in the real centres and thins toward the suburbs, so a big flat city keeps its shape
 hub = np.zeros(SH, f32)
-for la, lo, r, k in ((34.05, -118.255, 7, 1), (34.06, -118.36, 8, .75), (34.10, -118.33, 5, .7), (34.02, -118.48, 5, .7), (33.77, -118.19, 6, .75), (34.146, -118.145, 5, .6), (34.16, -118.30, 6, .6), (34.17, -118.45, 9, .5), (33.82, -117.91, 8, .65), (33.69, -117.86, 8, .65), (33.98, -117.37, 6, .55), (34.10, -117.29, 6, .5), (34.06, -117.6, 8, .5), (32.72, -117.16, 6, 1), (32.78, -117.13, 7, .6), (32.87, -117.21, 5, .6), (32.64, -117.08, 6, .5), (33.13, -117.12, 6, .5), (33.18, -117.33, 6, .45), (33.80, -116.50, 9, .5), (35.37, -119.02, 8, .7), (34.42, -119.70, 5, .6), (34.69, -118.14, 7, .5), (34.50, -117.30, 7, .5), (32.80, -115.56, 5, .5), (34.20, -119.18, 6, .5)):
+for la, lo, r, k in ((34.05, -118.255, 7, 1), (34.06, -118.36, 8, .75), (34.10, -118.33, 5, .7), (34.02, -118.48, 5, .7), (33.77, -118.19, 6, .75), (34.146, -118.145, 5, .6), (34.16, -118.30, 6, .6), (34.17, -118.45, 9, .5), (33.82, -117.91, 8, .65), (33.69, -117.86, 8, .65), (33.98, -117.37, 6, .55), (34.10, -117.29, 6, .5), (34.06, -117.6, 8, .5), (32.72, -117.16, 6, 1), (32.78, -117.13, 7, .6), (32.87, -117.21, 5, .6), (32.64, -117.08, 6, .5), (33.13, -117.12, 6, .5), (33.18, -117.33, 6, .45), (33.80, -116.50, 9, .9), (33.72, -116.33, 10, .9), (34.90, -117.02, 6, .7), (34.58, -118.12, 7, .7), (33.68, -116.18, 7, .8), (35.37, -119.02, 8, .7), (34.42, -119.70, 5, .6), (34.69, -118.14, 7, .8), (34.50, -117.30, 9, .8), (32.80, -115.56, 7, .8), (34.20, -119.18, 6, .5)):
     hub = np.maximum(hub, k * np.exp(-(((LON - lo) * KX) ** 2 + ((LAT - la) * KY) ** 2) / (r * r)))
 nl *= (.62 + .75 * hub + .10 * np.clip(noise(7), -2, 2))[..., None]
 g = lambda s: np.stack([blur(nl[..., i], s) for i in range(3)], -1)

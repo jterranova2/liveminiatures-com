@@ -62,7 +62,11 @@ def raw(j):
 def num(t):
     try: return float(t.split()[0].replace('m', '').replace("'", ''))
     except Exception: return 0.0
+DRY = 'dry' in sys.argv
 def kind(t):
+    if DRY:                                      # second run, dry lakes only: python extract.py <cache> dry
+        n, w = t.get('natural'), t.get('water', '')
+        return 'dry' if (n == 'water' and (t.get('intermittent') == 'yes' or t.get('seasonal', 'no') != 'no' or 'dry' in w)) or n in ('mud', 'salt_flat', 'salt_pan', 'playa', 'dry_lake') or t.get('desert') == 'playa' or t.get('geological') == 'playa' or t.get('landform') in ('dry_lake', 'playa') or 'playa' in w else None
     if t.get('tunnel') == 'yes': return None
     h = t.get('highway')
     if h: return h if h in HW else 'link' if h.endswith('_link') and h[:-5] in HW else 'minor' if h in MIN else None
@@ -87,11 +91,11 @@ def scan(j):                                     # ways and water relations of o
             if k == 3:
                 typ |= 2; d = dict(fields(v)); tk = small(d.get(2, b''))
                 wid = d[1]; refs = d.get(8, b'')
-                if ks.isdisjoint(tk): ways.append((wid, None, refs)) if len(refs) > 60 else None; continue
+                if ks.isdisjoint(tk): ways.append((wid, None, refs)) if len(refs) > (15 if DRY else 60) else None; continue
                 tv = small(d[3]); K = kind({st[a].decode(): st[b].decode('utf-8', 'ignore') for a, b in zip(tk, tv)}); ways.append((wid, K, refs)) if K or len(refs) > 90 else None
             if k == 4:
                 typ |= 4; d = dict(fields(v)); t = {st[a].decode(): st[b].decode('utf-8', 'ignore') for a, b in zip(small(d.get(2, b'')), small(d.get(3, b'')))}; K = kind(t)
-                if K in ('water', 'park', 'golf', 'salt'):
+                if K in ('dry', 'water', 'park', 'golf', 'salt'):
                     rels.append((K, np.cumsum(packed(d[9]))[np.frombuffer(d[10], np.uint8) == 1]))
     return typ, ways, rels
 need = None
@@ -105,7 +109,7 @@ def nodes(j):
             if ok.any(): out.append((q[ok], (m[20] + m[17] * np.cumsum(packed(d[9]))[ok]) * 1e-9, (m[19] + m[17] * np.cumsum(packed(d[8]))[ok]) * 1e-9))
     return out
 if __name__ == '__main__':
-    c = sys.argv[1] + '/socal'; src = sorted(glob.glob(c + '/*.osm.pbf'))[-1]; dst = c + '/osm-wide.npz'; t0 = time.time()
+    c = sys.argv[1] + '/socal'; src = sorted(glob.glob(c + '/*.osm.pbf'))[-1]; dst = c + ('/osm-dry.npz' if DRY else '/osm-wide.npz'); t0 = time.time()
     if os.path.exists(dst): sys.exit('already there: ' + dst)
     js = blobs(src); print(len(js), 'blocks', flush=True); ways, rels, dense = {}, [], []
     with Pool(5) as P:
@@ -131,7 +135,7 @@ if __name__ == '__main__':
                 seg.pop(n_)
             if r[0] == r[-1] and len(r) > 3: L.append((K, r))
     print('member ways not kept', miss, flush=True)
-    ids = np.unique(np.concatenate([r for _, r in L])); tmp = c + '/need-nodes-wide.npy'; np.save(tmp, ids); lon = np.full(len(ids), np.nan); lat = lon.copy()
+    ids = np.unique(np.concatenate([r for _, r in L])); tmp = c + ('/need-nodes-dry.npy' if DRY else '/need-nodes-wide.npy'); np.save(tmp, ids); lon = np.full(len(ids), np.nan); lat = lon.copy()
     with Pool(5, init, (tmp,)) as P:
         for o in P.imap_unordered(nodes, dense, 4):
             for q, x, y in o: lon[q] = x; lat[q] = y
