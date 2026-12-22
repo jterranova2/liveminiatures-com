@@ -12,7 +12,7 @@
 // Strictly WGS84-grounded onto California's terrain (1 unit = 1 km, latLonToWorld + sampleElev)
 // with synchronized day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows, windowNight, castShadows } from './ground.js?v=pass15-dec22';
+import { litWindows, windowNight, castShadows } from './ground.js?v=pass17-dec22';
 
 const DEG = Math.PI / 180;
 

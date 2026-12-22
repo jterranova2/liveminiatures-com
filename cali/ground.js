@@ -3,7 +3,7 @@
 // Baked by tools/cali/norcal-ground/bake.py from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If any file fails to load the page keeps its statewide ground and the older Bay sheets.
 import * as T from './vendor/three.module.js';
-import { wideLook, townGlow } from './surround.js?v=pass15-dec22';
+import { wideLook, townGlow } from './surround.js?v=pass17-dec22';
 
 const DIR = './ground/';
 const V = '?v=pass15-dec22';

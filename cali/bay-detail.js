@@ -6,7 +6,7 @@
 // Projects directly into California's exact WGS84 world space (1 unit = 1 km, latLonToWorld + sampleElev)
 // with zero page reload, zero private grid data, and synchronized astronomical day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows, castShadows, sunShift, windowNight } from './ground.js?v=pass15-dec22';
+import { litWindows, castShadows, sunShift, windowNight } from './ground.js?v=pass17-dec22';
 
 const DEG = Math.PI / 180;
 const BAY_LAT0 = 37.775;

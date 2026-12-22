@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass15-dec22';
-import { createSurround, wideLook, townGlow, loadTowns } from './surround.js?v=pass15-dec22';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass15-dec22';
-import { createSocalGround } from './ground-socal.js?v=pass15-dec22';
+import { createBayDetailController } from './bay-detail.js?v=pass17-dec22';
+import { createSurround, wideLook, townGlow, loadTowns, earthFace } from './surround.js?v=pass17-dec22';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass17-dec22';
+import { createSocalGround } from './ground-socal.js?v=pass17-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass15-dec22';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass17-dec22';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -1133,13 +1133,25 @@ try {
   const skirtVerts = [];
   const skirtBaseY = -1.25;
   const topAt = (wx, wz) => {
-    const gx = (wx - FRAME.x) / FRAME.step, gz = (wz - FRAME.z) / FRAME.step;
-    let low = Infinity;
+    // read between the same points the drawn ground uses, so the top of the cut face follows it without steps
+    const gx = (wx - FRAME.x) / FRAME.step / stride, gz = (wz - FRAME.z) / FRAME.step / stride, ix = Math.floor(gx), iz = Math.floor(gz), tx = gx - ix, tz = gz - iz;
+    let sum = 0, share = 0;
     for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      const v = reach[Math.min(FRAME.h - 1, Math.max(0, Math.floor(gz) + dz)) * FRAME.w + Math.min(FRAME.w - 1, Math.max(0, Math.floor(gx) + dx))];
-      if (v !== -32768) low = Math.min(low, v);
+      const v = reach[Math.min(FRAME.h - 1, Math.max(0, (iz + dz) * stride)) * FRAME.w + Math.min(FRAME.w - 1, Math.max(0, (ix + dx) * stride))], k = (dx ? tx : 1 - tx) * (dz ? tz : 1 - tz);
+      if (v !== -32768) { sum += v * k; share += k; }
     }
-    return low === Infinity ? skirtBaseY : Math.max(-0.58, low * FRAME.elevScale) - 0.05;
+    let top = share < 0.01 ? skirtBaseY : sum / share * FRAME.elevScale;
+    if (wz > 480) {      // along Mexico the close SoCal ground sits lower, so the face stays under the lowest point near it
+      const jx = Math.floor((wx - FRAME.x) / FRAME.step), jz = Math.floor((wz - FRAME.z) / FRAME.step);
+      let low = Infinity;
+      for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const v = reach[Math.min(FRAME.h - 1, Math.max(0, jz + dz)) * FRAME.w + Math.min(FRAME.w - 1, Math.max(0, jx + dx))];
+        if (v !== -32768) low = Math.min(low, v);
+      }
+      top = low === Infinity ? skirtBaseY : low * FRAME.elevScale;
+      if (low === Infinity) return top;
+    }
+    return share < 0.01 && wz <= 480 ? skirtBaseY : Math.max(-0.58, top) - 0.05;
   };
   for (let q = 0; q + 3 < stateLine.length; q += 2) {
     const ax = stateLine[q] / 100, az = stateLine[q + 1] / 100, bx = stateLine[q + 2] / 100, bz = stateLine[q + 3] / 100;
@@ -1160,6 +1172,7 @@ try {
       metalness: 0.0,
       side: T.DoubleSide,
     });
+    earthFace(skirtMat, windowNight);
     scene.add(new T.Mesh(skirtGeo, skirtMat));
   }
 
@@ -1636,8 +1649,10 @@ try {
     // on-screen half-widths in pixels, turned into kilometres at this zoom
     const kmPerPx = ((camera.top - camera.bottom) / camera.zoom) / Math.max(1, renderer.domElement.clientHeight);
     const px = (m, halfPx) => { m.material.userData.uHalf.value = Math.max(m.material.userData.baseHalf * 0.5, halfPx * kmPerPx); };
-    px(roadTier1Casing, 1.2 + 0.4 * close);
-    px(roadTier1Mesh, 0.8 + 0.3 * close);
+    const slim = IS_NARROW ? 0.76 + 0.24 * smoothstep(1.4, 6, z) : 1;      // a phone shows the whole state small: finer, quieter highways
+    if (slim < 1) roadTier1Mesh.material.opacity *= 1 - (1 - slim) * 0.9 * (1 - currentNightGlow);
+    px(roadTier1Casing, (1.2 + 0.4 * close) * slim);
+    px(roadTier1Mesh, (0.8 + 0.3 * close) * slim);
     px(roadTier2Mesh, 0.85);
     px(roadTier3Mesh, 0.65);
 
@@ -2636,7 +2651,8 @@ try {
   // coast come out as clean lines. Closer views, phones and sharper screens keep their own setting.
   const baseRatio = renderer.getPixelRatio();
   function syncSharpness() {
-    const want = baseRatio < 1.5 && window.innerWidth >= 820 && !lowPowerDevice && wideLook.value > 0.5 ? 2 : baseRatio;
+    const want = baseRatio < 1.5 && window.innerWidth >= 820 && !lowPowerDevice && wideLook.value > 0.5 ? 2
+      : baseRatio === 1.8 && wideLook.value > 0.5 ? Math.min(devicePixelRatio, 2) : baseRatio;      // whole pixels on a 2x phone, so edges are not resampled
     if (renderer.getPixelRatio() !== want) renderer.setPixelRatio(want);
   }
 
