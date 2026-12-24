@@ -722,7 +722,7 @@ try {
     },
     onReady: (towers) => {
       const fresh = statewideCities?.settle(norcalElev, sampleElev, socalGround.inside, towers) || [];
-      Promise.all(fresh.map((m) => renderer.compileAsync(m, camera, scene))).catch(() => {}).then(() => { for (const m of fresh) m.visible = true; dirty = true; });
+      Promise.all(fresh.map((m) => renderer.compileAsync(m, camera, scene))).catch(() => {}).then(() => { for (const m of fresh) { m.visible = true; m.userData.ready?.(); } dirty = true; });
       for (const pin of [...pinItems, ...shieldItems]) {
         if (socalGround.inside(pin.pos.x, pin.pos.z) <= 0) continue;
         pin.pos.y += sampleElev(pin.pos.x, pin.pos.z) - norcalElev(pin.pos.x, pin.pos.z); pin.ground = null;
