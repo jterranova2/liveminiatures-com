@@ -11,12 +11,12 @@ const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 -
 // How much of the wide look is on, 0 to 1. The other regions keep their own look until someone zooms well out of them.
 export const wideLook = { value: 0 };
 
-// After dark in the widest views each town throws a soft warm pool on the ground round it and small towns burn a little
-// brighter, from the same land cover. Everywhere else the lamps are left exactly as they are.
+// After dark in the widest views each town is a small tight cluster of its own street lights with a soft halo round it,
+// from the same land cover. Everywhere else the lamps are left exactly as they are.
 // at: shader code for a point's place in the state picture.
 const uTowns = { value: null };
 export function loadTowns(done) {
-  new T.TextureLoader().loadAsync('./state-towns-dec22.webp?v=pass18-dec22').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
+  new T.TextureLoader().loadAsync('./state-towns-dec22b.webp?v=pass21-dec22').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
 }
 export function townGlow(mat, windowNight, at) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
@@ -30,7 +30,7 @@ export function townGlow(mat, windowNight, at) {
 { // after dark lakes and bays take the same muted navy as the sea outside, not the day's bright blue
   wideWet = smoothstep(0.01, 0.06, diffuseColor.b / 3.1 - diffuseColor.r / 2.4) * uWideLook * uWideDusk;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.36, 0.54), wideWet); }
-{ float pale = dot(diffuseColor.rgb, vec3(0.30, 0.58, 0.12)) / 2.3; diffuseColor.rgb *= 1.0 - uWideLook * uWideDusk * max(0.32 * smoothstep(0.12, 0.42, pale), 0.72 * smoothstep(0.05, 0.45, textureLod(uTowns, ${at}, 1.5).r)); }
+{ float pale = dot(diffuseColor.rgb, vec3(0.30, 0.58, 0.12)) / 2.3; diffuseColor.rgb *= 1.0 - uWideLook * uWideDusk * max(0.32 * smoothstep(0.12, 0.42, pale), 0.72 * smoothstep(0.05, 0.45, textureLod(uTowns, ${at}, 2.5).r)); }
 #ifdef ALPHA_TO_COVERAGE
 if (uWideLook > 0.5) {      // the shore and the state line, smoothed evenly either side of the cut
   diffuseColor.a = clamp((diffuseColor.a - 0.5) / max(fwidth(diffuseColor.a), 0.001) + 0.5, 0.0, 1.0); if (diffuseColor.a <= 0.0) discard;
@@ -41,10 +41,10 @@ if (uWideLook > 0.5) {      // the shore and the state line, smoothed evenly eit
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef USE_EMISSIVEMAP
 if (uWideLook > 0.0) {
-  float t0 = texture2D(uTowns, ${at}).r, t1 = textureLod(uTowns, ${at}, 2.0).r, t2 = textureLod(uTowns, ${at}, 3.6).r;
-  float small = 1.0 - smoothstep(0.10, 0.42, t2);      // a city already has plenty of lamps; out of town each one counts
-  totalEmissiveRadiance *= mix(vec3(1.0), vec3(0.92, 0.61, 0.30), uWideLook);      // sodium amber, so a big city is gold and not white
-  totalEmissiveRadiance += (1.0 - 0.85 * wideWet) * uWideLook * uWideDusk * (vec3(1.0, 0.63, 0.27) * t0 * (0.04 + 0.72 * small) + vec3(1.0, 0.50, 0.18) * (t1 * (0.04 + 0.34 * small) + t2 * 0.09));
+  float t0 = texture2D(uTowns, ${at}).r, t1 = textureLod(uTowns, ${at}, 3.2).r, t2 = textureLod(uTowns, ${at}, 4.6).r;
+  float small = 1.0 - smoothstep(0.08, 0.34, t2);      // a city already has plenty of lamps; out of town each one counts
+  totalEmissiveRadiance *= mix(vec3(1.0), vec3(0.62, 0.40, 0.19), uWideLook);      // sodium amber, so a big city is gold and not white
+  totalEmissiveRadiance += (1.0 - 0.85 * wideWet) * uWideLook * uWideDusk * (vec3(1.0, 0.57, 0.22) * t0 * (0.15 + 0.62 * small) + vec3(1.0, 0.50, 0.18) * (t1 * (0.05 + 0.27 * small) + t2 * 0.06));
 }
 #endif`);
   };
@@ -84,18 +84,18 @@ void main() {
   vec4 px = texture2D(uMap, uv);
   float sea = under ? 0.0 : smoothstep(-0.005, 0.03, px.b - px.r);
   // the picture's packing leaves colour blotches on dark land; up close the land keeps one earth colour and only its light and shade
-  px.rgb = mix(px.rgb, dot(px.rgb, vec3(0.30, 0.58, 0.12)) * vec3(1.14, 1.0, 0.68), uClose * (1.0 - sea));
-  vec3 day = px.rgb * mix(mix(vec3(0.50), vec3(1.25), uClose), vec3(0.94), sea);
+  px.rgb = mix(px.rgb, dot(px.rgb, vec3(0.30, 0.58, 0.12)) * vec3(1.14, 1.0, 0.68), 0.6 * uClose * (1.0 - sea));
+  vec3 day = px.rgb * mix(mix(vec3(0.50), vec3(1.10), uClose), vec3(0.94), sea);
   vec2 bj = (uv / uBox.zw + uBox.xy - vec2(170.0, 490.0)) / vec2(230.0, 160.0), be = smoothstep(vec2(0.0), vec2(0.09), min(bj, 1.0 - bj));
   vec4 fine = texture2D(uBaja, clamp(bj, 0.0, 1.0));
   float near = uBajaOn * uClose * be.x * be.y;
   if (near > 0.0) {
     sea = mix(sea, under ? 0.0 : 1.0 - fine.a, near); px.rgb = mix(px.rgb, fine.rgb, near);
-    day = mix(day, fine.rgb * mix(0.80, 0.94, sea), near);
+    day = mix(day, fine.rgb * mix(0.88, 0.94, sea), near);
   }
-  // after dark: moonlit slate land, deep blue water, the relief still there
+  // after dark: moonlit slate land (up close its own dark earth, like California beside it), deep blue water, the relief still there
   float lum = dot(px.rgb, vec3(0.30, 0.58, 0.12));
-  vec3 night = mix(lum * mix(vec3(0.115, 0.135, 0.20), vec3(0.112, 0.124, 0.135), near), px.rgb * vec3(0.25, 0.24, 0.33), sea);
+  vec3 night = mix(mix(lum * vec3(0.115, 0.135, 0.20), px.rgb * vec3(0.063, 0.070, 0.082), uClose), px.rgb * vec3(0.25, 0.24, 0.33), sea);
   vec3 c = mix(day, night, uDusk);
   // the light falls off evenly with distance from the state, land sooner than water, and is gone before the picture ends
   float far = length((vXz - vec2(-20.0, -10.0)) / vec2(1.12, 1.0));
@@ -122,7 +122,7 @@ void main() {
   };
   oceanMat.needsUpdate = true;
 
-  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass18-dec22`).then((t) => {
+  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass21-dec22`).then((t) => {
     t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; uMap.value = t; loaded = true; last = performance.now(); onDirty();
   }).catch(() => {});
 
@@ -139,7 +139,7 @@ void main() {
     close.value = Math.max(0, around.value - wideLook.value);
     if (CLOSE.has(preset) && !bajaAsked) {
       bajaAsked = true;
-      new T.TextureLoader().loadAsync('./baja-dec22.webp?v=pass18-dec22').then((t) => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; baja.value = t; bajaOn.value = 1; onDirty(); }).catch(() => {});
+      new T.TextureLoader().loadAsync('./baja-dec22.webp?v=pass21-dec22').then((t) => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; baja.value = t; bajaOn.value = 1; onDirty(); }).catch(() => {});
     }
     mesh.visible = around.value > 0.002;
   }

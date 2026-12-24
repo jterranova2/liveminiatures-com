@@ -168,6 +168,22 @@ if not SAC:
     mix(home * sm(.1, 1.8, hood), '#c79a76', .22); mix(home * sm(.1, 1.8, -hood), '#b3b1a4', .20)
     mix(home * sm(-.4, 1.4, .25 * noise(km(.6)) + noise(km(2.4))), '#83995f', .62)
     bl = noise(km(.22)); col *= (1 + np.clip(built, 0, 1) * .028 * np.clip(bl - np.roll(bl, (2, 2), (0, 1)), -1.6, 1.6))[..., None]
+if not SAC and not SOU:
+    # Bay towns: quiet, broad difference taken from what is really there. Old dense grids are warm clay, loose suburbs pale, leafy hill streets
+    # olive, the works along the shore slate, downtowns a deeper stone; then the ground's own light and shade, so hills show through the streets.
+    # rng is left alone here, so everything outside the Bay is painted exactly as before.
+    bay = sm(-121.50, -121.64, LON) * sm(37.08, 37.24, LAT) * sm(38.62, 38.46, LAT); t2 = town * bay
+    grid = blur(lines(['minor', 'tertiary'], .5), km(.75)) / np.maximum(blur(built, km(.75)), .25); gm = grid[t2 > .5]; lo, hi = np.percentile(gm, (12, 88)); grid = np.clip((grid - lo) / (hi - lo), 0, 1)
+    mix(t2 * sm(.45, 1, grid), '#b27d52', .62); mix(t2 * sm(.55, 0, grid), '#d3d2a6', .50)
+    canopy = blur(cov == 10, km(.40)); mix(t2 * sm(.07, .34, canopy), '#6d8349', .84); mix(t2 * sm(50, 190, blur(elev, km(.2))), '#8b8c50', .40)
+    IN = fill('ind'); mix(sm(.15, .7, blur(IN, km(.16))) * bay * sm(.2, .6, blur(built, km(.2))) * sm(55, 15, elev), '#87847b', .74); mix(fill('aero') * bay, '#a9ab95', .40)
+    core = np.zeros(SH, f32)                                     # real downtowns: place, reach in km, strength
+    for la, lo, r, k in ((37.7885, -122.4035, 1.7, 1), (37.7650, -122.4190, 1.3, .5), (37.8060, -122.2700, 1.5, 1), (37.8702, -122.2680, .9, .7), (37.3350, -121.8900, 1.7, 1), (37.5635, -122.3235, .9, .7), (37.4860, -122.2290, .9, .7), (37.4450, -122.1610, .8, .6),
+                         (37.9040, -122.0620, 1.0, .8), (37.9770, -122.0330, .9, .7), (37.6720, -122.0840, .9, .6), (37.7250, -122.1560, .8, .6), (37.9735, -122.5290, .8, .7), (38.4400, -122.7140, 1.0, .7), (38.1020, -122.2560, .8, .6), (37.9360, -122.3480, .8, .5), (37.3900, -122.0810, .7, .5), (37.3700, -122.0360, .8, .5)):
+        core = np.maximum(core, k * np.exp(-(((LAT - la) * KY) ** 2 + ((LON - lo) * KX) ** 2) / r ** 2))
+    mix(core * bay * (1 - wmask), '#70645a', .80); mix(fill('park') * bay * sm(.0, .5, blur(built, km(.3)) + .15) * (1 - core), '#648c47', .72)
+    hy, hx2 = np.gradient(blur(elev, km(.16)), PX * 1000); hs = (hx2 * 5 * .55 + hy * 5 * .60 + .58) / np.sqrt(1 + 25 * (hx2 ** 2 + hy ** 2)) - .58
+    col *= (1 + t2 * (np.clip(hs, -.24, .24) * .95 - .09))[..., None]
 beach = np.clip(1 - cv2.distanceTransform((wmask < .5).astype(np.uint8), cv2.DIST_L2, 5) / (.7 * SC if SAC else 2.2 * SC), 0, 1)
 mix(beach, '#e6d9b8', .62)
 # compose land, ponds, water, roads
