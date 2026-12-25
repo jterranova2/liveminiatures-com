@@ -63,7 +63,8 @@
         <h1>California</h1>
         <span class="sf-pill" id="cal-mode-pill">Preview</span>
         <button type="button" id="cal-info-toggle" class="sf-btn sf-icon-btn" aria-expanded="false" aria-controls="details" aria-label="Map information" title="Map information">
-          <svg class="sf-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <svg class="cal-short" viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="m10.4 10.4 3.4 3.4"/></svg>
+          <svg class="sf-chev cal-long" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
@@ -214,7 +215,7 @@
         </div>
       </div>
     </div>
-    <button type="button" id="cal-reset-view" class="sf-btn">Reset view</button>
+    <button type="button" id="cal-reset-view" class="sf-btn">Reset<span class="cal-long"> view</span></button>
   </div>
 
   <div id="cal-zoom" class="sf-zoom" role="group" aria-label="Zoom">
@@ -222,7 +223,7 @@
     <button type="button" class="sf-btn" data-cal-zoom="out" aria-label="Zoom out">−</button>
   </div>
 
-  <footer id="cal-note">Created by Justin Terranova<span class="cal-note-src"> · Illustrative terrain · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · AWS · WorldCover · USDA</span></footer>
+  <footer id="cal-note"><span>Created by Justin Terranova</span><span class="cal-note-src"> · Illustrative terrain</span> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap<span class="cal-long"> contributors</span></a><span class="cal-note-src"> · AWS · WorldCover · USDA</span></footer>
 
   <script type="module" src="./model.js?v=pass23-dec24"></script>
 </body>

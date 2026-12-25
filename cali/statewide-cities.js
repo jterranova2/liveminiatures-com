@@ -1787,6 +1787,7 @@ export function createStatewideCitiesController({
           fetch('./ground/sac-lots.bin.gz?v=pass23-dec24').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
           fetch('./ground/sac-meta.json?v=pass23-dec24').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
+        if (hasGround) void loadSacCover();
         const fetches = [
           fetch('./sac-public-data/map.json').then((r) => {
             if (!r.ok) throw new Error(`sac-public-data/map.json: ${r.status}`);
@@ -1796,7 +1797,7 @@ export function createStatewideCitiesController({
         metrics.sacAssetsLoaded = ['sac-public-data/map.json'];
 
         fetches.push(
-          fetch('./sac-public-data/terrain.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null),
+          hasGround ? null : fetch('./sac-public-data/terrain.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null),      // the finer ground sheet replaces it
         );
         {
           fetches.push(
@@ -1815,13 +1816,14 @@ export function createStatewideCitiesController({
           await warm?.(city.group)?.catch?.(() => {});
           const parts = [...city.group.children];
           for (const m of parts) m.visible = false;
+          parts.sort((a, b) => Number(Boolean(b.isGroup)) - Number(Boolean(a.isGroup)));      // the Capitol and the bridges stand first
           sacDetailGroup.add(city.group);
           const reveal = () => { const m = parts.shift(); if (!m) return; m.visible = true; onDirty?.(); if (parts[0] && !parts[0].isInstancedMesh && !m.isInstancedMesh) reveal(); else requestAnimationFrame(reveal); };
-          requestAnimationFrame(reveal);
+          requestAnimationFrame(() => { reveal(); metrics.sacLandmarks = true; });
           Object.assign(metrics, city.stats, { sacGround: 'sheet' });
           addLightInstanced(sacDetailGroup, city.beacons, 0.007, '#ff5640', 0.95);
           applyNight(currentNight);
-        } else buildSacramentoDetail(sacMap, sacBlocksBuf || null, sacTerrainBuf || null);
+        } else { buildSacramentoDetail(sacMap, sacBlocksBuf || null, sacTerrainBuf || null); metrics.sacLandmarks = true; }
         sacStatus = 'ready';
         metrics.sacStatus = 'ready';
         metrics.sacLoadMs = Math.round(performance.now() - t0);
