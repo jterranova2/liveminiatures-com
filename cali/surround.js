@@ -11,7 +11,7 @@ const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 -
 
 // How much of the wide look is on, 0 to 1. The other regions keep their own look until someone zooms well out of them.
 export const wideLook = { value: 0 };
-const around = { value: 0 };                                   // how much of the land next door is drawn, 0 to 1
+export const around = { value: 0 };                                   // how much of the land next door is drawn, 0 to 1
 
 // Real detail round the state in one grey picture (tools/cali/bake_near.py): how shallow the sea and bays are, and next door's fine relief.
 const NEAR = { x0: -505, x1: 545, z0: -560, z1: 590 };
