@@ -3,7 +3,7 @@
 // of the stands. City Hall, U.S. Bank Tower and Wilshire Grand are not here: OpenStreetMap maps them in parts, so la-city.js builds them.
 // Simplified: roof shapes, the steel sails of Disney Hall, stand tiers and their profile. Heights follow the close-up's one rule (low
 // things about 1.8 times life, towers about 2.3). Drawn larger so they can be found: the observatory 1.7 times, the Hollywood Sign 4.
-import { floodlit } from './sac-city.js?v=pass27-dec25';
+import { floodlit } from './sac-city.js?v=pass28-dec25';
 
 export function landmarks({ T, group, ground, latLonToWorld, tallOf, casts, beacons, data }) {
   const lifts = [], { bowls, rings } = data, spot = (x, z) => [data.x0 + x / 1000, data.z0 + z / 1000];
@@ -84,7 +84,7 @@ export function landmarks({ T, group, ground, latLonToWorld, tallOf, casts, beac
   }
   // ---- the Hollywood Sign: nine letters following the slope of Mount Lee, four times their true size
   {
-    const [cx, cz] = latLonToWorld(34.13412, -118.32167), k = 4, H = 0.0137 * k, wide = 0.0094 * k, step = 0.0121 * k, w = 0.0022 * k, turn = -0.10, white = mat('#fbfaf5', 0.28, ground(cx, cz), T.DoubleSide);
+    const [cx, cz] = latLonToWorld(34.13412, -118.32167), k = 4, H = 0.0137 * k, wide = 0.0094 * k, step = 0.0121 * k, w = 0.0022 * k, turn = -0.10, white = mat('#fbfaf5', 1.0, ground(cx, cz), T.DoubleSide);
     const L = { H: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0.5, 1, 0.5]], O: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0, 1, 0], [0, 1, 1, 1]], L: [[0, 0, 0, 1], [0, 0, 1, 0]], Y: [[0.5, 0, 0.5, 0.5], [0.5, 0.5, 0, 1], [0.5, 0.5, 1, 1]], W: [[0, 1, 0.25, 0], [0.25, 0, 0.5, 0.75], [0.5, 0.75, 0.75, 0], [0.75, 0, 1, 1]], D: [[0, 0, 0, 1], [0, 0, 0.75, 0], [0, 1, 0.75, 1], [0.75, 0, 1, 0.25], [0.75, 1, 1, 0.75], [1, 0.25, 1, 0.75]] };
     // the feet follow one straight line up the slope, so the letters stay a row
     const end = (s) => ground(cx + s * 4 * step * Math.cos(turn), cz - s * 4 * step * Math.sin(turn)), ya = end(-1), yb = end(1), lie = (t) => ya + (yb - ya) * t; let up = 0; for (let i = 0; i <= 8; i++) up = Math.max(up, ground(cx + (i - 4) * step * Math.cos(turn), cz - (i - 4) * step * Math.sin(turn)) - lie(i / 8));
