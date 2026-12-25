@@ -5,6 +5,15 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California round 31 (Dec 25, live as `pass31-dec25`): two real cities, clearer names
+
+- **Newark score of round 31: 6/8 desktop, 5/8 phone**, no hard failure confirmed. Desktop: opening 2, terrain 1, lighting 1, hierarchy 2. Phone: 2, 1, 1, 1. Regions, desktop and phone: statewide 8, 7; NorCal 8, 7; Bay 7, 7; Sacramento 8, 7; Central Valley 8, 7; SoCal opening 7, 7; Los Angeles middle zooms 6, 5 and close-up 6, 5; San Diego middle zooms 5, 5 and close-up 6, 6; the Mexican border 3, 3. Biggest items: relief that stops at the border, San Diego's night light, Los Angeles' night style changing mid-zoom, smeared mountains near Los Angeles, gray noon grain on phone.
+- **Los Angeles** (`ground-socal.js`, `la-basin.js`, `la-city.js`, `la-landmarks.js`): separate day tones for homes, industry, shop streets and parks; darker streets under downtown; at night small warm points of light instead of a brown fill, with quieter suburbs around; Hollywood Sign, City Hall, U.S. Bank Tower and Wilshire Grand pins on their landmarks; parked cars and rail cars (illustrative); a gradual rim.
+- **San Diego** (`sd-near.js`, `sd-hills.webp`, `sd-near*.bin.gz`; 279 KB desktop, 204 KB phone, fetched on zooming in): homes, trees, crisp runways, a readable Coronado Bridge. See its own section for what is mapped and what is illustrative.
+- **Names** (`model.js`): San Diego Airport, Salton Sea, Mount Shasta on phone; labels keep clear of the weather chip and open panels; search text no longer repeats; phone + and - zoom on the middle of the uncovered map.
+- **Checked:** visual check 12/12, 22 opening views (only the new names differ from round 30), Los Angeles and San Diego at both widths noon and night, seven searches, Reset, no page errors. Three alternating Los Angeles arrivals on a shared PC: longest pause 51, 175, 185 ms (round 30) against 256, under 50, 85 ms (round 31). Turning the map at 1440, alternating, typical frame: Los Angeles 12 to 17 ms (round 30) and 10 to 17 ms (round 31), San Diego 6 to 9 and 6 to 13 ms; both versions had stray stalls of 200 to 450 ms on the busy PC. First San Diego arrival: 211 ms at worst on desktop, 113 ms on phone width. **Not checked:** a real phone, an idle PC, dusk.
+- **Known weak:** Los Angeles freight yard nearly black at night; Anaheim bright at zoom 17 at night; San Diego bridge has no lamps; phone San Diego suburbs are streets on plain ground. In work.
+
 ## California round 30 (Dec 25, live as `pass30-dec25`): San Diego and Tijuana meet cleanly
 
 - **Newark score of round 29: 6/8 desktop, 6/8 phone** (opening 2, terrain 2, material 1, hierarchy 1), with one hard failure, the blurred bright strip at Tijuana. Presets 7; Los Angeles middle zooms 5 and 5, close-up 7 and 6; San Diego 5 and 4.

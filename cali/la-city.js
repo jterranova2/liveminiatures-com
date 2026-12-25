@@ -7,11 +7,11 @@
 // tree-covered patch, a yard or street tree beside about every second house, lamp spacing and lit windows. Buildings without a mapped height get one from their use and size (close_bake.py).
 // The ground is painted here from those same lines instead of being downloaded as a picture. Its broad colour is the existing sheet's.
 import * as T from './vendor/three.module.js';
-import { castShadows } from './ground.js?v=pass30-dec25';
-import { buildWays, cityLook, crownShape, flatShadows, houseShape, put } from './sac-city.js?v=pass30-dec25';
-import { landmarks } from './la-landmarks.js?v=pass30-dec25';
+import { castShadows } from './ground.js?v=pass31-dec25';
+import { buildWays, cityLook, crownShape, flatShadows, houseShape, put } from './sac-city.js?v=pass31-dec25';
+import { landmarks } from './la-landmarks.js?v=pass31-dec25';
 
-const V = '?v=pass30-dec25', DIR = './ground-socal/';
+const V = '?v=pass31-dec25', DIR = './ground-socal/';
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 // Long loops hand the page back every few milliseconds, so arriving never holds a frame: `if (due()) await rest();`
 let since = 0;
@@ -88,6 +88,10 @@ const rimKm = (d, x, z) => { const hx = (d.x1 - d.x0) / 2, hz = (d.z1 - d.z0) / 
 // ---- the painted ground, day and night
 const PAINT = {      // park, golf, cemetery, pitch, parking, works and rail yards, shops, campus, lake, river, wild hillside
   1: '#7f9455', 2: '#86a458', 3: '#829a60', 4: '#6f9a58', 5: '#a5a39d', 6: '#b3b0a9', 7: '#bdb4a3', 8: '#bfb7a6', 9: '#4f7f8d', 10: '#5d8285', 11: '#6f8049' };
+// a works area laced with track is a rail yard
+const inside = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [e, f] = p[j]; if ((b > z) !== (f > z) && x < (e - a) * (z - b) / (f - b) + a) c = !c; } return c; };
+const isYard = (p, rail, size) => { const s = size(p); if (s < 0.1) return false; let L = 0; for (const r of rail) for (let i = 1; i < r.length; i++) { const [a, b] = r[i - 1], [u, v] = r[i]; if (inside(p, (a + u) / 2, (b + v) / 2)) L += Math.hypot(u - a, v - b); } return L > 8 * Math.sqrt(s); };
+const sizeOf = (p) => { let a = 0; p.forEach(([x, z], i) => { const [u, v] = p[(i + 1) % p.length]; a += x * v - u * z; }); return Math.abs(a / 2); };
 async function paint(d, polys, main, mini, rail, old, isPhone, yards) {
   const W = isPhone ? 1536 : 3072, k = W / (d.x1 - d.x0), H = Math.round((d.z1 - d.z0) * k), px = ([x, z]) => [(x - d.x0) * k, (z - d.z0) * k];
   const sheet = (w) => { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * H / W); return [c, c.getContext('2d', { alpha: false })]; };
@@ -107,12 +111,25 @@ async function paint(d, polys, main, mini, rail, old, isPhone, yards) {
   { const e = document.createElement('canvas'), v = e.getContext('2d'), im = v.createImageData(d.cw, d.ch), c = d.cover; e.width = d.cw; e.height = d.ch;
     for (let i = 0; i < c.length; i++) { const t = c[i], q = t === 1 ? [98, 106, 66, 185] : t === 2 ? [166, 152, 106, 175] : t === 3 ? [139, 130, 88, 185] : yards[i] > 1 ? [132, 145, 98, 110 + Math.min(90, yards[i] * 20)] : [170, 168, 160, 200]; im.data.set(q, i * 4); }
     v.putImageData(im, 0, 0); g.drawImage(e, 0, 0, W, H); }
-  const size = (p) => { let a = 0; p.forEach(([x, z], i) => { const [u, v] = p[(i + 1) % p.length]; a += x * v - u * z; }); return Math.abs(a / 2); };
+  const size = sizeOf;
   // a park of more than 1.2 square kilometres is wild hillside, not lawn: the brush shows through
   for (const { kind, p } of polys) { const wild = (kind === 1 || kind === 11) && size(p) > 1.2; g.fillStyle = wild ? '#8f8658' : PAINT[kind]; g.globalAlpha = wild ? 0.22 : kind === 9 || kind === 10 ? 1 : kind === 5 || kind === 7 || kind === 8 ? 0.55 : 0.78; g.beginPath(); trace(g, p, 1, true); g.fill(); if (due()) await rest(); }
   g.globalAlpha = 1;
   for (const { kind, p } of polys) if (kind === 10) { g.save(); g.beginPath(); trace(g, p, 1, true); g.clip(); await road(g, [[...p, p[0]]], 1, '#b7b3a6', 0.074); g.restore(); }      // the river: a concrete channel with a stream down its middle
-  await road(g, rail, 1, '#8d857a', 0.006, 0.8);
+  // cars parked in rows, along each lot's longest side, or in rings about the ball park in its middle; how full a lot is and which car stands where is made up
+  for (const p of d.yards) { g.fillStyle = '#8f897d'; g.globalAlpha = 0.8; g.beginPath(); trace(g, p, 1, true); g.fill(); g.globalAlpha = 1; }
+  for (const { kind, p } of polys) if (kind === 5 && size(p) > 0.010) {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, far = 0, turn = 0; p.forEach(([x, z], i) => { const [u, v] = p[(i + 1) % p.length], L = Math.hypot(u - x, v - z); if (L > far) { far = L; turn = Math.atan2(v - z, u - x); } x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
+    const ball = d.lots && x0 < d.lots[0] && x1 > d.lots[0] && z0 < d.lots[1] && z1 > d.lots[1], [ox, oz] = px(ball ? d.lots : [(x0 + x1) / 2, (z0 + z1) / 2]), R = Math.hypot(x1 - x0, z1 - z0) * k * (ball ? 0.8 : 0.5), gap = (isPhone ? 0.030 : 0.021) * k;
+    g.save(); g.beginPath(); trace(g, p, 1, true); g.clip(); g.fillStyle = '#86847f'; g.globalAlpha = 0.75; g.fillRect(...px([x0, z0]), (x1 - x0) * k, (z1 - z0) * k); g.globalAlpha = 1; g.lineCap = 'butt'; g.translate(ox, oz); g.rotate(turn); g.lineWidth = gap * 0.46;
+    for (const [tone, dash, off] of [['#c9c7c1', [3.2, 1.1, 5.5, 1.4, 1.8, 2.6], 0], ['#55585e', [1.2, 6.1, 1.6, 9.3], 3], ['#a4553f', [1.1, 23, 1.1, 31], 9]]) {
+      g.strokeStyle = tone; g.setLineDash(dash); let n = 0;
+      for (let r = ball ? gap * 4 : -R; r < R; r += gap) { g.lineDashOffset = off + (++n * 7.3) % 29; g.beginPath(); if (ball) g.arc(0, 0, r, 0, 6.283); else { g.moveTo(-R, r); g.lineTo(R, r); } g.stroke(); }
+    }
+    if (ball) { g.setLineDash([]); g.strokeStyle = '#86847f'; g.lineWidth = gap * 0.8; g.beginPath(); for (let q = 0; q < 18; q++) { g.moveTo(0, 0); g.lineTo(Math.cos(q * 0.349) * R, Math.sin(q * 0.349) * R); } g.stroke(); }      // the aisles that run out from the park
+    g.restore(); if (due()) await rest();
+  }
+  await road(g, rail, 1, '#6f675c', 0.006, 0.8);
   await road(g, mini, 1, 'rgba(190,188,176,0.45)', 0.017); await road(g, mini, 1, '#7d7a74', 0.0095, 1);
   for (const [q, km, tone] of [[0, 0.026, '#cfc3aa'], [1, 0.030, '#cfc3aa']]) await road(g, byKind(q), 1, tone, km);
   for (const [q, km, tone] of [[0, 0.018, '#706d67'], [1, 0.021, '#696660'], [2, 0.011, '#64625c'], [3, 0.030, '#5f5d58']]) await road(g, byKind(q), 1, tone, km, 1.4);
@@ -156,7 +173,7 @@ async function groundMesh(d, floor, old, pics, show, near, rim, dusk, maxAnisotr
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vXz; uniform float uDusk, uShow, uNear; uniform vec4 uRim, uOldBox; uniform sampler2D uOld, uOldN; float mine, level; ${RIM}
 ${old.basin.glsl}`)
       .replace('#include <emissivemap_fragment>', '{ vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; totalEmissiveRadiance *= mix(basinNight(vXz, uOldN, o), texture2D(emissiveMap, vEmissiveMapUv).rgb * mix(0.16, 0.90, coreGlow(vXz)) + lightCarpet(vXz) * 0.8, mine); if (diffuseColor.b > diffuseColor.r * 1.6) totalEmissiveRadiance = vec3(0.007, 0.016, 0.027) * uDusk; totalEmissiveRadiance += ridgeMoon(inverseTransformDirection(normal, viewMatrix)) * uDusk; }').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), level) + (viewMatrix * vec4(basTilt * 1.9, 0.0)).xyz);').replace('#include <map_fragment>', `
-{ basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0); float rim = rimKm(vXz); mine = uNear * smoothstep(0.2, 1.5, rim);
+{ basDown = texture2D(normalMap, vNormalMapUv).xz * 2.0 - 1.0; basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0); float rim = rimKm(vXz); mine = uNear * smoothstep(0.2, 1.5, rim);
   vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; vec3 own = texture2D(map, vMapUv).rgb; float slope = smoothstep(0.025, 0.12, 2.0 - 2.0 * texture2D(normalMap, vNormalMapUv).y), brush = brushOf(vXz);
   // open hillside: dark brush in the folds, pale dry grass between, broken up so it does not look moulded (drawn, not mapped)
   float open = slope * smoothstep(0.96, 1.04, own.g / max(own.r * 0.90, 0.01)) * (1.0 - smoothstep(0.9, 1.1, own.b / max(own.r, 0.01)));
@@ -169,7 +186,7 @@ ${old.basin.glsl}`)
   px.rgb *= mix(vec3(1.0), vec3(0.42, 0.37, 0.34), pale * uDusk); px.rgb *= mix(vec3(1.0), mix(vec3(0.30, 0.27, 0.27), vec3(0.62, 0.50, 0.40), coreGlow(vXz) * (1.0 - mine)), uDusk * basinAt(vXz) * (1.0 - pale));
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= uShow * smoothstep(0.0, 0.20, rim); }`);
   };
-  mat.customProgramCacheKey = () => 'laclose9';
+  mat.customProgramCacheKey = () => 'laclose11';
   const mesh = new T.Mesh(geo, mat); mesh.name = 'la-close-ground'; mesh.renderOrder = 2.5;
   return { mesh, mat, maps: [map, lamps, ntex] };
 }
@@ -218,8 +235,9 @@ function glowing(mat, calm, wide) {
     // from farther out a tower is drawn stouter about its own middle, and slims to its true outline on the way in, so the skyline only gains detail
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMid; uniform float uWiden;').replace('#include <project_vertex>', 'transformed.xz = aMid.xy + (transformed.xz - aMid.xy) * (1.0 + uWiden * aMid.z);\n#include <project_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCalm;')
-    .replace('#include <lights_physical_fragment>', 'totalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 0.35 * uCalm * vCore) + diffuseColor.rgb * vec3(0.20, 0.19, 0.19) * uWinN * uCalm * vCore;\n#include <lights_physical_fragment>'); };
-  mat.customProgramCacheKey = () => `${key}glow2`; return mat;
+    // by day, from farther out, walls keep a deeper shade than roofs, so the towers stand off the town around them
+    .replace('#include <lights_physical_fragment>', 'diffuseColor.rgb *= 1.0 - 0.42 * uCalm * (1.0 - uWinN) * (1.0 - abs(inverseTransformDirection(normal, viewMatrix).y));\ntotalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 0.35 * uCalm * vCore) + diffuseColor.rgb * vec3(0.20, 0.19, 0.19) * uWinN * uCalm * vCore;\n#include <lights_physical_fragment>'); };
+  mat.customProgramCacheKey = () => `${key}glow3`; return mat;
 }
 // the same for flat shadows, whose reach follows the height
 function shortening(mat, rise) {
@@ -263,6 +281,8 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
     if (q[6] === 0 && q[5] < 9) { homes.push(q); yards[Math.min(d.ch - 1, Math.floor((q[1] - d.z0) / (d.z1 - d.z0) * d.ch)) * d.cw + Math.min(d.cw - 1, Math.floor((q[0] - d.x0) / (d.x1 - d.x0) * d.cw))]++; } else boxes.push(q);
   }
   await breathe();
+  d.lots = latLonToWorld(34.0738, -118.2400);      // Dodger Stadium
+  d.yards = []; for (const { kind, p } of polys) if (kind === 6 && sizeOf(p) > 0.1) { if (isYard(p, rail, sizeOf)) d.yards.push(p); if (due()) await rest(); }
   const pics = await paint(d, polys, main, mini, rail, old, isPhone, yards); await breathe();
   const land = await groundMesh(d, floor, old, pics, show, near1, rim, dusk, maxAnisotropy, isPhone); group.add(land.mesh); await breathe();
   const off = await keepOff(d, main, mini, polys); await breathe();
@@ -322,6 +342,12 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
   while (M.length < P.length) M.push(0, 0, 0);
   for (const [k, list] of [['aMid', M], ['position', P], ['normal', N], ['color', C], ['aInfo', I]]) { tg.setAttribute(k, new T.Float32BufferAttribute(list, 3)); if (due()) await rest(); }
   tg.computeBoundingSphere();
+  // a landmark's name pins to the top of what stands here, not to a guess above it
+  const pinFoot = (x, z) => {
+    const p = PINS.find((q) => Math.hypot(q.at[0] - x, q.at[1] - z) < 0.05); if (!p) return ground(x, z);
+    let top = p.sign ? lifts.sign : -Infinity; if (!p.sign) for (let i = 0; i < P.length; i += 3) if (P[i + 1] > top && Math.hypot(P[i] - x, P[i + 2] - z) < 0.07) top = P[i + 1];
+    return (top > ground(x, z) ? top : ground(x, z)) - p.lift;
+  }, PINS = [[34.0537, -118.243, 0.33], [34.05106, -118.25444, 0.72], [34.05015, -118.25955, 0.78], [34.13412, -118.32167, 0.45, true]].map(([la, lo, lift, sign]) => ({ at: latLonToWorld(la, lo), lift, sign }));      // City Hall, U.S. Bank Tower, Wilshire Grand and the Hollywood Sign, with the lift the page adds (PLACES in model.js)
   const tm = new T.Mesh(tg, glowing(rising(cityLook(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.03 }), 'towers', core, 'la'), high, true), calm, stout)); tm.name = 'la-tall'; group.add(tm);
   await breathe();
 
@@ -339,6 +365,20 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
     }
     group.add(m); await breathe();
   }
+  // ---- strings of rail cars on the real tracks of the yard (which track is full is made up)
+  { const cars = [], TONES = ['#8a4a35', '#6f7478', '#b08a4e', '#4c6275', '#a9a59b', '#5d5148'];
+    for (const p of d.yards) for (const r of rail) { let run = 0, on = rng() < 0.6, left = 0.15 + rng() * 0.5; for (let i = 1; i < r.length; i++) {
+      const [a, b] = r[i - 1], [u, v] = r[i], L = Math.hypot(u - a, v - b), t = -Math.atan2(v - b, u - a);
+      for (; run < L; run += 0.0195) { if ((left -= 0.0195) < 0) { on = !on; left = 0.10 + rng() * (on ? 0.5 : 0.35); } const f = run / L, x = a + (u - a) * f, z = b + (v - b) * f; if (on && inside(p, x, z)) cars.push([x, z, t]); } run -= L; } if (due()) await rest(); }
+    // the open pavement between the tracks: trailers and containers waiting in rows along the yard (all made up)
+    for (const p of d.yards) {
+      const used = new Set(), at = (x, z) => Math.round(x / 0.02) * 65536 + Math.round(z / 0.02); let best = 0, t = 0, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      for (const list of [rail, mini, main.map((q) => q.p)]) { for (const r of list) for (let i = 1; i < r.length; i++) { const [a, b] = r[i - 1], [u, v] = r[i]; if (Math.max(a, u) < x0 || Math.min(a, u) > x1 || Math.max(b, v) < z0 || Math.min(b, v) > z1) continue; const L = Math.hypot(u - a, v - b); if (list === rail && L > best) { best = L; t = Math.atan2(v - b, u - a); } for (let s = 0; s <= L; s += 0.01) for (const [e, f] of [[0, 0], [0.012, 0], [-0.012, 0], [0, 0.012], [0, -0.012]]) used.add(at(a + (u - a) * s / L + e, b + (v - b) * s / L + f)); } if (due()) await rest(); }
+      const c = Math.cos(t), s = Math.sin(t), R = Math.hypot(x1 - x0, z1 - z0) / 2, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      for (let r = -R, row = 0; r < R; r += row++ % 3 === 2 ? 0.026 : 0.013) { if (due()) await rest(); let on = true, left = 0.1; for (let q = -R; q < R; q += 0.0195) { if ((left -= 0.0195) < 0) { on = !on; left = on ? 0.08 + rng() * 0.35 : 0.02 + rng() * 0.14; } const x = mx + q * c - r * s, z = mz + q * s + r * c; if (on && !used.has(at(x, z)) && inside(p, x, z) && !off(x, z)) cars.push([x, z, -t]); } }
+    }
+    if (cars.length) { const m = new T.InstancedMesh(cube, flatMat, cars.length); m.name = 'la-rail-cars'; let tone = 0; for (let i = 0; i < cars.length; i++) { const [x, z, t] = cars[i], g = ground(x, z); if (rng() < 0.3) tone = Math.floor(rng() * 6); put(m.instanceMatrix.array, i, x, g, z, 0.0175, 0.0065, 0.0042, t); m.setColorAt(i, col.set(TONES[tone])); casts.push({ wx: x, wz: z, w: 0.0175, d: 0.0042, h: 0.0065, rot: t, g }); } group.add(m); await breathe(); } }
   const one = castShadows(T, casts.slice(0, 1)), cs = new T.InstancedMesh(one.geometry, one.material, casts.length); cs.renderOrder = one.renderOrder; cs.frustumCulled = false;
   for (let i = 0; i < casts.length; i++) { const b = casts[i]; put(cs.instanceMatrix.array, i, b.wx, b.g + 0.001, b.wz, b.w, b.h, b.d, b.rot); if ((i & 63) === 0 && due()) await rest(); }
   shortening(cs.material, high); cs.name = 'la-shade'; group.add(cs); await breathe();
@@ -395,12 +435,12 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
   };
   return {
     // what la-basin.js, which draws the surroundings, shares with the close-up
-    group, box, ground, main, mini, homes, near: near1, rimBox: rim, rim: (x, z) => rimKm(d, x, z), kit: { house, cube, crown, homeMat, flatMat, treeMat, shedMat: calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 }), 'blocks', core, 'la'), low), calm, new T.Vector3(0.50, 0.485, 0.45)), small, shorten: (m) => shortening(m, small) },
+    group, box, ground, pinFoot, main, mini, homes, near: near1, rimBox: rim, rim: (x, z) => rimKm(d, x, z), kit: { house, cube, crown, homeMat, flatMat, treeMat, shedMat: calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 }), 'blocks', core, 'la'), low), calm, new T.Vector3(0.50, 0.485, 0.45)), small, shorten: (m) => shortening(m, small) },
     start() { requestAnimationFrame(live); },
     // the wide view's blocks are tall for their size; the low buildings that take over from them start tall too and settle on the way in
     update(zoom, color, glow) {
       zoomNow = zoom; const k = show.value; group.visible = k > 0.002;
-      near1.value = ease(60, 140, zoom); calm.value = 1 - ease(85, 190, zoom); stout.value = isPhone ? 1.5 * (1 - ease(70, 230, zoom)) : 1.15 * (1 - ease(58, 150, zoom)); low.value = k * ease(34, 80, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.75 * (1 - ease(52, 130, zoom))); small.value = k * ease(75, 135, zoom); cs.material.opacity = 0.42 * k * ease(45, 130, zoom);
+      near1.value = ease(60, 140, zoom); calm.value = 1 - ease(85, 190, zoom); stout.value = isPhone ? 1.5 * (1 - ease(70, 230, zoom)) : 1.15 * (1 - ease(58, 150, zoom)); low.value = k * ease(34, 80, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.75 * (1 - ease(52, 130, zoom))); small.value = k * ease(75, 135, zoom); cs.material.opacity = 0.42 * k * ease(42, 130, zoom);
       for (const g of lifts) g.scale.y = Math.max(0.001, high.value);
       land.mat.color.copy(color); land.mat.emissiveIntensity = glow; apply();
     },

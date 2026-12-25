@@ -7,12 +7,12 @@
 // Illustrative: the small roofs between the streets close in, the shade from one block to the next, lit windows,
 // and the heights as drawn (1.8 times life, the Coronado Bridge about twice). Towers of 22 m and more come from statewide-cities.js.
 import * as T from './vendor/three.module.js';
-import { sunShift } from './ground.js?v=pass30-dec25';
-import { cityLook, flatShadows, put } from './sac-city.js?v=pass30-dec25';
-import { due, lines, pack, rest } from './la-city.js?v=pass30-dec25';
-import { moonlit } from './surround.js?v=pass30-dec25';
-import { buildHills, buildNear } from './sd-near.js?v=pass30-dec25';
-import { sdBox, sdShow, sdTall } from './socal-blocks.js?v=pass30-dec25';
+import { sunShift } from './ground.js?v=pass31-dec25';
+import { cityLook, flatShadows, put } from './sac-city.js?v=pass31-dec25';
+import { due, lines, pack, rest } from './la-city.js?v=pass31-dec25';
+import { moonlit } from './surround.js?v=pass31-dec25';
+import { buildHills, buildNear } from './sd-near.js?v=pass31-dec25';
+import { sdBox, sdShow, sdTall } from './socal-blocks.js?v=pass31-dec25';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -137,7 +137,7 @@ ${s.isPhone ? '  tone = blocksOf(vXz, tone, 1.0 - uCity * (1.0 - smoothstep(uRea
 // Real: relief, how built-up it is, water and roads (tools/cali/socal-ground/sd_south.py). The land lies flat, on the sheet surround.js draws.
 const SOUTH_Y = -0.742;
 async function south(u, maxAnisotropy) {
-  const [d, tex] = await Promise.all([pack('sd-south'), new T.TextureLoader().loadAsync('./ground-socal/sd-south.webp?v=pass30-dec25')]);
+  const [d, tex] = await Promise.all([pack('sd-south'), new T.TextureLoader().loadAsync('./ground-socal/sd-south.webp?v=pass31-dec25')]);
   tex.flipY = false; tex.colorSpace = T.NoColorSpace; tex.anisotropy = maxAnisotropy; const W = d.x1 - d.x0, H = d.z1 - d.z0;
   const uniforms = { ...u, uSouth: { value: tex }, uSoBox: { value: new T.Vector4(d.x0, d.z0, 1 / W, 1 / H) } };
   const HEAD = `varying vec2 vXz; uniform float uShow, uDusk, uFarLook; uniform vec4 uLine, uSoBox; uniform sampler2D uSouth;

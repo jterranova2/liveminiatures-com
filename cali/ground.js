@@ -3,10 +3,10 @@
 // Baked by tools/cali/norcal-ground/bake.py from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If any file fails to load the page keeps its statewide ground and the older Bay sheets.
 import * as T from './vendor/three.module.js';
-import { wideLook, townGlow, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass30-dec25';
+import { wideLook, townGlow, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass31-dec25';
 
 const DIR = './ground/';
-const V = '?v=pass30-dec25';
+const V = '?v=pass31-dec25';
 const FEATHER = 0.085;            // share of the sheet that blends into the statewide ground at each edge
 const RELIEF = 0.56;              // finer hills are steeper, so they are drawn a little lower than the statewide ones
 

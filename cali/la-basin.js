@@ -6,9 +6,9 @@
 // Illustrative: the single roofs, yards, warehouses and trees between the streets, on the ground and standing up near the close-up's rim. They only follow how
 // built-up that square really is; no roof here is a mapped building.
 import * as T from './vendor/three.module.js';
-import { sunShift } from './ground.js?v=pass30-dec25';
-import { put } from './sac-city.js?v=pass30-dec25';
-import { Rows, due, eachLine, lines, pack, rest, shadeTiles, warmEach } from './la-city.js?v=pass30-dec25';
+import { sunShift } from './ground.js?v=pass31-dec25';
+import { put } from './sac-city.js?v=pass31-dec25';
+import { Rows, due, eachLine, lines, pack, rest, shadeTiles, warmEach } from './la-city.js?v=pass31-dec25';
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -53,7 +53,7 @@ function look(part, u, isPhone) {
 vec2 dir = aB.xz - aA.xz; float len = length(dir); dir /= max(len, 1e-6);
 float kd = floor(aI.y + 0.5), hw = aI.x;
 { float least = kd == 3.0 ? 1.0 + 0.5 * uGold : kd == 1.0 ? 1.15 : kd == 0.0 ? 0.75 : kd == 2.0 ? 0.60 : kd == 5.0 ? 0.40 : kd == 7.0 ? 0.8 : kd == 8.0 ? 0.35 : 0.7; hw = max(hw, least * uPx * mix(1.0, 0.72, uDusk)); }
-float ext = ${part === 'roof' ? '(kd == 5.0 ? 0.036 : 0.048)' : part === 'side' ? 'hw + 0.0038 + uPx' : 'hw + uPx'};
+float ext = ${part === 'roof' ? '(kd == 5.0 ? 0.036 : 0.048)' : part === 'side' ? 'max(hw + 0.0038 + uPx, aI.y < 1.5 ? 0.078 : 0.0)' : 'hw + uPx'};
 float along = position.x * (len + 2.0 * ext) - ext, across = position.z * ext;
 vec3 transformed = vec3(aA.xz + dir * along + vec2(-dir.y, dir.x) * across, 0.0).xzy;
 transformed.y = mix(aA.y, aB.y, clamp(along / max(len, 1e-6), 0.0, 1.0)) + 0.004;
@@ -93,16 +93,19 @@ ${part === 'roof' ? `
   float far = smoothstep(0.006, 0.013, w), full = smoothstep(0.04, 0.34, land.r) * (1.0 - smoothstep(small > 0.5 ? 0.028 : 0.030, small > 0.5 ? 0.036 : 0.046, v)) * 0.50;
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(vec3(0.284, 0.282, 0.220), vec3(0.158, 0.208, 0.096), land.b), vec3(0.40, 0.385, 0.345), max(works, 1.0 - small)) * mix(1.0, 0.40, uDusk), far); diffuseColor.a = mix(a, full, far) * seen * uFine; }`
     : `
-{ float d = length(vec2(max(0.0, max(-vS.x, vS.x - vS.z)), x)), w = max(length(vec2(dFdx(d), dFdy(d))), 1e-6), aa = clamp((${part === 'side' ? 'hw + 0.0036' : 'hw'} - d) / w + 0.5, 0.0, 1.0);
+{ float d = length(vec2(max(0.0, max(-vS.x, vS.x - vS.z)), x)), w = max(length(vec2(dFdx(d), dFdy(d))), 1e-6), aa = clamp((${part === 'side' ? 'hw + 0.0036' : 'hw'} - d) / w + 0.5, 0.0, 1.0); vec2 mid = vXz - vec2(${((-118.2555 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180)).toFixed(3)}, ${((37.2 - 34.0500) * 110.57).toFixed(3)}); float core = exp(-dot(mid, mid) / 7.0);
   ${part === 'side' ? `
   if (kind == 2.0 || kind > 5.5) discard;
-  diffuseColor.rgb = vec3(0.58, 0.55, 0.48) * mix(1.0, 0.40, uDusk); diffuseColor.a = aa * seen * uSide * (kind > 4.5 ? 0.45 : 0.75);`
+  // from farther out the shops along the avenues read as one pale, broken strip on both sides (where the gaps fall is made up)
+  float strip = kind < 1.5 ? (kind > 0.5 ? 1.0 : 0.6) * uFarLook * (1.0 - uGold) : 0.0, lot = lotHash(floor(vK.z / 0.11), x > 0.0 ? 1.0 : -1.0, vK.w).x;
+  float along = step(0.0, vS.x) * step(vS.x, vS.z), row = clamp((0.075 - abs(x)) / w + 0.5, 0.0, 1.0) * along * strip * step(0.34, lot) * (1.0 - core);
+  diffuseColor.rgb = mix(vec3(0.58, 0.55, 0.48), vec3(0.66, 0.615, 0.52) * (0.80 + 0.40 * lot), strip) * mix(1.0, 0.40, uDusk); diffuseColor.a = seen * max(aa * uSide * (kind > 4.5 ? 0.45 : 0.75), row * 0.50 * uFine * (1.0 - uDusk));`
       : `
   vec3 c = kind == 3.0 ? vec3(0.255, 0.250, 0.238) : kind == 2.0 ? vec3(0.300, 0.293, 0.275) : kind == 1.0 ? vec3(0.325, 0.320, 0.302) : kind == 5.0 ? vec3(0.262, 0.256, 0.240) : kind == 0.0 ? vec3(0.375, 0.366, 0.340)
     : kind == 6.0 ? vec3(0.47, 0.45, 0.38) : kind == 7.0 ? vec3(0.70, 0.60, 0.42) : kind == 8.0 ? vec3(0.27, 0.24, 0.20) : vec3(0.215, 0.215, 0.220);
   // from farther out cream streets and gray freeways; the wide picture's gold (uGold) is gone by zoom 32
-  vec3 wide = kind == 3.0 ? mix(vec3(0.320, 0.312, 0.292), vec3(0.72, 0.45, 0.13), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.70, 0.49, 0.20), uGold) : kind == 5.0 ? mix(vec3(0.47, 0.43, 0.345), vec3(0.62, 0.52, 0.36), uGold) : mix(kind == 1.0 ? vec3(0.60, 0.545, 0.435) : vec3(0.52, 0.47, 0.375), vec3(0.74, 0.62, 0.42), uGold);
-  if (kind < 5.5) c = mix(c, wide, uFarLook);
+  vec3 wide = kind == 3.0 ? mix(vec3(0.215, 0.215, 0.220), vec3(0.72, 0.45, 0.13), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.70, 0.49, 0.20), uGold) : kind == 5.0 ? mix(vec3(0.47, 0.43, 0.345), vec3(0.62, 0.52, 0.36), uGold) : mix(kind == 1.0 ? vec3(0.60, 0.545, 0.435) : vec3(0.52, 0.47, 0.375), vec3(0.74, 0.62, 0.42), uGold);
+  if (kind < 5.5) c = mix(c, wide * (kind == 3.0 ? 1.0 : 1.0 - 0.52 * core * (1.0 - uGold)), uFarLook);      // streets in the shade of the towers
   if (kind == 3.0) {      // the same shoulders and lanes as the close-up's freeways
     float inner = hw - 0.0022, near = 1.0 - uFarLook, lane = mark(mod(x + inner, 0.0041) - 0.00205, 0.0007) * step(abs(x), inner - 0.002);
     c = mix(c, vec3(0.42, 0.41, 0.38), smoothstep(inner, inner + 0.0008, abs(x)) * near); c = mix(c, vec3(0.86, 0.84, 0.76), max(mark(abs(x) - inner, 0.0009), lane * 0.55) * near);
@@ -112,6 +115,7 @@ ${part === 'roof' ? `
   diffuseColor.rgb = c * mix(1.0, kind > 5.5 ? 0.30 : mix(0.22, 0.10, uFarLook), uDusk);
   // a street thinner than its line on the screen is drawn fainter instead
   float thin = kind == 5.0 ? mix(0.35, 1.0, smoothstep(0.25, 1.0, vK.y / hw)) : kind == 8.0 ? 0.35 + 0.5 * uFine : 1.0;
+  if (kind == 5.0 || kind == 0.0) thin *= mix(1.0, kind == 5.0 ? 0.50 : 0.62, uFarLook * (1.0 - uDusk) * (1.0 - uGold));      // by day small streets sink back too, so the freeways stay clear
   if (kind != 3.0) thin *= 1.0 - uDusk * uFarLook * (kind == 1.0 || kind == 2.0 ? 0.25 : kind == 0.0 ? 0.40 : 0.50);      // after dark, seen from farther out, small streets sink into the glow of the town
   diffuseColor.a = aa * seen * thin * (kind == 5.0 ? mix(0.9, 0.85, uFine) : kind == 7.0 ? 0.75 * smoothstep(hw, hw * 0.55, d) : 1.0);`} }`}`)
       .replace('#include <emissivemap_fragment>', part === 'road' ? `#include <emissivemap_fragment>
@@ -120,10 +124,10 @@ if (kind < 5.5 && uDusk > 0.0) {      // near: single lamps, as in the close-up;
   vec2 p = vec2((fract(k) - 0.5) * gap, x - (mod(floor(k), 2.0) * 2.0 - 1.0) * hw * 0.55); float d = dot(p, p);
   vec3 tone = vec3(1.0, 0.64, 0.32);      // the close-up's lamplight
   float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), glow = kind == 3.0 ? 0.27 : kind == 1.0 ? 0.135 : kind == 2.0 ? 0.10 : kind == 5.0 ? 0.050 : 0.090;
-  totalEmissiveRadiance += uDusk * mix(tone * (lit + 0.085) * 0.62, vec3(1.0, 0.57, 0.23) * glow, uFarLook);
+  totalEmissiveRadiance += uDusk * mix(tone * (lit + 0.085) * 0.62, vec3(1.0, 0.66, 0.34) * glow * 0.80, uFarLook);
 }` : '#include <emissivemap_fragment>');
   };
-  mat.customProgramCacheKey = () => `labasin4${part}${isPhone}`; return mat;
+  mat.customProgramCacheKey = () => `labasin7${part}${isPhone}`; return mat;
 }
 
 // under: height of the wide sheet. city: what buildLaCity returned. basin: the uniforms the ground sheets read (ground-socal.js)
@@ -174,7 +178,7 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
   add(rows, 'roof', 2.53, fine); add(mainGeo, 'side', 2.58, fine); add(mainGeo, 'road', 2.59);
 
   // ---- the painted roofs nearest the close-up stand up, thinning outward (illustrative, see the top)
-  const kit = city.kit, homes = new Rows(7, 32768), shops = new Rows(7, 16384), trees = new Rows(3, 65536), reach = isPhone ? 4.2 : 7.5, far = isPhone ? 5 : 10, taken = new Set(); const cell = (x, z) => Math.floor((x - d.x0) / 0.014) * 8192 + Math.floor((z - d.z0) / 0.014);
+  const kit = city.kit, homes = new Rows(7, 32768), shops = new Rows(7, 16384), trees = new Rows(3, 65536), reach = isPhone ? 5 : 8.5, far = isPhone ? 5 : 10, taken = new Set(); const cell = (x, z) => Math.floor((x - d.x0) / 0.014) * 8192 + Math.floor((z - d.z0) / 0.014);
   for (const h of city.homes) { if (due()) await rest(); if (rim(h[0], h[1]) < 1.9) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) taken.add(cell(h[0] + a * 0.010, h[1] + b * 0.010)); }
   await breathe(); let tick = 0;
   for (let si = 0; si < small.n; si++) {
@@ -185,7 +189,7 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
       const u0 = (k + 0.5) * lot - along; if (u0 < 0) continue;
       const h = lotHash(k, side, seed), a = (h & 255) / 255, b = (h >>> 8 & 255) / 255, c = (h >>> 16 & 255) / 255, e = (h >>> 24) / 255, half0 = isHome ? lot * (0.29 + 0.13 * b) : lot * (0.34 + 0.14 * b), half1 = isHome ? 0.0050 + 0.0028 * c : 0.008 + 0.006 * c, v = ((isHome ? 0.0125 : 0.0135) + half1) * side;
       const x = ax + dx * u0 - dz * v, z = az + dz * u0 + dx * v, out = rim(x, z); if (a > built(x, z) * (isHome ? 1.9 : 1.55) || working(x, z) > 0.5 || out > 1.7) continue;
-      const luck = (mixUp(h) & 1023) / 1023; if (isHome ? luck < ease(reach * 0.45, reach, -out) || (isPhone && luck < 0.55 + 0.45 * ease(reach * 0.4, reach, -out)) : luck < ease(far * 0.5, far, -out)) continue;
+      const luck = (mixUp(h) & 1023) / 1023; if (isHome ? luck < ease(reach * 0.15, reach, -out) || (isPhone && luck < 0.35 + 0.65 * ease(reach * 0.2, reach, -out)) : luck < ease(far * 0.2, far, -out)) continue;
       if (taken.has(cell(x, z))) continue; taken.add(cell(x, z));
       (isHome ? homes : shops).add(x, z, half0 * 2, half1 * 2, turn, e, c);
       if (isHome && b > 0.42) { const t = (k + 0.15 + 0.7 * c) * lot - along, w = (0.0305 - 0.002 * e) * side; trees.add(ax + dx * t - dz * w, az + dz * t + dx * w, 0.0055 + 0.003 * e); }
@@ -201,10 +205,11 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
     const clear = (i0, j0, i1, j1) => { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (road[j * gw + i]) return false; return true; }, most = isPhone ? 0.8 : 1.7;
     for (let j = 1; j < gh - 6; j += 1) { if (due()) await rest(); for (let i = 1; i < gw - 8; i++) {      // the largest shed that fits each free spot, in 20 m steps
       if (road[j * gw + i]) continue; const x = d.x0 + i * C, z = d.z0 + j * C; if (!works(x + 0.04, z + 0.03)) continue;
-      const h = mixUp(j * 8192 + i), a = (h & 255) / 255, b = (h >>> 8 & 255) / 255; let w = 3 + Math.floor(a * 4.9), e = 2 + Math.floor(b * 3.9); while (w > 2 && !clear(i, j, i + w, j + e)) { w--; if (e > 2) e--; } if (!clear(i, j, i + w, j + e)) continue;
+      const h = mixUp(j * 8192 + i), a = (h & 255) / 255, b = (h >>> 8 & 255) / 255; let w = 2 + Math.floor(a * a * 4.9), e = 2 + Math.floor(b * b * 2.9);      // mostly 60 to 100 m, a few larger
+      while (w > 2 && !clear(i, j, i + w, j + e)) { w--; if (e > 2) e--; } if (!clear(i, j, i + w, j + e)) continue;
       for (let q = j; q <= j + e; q++) for (let p = i; p <= i + w; p++) road[q * gw + p] = 1;
-      const cx = x + (w + 1) * C / 2, cz = z + (e + 1) * C / 2, out = rim(cx, cz); if (out > 0.1 || ((h >>> 5) & 255) / 255 > built(cx, cz) * most || out < (isPhone ? -9 : -26)) continue;
-      sheds.add(cx, cz, (w + 0.35) * C, (e + 0.35) * C, 0, (h >>> 16 & 255) / 255, (h >>> 24) / 255);
+      const cx = x + (w + 1) * C / 2, cz = z + (e + 1) * C / 2, out = rim(cx, cz); if (out > 0.1 || ((h >>> 5) & 255) / 255 > built(cx, cz) * most * (1 - 0.75 * ease(1.5, isPhone ? 9 : 20, -out)) || out < (isPhone ? -9 : -26)) continue;
+      sheds.add(cx, cz, (w + 0.15 + 0.3 * a) * C, (e + 0.1 + 0.3 * b) * C, 0, (h >>> 16 & 255) / 255, (h >>> 24) / 255);
     } }
   }
   // ---- trees on the open hills nearby, as thick as the satellite sees them (where each one stands is made up)
@@ -213,7 +218,7 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
     const n = land[(j * d.gw + i) * 4 + 2] / 255 * (isPhone ? 9 : 42) * (1 - ease(far * 0.4, far, -out)); for (let k = 0; k < n; k++) { const h = mixUp((j * 512 + i) * 64 + k); trees.add(x + (h & 1023) / 4096, z + (h >>> 10 & 1023) / 4096, 0.007 + (h >>> 20 & 255) / 255 * 0.005); }
   } }
   await breathe();
-  const col = new T.Color(), TILE = new T.Color('#c0805f'), PALE = new T.Color('#d5cec0'), GREY = new T.Color('#978d80'), FLAT = ['#e2d6be', '#cfc8bb', '#c9ab90', '#ebe4d4'], SHED = ['#dad9d4', '#c4c8c9', '#eae7df', '#aeb5b8', '#b4b1aa'], GREENS = ['#4f8040', '#437237', '#64904a', '#3c6a34'];
+  const col = new T.Color(), TILE = new T.Color('#c0805f'), PALE = new T.Color('#d5cec0'), GREY = new T.Color('#978d80'), FLAT = ['#e2d6be', '#cfc8bb', '#c9ab90', '#ebe4d4'], SHED = ['#cfccc3', '#b3b6b5', '#dcd8cd', '#9aa0a2', '#a39c90'], GREENS = ['#4f8040', '#437237', '#64904a', '#3c6a34'];
   const quad = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), stand = [];
   const raise = async (all, geo, mat, name, place, tint, shadow) => {
     const parts = new Map(), S = isPhone ? 6 : 5, W = all.wide, A = all.a, q = new Array(W).fill(0), shade = shadeTiles(shadow, 0.34, kit.shorten);
