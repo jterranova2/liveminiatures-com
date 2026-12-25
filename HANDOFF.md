@@ -12,7 +12,9 @@
 - **Centres** (`CENTRES` in `tools/cali/socal-ground/blocks.py`): places and their order are real (volume of mapped tall buildings); height, width and the gentle rise around them are drawn.
 - **Colour:** one set of tones for both regions (`TONES` in `cali/socal-blocks.js`). Industry is greyer from mapped use, suburbs greener from satellite tree cover (now in the file's `tone` byte), centres paler. The slow drift between districts is drawn.
 - **Rebuild:** all five block files together, because the `tone` byte changed meaning.
-- **Known weak:** zooming into Los Angeles or San Diego, the cream blocks give way to the older clay-orange painted ground from about zoom 14, until the drawn basin takes over near 28. `melt` in `SOCAL` sets when; a later melt, or a cream tint like the Bay's `bayTone`, is untested.
+- **Way in, by day:** `townTone` in `cali/socal-blocks.js` turns the salmon town paint cream and takes the gold freeways evenly toward gray (zoom 11 to 28), in the ground sheet and on the blocks alike. Los Angeles measures the same cream from zoom 8.5 to 34. It is off after dark, and left out over the desert, whose red rock is close to the clay.
+- **Shadow under sinking blocks:** the pictures showed a 4 to 7% darker step at zoom 21 to 22, traced to the blocks' shadow showing through. It now fades with their height (`thin` in `SOCAL`). **This last change has not been seen in a browser**; look at Los Angeles at 20 to 24 on phone.
+- **Known weak:** freeways outside the drawn basin (San Diego, Orange County, Riverside) keep the painted picture's soft, wide shape close in; only their colour is calmer. The same clay paint in Mexico stays warmer than San Diego.
 
 ## California round 27 (Dec 25, live as `pass27-dec25`): crisp ground around the Los Angeles close-up
 

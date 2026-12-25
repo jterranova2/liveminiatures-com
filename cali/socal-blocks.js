@@ -22,6 +22,25 @@ const LOW = 0.13, stand = (km) => LOW + 0.80 * ease(0.36, 0.78, km) + 1.35 * eas
 const ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 let pieces = null;
 
+// Southern California's painted towns are salmon clay with gold freeways. By day, in the nearer views, this turns them to the cream of the raised
+// blocks, so the blocks sink into ground of their own colour and the drawn Los Angeles basin (la-basin.js, from zoom 19 to 28) takes over without
+// a change of tone. The freeways go evenly from soft gold to the basin's grey. Hills, parks, water and the grey of works keep their paint; so
+// does the desert, whose rust-red rock is close to the clay. Used by the ground sheet (ground-socal.js) and by the blocks' own copy of it.
+export const townTone = {
+  uniforms: { uTown: { value: new T.Vector2(0, 0) } },      // how much, and how far along the way in
+  set(zoom, night) { townTone.uniforms.uTown.value.set(ease(4, 6.5, zoom) * (1 - night), ease(11, 28, zoom)); },
+  head: `
+uniform vec2 uTown;
+vec3 townCream(vec3 c, vec2 at) {
+  float k = uTown.x * (1.0 - smoothstep(${((-117.0 + 119.4) * KX).toFixed(1)}, ${((-116.7 + 119.4) * KX).toFixed(1)}, at.x)) * smoothstep(${((37.2 - 34.52) * 110.57).toFixed(1)}, ${((37.2 - 34.42) * 110.57).toFixed(1)}, at.y);
+  if (k <= 0.0) return c;
+  float l = dot(c, vec3(0.30, 0.59, 0.11)), rg = c.r / max(c.g, 0.001), blue = smoothstep(0.17, 0.26, c.b / max(c.r, 0.001));
+  float clay = smoothstep(1.12, 1.26, rg) * blue, gold = smoothstep(1.30, 1.50, rg) * (1.0 - blue) * smoothstep(0.08, 0.20, l);
+  c = mix(c, vec3(1.21, 0.963, 0.63) * max(0.578 + (l - 0.53) * mix(0.62, 0.50, uTown.y), 0.05), clay * k);
+  return mix(c, mix(vec3(0.70, 0.55, 0.33), vec3(0.42, 0.375, 0.285), uTown.y) * clamp(l / 0.55, 0.55, 1.0), gold * k * mix(0.60, 0.92, uTown.y));
+}`,
+};
+
 const holds = ([xs, zs], x, z) => {
   let odd = false;
   for (let i = 0, j = xs.length - 1; i < xs.length; j = i++) if ((zs[i] > z) !== (zs[j] > z) && x < (xs[j] - xs[i]) * (z - zs[i]) / (zs[j] - zs[i]) + xs[i]) odd = !odd;
@@ -140,9 +159,12 @@ function shape(list, ground, look) {
 // the cities (day, night, box) and, past its edge in the desert, the wide one (wide, wideNight, wideBox).
 // look: how the blocks come and go with the zoom, and what the sheet itself does to its own colours (paint: code and uniforms).
 const SOCAL = {
-  name: 'la-blocks', key: 'lablocks', grain: 0.10, shade: 0.20, leaf: 0.45, pale: (top, kind) => (kind === 3 ? 0.94 : 1.0 + 0.36 * ease(0.16, 0.9, top)), paint: { head: '', body: '', uniforms: {} },
+  name: 'la-blocks', key: 'lablocks', grain: 0.10, shade: 0.20, leaf: 0.45, pale: (top, kind) => (kind === 3 ? 0.94 : 1.0 + 0.36 * ease(0.16, 0.9, top)), paint: { head: townTone.head, body: '\n  px = townCream(px, vXz);', uniforms: townTone.uniforms },
   // they come up as the view nears Southern California, and go down with the enlarged towers (8.5 to 24, statewide-cities.js)
-  rise: (zoom) => ease(3.8, 5.6, zoom) * (1 - ease(8.5, 24, zoom)), melt: (zoom) => Math.max(0.14, ease(9, 15, zoom), 1 - ease(3.8, 5.2, zoom)),
+  rise: (zoom) => ease(3.8, 5.6, zoom) * (1 - ease(8.5, 24, zoom)),
+  thin: (rise) => ease(0.12, 0.6, rise),      // their shadow goes with them, before the see-through blocks can show it as a dark patch
+  // by day the districts' own colours last longer; after dark the painted lamps come through as before
+  melt: (zoom) => Math.max(0.14, ease(9, 15, zoom) * windowNight.value + ease(9.5, 21, zoom) * (1 - windowNight.value), 1 - ease(3.8, 5.2, zoom)),
 };
 export function buildBlocks(list, ground, sheet, look = SOCAL) {
   sunShift.value ||= new T.Vector2();
@@ -174,7 +196,7 @@ export function buildBlocks(list, ground, sheet, look = SOCAL) {
   lamps = mix(lamps, l * vec3(1.20, 0.97, 0.64), 0.70);
   totalEmissiveRadiance *= lamps * (1.0 - 0.45 * wall) + windows * vec3(0.064, 0.042, 0.022) * (1.0 + 0.5 * wall); }`);
   };
-  mat.customProgramCacheKey = () => `${look.key}4`;
+  mat.customProgramCacheKey = () => `${look.key}5`;
   const mesh = new T.Mesh(geo, mat); mesh.name = look.name; mesh.renderOrder = 2.8; mesh.frustumCulled = false; mesh.visible = false;
   // one flat shadow for all of them, laid on the ground; the stencil keeps overlaps from doubling up (as castShadows in ground.js)
   const dark = new T.MeshBasicMaterial({ color: '#2b2018', transparent: true, opacity: look.shade, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -8,
@@ -192,6 +214,7 @@ export function buildBlocks(list, ground, sheet, look = SOCAL) {
     mesh, shade, show() { ready = true; }, rise: () => uRise.value,
     update(zoom, color, glow) {
       const rise = look.rise(zoom);
+      dark.opacity = look.shade * (look.thin ? look.thin(rise) : 1);
       uRise.value = rise; uMelt.value = look.melt(zoom);
       mesh.visible = ready && rise > 0.02; shade.visible = mesh.visible && windowNight.value < 0.98;
       mat.color.copy(color); mat.emissiveIntensity = glow;
