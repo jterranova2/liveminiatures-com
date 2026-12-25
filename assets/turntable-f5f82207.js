@@ -189,7 +189,7 @@ function start() {
       const url = URL.createObjectURL(new Blob([`onmessage = e => { const r = (${woodData})(...e.data); postMessage(r, r.map(a => a.buffer)); }`], {type: 'text/javascript'}));
       const w = new Worker(url), end = () => { w.terminate(); URL.revokeObjectURL(url); };
       w.onmessage = e => { end(); yes(e.data); }; w.onerror = e => { end(); no(e); };
-      w.postMessage([W, H, o]);
+      w.postMessage([W, H, o]); setTimeout(() => { end(); no(Error('slow')); }, 8000);
     }).catch(() => woodData(W, H, o)).then(d => {
       cs.forEach((c, i) => c.getContext('2d').putImageData(new ImageData(d[i], W, H), 0, 0));
       for (const t of Object.values(out)) t.needsUpdate = true;
@@ -753,7 +753,7 @@ void main() {
      turn this visit (Justin, Dec 6), so a click then swoops in from the angle he chose */
   let held = null, parked = false;
   stage.addEventListener('pointermove', e => {
-    if (down && e.pointerType === 'mouse' && !(e.buttons & 1)) { down = held = null; dragTo = 0; } /* let go outside the window */
+    if (down && e.pointerType === 'mouse' && !(e.buttons & 1)) { down = held = null; dragTo = 0; stage.style.cursor = hover ? 'pointer' : ''; } /* let go outside the window */
     if (held) {
       const dx = e.clientX - held.x; held.x = e.clientX;
       if (Math.abs(e.clientX - down.x) > 6) held.moved = true;
@@ -913,7 +913,7 @@ void main() {
       if (dive.view) { const v = dive.view; camera.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX * (1 - q), v.offsetY * (1 - q), v.width, v.height); }
       camera.updateProjectionMatrix();
       const f = Math.min(1, Math.max(0, (t - .5) / .45)); veil.style.visibility = 'visible'; veil.style.opacity = String(f * f);
-      if (t >= 1 && !dive.gone) { dive.gone = true; location.assign(dive.url); const d = dive; setTimeout(() => { if (dive === d) undive(); }, 1e4); } /* still here: the load was stopped, so light the room again */
+      if (t >= 1 && !dive.gone) { dive.gone = true; location.assign(dive.url); const d = dive; setTimeout(() => { if (dive === d) undive(); }, 2e4); } /* still here: the load was stopped, so light the room again */
       moving = true;
     }
     if (moving) dirty = true;
@@ -930,7 +930,7 @@ void main() {
   Promise.all([Promise.race([first, new Promise(r => setTimeout(r, 6000))]), ...woods]).then(() => {
     shown = true; dirty = true; wake();
     requestAnimationFrame(() => requestAnimationFrame(() => canvas.classList.add('on')));
-  });
+  }).catch(off);
   wake();
   if (phone && !still && M.length > 1) {
     let seen = false;

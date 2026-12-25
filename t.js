@@ -120,7 +120,7 @@
   addEventListener('pagehide', flush);
   // Back to a page the browser kept whole: that is a new view.
   addEventListener('pageshow', function (e) {
-    if (!e.persisted) return;
+    if (!e.persisted || get('lm-count') === 'off') return;
     viewSent = sent = false; total = 0; shown = document.visibilityState === 'visible' ? Date.now() : 0;
     lookup().then(sendView);
   });
