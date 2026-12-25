@@ -206,6 +206,7 @@ def heights(HW, nm):
     lk, nk = ndi.label(ww > .3, np.ones((3, 3))); bx_ = ndi.find_objects(lk)
     for i, s in enumerate(bx_, 1):                                # reservoirs lie flat at their own level
         s = tuple(slice(max(0, q.start - 1), q.stop + 1) for q in s); m = lk[s] == i; v = np.percentile(hh[s][m], 12)
+        if np.percentile(hh[s][m], 90) - v > 12: ww[s][m] = 0; continue      # a river runs downhill: laid flat, it became a trench (level_channels.py mended the shipped files)
         if v > 20: hh[s][ndi.binary_dilation(m)] = v; ww[s][m] = 0
     q = np.round(np.where(ww > .5, 0, hh) / 4).astype(np.int32); dl = np.diff(q, axis=1, prepend=0).astype(np.int16)
     open(f'{out}/{nm}', 'wb').write(gzip.compress(dl.tobytes(), 9, mtime=0)); log(nm, HW, HH, os.path.getsize(f'{out}/{nm}') / 1e6); return HH
