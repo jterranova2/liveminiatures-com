@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import { around, moonRelief, moonlit, townGlow, quietLakes } from './surround.js?v=pass29-dec25';
+import { around, wideLook, moonRelief, moonlit, townGlow, quietLakes } from './surround.js?v=pass29-dec25';
 
 // The Nevada half of Lake Tahoe. The state ends mid-lake, so without this the cut edge runs through the water as a wall.
 // Real heights and a picture matched to the California side (tools/cali/bake_tahoe.py); past the ridge it sinks into the land next door.
@@ -7,7 +7,7 @@ const X0 = -60, Z0 = -250, W = 34, H = 80, CELL = 0.5, GW = 69, GH = 161, BASE =
 const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
 // topAt: the height of the state's own cut edge; line: the state line, in hundredths of a unit
-export async function createTahoe({ scene, topAt, line, frame, dusk }) {
+export async function createTahoe({ scene, topAt, line, frame, dusk, state }) {
   const [res, map] = await Promise.all([fetch('./tahoe-dec25.bin?v=pass29-dec25'), new T.TextureLoader().loadAsync('./tahoe-dec25.webp?v=pass29-dec25')]);
   const raw = new Int16Array(await res.arrayBuffer()), n = GW * GH;
   if (!res.ok || raw.length !== n * 2) throw new Error('tahoe-dec25.bin');
@@ -57,5 +57,25 @@ export async function createTahoe({ scene, topAt, line, frame, dusk }) {
   const mesh = new T.Mesh(geo, mat);
   mesh.name = 'tahoe'; mesh.renderOrder = 1.2; mesh.visible = false;
   scene.add(mesh);
-  return { update(tint) { mat.color.copy(tint); mat.opacity = around.value; mesh.visible = around.value > 0.002; } };
+
+  // North of the lake, in the closer views, the hills run down past the line for some 11 km instead of ending in a cut wall. Made up, not mapped:
+  // it is California's own ground mirrored across the line, sinking and fading into the plain land next door.
+  const S0 = -528, S1 = -230, OUT = 12, STEP = 1, rows = S1 - S0 + 1, sp = [], sn = [], sc = [], su = [], si = [], seam = line.length ? (z) => {
+    for (let q = 0; q + 3 < line.length; q += 2) { const az = line[q + 1] / 100, bz = line[q + 3] / 100, ax = line[q] / 100, bx = line[q + 2] / 100; if (Math.min(az, bz) <= z && Math.max(az, bz) >= z && az !== bz && ax < -45 && ax > -60) return ax + (bx - ax) * (z - az) / (bz - az); } return null; } : () => null;
+  const wave = (z) => 0.78 + 0.13 * Math.sin(z * 0.21) + 0.09 * Math.sin(z * 0.53 + 1.3), high = (x0, z, d) => { const t = topAt(x0 - Math.max(d, 0.6), z); return BASE + 0.012 + (t + 0.09 - BASE) * (1 - ease(d / (11 * wave(z)))); };
+  let from = -52.9;
+  for (let j = 0; j < rows; j++) { const z = S0 + j, x0 = seam(z) ?? from; from = x0;
+    for (let i = 0; i <= OUT; i++) {
+      const d = i * STEP, g = 1.4, nx = -(high(x0, z, d + 1) - high(x0, z, Math.max(0, d - 1))) / 2 * g, nz = -(high(x0, z + 1, d) - high(x0, z - 1, d)) / 2 * g, l = Math.hypot(nx, 1, nz);
+      sp.push(x0 + (i ? d : -0.5), high(x0, z, d), z); sn.push(nx / l, 1 / l, nz / l); su.push((x0 - Math.max(d, 0.5) - frame.x) / frame.texW, (z - frame.z) / frame.texH);
+      sc.push(1, 1, 1, (1 - ease((d / (11 * wave(z)) - 0.22) / 0.74)) * ease((S1 - z) / 8) * ease((z - S0) / 10));
+      if (i < OUT && j < rows - 1) { const a = j * (OUT + 1) + i, c = a + OUT + 1; si.push(a, c, a + 1, a + 1, c, c + 1); }
+    } }
+  let hills = null;
+  if (state) {
+    const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); hg.setAttribute('normal', new T.Float32BufferAttribute(sn, 3)); hg.setAttribute('uv', new T.Float32BufferAttribute(su, 2)); hg.setAttribute('color', new T.Float32BufferAttribute(sc, 4)); hg.setIndex(si);
+    const hm = new T.MeshStandardMaterial({ map: state, vertexColors: true, roughness: 0.94, metalness: 0.01, transparent: true }); moonlit(hm, dusk, moonRelief);
+    hills = new T.Mesh(hg, hm); hills.name = 'tahoe-hills'; hills.renderOrder = 1.15; hills.visible = false; scene.add(hills);
+  }
+  return { update(tint) { if (hills) { hills.material.color.copy(tint); hills.material.opacity = around.value * (1 - wideLook.value); hills.visible = hills.material.opacity > 0.002; } mat.color.copy(tint); mat.opacity = around.value; mesh.visible = around.value > 0.002; } };
 }

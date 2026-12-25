@@ -1260,7 +1260,7 @@ try {
 
   // the far half of Lake Tahoe, so the lake is never cut by the edge
   let tahoe = null;
-  if (stateLine.length) createTahoe({ scene, topAt, line: stateLine, frame: FRAME, dusk: windowNight }).then((t) => { tahoe = t; dirty = true; }).catch(() => {});
+  if (stateLine.length) createTahoe({ scene, topAt, line: stateLine, frame: FRAME, dusk: windowNight, state: land }).then((t) => { tahoe = t; dirty = true; }).catch(() => {});
 
   // --- Floating-in-Space Fog-of-War Pacific Bathymetry (ZERO rectangular frame or box lines) ---
   const boardCenterX = (minX + maxX) / 2;

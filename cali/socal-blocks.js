@@ -42,19 +42,20 @@ vec3 townCream(vec3 c, vec2 at) {
 };
 
 // The San Diego close-up (sd-city.js, loaded only when someone zooms in there): how far it has taken over, 0 to 1, and where it lies.
-export const sdShow = { value: 0 }, sdBox = { value: new T.Vector4((-117.300 + 119.4) * KX, (37.2 - 32.915) * 110.57, 1 / (0.395 * KX), 1 / (0.380 * 110.57)) };
+// sdTall: 1 while the city is still seen from the middle distance, where downtown keeps a little of its wide-view height, so it reads as a cluster
+export const sdShow = { value: 0 }, sdTall = { value: 1 }, sdBox = { value: new T.Vector4((-117.300 + 119.4) * KX, (37.2 - 32.915) * 110.57, 1 / (0.395 * KX), 1 / (0.380 * 110.57)) };
 const SD_AT = 'float sdAt(vec2 xz) { vec2 g = (xz - uSdBox.xy) * uSdBox.zw, e = smoothstep(0.0, 0.05, min(g, 1.0 - g)); return uSd * e.x * e.y; }';
 // inside it the enlarged towers of the wide view come down to nearly their mapped breadth and the close-up's own scale; foot: where a box stands
 export function sdSettle(mat, foot) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (s, r) => {
-    prev.call(mat, s, r); s.uniforms.uSd = sdShow; s.uniforms.uSdBox = sdBox;
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uSd; uniform vec4 uSdBox; ${SD_AT}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+    prev.call(mat, s, r); s.uniforms.uSd = sdShow; s.uniforms.uSdBox = sdBox; s.uniforms.uSdTall = sdTall;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uSd, uSdTall; uniform vec4 uSdBox; ${SD_AT}`).replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
-{ float k = sdAt(instanceMatrix[3].xz); transformed.xz *= 1.0 - 0.24 * k; transformed.y = (transformed.y - (${foot})) * (1.0 - 0.30 * k) + (${foot}); }
+{ float k = sdAt(instanceMatrix[3].xz); transformed.xz *= 1.0 - mix(0.24, 0.04, uSdTall) * k; transformed.y = (transformed.y - (${foot})) * (1.0 - mix(0.30, -0.25, uSdTall) * k) + (${foot}); }
 #endif`);
   };
-  mat.customProgramCacheKey = () => `${key}sd1${foot}`;
+  mat.customProgramCacheKey = () => `${key}sd2${foot}`;
 }
 
 const holds = ([xs, zs], x, z) => {

@@ -11,7 +11,7 @@ import { sunShift } from './ground.js?v=pass29-dec25';
 import { cityLook, flatShadows, put } from './sac-city.js?v=pass29-dec25';
 import { due, lines, pack, rest } from './la-city.js?v=pass29-dec25';
 import { moonlit } from './surround.js?v=pass29-dec25';
-import { sdBox, sdShow } from './socal-blocks.js?v=pass29-dec25';
+import { sdBox, sdShow, sdTall } from './socal-blocks.js?v=pass29-dec25';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -66,8 +66,15 @@ ${EDGE}`)
   // illustrative: districts and blocks are never quite one colour
   float patch_ = bn(vXz * 1.3 + 90.0) - 0.5, plot = bn(vXz * vec2(5.3, 4.1) + 40.0) - 0.5, yard = bn(vXz * 17.0) - 0.5;
   vec3 tone = mix(vec3(0.468, 0.414, 0.322), vec3(0.545, 0.428, 0.296), uFarLook);
-  tone *= mix(1.10, 0.78, smoothstep(0.12, 0.50, land.r)) * (1.0 + 0.26 * plot + 0.18 * yard); tone *= 1.0 + patch_ * vec3(0.14, 0.02, -0.14);
-  tone = mix(tone, mix(vec3(0.262, 0.292, 0.158), vec3(0.330, 0.322, 0.170), uFarLook), smoothstep(0.10, 0.75, land.b) * 0.72);
+  tone *= mix(1.10, 0.80, smoothstep(0.12, 0.50, land.r)) * (1.0 + 0.26 * plot + 0.18 * yard); tone *= 1.0 + patch_ * vec3(0.24, 0.08, -0.16);
+  // illustrative: quarters of clay roofs, of pale concrete and of older gray-brown streets, each a few kilometres wide, with blocks of their own inside
+  { float q1 = smoothstep(0.50, 0.70, bn(vXz * 0.42 + 17.0)), q2 = smoothstep(0.52, 0.72, bn(vXz * 0.37 + 61.0)), block = bh(floor(mat2(0.94, 0.34, -0.34, 0.94) * vXz / vec2(0.62, 0.44)) + 5.0), w = max(fwidth(vXz.x), fwidth(vXz.y)), full = smoothstep(0.06, 0.26, land.r);
+    tone *= mix(vec3(1.0), vec3(1.10, 0.86, 0.68), q1 * 0.6); tone *= mix(vec3(1.0), vec3(0.80, 0.83, 0.86), q2 * (1.0 - q1) * 0.9); tone *= 1.0 + 0.16 * (block - 0.5) * full * (1.0 - smoothstep(0.10, 0.30, w));
+    vec2 p = vXz + 400.0; float a1 = bh(floor(p / vec2(0.046, 0.038))), a2 = bh(floor(p / vec2(0.135, 0.105)) + 3.0); vec3 m1 = a1 > 0.70 ? vec3(1.30, 1.28, 1.22) : a1 > 0.36 ? vec3(0.96, 0.92, 0.86) : vec3(0.62, 0.70, 0.56);
+    tone *= mix(vec3(1.0), m1, 0.62 * full * (1.0 - smoothstep(0.016, 0.046, w))); tone *= 1.0 + (a2 - 0.5) * 0.42 * full * (1.0 - smoothstep(0.045, 0.13, w)); }
+  // downtown stands on darker paving, so its pale towers read from farther out
+  { vec2 q = vXz - uCore; tone = mix(tone, vec3(0.300, 0.280, 0.250) * (1.0 + 0.3 * plot), 0.72 * exp(-dot(q, q) / 1.3)); }
+  tone = mix(tone, mix(vec3(0.262, 0.292, 0.158), vec3(0.330, 0.322, 0.170), uFarLook), smoothstep(0.08, 0.60, land.b) * 0.80);
   tone = mix(tone, vec3(0.402, 0.398, 0.386), clamp(f.b * 1.7, 0.0, 0.8));
   // canyons and open hills keep the satellite's green and tan, without the soft wide roads of the old picture, broken up by dry brush
   float brush = smoothstep(0.34, 0.66, 0.6 * bn(vXz * 4.3) + 0.4 * bn(vXz.yx * 13.0 + 7.0)); vec3 hill = min(own, low * 1.10 + 0.01); if (hill.b > hill.r) hill = vec3(0.30, 0.29, 0.17);
@@ -88,8 +95,38 @@ ${EDGE}`)
   totalEmissiveRadiance = lamps * uDusk; }`);
     for (const k of ['LOD']) q.fragmentShader = q.fragmentShader.replaceAll(k, s.isPhone ? '3.2' : '4.2');
   };
-  mat.customProgramCacheKey = () => 'sdground1'; moonlit(mat, dusk, moon);
+  mat.customProgramCacheKey = () => 'sdground2'; moonlit(mat, dusk, moon);
   const m = new T.Mesh(geo, mat); m.name = 'sd-ground'; m.renderOrder = 2.45; return m;
+}
+
+// South of the border: calm land, one low town tone and a few real main roads, kept quieter than San Diego by day and dimmer after dark.
+// Real: relief, how built-up it is, water and roads (tools/cali/socal-ground/sd_south.py). The land lies flat, on the sheet surround.js draws.
+const SOUTH_Y = -0.742;
+async function south(u, maxAnisotropy) {
+  const [d, tex] = await Promise.all([pack('sd-south'), new T.TextureLoader().loadAsync('./ground-socal/sd-south.webp?v=pass29-dec25')]);
+  tex.flipY = false; tex.colorSpace = T.NoColorSpace; tex.anisotropy = maxAnisotropy; const W = d.x1 - d.x0, H = d.z1 - d.z0;
+  const uniforms = { ...u, uSouth: { value: tex }, uSoBox: { value: new T.Vector4(d.x0, d.z0, 1 / W, 1 / H) } };
+  const HEAD = `varying vec2 vXz; uniform float uShow, uDusk, uFarLook; uniform vec4 uLine, uSoBox; uniform sampler2D uSouth;
+float rimOf(vec2 xz) { vec2 g = (xz - uSoBox.xy) * uSoBox.zw; return uShow * smoothstep(0.0, 0.10, g.x) * smoothstep(0.0, 0.22, 1.0 - g.x) * smoothstep(0.0, 0.26, 1.0 - g.y) * (1.0 - smoothstep(0.0, 0.6, dot(xz - uLine.xy, uLine.zw))); }`;
+  const mat = new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vXz; void main() { vXz = (modelMatrix * vec4(position, 1.0)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `${HEAD}
+${NOISE}
+void main() {
+  float a = rimOf(vXz); if (a < 0.003) discard; vec3 f = texture2D(uSouth, (vXz - uSoBox.xy) * uSoBox.zw).rgb; float town = smoothstep(0.18, 0.62, f.r), plot = bn(vXz * vec2(5.3, 4.1) + 40.0) - 0.5, brush = bn(vXz * 1.9) - 0.5, wet = clamp((f.b - 0.5) / max(fwidth(f.b), 0.02) + 0.5, 0.0, 1.0);
+  float relief = 1.0 + 1.15 * (f.g - 0.5) * (1.0 - 0.55 * town);
+  vec3 c = mix(mix(vec3(0.315, 0.280, 0.150), vec3(0.235, 0.232, 0.110), 0.5 + brush), vec3(0.385, 0.328, 0.218) * (1.0 + 0.16 * plot), town * 0.88) * relief;
+  vec3 night = mix(c * vec3(0.085, 0.092, 0.100), vec3(0.036, 0.027, 0.018) * (1.0 + 0.5 * plot), town);
+  c = mix(c, night, uDusk); a *= 1.0 - wet;
+  gl_FragColor = linearToOutputTexel(vec4(c, a)); }` });
+  const plane = new T.Mesh(new T.PlaneGeometry(W, H).rotateX(-Math.PI / 2), mat); plane.position.set(d.x0 + W / 2, SOUTH_Y, d.z0 + H / 2); plane.renderOrder = 0.95; plane.name = 'sd-south';
+  const list = []; for (const [i, p] of (await lines(d.wayN, d.wayX, d.wayZ, d, 0.01)).entries()) for (let q = 1; q < p.length; q++) list.push(p[q - 1][0], SOUTH_Y, p[q - 1][1], p[q][0], SOUTH_Y, p[q][1], [0.006, 0.008, 0, 0.012][d.wayK[i]], d.wayK[i], 0, 0);
+  const road = new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, side: T.DoubleSide, vertexShader: `attribute vec3 aA, aB; attribute vec4 aI; uniform float uPx, uDusk; varying vec2 vXz; varying vec4 vS; varying float vKind;
+void main() { vec2 dir = aB.xz - aA.xz; float len = length(dir), hw = max(aI.x, uPx * (aI.y == 3.0 ? 0.72 : aI.y == 1.0 ? 0.55 : 0.42) * mix(1.0, 0.75, uDusk)), e = hw + uPx; dir /= max(len, 1e-6);
+  float along = position.x * (len + 2.0 * e) - e, x = position.z * e; vXz = aA.xz + dir * along + vec2(-dir.y, dir.x) * x; vS = vec4(along, x, len, hw); vKind = aI.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(vXz.x, aA.y + 0.002, vXz.y, 1.0); }`, fragmentShader: `${HEAD}
+varying vec4 vS; varying float vKind;
+void main() { float d = length(vec2(max(0.0, max(-vS.x, vS.x - vS.z)), vS.y)), aa = clamp((vS.w - d) / max(length(vec2(dFdx(d), dFdy(d))), 1e-6) + 0.5, 0.0, 1.0), big = step(2.5, vKind);
+  vec3 day = mix(vec3(0.520, 0.440, 0.320), vec3(0.245, 0.225, 0.195), big), night = vec3(1.0, 0.58, 0.25) * mix(0.080, 0.150, big);
+  gl_FragColor = linearToOutputTexel(vec4(mix(day, night, uDusk), aa * rimOf(vXz) * mix(0.62, 0.85, big))); }` });
+  const ways = new T.Mesh(strips(list), road); ways.renderOrder = 0.96; ways.name = 'sd-south'; ways.frustumCulled = false; return [plane, ways, tex];
 }
 
 // Every stretch of road is one flat strip, given its width by the graphics card.
@@ -218,9 +255,9 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
 
   // ---- the larger buildings, each in its mapped place, size and turn
   const mat = cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 }), 'blocks', core, 'sd'), lift = (m, shadow) => {
-    const prev = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uRise = rise; s.vertexShader = shadow ? s.vertexShader.replace('uniform vec2 uSun;', 'uniform vec2 uSun; uniform float uRise;').replace('uSun * length', 'uSun * uRise * length') : s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uRise;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y *= uRise;');
+    const prev = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uRise = rise; s.uniforms.uTall = sdTall; s.uniforms.uTallAt = u.uCore; s.vertexShader = shadow ? s.vertexShader.replace('uniform vec2 uSun;', 'uniform vec2 uSun; uniform float uRise;').replace('uSun * length', 'uSun * uRise * length') : s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uRise, uTall; uniform vec2 uTallAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y *= uRise * (1.0 + 1.1 * uTall * exp(-dot(instanceMatrix[3].xz - uTallAt, instanceMatrix[3].xz - uTallAt) / 1.6));');
       // street light on the walls and roofs, so an unlit block is never a black speck on the lit ground
-      if (!shadow) { s.uniforms.uSdDusk = dusk; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk;').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(0.40, 0.27, 0.15) * uSdDusk;\n#include <opaque_fragment>'); } }; m.customProgramCacheKey = () => `${key}sdrise`; return m; };
+      if (!shadow) { s.uniforms.uSdDusk = dusk; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk;').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(0.40, 0.27, 0.15) * uSdDusk;\n#include <opaque_fragment>'); } }; m.customProgramCacheKey = () => `${key}sdrise2`; return m; };
   lift(mat, false); const parts = new Map(), stand = [], S = isPhone ? 20 : 12; let bx = 0, bz = 0;
   for (let i = 0; i < d.bW.length; i++) {
     if ((i & 127) === 0 && due()) await rest(); bx = (bx + d.bX[i]) & 65535; bz = (bz + d.bZ[i]) & 65535; const x = d.x0 + bx * 0.005, z = d.z0 + bz * 0.005, w = d.bW[i] * 0.002, e = d.bD[i] * 0.002, far = Math.hypot(x - core[0], z - core[1]);
@@ -242,13 +279,15 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
     for (const t of tiles) if (t.length) { const g = strips(t); add(g, roofs, 2.54, fine); add(g, road, 2.57, lanes); await breathe(); }
   } catch { /* the main streets stand on their own */ }
 
-  await warm(group, [tex, cover]);
+  let below = null; try { const [a, b, t] = await south(u, maxAnisotropy); group.add(a, b); below = t; } catch { /* the older picture of Baja stays */ }
+
+  await warm(group, below ? [tex, cover, below] : [tex, cover]);
   const all = [...group.children]; let shown = 0; for (const m of all) m.visible = false;
   const apply = () => { all.forEach((m, i) => { m.visible = i < shown && (!fine.includes(m) || u.uFine.value > 0.01) && (!stand.includes(m) || rise.value > 0.02) && (m.name !== 'sd-bridge' || sdShow.value > 0.5); }); };
   return {
     group, counts: { strips: (big.length + tiles.reduce((s, t) => s + t.length, 0)) / 10, buildings: stand.reduce((s, m) => s + m.count, 0) },
     // one piece a frame, and only then does it fade in
     start(done) { const next = () => { shown++; apply(); onDirty(); if (shown < all.length) requestAnimationFrame(next); else done(); }; group.visible = true; requestAnimationFrame(next); },
-    update(zoom, near, kmPerPx) { u.uPx.value = kmPerPx; u.uGold.value = 1 - ease(16, 30, zoom); u.uFarLook.value = 1 - ease(70, 170, near); u.uFine.value = ease(20, 42, near); rise.value = ease(17, 27, zoom); group.visible = shown < all.length || sdShow.value > 0.002; apply(); },
+    update(zoom, near, kmPerPx) { u.uPx.value = kmPerPx; u.uGold.value = 1 - ease(16, 30, zoom); u.uFarLook.value = 1 - ease(70, 170, near); u.uFine.value = ease(20, 42, near); rise.value = ease(17, 27, zoom); sdTall.value = 1 - ease(38, 72, zoom); group.visible = shown < all.length || sdShow.value > 0.002; apply(); },
   };
 }
