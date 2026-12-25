@@ -1,11 +1,23 @@
+## California round 23 (Dec 24): Los Angeles in real city blocks, Southern California reframed, moonlit hills
+
+- **Live.** Build `pass23-dec24`, owner: the California Mini session. Full visual check passed at both widths, no errors in slow day and night zooms into Los Angeles, Reset returns to the opening. Newark score: see the next entry above, or pending.
+- **Los Angeles blocks** (`cali/socal-blocks.js`, `ground-socal/la-blocks.bin.gz`, 41 KB): the basin's land between real main streets and freeways, raised in 2,904 pieces coloured by what they mostly hold. Outlines, uses and the order of heights are real (OpenStreetMap); the drawn heights are far taller than life. They sink into the painted streets on the way in, gone by zoom 24. Rebuild with `buildings.py` and `blocks.py` in `tools/cali/socal-ground/`; `blocks.py` needs `la-mass.npz`, kept in `review/cali-ground-cache`.
+- **Draw order matters:** the blocks draw after their shared shadow. That shadow's depth offset is taller than a building in the wide view, so the other order darkens every roof.
+- **River patch fixed:** the broad ground no longer draws under the solid middle of the Sacramento sheet (`uKOn` in `ground.js`); on phones its coarser mesh poked through at the American River.
+- **SoCal opening** (`REGION_PRESETS.socal`): desktop looks inland from the sea, Los Angeles left, San Diego right; phone runs down the coast with less sea.
+- **Reset view** returns to the opening of the region you are in (it used to go to Statewide from anywhere); after a search it goes to Statewide.
+- **Labels:** Long Beach and Catalina Island are new. A downtown drawn enlarged now keeps its dot on the real spot, with the name to its right (`--dot-back`). On the phone Catalina is outside the opening picture.
+- **Night hills:** `moonlit` in `surround.js` adds a cool light to slopes only, in the shader. On in the wide views and in Southern California; the Bay and Sacramento close-ups are unchanged.
+- **Land next door:** `calm` in `surround.js` presses its ridges toward their local colour, a shade deeper. No haze. The fine Baja picture is left alone.
+- **Still weak:** San Diego and the desert towns have no blocks; speed on a real phone is untested.
+
 ## California round 22 (Dec 24): Sacramento's real freeways and rivers, Bay town blocks, real San Jose towers
 
 - **Live.** Build `pass22-dec24`, owner: the California Mini session. Full visual check passed at both widths, search tested in a browser, no page errors. Not scored against Newark yet.
 - **Sacramento:** freeways, ramps and main streets are crisp asphalt at widths from mapped lanes, on raised decks; rivers have their mapped shoreline and banks (`cali/ground/sac-ways.bin.gz`, `tools/cali/norcal-ground/sac_ways.py`). Trees and houses keep off freeways, bridges and water. Lamp spacing is illustrative.
 - **Bay:** each block between main streets has its own tone, in SoCal's clay colours. San Jose's skyline is 76 mapped OpenStreetMap buildings, drawn larger than life; some, such as Adobe's, have no mapped height and are missing.
 - **SoCal at night:** Palm Springs and the Coachella Valley are clearly lit; downtown Los Angeles and Long Beach keep their streets.
-- **Still weak:** a pale slab lies on the American River (phone, upper right; there since round 20); distant Sacramento houses read as a carpet; Los Angeles at noon still needs building mass.
-- **Next, round 23 (local `cali/round-23-la`, `cali/round-23-view`):** Los Angeles as real city blocks (roofs still too dark), a new SoCal opening with less ocean, moonlit hills (still too strong), calmer land outside the state. `la-mass.npz`, needed by `blocks.py`, is kept in `review/cali-ground-cache`.
+- **Still weak:** distant Sacramento houses read as a carpet.
 
 ## California round 21 (Dec 24): Southern California fourth pass, real Baja, correct search
 
@@ -28,15 +40,6 @@
 - **Counter (`t.js`):** a map opened inside our own page is not counted twice, only plain campaign labels are kept, and more European time zones skip the place lookup.
 - **For Justin:** (1) `https://www.liveminiatures.com` shows a certificate error: in GitHub, Settings > Pages, remove and re-add the custom domain. (2) The homepage's live Newark planes are refused by the relay: add `https://liveminiatures.com` and `https://www.liveminiatures.com` to the relay's `ALLOW_ORIGIN` and redeploy. (3) `justinterranova.com/ewr/` competes with `/ewr/` in search: point its canonical at `https://liveminiatures.com/ewr/`. (4) Decide on a visible Pause button for the turning table (accessibility rule WCAG 2.2.2).
 - **For the map sessions:** SF's text "built for construction and field operations teams" reads as services wording, and `/sf/permitting/` duplicates `/sf/`. Sacramento and Charleston hide "Created by Justin Terranova" on opening. Sacramento's "Live" pill overclaims, and its Tower Bridge label is about 200 m south of the bridge. Port titles should say New York Harbor.
-
-## California round 23, views (Dec 24): Southern California reframed, moonlit hills, quieter neighbours
-
-- **On branch `cali/round-23-view`, not published and not scored against Newark.**
-- **SoCal opening** (`REGION_PRESETS.socal`): desktop looks inland from the sea, Los Angeles left, San Diego right; phone runs down the coast with less sea.
-- **Reset view** returns to the opening of the region you are in (it used to go to Statewide from anywhere); after a search it goes to Statewide.
-- **Labels:** Long Beach and Catalina Island are new. A downtown drawn enlarged now keeps its dot on the real spot, with the name to its right (`--dot-back`). On the phone Catalina is outside the opening picture.
-- **Night hills:** `moonlit` in `surround.js` adds a cool light to slopes only, in the shader. On in the wide views and in Southern California; the Bay and Sacramento close-ups are unchanged.
-- **Land next door:** `calm` in `surround.js` presses its ridges toward their local colour, a shade deeper. No haze. The fine Baja picture is left alone.
 
 ## California round 20 (Dec 22): Bay Area town paint with form, real islands, crisp night towns
 
