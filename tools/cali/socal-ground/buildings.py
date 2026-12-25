@@ -1,0 +1,65 @@
+"""Measure the real building mass of the Los Angeles basin: every OpenStreetMap building's footprint area and height
+   (Los Angeles County's survey put heights on nearly all of its buildings), summed on a 50 m grid. Input to blocks.py.
+   python buildings.py <cache> <work folder>      reads <cache>/socal/*.osm.pbf, writes <work>/mass.npz; about 1 GB at most"""
+import sys, os, glob, math, time
+import numpy as np
+from multiprocessing import Pool
+from extract import fields, small, packed, blobs, raw
+S, N, W, E = 33.38, 34.42, -119.00, -117.00
+KX, KY = 111.32 * math.cos(math.radians(37.2)), 110.57          # the page's own frame, 1 unit = 1 km
+X0, X1, Z0, Z1 = (W + 119.4) * KX, (E + 119.4) * KX, (37.2 - N) * KY, (37.2 - S) * KY
+CELL = .05; GW, GH = int((X1 - X0) / CELL) + 1, int((Z1 - Z0) / CELL) + 1
+TRUE = math.cos(math.radians(33.95)) / math.cos(math.radians(37.2))      # the frame is drawn for 37.2 N; real metres east-west are a little longer here
+HOMES = {b'house', b'detached', b'residential', b'garage', b'garages', b'semidetached_house', b'terrace', b'shed', b'carport', b'static_caravan', b'mobile_home', b'hut', b'bungalow', b'roof', b'yes'}
+
+def nodes(j):
+    st, groups, m = raw(j); out = []; ways = False
+    for g in groups:
+        for k, v in fields(g):
+            if k == 3: ways = True; break
+            if k != 2: break
+            d = dict(fields(v)); la = (m[19] + m[17] * np.cumsum(packed(d[8]))) * 1e-9; lo = (m[20] + m[17] * np.cumsum(packed(d[9]))) * 1e-9
+            q = (la > S) & (la < N) & (lo > W) & (lo < E)
+            if q.any(): out.append((np.cumsum(packed(d[1]))[q], ((lo[q] + 119.4) * KX).astype('f4'), ((37.2 - la[q]) * KY).astype('f4')))
+    return ways, out
+I = P = None
+def init(w):
+    global I, P; I = np.memmap(w + '/ids.bin', '<i8', 'r'); P = np.memmap(w + '/xz.bin', '<f4', 'r').reshape(-1, 2)
+def num(t):
+    try: return float(t.split()[0].replace(b'm', b'').replace(b"'", b''))
+    except Exception: return 0.0
+def scan(j):
+    st, groups, _ = raw(j); ix = {s: i for i, s in enumerate(st)}; kb = ix.get(b'building')
+    if kb is None: return None
+    kh, kl = ix.get(b'height'), ix.get(b'building:levels'); R, L, H, B = [], [], [], []
+    for g in groups:
+        for k, v in fields(g):
+            if k != 3: break
+            d = dict(fields(v)); tk = small(d.get(2, b''))
+            if kb not in tk: continue
+            t = dict(zip(tk, small(d[3]))); r = d.get(8, b'')
+            h = num(st[t[kh]]) if kh in t else 0
+            if not h and kl in t: h = num(st[t[kl]]) * 3.4
+            R.append(r); H.append(h); B.append(st[t[kb]] not in HOMES)
+    if not R: return None
+    q = [packed(r) for r in R]; n = np.array([len(a) for a in q]); s = np.r_[0, np.cumsum(n)[:-1]]
+    ids = np.concatenate([np.cumsum(a) for a in q]); at = np.minimum(np.searchsorted(I, ids), len(I) - 1); ok = np.logical_and.reduceat(I[at] == ids, s) & (n > 3)
+    p = np.asarray(P[at], 'f8'); o = np.repeat(p[s], n, 0); p -= o; c = p[:-1, 0] * p[1:, 1] - p[1:, 0] * p[:-1, 1]; c = np.r_[c, 0]; c[s[1:] - 1] = 0
+    area = np.abs(np.add.reduceat(c, s)) / 2 * TRUE; mid = np.add.reduceat(p, s) / n[:, None] + o[s]
+    return np.column_stack([mid, area, H, B])[ok].astype('f4')
+if __name__ == '__main__':
+    w = sys.argv[2]; os.makedirs(w, exist_ok=True); t0 = time.time(); js = blobs(sorted(glob.glob(sys.argv[1] + '/socal/*.osm.pbf'))[-1]); wj = []
+    if not os.path.exists(w + '/nodes.ok'):
+        with Pool(2) as p, open(w + '/ids.bin', 'wb') as a, open(w + '/xz.bin', 'wb') as b:
+            for j, (ways, out) in zip(js, p.imap(nodes, js, 4)):
+                if ways: wj.append(j)
+                for i, x, z in out: a.write(i.astype('<i8').tobytes()); b.write(np.stack([x, z], 1).astype('<f4').tobytes())
+        np.save(w + '/wj.npy', [js.index(j) for j in wj]); open(w + '/nodes.ok', 'w').close()
+    wj = [js[i] for i in np.load(w + '/wj.npy')]; print(f'{time.time()-t0:.0f}s nodes', os.path.getsize(w + '/ids.bin') // 8, 'way blocks', len(wj), flush=True)
+    G = {k: np.zeros(GW * GH, 'f8') for k in ('area', 'known', 'vol', 'work')}; n = hn = 0
+    with Pool(2, init, (w,)) as p:
+        for a in p.imap_unordered(scan, wj, 4):
+            if a is None: continue
+            x, z, ar, h, big = a.T.astype('f8'); h[(h < 2) | (h > 345)] = 0; c = ((z - Z0) / CELL).astype(int) * GW + ((x - X0) / CELL).astype(int); m = h > 0; n += len(a); hn += m.sum()
+            for k, v in (('area', ar), ('known', ar * m), ('vol', ar * h), ('work', ar * (big > 0))): np.add.at(G[k], c, v)      # km2, and km2 x metres
+    np.savez_compressed(w + '/mass.npz', **{k: v.reshape(GH, GW).astype('f4') for k, v in G.items()}); print(f'{time.time()-t0:.0f}s buildings {n}, with a height {hn}', flush=True)
