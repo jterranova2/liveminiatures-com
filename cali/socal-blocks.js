@@ -192,7 +192,7 @@ export function buildBlocks(list, ground, sheet, look = SOCAL) {
   sunShift.value ||= new T.Vector2();
   const geo = shape(list, ground, look), uRise = { value: 0 }, uMelt = { value: 0 };
   const basin = sheet.basin || { show: { value: 0 }, box: { value: new T.Vector4(0, 0, 1, 1) } };      // only Los Angeles has a drawn basin that takes over
-  const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, emissive: new T.Color('#ffffff'), emissiveIntensity: 0, side: T.DoubleSide, transparent: true });
+  const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, emissive: new T.Color('#ffffff'), emissiveIntensity: 0, side: T.DoubleSide, forceSinglePass: true, transparent: true });
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uRise, uMelt, uSun: sunShift, uDusk: windowNight, uCore: sheet.day, uCoreN: sheet.night, uCBox: sheet.box, uWide: sheet.wide, uWideN: sheet.wideNight, uWBox: sheet.wideBox, uBas: basin.show, uBasBox: basin.box, uSd: sdShow, uSdBox: sdBox }, look.paint.uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aUp; attribute vec2 aSide; attribute vec4 aTone; uniform float uRise; varying vec2 vXz, vSide; varying vec4 vTone;')
@@ -222,7 +222,7 @@ export function buildBlocks(list, ground, sheet, look = SOCAL) {
   mat.customProgramCacheKey = () => `${look.key}6`;
   const mesh = new T.Mesh(geo, mat); mesh.name = look.name; mesh.renderOrder = 2.8; mesh.frustumCulled = false; mesh.visible = false;
   // one flat shadow for all of them, laid on the ground; the stencil keeps overlaps from doubling up (as castShadows in ground.js)
-  const dark = new T.MeshBasicMaterial({ color: '#2b2018', transparent: true, opacity: look.shade, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -8,
+  const dark = new T.MeshBasicMaterial({ color: '#2b2018', transparent: true, opacity: look.shade, depthWrite: false, side: T.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -8,
     stencilWrite: true, stencilRef: 0, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp });
   dark.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uRise, uSun: sunShift, uDusk: windowNight, uSd: sdShow, uSdBox: sdBox });

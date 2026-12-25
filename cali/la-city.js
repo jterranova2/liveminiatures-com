@@ -31,7 +31,7 @@ export async function pack(name) {
   for (const [k, [type, count, at]] of Object.entries(dir.arrays)) {
     const lo = new Uint8Array(b, base + at, count); if (type === 'u8') { out[k] = lo; continue; }
     const hi = new Uint8Array(b, base + at + count, count), a = out[k] = type === 'u16' ? new Uint16Array(count) : new Int16Array(count);
-    for (let i = 0; i < count; i++) { const v = lo[i] | hi[i] << 8; a[i] = type === 'u16' ? v : (v >>> 1) ^ -(v & 1); }
+    for (let i = 0; i < count; i++) { const v = lo[i] | hi[i] << 8; a[i] = type === 'u16' ? v : (v >>> 1) ^ -(v & 1); if ((i & 8191) === 8191 && due()) await rest(); }
     if (due()) await rest();
   }
   return out;
@@ -108,8 +108,10 @@ async function paint(d, polys, main, mini, rail, old, isPhone, yards) {
   const [day, g] = sheet(W); g.lineJoin = g.lineCap = 'round'; g.imageSmoothingQuality = 'high';
   g.drawImage(from(old.day.image, old.box), 0, 0, W, H);
   // hills wear dry chaparral, brush and grass; the flat city is a cool light paving grey, so streets and roofs read against it
-  { const e = document.createElement('canvas'), v = e.getContext('2d'), im = v.createImageData(d.cw, d.ch), c = d.cover; e.width = d.cw; e.height = d.ch;
-    for (let i = 0; i < c.length; i++) { const t = c[i], q = t === 1 ? [98, 106, 66, 185] : t === 2 ? [166, 152, 106, 175] : t === 3 ? [139, 130, 88, 185] : yards[i] > 1 ? [132, 145, 98, 110 + Math.min(90, yards[i] * 20)] : [170, 168, 160, 200]; im.data.set(q, i * 4); }
+  { const e = document.createElement('canvas'), v = e.getContext('2d'), im = v.createImageData(d.cw, d.ch), c = d.cover, mx = d.mid[0], mz = d.mid[1];
+    // downtown is paved; away from it the lots between the buildings are mostly grass and gardens (how green is made up)
+    const paved = (i) => { const f = ease(1.0, 3.2, Math.hypot(d.x0 + (i % d.cw + 0.5) / d.cw * (d.x1 - d.x0) - mx, d.z0 + (Math.floor(i / d.cw) + 0.5) / d.ch * (d.z1 - d.z0) - mz)); return [176 - 30 * f, 163 - 13 * f, 136 - 40 * f, 215]; }; e.width = d.cw; e.height = d.ch;
+    for (let i = 0; i < c.length; i++) { const t = c[i], q = t === 1 ? [98, 106, 66, 185] : t === 2 ? [166, 152, 106, 175] : t === 3 ? [139, 130, 88, 185] : yards[i] > 0 ? [106, 131, 68, 165 + Math.min(70, yards[i] * 18)] : paved(i); im.data.set(q, i * 4); }
     v.putImageData(im, 0, 0); g.drawImage(e, 0, 0, W, H); }
   const size = sizeOf;
   // a park of more than 1.2 square kilometres is wild hillside, not lawn: the brush shows through
@@ -117,7 +119,7 @@ async function paint(d, polys, main, mini, rail, old, isPhone, yards) {
   g.globalAlpha = 1;
   for (const { kind, p } of polys) if (kind === 10) { g.save(); g.beginPath(); trace(g, p, 1, true); g.clip(); await road(g, [[...p, p[0]]], 1, '#b7b3a6', 0.074); g.restore(); }      // the river: a concrete channel with a stream down its middle
   // cars parked in rows, along each lot's longest side, or in rings about the ball park in its middle; how full a lot is and which car stands where is made up
-  for (const p of d.yards) { g.fillStyle = '#8f897d'; g.globalAlpha = 0.8; g.beginPath(); trace(g, p, 1, true); g.fill(); g.globalAlpha = 1; }
+  for (const p of d.yards) { g.fillStyle = '#bab6ab'; g.globalAlpha = 0.75; g.beginPath(); trace(g, p, 1, true); g.fill(); g.globalAlpha = 1; }
   for (const { kind, p } of polys) if (kind === 5 && size(p) > 0.010) {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, far = 0, turn = 0; p.forEach(([x, z], i) => { const [u, v] = p[(i + 1) % p.length], L = Math.hypot(u - x, v - z); if (L > far) { far = L; turn = Math.atan2(v - z, u - x); } x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
     const ball = d.lots && x0 < d.lots[0] && x1 > d.lots[0] && z0 < d.lots[1] && z1 > d.lots[1], [ox, oz] = px(ball ? d.lots : [(x0 + x1) / 2, (z0 + z1) / 2]), R = Math.hypot(x1 - x0, z1 - z0) * k * (ball ? 0.8 : 0.5), gap = (isPhone ? 0.030 : 0.021) * k;
@@ -129,10 +131,23 @@ async function paint(d, polys, main, mini, rail, old, isPhone, yards) {
     if (ball) { g.setLineDash([]); g.strokeStyle = '#86847f'; g.lineWidth = gap * 0.8; g.beginPath(); for (let q = 0; q < 18; q++) { g.moveTo(0, 0); g.lineTo(Math.cos(q * 0.349) * R, Math.sin(q * 0.349) * R); } g.stroke(); }      // the aisles that run out from the park
     g.restore(); if (due()) await rest();
   }
-  await road(g, rail, 1, '#6f675c', 0.006, 0.8);
-  await road(g, mini, 1, 'rgba(190,188,176,0.45)', 0.017); await road(g, mini, 1, '#7d7a74', 0.0095, 1);
-  for (const [q, km, tone] of [[0, 0.026, '#cfc3aa'], [1, 0.030, '#cfc3aa']]) await road(g, byKind(q), 1, tone, km);
-  for (const [q, km, tone] of [[0, 0.018, '#706d67'], [1, 0.021, '#696660'], [2, 0.011, '#64625c'], [3, 0.030, '#5f5d58']]) await road(g, byKind(q), 1, tone, km, 1.4);
+  // a phone gets only part of the homes, so roofs and back gardens are painted along both sides of its small streets
+  // (illustrative: the streets are real, which roof stands where is made up)
+  if (isPhone) {
+    const sides = (far) => { const r = []; for (const p of mini) for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [u, v] = p[i], L = Math.hypot(u - a, v - b); if (L < 0.03 || Math.hypot((a + u) / 2 - d.mid[0], (b + v) / 2 - d.mid[1]) < 1.7) continue;
+      const c = d.cover[Math.min(d.ch - 1, Math.max(0, Math.floor((b + v) / 2 * d.ch / (d.z1 - d.z0) - d.z0 * d.ch / (d.z1 - d.z0)))) * d.cw + Math.min(d.cw - 1, Math.max(0, Math.floor(((a + u) / 2 - d.x0) * d.cw / (d.x1 - d.x0))))]; if (c === 2) continue;
+      const e = Math.min(0.014, L * 0.2) / L, nx = (b - v) / L * far, nz = (u - a) / L * far; for (const s of [1, -1]) r.push([[a + (u - a) * e + nx * s, b + (v - b) * e + nz * s], [u - (u - a) * e + nx * s, v - (v - b) * e + nz * s]]); } return r; };
+    const front = sides(0.0205), back = sides(0.036); await rest(); g.lineCap = 'butt'; const m = k / 1000;      // m: one metre
+    const row = async (list, tone, km, dash, off) => { g.setLineDash(dash.map((v) => v * m)); g.lineDashOffset = off * m; await road(g, list, 1, tone, km); };
+    await row(back, 'rgba(74,98,46,0.80)', 0.012, [16, 13, 27, 21, 12, 34], 0);
+    await row(front, 'rgba(66,62,44,0.60)', 0.019, [15, 5], 1.5);
+    for (const [tone, dash, off] of [['#d3cab8', [14, 46, 14, 26, 14, 66], 0], ['#a89d8a', [14, 66, 14, 86], 20], ['#b57d5e', [14, 86, 14, 66], 40]]) await row(front, tone, 0.0145, dash, off);
+    g.setLineDash([]); g.lineCap = 'round';
+  }
+  await road(g, rail, 1, 'rgba(120,110,94,0.62)', 0.005, 0.7);
+  await road(g, mini, 1, 'rgba(150,156,108,0.30)', 0.015); await road(g, mini, 1, isPhone ? 'rgba(140,138,108,0.60)' : '#8d8a74', 0.0085, 0.9);      // small streets stay close to the ground, so the avenues lead
+  for (const [q, km, tone] of [[0, 0.026, '#8f9168'], [1, 0.034, '#83865f']]) await road(g, byKind(q), 1, tone, km);
+  for (const [q, km, tone] of [[0, 0.018, '#aaa38f'], [1, 0.025, '#c2b9a4'], [2, 0.011, '#64625c'], [3, 0.032, '#4c4a46']]) await road(g, byKind(q), 1, tone, km, 1.4);
 
   // night: the old sheet's glow very softly, then the lamps of every street
   const N = isPhone ? 768 : 1536, s = N / W, [night, n] = sheet(N); n.lineJoin = n.lineCap = 'round'; n.imageSmoothingQuality = 'high';
@@ -141,10 +156,11 @@ async function paint(d, polys, main, mini, rail, old, isPhone, yards) {
     n.globalCompositeOperation = 'color'; n.fillStyle = '#c9a26b'; n.fillRect(0, 0, night.width, night.height); }      // one lamplight everywhere: the old picture is orange from Hollywood west
   n.globalCompositeOperation = 'lighter';
   for (const { kind, p } of polys) if (kind === 5 || kind === 7 || kind === 8) { n.fillStyle = kind === 7 ? '#1c1107' : '#120c07'; n.beginPath(); trace(n, p, s, true); n.fill(); }
-  for (const { kind, p } of polys) if (kind === 5 && size(p) > 0.03) {      // lamps in rows over the great car parks, each with its pool (where each one stands is made up)
+  for (const { kind, p } of polys) if ((kind === 5 && size(p) > 0.03) || d.yards.includes(p)) {      // lamps in rows over the great car parks, each with its pool (where each one stands is made up)
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     n.save(); n.beginPath(); trace(n, p, s, true); n.clip();
-    for (const [r, tone] of [[0.030, '#2c2013'], [0.018, '#5e4a2e'], [0.009, '#e8c48c']]) { n.fillStyle = tone; n.beginPath(); for (let z = z0 + 0.03; z < z1; z += 0.060) for (let x = x0 + 0.03; x < x1; x += 0.060) { const [a, b] = px([x, z]), q = Math.max(0.7, r * k * s); n.moveTo(a * s + q, b * s); n.arc(a * s, b * s, q, 0, 6.3); } n.fill(); }
+    const step = kind === 5 ? 0.060 : 0.105;      // a yard has fewer, taller masts
+    for (const [r, tone] of [[0.030, '#2c2013'], [0.018, '#5e4a2e'], [0.009, '#e8c48c']]) { n.fillStyle = tone; n.beginPath(); for (let z = z0 + 0.03; z < z1; z += step) for (let x = x0 + 0.03; x < x1; x += step) { const [a, b] = px([x, z]), q = Math.max(0.7, r * k * s); n.moveTo(a * s + q, b * s); n.arc(a * s, b * s, q, 0, 6.3); } n.fill(); }
     n.restore(); if (due()) await rest();
   }
   await road(n, mini, s, '#1f1207', 0.012, 0.9);
@@ -172,12 +188,12 @@ async function groundMesh(d, floor, old, pics, show, near, rim, dusk, maxAnisotr
     // from further out, and toward the rim, it wears the wide sheet's own picture, so the two meet without an outline
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vXz; uniform float uDusk, uShow, uNear; uniform vec4 uRim, uOldBox; uniform sampler2D uOld, uOldN; float mine, level; ${RIM}
 ${old.basin.glsl}`)
-      .replace('#include <emissivemap_fragment>', '{ vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; totalEmissiveRadiance *= mix(basinNight(vXz, uOldN, o), texture2D(emissiveMap, vEmissiveMapUv).rgb * mix(0.16, 0.90, coreGlow(vXz)) + lightCarpet(vXz) * 0.8, mine); if (diffuseColor.b > diffuseColor.r * 1.6) totalEmissiveRadiance = vec3(0.007, 0.016, 0.027) * uDusk; totalEmissiveRadiance += ridgeMoon(inverseTransformDirection(normal, viewMatrix)) * uDusk; }').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), level) + (viewMatrix * vec4(basTilt * 1.9, 0.0)).xyz);').replace('#include <map_fragment>', `
-{ basDown = texture2D(normalMap, vNormalMapUv).xz * 2.0 - 1.0; basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0); float rim = rimKm(vXz); mine = uNear * smoothstep(0.2, 1.5, rim);
+      .replace('#include <emissivemap_fragment>', '{ vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; totalEmissiveRadiance *= mix(basinNight(vXz, uOldN, o), texture2D(emissiveMap, vEmissiveMapUv).rgb * mix(0.22, 0.52, coreGlow(vXz)) * vec3(0.74, 0.94, 1.22) + lightCarpet(vXz) * vec3(0.66, 0.78, 0.92), mine); if (diffuseColor.b > diffuseColor.r * 1.6) totalEmissiveRadiance = vec3(0.007, 0.016, 0.027) * uDusk; totalEmissiveRadiance += ridgeMoon(inverseTransformDirection(normal, viewMatrix)) * uDusk; }').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), level) + (viewMatrix * vec4(basTilt * 1.9, 0.0)).xyz);').replace('#include <map_fragment>', `
+{ basNy = texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0; basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0); float rim = rimKm(vXz); mine = uNear * smoothstep(0.2, 1.5, rim);
   vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; vec3 own = texture2D(map, vMapUv).rgb; float slope = smoothstep(0.025, 0.12, 2.0 - 2.0 * texture2D(normalMap, vNormalMapUv).y), brush = brushOf(vXz);
   // open hillside: dark brush in the folds, pale dry grass between, broken up so it does not look moulded (drawn, not mapped)
   float open = slope * smoothstep(0.96, 1.04, own.g / max(own.r * 0.90, 0.01)) * (1.0 - smoothstep(0.9, 1.1, own.b / max(own.r, 0.01)));
-  own = mix(own, mix(own * vec3(0.52, 0.56, 0.52), own * vec3(1.36, 1.24, 1.10), brush), open * 0.45);
+  own = mix(own, mix(own * vec3(0.52, 0.56, 0.52), own * vec3(1.36, 1.24, 1.10), brush), open * 0.68);
   vec3 wide = basinDay(vXz, uOld, o, texture2D(uOld, o).rgb, 1.0), lean = basTilt; float moor = basHill; basTilt = vec3(0.0); own = dryHill(own, vXz, 1.0, open); basTilt = mix(lean, basTilt, mine); basHill = mix(moor, basHill, mine);
   vec4 px = vec4(mix(wide, own, mine), 1.0);
   // level ground is lit level: the easing between the two surfaces, and ditches in the heights, only made soft smudges
@@ -186,7 +202,7 @@ ${old.basin.glsl}`)
   px.rgb *= mix(vec3(1.0), vec3(0.42, 0.37, 0.34), pale * uDusk); px.rgb *= mix(vec3(1.0), mix(vec3(0.30, 0.27, 0.27), vec3(0.62, 0.50, 0.40), coreGlow(vXz) * (1.0 - mine)), uDusk * basinAt(vXz) * (1.0 - pale));
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= uShow * smoothstep(0.0, 0.20, rim); }`);
   };
-  mat.customProgramCacheKey = () => 'laclose11';
+  mat.customProgramCacheKey = () => 'laclose15';
   const mesh = new T.Mesh(geo, mat); mesh.name = 'la-close-ground'; mesh.renderOrder = 2.5;
   return { mesh, mat, maps: [map, lamps, ntex] };
 }
@@ -220,13 +236,14 @@ function rising(mat, rise, own = false) {
   mat.customProgramCacheKey = () => `${key}rise${own}`; return mat;
 }
 // from farther out a building is only a pixel or two, and sunny walls beside shaded ones turn to speckle: there they move toward one quiet tone
-function calmer(mat, calm, tone = new T.Vector3(0.50, 0.43, 0.33), tree = false) {
+function calmer(mat, calm, tone = new T.Vector3(0.46, 0.415, 0.285), tree = null) {      // tree: how much larger the crowns are drawn from farther out, where they would be under a pixel (illustrative)
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-  mat.onBeforeCompile = (s, r) => { prev.call(mat, s, r); s.uniforms.uCalm = calm; s.uniforms.uCalmTone = { value: tone }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCalm; uniform vec3 uCalmTone;')
-    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uCalmTone * (1.0 - 0.6 * uWinN), 0.80 * uCalm);`)
+  mat.onBeforeCompile = (s, r) => { prev.call(mat, s, r); s.uniforms.uCalm = calm; s.uniforms.uCalmTone = { value: tone }; if (tree) { s.uniforms.uBig = tree; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBig;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= uBig;'); }
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCalm; uniform vec3 uCalmTone;')
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uCalmTone * (1.0 - 0.6 * uWinN), ${tree ? '0.55' : '0.80'} * uCalm);`)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.6 * uCalm));')
     .replace('#include <lights_physical_fragment>', `${tree ? 'totalEmissiveRadiance += vec3(0.010, 0.015, 0.015) * uWinN;' : 'totalEmissiveRadiance += (vec3(0.052, 0.034, 0.018) + vec3(0.075, 0.058, 0.040) * vCore) * uWinN * uCalm;      // downtown glows as one from farther out'}\n// trees take a little moonlight, so they are no black dots on the hills\n#include <lights_physical_fragment>`); };
-  mat.customProgramCacheKey = () => `${key}calm2${tree}`; return mat;
+  mat.customProgramCacheKey = () => `${key}calm3${!!tree}`; return mat;
 }
 // the towers keep the wide view's brightness after dark until the camera is near, so downtown never dips on the way in
 function glowing(mat, calm, wide) {
@@ -236,8 +253,8 @@ function glowing(mat, calm, wide) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMid; uniform float uWiden;').replace('#include <project_vertex>', 'transformed.xz = aMid.xy + (transformed.xz - aMid.xy) * (1.0 + uWiden * aMid.z);\n#include <project_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCalm;')
     // by day, from farther out, walls keep a deeper shade than roofs, so the towers stand off the town around them
-    .replace('#include <lights_physical_fragment>', 'diffuseColor.rgb *= 1.0 - 0.42 * uCalm * (1.0 - uWinN) * (1.0 - abs(inverseTransformDirection(normal, viewMatrix).y));\ntotalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 0.35 * uCalm * vCore) + diffuseColor.rgb * vec3(0.20, 0.19, 0.19) * uWinN * uCalm * vCore;\n#include <lights_physical_fragment>'); };
-  mat.customProgramCacheKey = () => `${key}glow3`; return mat;
+    .replace('#include <lights_physical_fragment>', 'diffuseColor.rgb *= 1.0 - 0.42 * uCalm * (1.0 - uWinN) * (1.0 - abs(inverseTransformDirection(normal, viewMatrix).y));\ntotalEmissiveRadiance = totalEmissiveRadiance * mix(vec3(1.0), vec3(1.05, 0.84, 0.60), uCalm) + diffuseColor.rgb * vec3(0.200, 0.160, 0.112) * uWinN * uCalm * vCore;      // the same cream as the wide view\n\n#include <lights_physical_fragment>'); };
+  mat.customProgramCacheKey = () => `${key}glow4`; return mat;
 }
 // the same for flat shadows, whose reach follows the height
 function shortening(mat, rise) {
@@ -264,13 +281,13 @@ function tiles(list, d, n) {
 // a clump of trees here, open ground there
 const grove = (x, z) => 0.5 + 0.28 * Math.sin(x * 21 + 2.2 * Math.sin(z * 9)) + 0.28 * Math.sin(z * 26 + 2.6 * Math.sin(x * 11 + 1));
 const HIGH = ['#d9d2c4', '#8ea2ae', '#cdbfa6', '#9fb0b8', '#c9c2b4', '#7f929e', '#e2ddd0'], STONE = ['#eee6d8'], BLUE = ['#86a3b4'], MID = ['#e0d4bd', '#d4c3a6', '#cfc9bd', '#c4a58a', '#e6dfce', '#c9b89c'];
-const FLAT = [['#e6dfd0', '#d8c7aa', '#c4c6c4', '#c29a80', '#f0ece2', '#a9aaa8', '#dcc4a8', '#b9aea0'], ['#dad9d4', '#c4c8c9', '#eae7df', '#aeb5b8', '#d3c9b8', '#9fa3a3']];      // homes and shops; works and warehouses
+const FLAT = [['#e6dfd0', '#d8c7aa', '#cbc4b4', '#c29a80', '#f0ece2', '#b5ac9c', '#dcc4a8', '#c0b19c'], ['#d9d3c6', '#c7c1b4', '#eae4d6', '#b6b0a4', '#d3c9b8', '#a9a296']];      // homes and shops; works and warehouses
 
 // base: { x, z height of the painted sheet, k0 its scale, day, night, box its pictures }, show: shared 0 to 1, warm: compiles before anything is shown
 export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow, dusk, latLonToWorld, isPhone, maxAnisotropy, warm, onDirty }) {
   const [d, near, more] = await Promise.all([pack('la-close'), pack('la-homes'), isPhone ? null : pack('la-homes-more').catch(() => null)]), rng = makeRng(90012);
   const core = latLonToWorld(34.0500, -118.2560), box = d, group = new T.Group(); group.name = 'la-close'; group.visible = false;
-  const near1 = { value: 0 }, calm = { value: 0 }, rim = { value: new T.Vector4(d.x0, d.z0, d.x1, d.z1) }, low = { value: 0 }, high = { value: 0 }, small = { value: 0 }, floor = await makeFloor(d, k0, under, lower), ground = floor.at;
+  const near1 = { value: 0 }, calm = { value: 0 }, big = { value: 1 }, rim = { value: new T.Vector4(d.x0, d.z0, d.x1, d.z1) }, low = { value: 0 }, high = { value: 0 }, small = { value: 0 }, floor = await makeFloor(d, k0, under, lower), ground = floor.at;
   await breathe();
   const mini = await lines(d.miniN, d.miniX, d.miniZ, box, 0.002), rail = await lines(d.railN, d.railX, d.railZ, box, 0.002), polys = (await lines(d.polyN, d.polyX, d.polyZ, box, 0.002)).map((p, i) => ({ kind: d.polyK[i], p }));
   const wp = await lines(d.wayN, d.wayX, d.wayZ, box, 0.001); let w = 0;
@@ -281,6 +298,7 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
     if (q[6] === 0 && q[5] < 9) { homes.push(q); yards[Math.min(d.ch - 1, Math.floor((q[1] - d.z0) / (d.z1 - d.z0) * d.ch)) * d.cw + Math.min(d.cw - 1, Math.floor((q[0] - d.x0) / (d.x1 - d.x0) * d.cw))]++; } else boxes.push(q);
   }
   await breathe();
+  d.mid = latLonToWorld(34.0450, -118.2510);
   d.lots = latLonToWorld(34.0738, -118.2400);      // Dodger Stadium
   d.yards = []; for (const { kind, p } of polys) if (kind === 6 && sizeOf(p) > 0.1) { if (isYard(p, rail, sizeOf)) d.yards.push(p); if (due()) await rest(); }
   const pics = await paint(d, polys, main, mini, rail, old, isPhone, yards); await breathe();
@@ -297,7 +315,8 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
   const streets = [], add = (list, tag, into) => { for (const m of buildWays(list, ground, core, () => false, 'la')) { m.name = tag; m.material.userData.full = m.material.opacity; fading(m.material); into.push(m); group.add(m); } };
   const lanes = []; { const step = Math.ceil(mini.length / 5); for (let i = 0; i < mini.length; i += step) { add(mini.slice(i, i + step).map((p) => ({ kind: 0, p: p.map(([x, z]) => [x, z, 0.0042, 0]) })), 'la-streets', lanes); await breathe(); } }
   for (const m of lanes) m.renderOrder -= 0.01;
-  add(main, 'la-roads', streets); await breathe();
+  // the great roads in three goes, so no one step holds the page: level streets, level freeways, then everything with a bridge in it, which lies over both
+  { const up = (w) => w.p.some((q) => q[3] > 0.0015), level = main.filter((w) => !up(w)); for (const part of [level.filter((w) => w.kind < 2), level.filter((w) => w.kind > 1), main.filter(up)]) if (part.length) { add(part, 'la-roads', streets); await breathe(); } }
 
   // ---- large and tall buildings on their real outlines, with their mapped parts
   const stout = { value: 0 }, M = [], mid = [0, 0, 0], sites = new Map(); const P = [], N = [], C = [], I = [], casts = [], col = new T.Color(), beacons = [];
@@ -366,7 +385,7 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
     group.add(m); await breathe();
   }
   // ---- strings of rail cars on the real tracks of the yard (which track is full is made up)
-  { const cars = [], TONES = ['#8a4a35', '#6f7478', '#b08a4e', '#4c6275', '#a9a59b', '#5d5148'];
+  { const cars = [], PALE_ = new T.Color('#c9c2b2'), TONES = ['#8a4a35', '#6f7478', '#b08a4e', '#4c6275', '#a9a59b', '#5d5148'];
     for (const p of d.yards) for (const r of rail) { let run = 0, on = rng() < 0.6, left = 0.15 + rng() * 0.5; for (let i = 1; i < r.length; i++) {
       const [a, b] = r[i - 1], [u, v] = r[i], L = Math.hypot(u - a, v - b), t = -Math.atan2(v - b, u - a);
       for (; run < L; run += 0.0195) { if ((left -= 0.0195) < 0) { on = !on; left = 0.10 + rng() * (on ? 0.5 : 0.35); } const f = run / L, x = a + (u - a) * f, z = b + (v - b) * f; if (on && inside(p, x, z)) cars.push([x, z, t]); } run -= L; } if (due()) await rest(); }
@@ -376,44 +395,47 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
       for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
       for (const list of [rail, mini, main.map((q) => q.p)]) { for (const r of list) for (let i = 1; i < r.length; i++) { const [a, b] = r[i - 1], [u, v] = r[i]; if (Math.max(a, u) < x0 || Math.min(a, u) > x1 || Math.max(b, v) < z0 || Math.min(b, v) > z1) continue; const L = Math.hypot(u - a, v - b); if (list === rail && L > best) { best = L; t = Math.atan2(v - b, u - a); } for (let s = 0; s <= L; s += 0.01) for (const [e, f] of [[0, 0], [0.012, 0], [-0.012, 0], [0, 0.012], [0, -0.012]]) used.add(at(a + (u - a) * s / L + e, b + (v - b) * s / L + f)); } if (due()) await rest(); }
       const c = Math.cos(t), s = Math.sin(t), R = Math.hypot(x1 - x0, z1 - z0) / 2, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-      for (let r = -R, row = 0; r < R; r += row++ % 3 === 2 ? 0.026 : 0.013) { if (due()) await rest(); let on = true, left = 0.1; for (let q = -R; q < R; q += 0.0195) { if ((left -= 0.0195) < 0) { on = !on; left = on ? 0.08 + rng() * 0.35 : 0.02 + rng() * 0.14; } const x = mx + q * c - r * s, z = mz + q * s + r * c; if (on && !used.has(at(x, z)) && inside(p, x, z) && !off(x, z)) cars.push([x, z, -t]); } }
+      for (let r = -R, row = 0; r < R; r += row++ % 2 ? 0.036 : 0.014) { if (due()) await rest(); let on = true, left = 0.1; for (let q = -R; q < R; q += 0.0195) { if ((left -= 0.0195) < 0) { on = !on; left = on ? 0.08 + rng() * 0.35 : 0.02 + rng() * 0.14; } const x = mx + q * c - r * s, z = mz + q * s + r * c; if (on && !used.has(at(x, z)) && inside(p, x, z) && !off(x, z)) cars.push([x, z, -t]); } }
     }
-    if (cars.length) { const m = new T.InstancedMesh(cube, flatMat, cars.length); m.name = 'la-rail-cars'; let tone = 0; for (let i = 0; i < cars.length; i++) { const [x, z, t] = cars[i], g = ground(x, z); if (rng() < 0.3) tone = Math.floor(rng() * 6); put(m.instanceMatrix.array, i, x, g, z, 0.0175, 0.0065, 0.0042, t); m.setColorAt(i, col.set(TONES[tone])); casts.push({ wx: x, wz: z, w: 0.0175, d: 0.0042, h: 0.0065, rot: t, g }); } group.add(m); await breathe(); } }
+    if (cars.length) { const m = new T.InstancedMesh(cube, flatMat, cars.length); m.name = 'la-rail-cars'; let tone = 0; for (let i = 0; i < cars.length; i++) { const [x, z, t] = cars[i], g = ground(x, z); if (rng() < 0.3) tone = Math.floor(rng() * 6); put(m.instanceMatrix.array, i, x, g, z, 0.0175, 0.0065, 0.0042, t); m.setColorAt(i, col.set(TONES[tone]).lerp(PALE_, 0.30)); } group.add(m); await breathe(); } }
   const one = castShadows(T, casts.slice(0, 1)), cs = new T.InstancedMesh(one.geometry, one.material, casts.length); cs.renderOrder = one.renderOrder; cs.frustumCulled = false;
   for (let i = 0; i < casts.length; i++) { const b = casts[i]; put(cs.instanceMatrix.array, i, b.wx, b.g + 0.001, b.wz, b.w, b.h, b.d, b.rot); if ((i & 63) === 0 && due()) await rest(); }
   shortening(cs.material, high); cs.name = 'la-shade'; group.add(cs); await breathe();
 
   const house = houseShape(), homeMat = calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, metalness: 0 }), 'homes', core, 'la'), small), calm), quad = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const wave = (x, z) => 0.5 + 0.25 * Math.sin(x * 1.7 + z * 0.8) + 0.25 * Math.sin(z * 2.1 - x * 1.2 + 1), GREY = new T.Color('#8a8781'), TILE = new T.Color('#c0785a'), PALE = new T.Color('#d6d0c3'), ROOFS = ['#e8e5de', '#67676a', '#a7a7a2', '#b98f6e', '#8a8078'].map((q) => new T.Color(q)), fine = [];
-  const homeShade = shadeTiles(quad, 0.30, (m) => shortening(m, small));
+  const wave = (x, z) => 0.5 + 0.25 * Math.sin(x * 1.7 + z * 0.8) + 0.25 * Math.sin(z * 2.1 - x * 1.2 + 1), GREY = new T.Color('#a39a88'), TILE = new T.Color('#c0785a'), PALE = new T.Color('#d6d0c3'), ROOFS = ['#dcd4c4', '#8b857b', '#b3ab9b', '#b98f6e', '#9c907f'].map((q) => new T.Color(q)), fine = [];
+  const homeShade = shadeTiles(quad, isPhone ? 0.16 : 0.22, (m) => shortening(m, small));
   for (const part of tiles(homes, d, 4)) {
     const m = new T.InstancedMesh(house, homeMat, part.length), sh = homeShade(part.length); m.name = 'la-homes';
     for (let i = 0; i < part.length; i++) {
       if ((i & 63) === 0 && due()) await rest();
       const [x, z, w, dd, a, hM] = part[i], long = w >= dd, g = ground(x, z), s = seat(x, z, Math.min(w, dd) * 0.5), h = tallOf(hM) + Math.min(0.004, w * 0.1), t = a + (long ? 0 : Math.PI / 2);
       put(m.instanceMatrix.array, i, x, s - 0.003, z, long ? w : dd, h + g - s, long ? dd : w, t); put(sh.instanceMatrix.array, i, x, g + 0.001, z, long ? w : dd, h * 0.9, long ? dd : w, t);
-      const k = wave(x, z); m.setColorAt(i, col.copy(k > 0.50 ? TILE : k > 0.34 ? PALE : GREY).lerp(rng() > 0.45 ? ROOFS[Math.floor(rng() * 5)] : rng() > 0.5 ? PALE : GREY, 0.15 + rng() * 0.65).multiplyScalar(0.92 + rng() * 0.2));
+      const k = wave(x, z); m.setColorAt(i, col.copy(k > 0.50 ? TILE : k > 0.34 ? PALE : GREY).lerp(rng() > 0.62 ? ROOFS[Math.floor(rng() * 5)] : rng() > 0.5 ? PALE : GREY, 0.15 + rng() * 0.65).multiplyScalar(0.92 + rng() * 0.2));
     }
     fine.push(sh, m); group.add(sh, m); await breathe();
   }
 
   // ---- trees: mapped single trees, then a few to each patch the satellite sees as tree cover
-  const trees = []; { let x = 0, z = 0; for (let i = 0; i < d.treeX.length; i++) { x = (x + d.treeX[i]) & 65535; z = (z + d.treeZ[i]) & 65535; trees.push([d.x0 + x * 0.002, d.z0 + z * 0.002, 0.0065 + rng() * 0.003]); } }
-  const cx = (d.x1 - d.x0) / d.cw, cz = (d.z1 - d.z0) / d.ch, some = isPhone ? 0.3 : 1;
-  for (const [x, z, w, dd, a] of homes) if (rng() < 0.5) {      // illustrative: at the front or back of the lot
+  const trees = []; { let x = 0, z = 0; for (let i = 0; i < d.treeX.length; i++) { if ((i & 1023) === 0 && due()) await rest(); x = (x + d.treeX[i]) & 65535; z = (z + d.treeZ[i]) & 65535; trees.push([d.x0 + x * 0.002, d.z0 + z * 0.002, 0.0065 + rng() * 0.003]); } }
+  const cx = (d.x1 - d.x0) / d.cw, cz = (d.z1 - d.z0) / d.ch, some = isPhone ? 0.62 : 1, plump = isPhone ? 1.45 : 1.15;      // a phone draws fewer trees, each a little larger
+ 
+  let nth = 0; for (const [x, z, w, dd, a] of homes) { if ((++nth & 1023) === 0 && due()) await rest(); if (rng() >= 0.5) continue;      // illustrative: at the front or back of the lot
     const s = rng() > 0.5 ? 1 : -1, r = 0.004 + Math.max(w, dd) / 2, t = a + (w >= dd ? Math.PI / 2 : 0), tx = x + Math.cos(t) * r * s, tz = z - Math.sin(t) * r * s; if (!off(tx, tz)) trees.push([tx, tz, 0.0055 + rng() * 0.0035]);
   }
   for (let j = 0; j < d.ch; j++) { if (due()) await rest(); for (let i = 0; i < d.cw; i++) {
     const v = d.cover[j * d.cw + i]; const thick = grove(d.x0 + i * cx, d.z0 + j * cz) > 0.5; let q = v === 1 ? (yards[j * d.cw + i] ? 1 + (rng() < 0.35) : thick ? 2 + (rng() < 0.4) : rng() < 0.3 ? 1 : 0) : v === 3 && rng() < (thick ? 0.8 : 0.1) ? 1 : 0; if (rng() > some) q = 0;
     for (; q > 0; q--) { const x = d.x0 + (i + rng()) * cx, z = d.z0 + (j + rng()) * cz; if (!off(x, z)) trees.push([x, z, v === 1 ? 0.008 + rng() * 0.0055 : 0.005 + rng() * 0.004]); }
   } }
-  for (let i = trees.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)), t = trees[i]; trees[i] = trees[j]; trees[j] = t; }      // any cut falls evenly
+  for (let i = trees.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)), t = trees[i]; trees[i] = trees[j]; trees[j] = t; if ((i & 4095) === 0 && due()) await rest(); }      // any cut falls evenly
   await breathe();
-  const crown = crownShape(), treeMat = calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 }), 'trees', core, 'la'), small), calm, new T.Vector3(0.200, 0.270, 0.112), true), GREENS = ['#4f8040', '#437237', '#64904a', '#3c6a34', '#76894c'], disc = new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
+  const crown = crownShape(), treeMat = calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 }), 'trees', core, 'la'), small), calm, new T.Vector3(0.150, 0.245, 0.085), big), GREENS = ['#4f8040', '#437237', '#64904a', '#3c6a34', '#76894c'], disc = new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
   const treeShade = shadeTiles(disc, 0.38, (m) => shortening(m, small));
-  for (const part of tiles(trees.filter((t) => rimKm(d, t[0], t[1]) > 0.4 + rng() * 1.1).slice(0, isPhone ? 20000 : 90000), d, 3)) {
+  const kept = [], most = isPhone ? 42000 : 100000; for (let i = 0; i < trees.length; i++) { if ((i & 2047) === 0 && due()) await rest(); if (rimKm(d, trees[i][0], trees[i][1]) > 0.4 + rng() * 1.1 && kept.length < most) kept.push(trees[i]); }
+  await breathe();
+  for (const part of tiles(kept, d, 3)) {
     const m = new T.InstancedMesh(crown, treeMat, part.length), sh = treeShade(part.length); m.name = 'la-trees';
-    for (let i = 0; i < part.length; i++) { if ((i & 63) === 0 && due()) await rest(); const [x, z, r] = part[i], g = ground(x, z), a = i % 7; put(m.instanceMatrix.array, i, x, g, z, r, r * 1.15, r, a); put(sh.instanceMatrix.array, i, x, g + 0.001, z, r, r * 1.3, r, a); m.setColorAt(i, col.set(GREENS[Math.floor(rng() * 5)]).multiplyScalar(0.9 + rng() * 0.25)); }
+    for (let i = 0; i < part.length; i++) { if ((i & 63) === 0 && due()) await rest(); const x = part[i][0], z = part[i][1], r = part[i][2] * plump, g = ground(x, z), a = i % 7; put(m.instanceMatrix.array, i, x, g, z, r, r * 1.15, r, a); put(sh.instanceMatrix.array, i, x, g + 0.001, z, r, r * 1.3, r, a); m.setColorAt(i, col.set(GREENS[Math.floor(rng() * 5)]).multiplyScalar(0.9 + rng() * 0.25)); }
     fine.push(sh, m); group.add(sh, m); await breathe();
   }
 
@@ -429,7 +451,7 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
     const k = show.value, fineOn = small.value > 0.01, laneOn = ease(75, 125, zoomNow) * k;
     if (fineOn && !coming) { coming = true; requestAnimationFrame(next); }
     parts.forEach((m, i) => { m.visible = i < shown && (!fine.includes(m) || (fineOn && fine.indexOf(m) < upTo)) && (!lanes.includes(m) || laneOn > 0.01); });
-    for (const m of lanes) m.material.opacity = m.material.userData.full * laneOn;
+    for (const m of lanes) m.material.opacity = m.material.userData.full * laneOn * (isPhone ? 0.55 : 0.8);
     for (const m of streets) m.material.opacity = m.material.userData.full * k * ease(60, 125, zoomNow);
     red.material.opacity = dusk.value * 0.95 * k;
   };
@@ -440,7 +462,7 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
     // the wide view's blocks are tall for their size; the low buildings that take over from them start tall too and settle on the way in
     update(zoom, color, glow) {
       zoomNow = zoom; const k = show.value; group.visible = k > 0.002;
-      near1.value = ease(60, 140, zoom); calm.value = 1 - ease(85, 190, zoom); stout.value = isPhone ? 1.5 * (1 - ease(70, 230, zoom)) : 1.15 * (1 - ease(58, 150, zoom)); low.value = k * ease(34, 80, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.75 * (1 - ease(52, 130, zoom))); small.value = k * ease(75, 135, zoom); cs.material.opacity = 0.42 * k * ease(42, 130, zoom);
+      near1.value = ease(60, 140, zoom); big.value = 1 + (isPhone ? 0.85 : 0.30) * (1 - ease(110, 280, zoom)); calm.value = isPhone ? 1 - ease(130, 300, zoom) : 1 - ease(85, 190, zoom); stout.value = isPhone ? 1.5 * (1 - ease(70, 230, zoom)) : 1.15 * (1 - ease(58, 150, zoom)); low.value = k * ease(30, 72, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.75 * (1 - ease(52, 130, zoom))); small.value = k * (isPhone ? ease(62, 105, zoom) : ease(75, 135, zoom)); cs.material.opacity = (isPhone ? 0.26 : 0.36) * k * ease(42, 130, zoom);
       for (const g of lifts) g.scale.y = Math.max(0.001, high.value);
       land.mat.color.copy(color); land.mat.emissiveIntensity = glow; apply();
     },

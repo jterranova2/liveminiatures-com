@@ -1936,9 +1936,10 @@ export function createStatewideCitiesController({
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
     mat.onBeforeCompile = (s, r) => {
       prev.call(mat, s, r); s.uniforms.uYield = tallShow; s.uniforms.uYBox = closeBox; s.uniforms.uYSet = basin.set; s.uniforms.uYBas = basin.box; s.uniforms.uYMend = basin.mend; s.uniforms.uYDusk = windowNight;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vYxz; uniform float uYSet; uniform vec4 uYBas;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vYxz; uniform float uYSet, uYMend; uniform vec4 uYBas;').replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
 if (uYSet > 0.0) { vec2 g = (instanceMatrix[3].xz - uYBas.xy) * uYBas.zw, e = smoothstep(0.0, 0.045, min(g, 1.0 - g)); float k = uYSet * e.x * e.y; transformed.xz *= 1.0 - 0.30 * k; transformed.y = (transformed.y - (${foot})) * (1.0 - 0.36 * k) + (${foot}); }
+if (uYMend > 0.0) { vec2 a = instanceMatrix[3].xz - vec2(80.423, 351.944), b = instanceMatrix[3].xz - vec2(107.113, 379.255), c = instanceMatrix[3].xz - vec2(94.611, 342.878); float k = uYMend * (1.0 - 0.5 * uYSet) * (exp(-dot(a, a) / 3.0) + exp(-dot(b, b) / 3.0) + exp(-dot(c, c) / 3.0)); transformed.y = (transformed.y - (${foot})) * (1.0 + 0.55 * k) + (${foot}); }      // Santa Monica, Long Beach and Hollywood stand a little taller on the way in (illustrative)
 #endif`).replace('#include <project_vertex>', `#include <project_vertex>
 { vec4 yp = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
@@ -1946,11 +1947,14 @@ if (uYSet > 0.0) { vec2 g = (instanceMatrix[3].xz - uYBas.xy) * uYBas.zw, e = sm
 #endif
   vYxz = (modelMatrix * yp).xz; }`).replace('vec4 mvPosition = viewMatrix * wp;', 'vYxz = wp.xz; vec4 mvPosition = viewMatrix * wp;');      // a flat shadow works out its own place
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vYxz; uniform float uYield, uYMend, uYDusk; uniform vec4 uYBox;')
+        // by day, on the way in, walls keep a deeper shade than roofs, so the centres of Los Angeles stand off the pale town (the opening view is untouched: uYMend starts past zoom 13)
+        .replace('#include <lights_physical_fragment>', `if (uYMend > 0.0) { vec2 q = vYxz - vec2(101.482, 348.296), a = vYxz - vec2(80.423, 351.944), b = vYxz - vec2(107.113, 379.255), c = vYxz - vec2(94.611, 342.878); float core = exp(-dot(q, q) / 9.0), near = clamp(core + 0.8 * (exp(-dot(a, a) / 4.0) + exp(-dot(b, b) / 4.0) + exp(-dot(c, c) / 4.0)), 0.0, 1.0), wall = 1.0 - abs(inverseTransformDirection(normal, viewMatrix).y);
+  diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.80, 0.81, 0.83), vec3(0.42, 0.46, 0.52), wall), near * uYMend * (1.0 - uYDusk)); }\n#include <lights_physical_fragment>`)
         // after dark downtown Los Angeles stays the brightest place on the way in
         .replace('#include <lights_physical_fragment>', `{ vec2 q = vYxz - (uYBox.xy + uYBox.zw) * 0.5 - vec2(2.17, 2.93); float k = uYMend * uYDusk * exp(-dot(q, q) / 3.5); totalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 0.45 * k) + diffuseColor.rgb * vec3(0.17, 0.16, 0.15) * k; }\n#include <lights_physical_fragment>`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (uYield > 0.0) { vec2 h = (uYBox.zw - uYBox.xy) * 0.5, q = abs(vYxz - uYBox.xy - h) - h + 4.0; if (4.0 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0) > 0.25 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(0.55, 1.0, uYield)) discard; }`);
     };
-    mat.customProgramCacheKey = () => `${key}yield4${foot}`;
+    mat.customProgramCacheKey = () => `${key}yield5${foot}`;
     sdSettle(mat, foot);      // and around San Diego's close-up
   };
   const glow = (mat) => {
