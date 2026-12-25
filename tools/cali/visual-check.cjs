@@ -10,7 +10,7 @@ const weather=(cloud=false)=>Array.from({length:24},(_,i)=>({current:{temperatur
 const date='2026-12-10T20:00:00Z';
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
- const cfg={headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']};
+ const cfg={headless:true,args:['--mute-audio','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']};
  if(process.env.CHROME_PATH)cfg.executablePath=process.env.CHROME_PATH;
  const browser=await pp.launch(cfg);
  try {
