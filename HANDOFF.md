@@ -5,6 +5,14 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California round 31 (Dec 25, live as `pass31-dec25`): two real cities, clearer names
+
+- **Los Angeles** (`ground-socal.js`, `la-basin.js`, `la-city.js`, `la-landmarks.js`): separate day tones for homes, industry, shop streets and parks; darker streets under downtown; at night small warm points of light instead of a brown fill, with quieter suburbs around; Hollywood Sign, City Hall, U.S. Bank Tower and Wilshire Grand pins on their landmarks; parked cars and rail cars (illustrative); a gradual rim.
+- **San Diego** (`sd-near.js`, `sd-hills.webp`, `sd-near*.bin.gz`; 279 KB desktop, 204 KB phone, fetched on zooming in): homes, trees, crisp runways, a readable Coronado Bridge. See its own section for what is mapped and what is illustrative.
+- **Names** (`model.js`): San Diego Airport, Salton Sea, Mount Shasta on phone; labels keep clear of the weather chip and open panels; search text no longer repeats; phone + and - zoom on the middle of the uncovered map.
+- **Checked:** visual check 12/12, 22 opening views (only the new names differ from round 30), Los Angeles and San Diego at both widths noon and night, seven searches, Reset, no page errors. Three alternating Los Angeles arrivals on a shared PC: longest pause 51, 175, 185 ms (round 30) against 256, under 50, 85 ms (round 31). First San Diego arrival: 211 ms at worst on desktop, 113 ms on phone width. **Not checked:** a real phone, an idle PC, dusk.
+- **Known weak:** Los Angeles freight yard nearly black at night; Anaheim bright at zoom 17 at night; San Diego bridge has no lamps; phone San Diego suburbs are streets on plain ground. In work.
+
 ## California round 30 (Dec 25, live as `pass30-dec25`): San Diego and Tijuana meet cleanly
 
 - **Newark score of round 29: 6/8 desktop, 6/8 phone** (opening 2, terrain 2, material 1, hierarchy 1), with one hard failure, the blurred bright strip at Tijuana. Presets 7; Los Angeles middle zooms 5 and 5, close-up 7 and 6; San Diego 5 and 4.
