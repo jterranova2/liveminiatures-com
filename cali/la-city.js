@@ -87,7 +87,7 @@ function paint(d, polys, main, mini, rail, old, isPhone, yards) {
   // night: the old sheet's glow very softly, then the lamps of every street
   const N = isPhone ? 768 : 1536, s = N / W, [night, n] = sheet(N); n.lineJoin = n.lineCap = 'round'; n.imageSmoothingQuality = 'high';
   n.fillStyle = '#0a0704'; n.fillRect(0, 0, night.width, night.height);
-  if (old.night.image?.width > 1) { n.globalAlpha = 0.16; n.drawImage(from(old.night.image, old.box), 0, 0, night.width, night.height); n.globalAlpha = 1; }
+  if (old.night.image?.width > 1) { n.globalAlpha = 0.26; n.drawImage(from(old.night.image, old.box), 0, 0, night.width, night.height); n.globalAlpha = 1; }
   n.globalCompositeOperation = 'lighter';
   for (const { kind, p } of polys) if (kind === 5 || kind === 7 || kind === 8) { n.fillStyle = kind === 7 ? '#1c1107' : '#120c07'; n.beginPath(); trace(n, p, s, true); n.fill(); }
   road(n, mini, s, '#1f1207', 0.012, 0.9);
