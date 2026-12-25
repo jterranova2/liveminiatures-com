@@ -90,7 +90,13 @@ def lines(ks, w, ss=SS):
 # ---- water: one smooth shore, shaded by distance from it
 wmask = np.maximum(sm(.38, .62, blur(wet, 1.15 * SC)), fill('water'))
 wmask = np.maximum(wmask, lines([rivers], 1.2) * (elev < 60))
-lab, nl = ndi.label(wmask > .5); sz = np.bincount(lab.ravel()); big = sz >= km(.45) ** 2; big[0] = False
+if SAC:                                                          # close up: the mapped shore itself (sac-public-data's 40 m distance grid), so the banks are sharp and sac_ways.py's bank line fits them
+    G = json.load(open(out + '/../sac-public-data/map.json', encoding='utf8'))['meta']['grid']; n = G['nx'] * G['ny']
+    g = np.frombuffer(open(out + '/../sac-public-data/terrain.bin', 'rb').read(), np.int8, n, n * 2).reshape(G['ny'], G['nx']).astype(f32)
+    gx = ((lon + 121.49) * 111.32 * math.cos(math.radians(38.575)) - G['x0']) / G['cell']; gy = ((lat - 38.575) * KY - G['y0']) / G['cell']
+    mx, my = np.meshgrid(gx.astype(f32), gy.astype(f32)); fine = blur(cv2.remap(g, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), .8)
+    ins = sm(0, 12, np.minimum(np.minimum(mx, G['nx'] - 1 - mx), np.minimum(my, G['ny'] - 1 - my))); wmask += (sm(.8, -.8, fine) - wmask) * ins
+lab, nl = ndi.label(wmask > .5); sz = np.bincount(lab.ravel()); big = sz >= km(.10 if SAC else .45) ** 2; big[0] = False
 wmask *= blur(big[lab], 1) > .02
 # sea rocks such as the Farallones keep a thin shore, not a wide pale halo
 ll, nn = ndi.label(wmask <= .5); rock = np.bincount(ll.ravel()) < km(2.5) ** 2; rock[0] = False; rock = rock[ll]
@@ -100,6 +106,7 @@ LON, LAT = np.meshgrid(lon.astype(f32), lat.astype(f32))
 seaL = (lab == lab[int(TH * .75), 4]) & (not SAC); d = dsh
 ocean = sm(0, 5, (-122.53 - .26 * np.clip(37.72 - LAT, 0, 1.2) * -1 - LON) * KX) * seaL     # west of the Golden Gate
 cs, cm, cd, co = hx('#98c6c0'), hx('#62a3ae'), hx('#46849b'), hx('#336488')
+if SAC: cs, cm, cd = hx('#5f909a'), hx('#4a7f93'), hx('#3c6f88')     # a river has no pale beach shelf
 if SAC: d = d * 16                                              # rivers get the same deep middle as the bays
 wcol = cs + (cm - cs) * sm(0, .75, d)[..., None]; wcol += (cd - wcol) * sm(.6, 4.2, d)[..., None]
 wcol += (co - wcol) * (sm(2, 26, d) * ocean)[..., None]
@@ -200,7 +207,7 @@ if not SAC and not SOU:
     mix(fill('aero') * bay, '#b9b79f', .55); mix(fill('park') * bay * sm(.0, .5, blur(built, km(.3)) + .15), '#5f9340', .90)
     hy, hx2 = np.gradient(blur(elev, km(.16)), PX * 1000); hs = (hx2 * 5 * .55 + hy * 5 * .60 + .58) / np.sqrt(1 + 25 * (hx2 ** 2 + hy ** 2)) - .58
     col *= (1 + urban * np.clip(hs, -.24, .24) * .80)[..., None]
-beach = np.clip(1 - cv2.distanceTransform((wmask < .5).astype(np.uint8), cv2.DIST_L2, 5) / (.7 * SC if SAC else 2.2 * SC), 0, 1)
+beach = np.clip(1 - cv2.distanceTransform((wmask < .5).astype(np.uint8), cv2.DIST_L2, 5) / (.32 * SC if SAC else 2.2 * SC), 0, 1)
 mix(beach, '#e6d9b8', .62)
 # compose land, ponds, water, roads
 col += (scol - col) * (salt * .72)[..., None]; w3 = np.clip(wmask, 0, 1)[..., None]; col += (wcol - col) * w3
@@ -219,7 +226,7 @@ if SAC:
     bb = open(out + '/../sac-public-data/blocks.bin', 'rb').read(); nb = len(bb) // 9; g = lambda t, o: np.frombuffer(bb, t, nb, o * nb).astype(np.float64)
     SKX, SKY = 111.32 * math.cos(math.radians(38.575)), KY; bla, blo = 38.575 + g('<i2', 2) / 1000 / SKY, -121.49 + g('<i2', 0) / 1000 / SKX; ba = g('u1', 6) / 256 * math.pi
     R = np.stack([((blo + 119.4) * KX - X0) / PX, ((37.2 - bla) * KY - Z0) / PX, np.cos(ba), -np.sin(ba), g('u1', 4) / 2000 / PX * .55, g('u1', 5) / 2000 / PX * .55, g('<u2', 7) / 10], 1)
-    R = R[(R[:, 0] > 3) & (R[:, 1] > 3) & (R[:, 0] < TW - 4) & (R[:, 1] < TH - 4)]; have = np.zeros(SH, f32); np.add.at(have, (R[:, 1].astype(int), R[:, 0].astype(int)), 1)
+    R = R[(R[:, 0] > 3) & (R[:, 1] > 3) & (R[:, 0] < TW - 4) & (R[:, 1] < TH - 4)]; R = R[np.maximum(wmask, lines(['motorway', 'trunk', 'link'], 1.0))[R[:, 1].astype(int), R[:, 0].astype(int)] < .5]; have = np.zeros(SH, f32); np.add.at(have, (R[:, 1].astype(int), R[:, 0].astype(int)), 1)
     have = blur(have, 9); inb = np.zeros(SH, bool); inb[int(R[:, 1].min()):int(R[:, 1].max()), int(R[:, 0].min()):int(R[:, 0].max())] = True
     ok = ~inb[iy, ix] | (have[iy, ix] < .0045); P, ix, iy = P[ok], ix[ok], iy[ok]
     street = np.maximum(lines(['minor', 'tertiary', 'secondary'], 1.6), lines(['primary', 'motorway', 'trunk', 'link'], 4)) + wmask
@@ -240,19 +247,27 @@ if SAC:
     for c in range(len(RF)): cv2.fillPoly(big, list(np.round(quad[ks == c]).astype(np.int32)), RF[c], cv2.LINE_AA, F)
     for x, y in P[rng.random(len(P)) < np.clip(.50 + .3 * nt, .10, .9), :2]:
         cv2.circle(big, (int((x + rng.normal(0, 1.1)) * 32), int((y + rng.normal(0, 1.1)) * 32)), int(16 * (1.3 + .9 * rng.random())), ([92, 122, 72], [108, 136, 80], [80, 108, 68])[int(rng.integers(3))], -1, cv2.LINE_AA, F)
-    col = cv2.resize(big, (TW, TH), interpolation=cv2.INTER_AREA).astype(f32); log('roofs', len(P))
+    # where the page stands a solid house on every lot the painted roofs only tint the ground, or each house would show twice
+    kr = .42 + .58 * sm(4.6, 7.8, np.hypot((LON + 121.4975) * KX, (LAT - 38.575) * KY)); under = col
+    col = cv2.resize(big, (TW, TH), interpolation=cv2.INTER_AREA).astype(f32); col = under + (col - under) * kr[..., None]; log('roofs', len(P))
 if SAC or SOU: bay = np.zeros(SH, f32)                           # in the Bay and Delta the street lines are the Southern California ones
 dry = 1 - wmask; near_ = .42 + .58 * np.clip(blur(built, km(.5)) * 1.6, 0, 1); far_ = 1 - bay
 def road(ks, w, h, k, bh, bk_, on=1):                            # one set of lines: width, colour, strength; then colour and strength inside the Bay
     m = lines(ks, w); mix(m * far_ * on, h, k)
     if not SAC and not SOU: mix(m * bay * on, bh, bk_)
-road(['minor'], .5, '#b7b1a2' if SAC else '#ded3bd', .70 if SAC else .34, '#ecd9b6', .24, dry)
-road(['tertiary'], .8, '#ddd6c6' if SAC else '#e6dbc3', .72 if SAC else .40, '#f0dfbc', .42, dry)
-if not SAC and not SOU: mix(lines(['secondary'], 1.7) * dry * near_ * bay, '#7a5c46', .26)
-road(['secondary'], 1.1 if SAC else .95, '#fbf5e6' if SAC else '#f1e6cd', .84 if SAC else .62, '#fbe8c2', near_ * .70)
-mix(lines(['rail'], .5), '#6f6860', .55)
-road(['primary'], 2.4, '#8f8069', .5, '#8f8069', near_ * .42); road(['primary'], 1.5 if SAC else 1.3, '#fff3d3' if SAC else '#f8e4b6', .95 if SAC else .85, '#ffe9b8', near_ * .90)
-mix(lines(['link'], .6), '#f0cf90', .7); mix(lines(['motorway', 'trunk'], 4.4), '#6b563b', .66); mix(lines(['motorway', 'trunk'], 2.8), '#ecd6a4' if SAC else '#ffcb70', 1)
+if SAC:                                                          # real widths and real asphalt: the page lays the crisp roads (sac_ways.py) on top of these
+    mm = lines(['minor'], .5); mix(mm * (1 - wmask), '#b7b1a2' if SAC else '#ded3bd', .70 if SAC else .34)
+    mix(lines(['tertiary'], .8) * (1 - wmask), '#ddd6c6' if SAC else '#e6dbc3', .72 if SAC else .40); mix(lines(['secondary'], .9 if SAC else .95), '#d6d1c4' if SAC else '#f1e6cd', .84 if SAC else .62)
+    mix(lines(['rail'], .5), '#6f6860', .55)
+    mix(lines(['primary'], 1.0), '#b9b5aa', .95); mix(lines(['motorway', 'trunk'], 2.6), '#8f9468', .50); mix(lines(['link'], 1.2), '#8f9468', .40); mix(lines(['link'], .6), '#98958e', 1); mix(lines(['motorway', 'trunk'], 1.5), '#94918a', 1)
+else:
+    road(['minor'], .5, '#b7b1a2' if SAC else '#ded3bd', .70 if SAC else .34, '#ecd9b6', .24, dry)
+    road(['tertiary'], .8, '#ddd6c6' if SAC else '#e6dbc3', .72 if SAC else .40, '#f0dfbc', .42, dry)
+    if not SAC and not SOU: mix(lines(['secondary'], 1.7) * dry * near_ * bay, '#7a5c46', .26)
+    road(['secondary'], 1.1 if SAC else .95, '#fbf5e6' if SAC else '#f1e6cd', .84 if SAC else .62, '#fbe8c2', near_ * .70)
+    mix(lines(['rail'], .5), '#6f6860', .55)
+    road(['primary'], 2.4, '#8f8069', .5, '#8f8069', near_ * .42); road(['primary'], 1.5 if SAC else 1.3, '#fff3d3' if SAC else '#f8e4b6', .95 if SAC else .85, '#ffe9b8', near_ * .90)
+    mix(lines(['link'], .6), '#f0cf90', .7); mix(lines(['motorway', 'trunk'], 4.4), '#6b563b', .66); mix(lines(['motorway', 'trunk'], 2.8), '#ecd6a4' if SAC else '#ffcb70', 1)
 if CROP: Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).save(out + '/crop.png'); sys.exit()
 log('painted')
 # alpha: 255 on land and in the bays; over the open sea it carries how far out it is, for the wide views
@@ -277,7 +292,7 @@ u = 1 / PX / 1000
 # close sheet: each lamp is a small point with its own pool of light on the street
 core_k, tight_k, glow_k, cs1, ts1, gs1 = (13, 20, 26, 1.05, 3.6, 24) if SAC else (1.25, .75, .60, .55 * SC, 1.6 * SC, 9 * SC)
 lamps(['minor'], 150 * u, .17 if SAC else .46, '#ffcf94'); lamps(['tertiary'], 110 * u, .50, '#ffc583'); lamps(['secondary'], 85 * u, .66 if SAC else .52, '#ffbd74')
-lamps(['primary'], 65 * u, .80 if SAC else .70, '#ffb566', .14); hwy = .42 if SAC else .85                                          # close up, the freeways must not outshine downtown
+lamps(['primary'], 65 * u, .80 if SAC else .70, '#ffb566', .14); hwy = .20 if SAC else .85                                          # close up, the freeways must not outshine downtown
 lamps(['motorway', 'trunk'], 52 * u, .95 * hwy, '#ffa84f', .42); lamps(['link'], 90 * u, .6 * hwy, '#ffb060')
 glow = np.stack([blur(nl[..., i], gs1) for i in range(3)], -1); tight = np.stack([blur(nl[..., i], ts1) for i in range(3)], -1); core = np.stack([blur(nl[..., i], cs1) for i in range(3)], -1)
 ngt = core * core_k + tight * tight_k + glow * glow_k; ngt = 1 - np.exp(-ngt * 1.25)

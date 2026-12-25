@@ -1,6 +1,8 @@
 // Sacramento close up: real building footprints and heights (OpenStreetMap), a small gabled house on every house
 // footprint, and trees where ESA WorldCover sees tree cover. One height rule for everything: low buildings are drawn
 // about 1.8 times life, towers just over 3 times, so downtown leads without dwarfing the streets around it.
+// Freeways, ramps and main streets are laid as crisp lines at their mapped width (lanes) with decks where OpenStreetMap
+// has a bridge, and the rivers get a stone bank; nothing grows or stands on a road, a deck or the water.
 import * as T from './vendor/three.module.js';
 import { windowNight, sunShift, castShadows } from './ground.js?v=pass21-dec22';
 
@@ -92,6 +94,166 @@ function flatShadows(geo, n, opacity) {
 }
 const put = (a, i, x, y, z, w, h, d, r) => { const c = Math.cos(r), s = Math.sin(r), k = i * 16; a[k] = c * w; a[k + 1] = 0; a[k + 2] = -s * w; a[k + 3] = 0; a[k + 4] = 0; a[k + 5] = h; a[k + 6] = 0; a[k + 7] = 0; a[k + 8] = s * d; a[k + 9] = 0; a[k + 10] = c * d; a[k + 11] = 0; a[k + 12] = x; a[k + 13] = y; a[k + 14] = z; a[k + 15] = 1; };
 
+// Freeways, ramps, main streets and river banks, baked by tools/cali/norcal-ground/sac_ways.py (the file format is described there).
+async function loadWays(core) {
+  try {
+    if (typeof DecompressionStream === 'undefined') return null;
+    const q = await fetch('./ground/sac-ways.bin.gz?v=pass21-dec22'); if (!q.ok) return null;
+    const v = new DataView(await new Response(q.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const n = v.getUint16(0, true), cAt = 4 + n + n % 2, out = []; let total = 0, k = 0;
+    for (let i = 0; i < n; i++) total += v.getUint16(cAt + i * 2, true);
+    const xAt = cAt + n * 2, zAt = xAt + total * 2, wAt = zAt + total * 2, hAt = wAt + total;
+    if (hAt + total !== v.byteLength) return null;
+    for (let i = 0; i < n; i++) {
+      const p = [];
+      for (let c = v.getUint16(cAt + i * 2, true); c > 0; c--, k++) p.push([core[0] - 16.3 + v.getUint16(xAt + k * 2, true) / 2000, core[1] - 16.3 + v.getUint16(zAt + k * 2, true) / 2000, v.getUint8(wAt + k) / 8000, v.getUint8(hAt + k) / 5000]);
+      out.push({ kind: v.getUint8(4 + i), p });          // p: x, z, half width, deck height
+    }
+    return out;
+  } catch { return null; }
+}
+
+// One mesh for every road and bank. Lower decks are laid first and nothing writes depth, so crossings stack the right way up.
+function buildWays(ways, ground, core, onEdge) {
+  const P = [], N = [], A = [], I = [], S = [], SA = [], SI = [], parts = [];
+  const main = ways.filter((w) => w.kind === 4).sort((a, b) => b.p.length - a.p.length)[0];
+  let turn = 0; if (main) main.p.forEach(([x, z], i) => { const [x1, z1] = main.p[(i + 1) % main.p.length]; turn += x * z1 - x1 * z; });
+  for (const { kind, p } of ways) {
+    const bank = kind === 4, grow = kind < 2 ? 1.22 : 1.10, q = [];
+    p.forEach((b, i) => {                                 // short enough steps to follow the ground
+      if (i) { const a = p[i - 1], m = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.11); for (let k = 1; k < m; k++) q.push(a.map((v, j) => v + (b[j] - v) * k / m)); }
+      if (!i || Math.hypot(b[0] - p[i - 1][0], b[1] - p[i - 1][1]) > 1e-5) q.push(b);
+    });
+    // a deck runs level from bank to bank instead of dipping with the river bed
+    const own = q.map((b) => ground(b[0], b[1])), run = [0]; for (let i = 1; i < q.length; i++) run.push(run[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]));
+    const floor = own.slice();
+    if (!bank) for (let i = 0; i < q.length; i++) if (q[i][3] > 0.0015) {
+      let top = own[i]; for (const d of [-1, 1]) for (let j = i + d; j >= 0 && j < q.length && Math.abs(run[j] - run[i]) < 0.8; j += d) top = Math.max(top, own[j] - 0.05 * Math.abs(run[j] - run[i]));
+      floor[i] += (top - own[i]) * Math.min(1, q[i][3] / 0.010);
+    }
+    let along = 0, base = -1, wall = -1, shade = -1;
+    q.forEach(([x, z, w, h], i) => {
+      const a = q[i ? i - 1 : bank ? q.length - 2 : 0], c = q[i < q.length - 1 ? i + 1 : bank ? 1 : i], u = Math.hypot(x - a[0], z - a[1]) || 1, v = Math.hypot(c[0] - x, c[1] - z) || 1;
+      const d0 = [(x - a[0]) / u, (z - a[1]) / u], d1 = [(c[0] - x) / v, (c[1] - z) / v]; let nx = -(d0[1] + d1[1]), nz = d0[0] + d1[0]; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
+      const lean = Math.min(1.5, 1 / Math.max(0.5, L / ((d0[0] || d0[1] ? 1 : 0) + (d1[0] || d1[1] ? 1 : 0) || 1)));
+      if (i) along += u;
+      const y = floor[i] + (bank ? 0.0022 : 0.003) + h, hw = w * grow, flip = turn > 0 ? -1 : 1;
+      const lo = bank ? (flip < 0 ? -0.015 : -0.011) : -hw, hi = bank ? (flip < 0 ? 0.011 : 0.015) : hw, at = P.length / 3;
+      for (const e of [lo, hi]) { P.push(x + nx * e * lean, y, z + nz * e * lean); N.push(0, 1, 0); A.push(bank ? flip * e : e, along, hw, kind); }
+      const up = !bank && h > 0.0015; let wa = -1, sh = -1;
+      if (up) {
+        wa = P.length / 3; const t = Math.min(h, 0.0065);
+        for (const e of [lo, hi]) for (const dy of [0, -t]) { P.push(x + nx * e * lean, y + dy, z + nz * e * lean); N.push(Math.sign(e) * nx, 0, Math.sign(e) * nz); A.push(e, along, hw, 5); }
+        sh = S.length / 3; for (const e of [lo, hi]) { S.push(x + nx * e * lean, own[i] + 0.002, z + nz * e * lean); SA.push(floor[i] - own[i] + h); }
+      }
+      if (i && !(bank && onEdge(x, z) && onEdge(a[0], a[1]))) {
+        const lift = Math.round((h + a[3]) / 2 / 0.004);
+        parts.push([bank ? -1 : lift * 10 + 4 + kind, base, at]); if (up && wall >= 0) parts.push([lift * 10, wall, wa, 1]);
+        if (up && shade >= 0) SI.push(shade, shade + 1, sh, shade + 1, sh + 1, sh);
+      }
+      base = at; wall = wa; shade = sh;
+    });
+  }
+  parts.sort((a, b) => a[0] - b[0]);
+  for (const [, a, b, side] of parts) { if (side) for (const o of [0, 2]) I.push(a + o, a + o + 1, b + o, a + o + 1, b + o + 1, b + o); else I.push(a, a + 1, b, a + 1, b + 1, b); }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); geo.setAttribute('aWay', new T.Float32BufferAttribute(A, 4)); geo.setIndex(I);
+  const lay = { transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -10 };
+  const mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.94, metalness: 0, ...lay });
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.uWinN = windowNight;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aWay; varying vec4 vW; varying float vMid;')
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
+      .replace('#include <project_vertex>', `#include <project_vertex>\nvW = aWay; { vec2 q = position.xz - vec2(${core[0].toFixed(3)}, ${core[1].toFixed(3)}); vMid = exp(-dot(q, q) / 11.5); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec4 vW; varying float vMid; uniform float uWinN;
+float mark(float d, float w) { float px = max(fwidth(d), 1e-6); return clamp((w * 0.5 + px * 0.5 - abs(d)) / px, 0.0, 1.0) * min(1.0, w / px); }`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float kind = floor(vW.w + 0.5), road = step(kind, 3.5);
+{ vec3 c; float x = vW.x, hw = vW.z;
+  if (kind > 4.5) c = vec3(0.30, 0.29, 0.27);
+  else if (kind > 3.5) {                                  // water's edge, wet stone, then dry stone thinning into the grass
+    c = mix(vec3(0.045, 0.115, 0.135), vec3(0.44, 0.39, 0.30), smoothstep(-0.0015, 0.0025, x));
+    diffuseColor.a = smoothstep(-0.011, -0.001, x) * (1.0 - smoothstep(0.006, 0.015, x)) * mix(0.88, 0.45, uWinN);
+  } else {
+    c = kind > 2.5 ? vec3(0.255, 0.250, 0.238) : kind > 1.5 ? vec3(0.300, 0.293, 0.275) : kind > 0.5 ? vec3(0.430, 0.415, 0.375) : vec3(0.560, 0.535, 0.475);
+    if (kind > 1.5) {
+      float inner = hw - 0.0022;
+      c = mix(c, vec3(0.42, 0.41, 0.38), smoothstep(inner, inner + 0.0008, abs(x)));
+      float lines = mark(abs(x) - inner, 0.0009);
+      float lane = mark(mod(x + inner, 0.0041) - 0.00205, 0.0007) * step(abs(x), inner - 0.002) * (kind > 2.5 ? 1.0 : 0.0);
+      c = mix(c, vec3(0.86, 0.84, 0.76), max(lines, lane * 0.55));
+    } else c *= 1.0 - 0.22 * smoothstep(hw * 0.72, hw, abs(x));
+  }
+  diffuseColor.rgb = c * mix(1.0, road > 0.5 ? 0.34 : 0.5, uWinN); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if (road > 0.5 && uWinN > 0.0) {                          // street lamps: a point of light and its pool on the road, one side then the other
+  float gap = kind > 2.5 ? 0.105 : kind > 1.5 ? 0.100 : kind > 0.5 ? 0.062 : 0.078, k = vW.y / gap, far = smoothstep(0.22, 0.60, fwidth(k));
+  vec2 p = vec2((fract(k) - 0.5) * gap, vW.x - (mod(floor(k), 2.0) * 2.0 - 1.0) * vW.z * 0.55); float d = dot(p, p);
+  vec3 tone = kind > 1.5 ? vec3(1.0, 0.56, 0.20) : vec3(1.0, 0.68, 0.36);
+  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far);
+  totalEmissiveRadiance += tone * (lit + 0.055) * uWinN * (0.45 + 0.75 * vMid);
+}`);
+  };
+  mat.customProgramCacheKey = () => 'sacways1';
+  const roads = new T.Mesh(geo, mat); roads.renderOrder = 2.62; roads.frustumCulled = false; roads.name = 'sacramento-roads';
+  // the shade a raised deck throws on the ground beside it
+  sunShift.value ||= new T.Vector2();
+  const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(S, 3)); sg.setAttribute('aUp', new T.Float32BufferAttribute(SA, 1)); sg.setIndex(SI);
+  const sm = new T.MeshBasicMaterial({ color: '#1d2a26', opacity: 0.34, ...lay });
+  sm.onBeforeCompile = (s) => {
+    s.uniforms.uSun = sunShift; s.uniforms.uDusk = windowNight;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uSun; attribute float aUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz += uSun * aUp;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDusk;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= 1.0 - uDusk;');
+  };
+  sm.customProgramCacheKey = () => 'sacdeck';
+  const shade = new T.Mesh(sg, sm); shade.renderOrder = 2.6; shade.frustumCulled = false;
+  return [shade, roads];
+}
+
+// The painted sheet's own surface (same 150-column mesh as makeSheet('close') in ground.js), so everything stands exactly
+// on the paint. Any other height rule slides roads, houses and banks tens of metres off the streets drawn under them.
+function sheetFloor(m, sampleElev) {
+  const plain = (x, z) => Math.max(0, sampleElev(x, z)) + 0.03; if (!m) return plain;
+  const nx = 150, nz = Math.round(nx * (m.z1 - m.z0) / (m.x1 - m.x0)), dx = (m.x1 - m.x0) / nx, dz = (m.z1 - m.z0) / nz, y = new Float32Array((nx + 1) * (nz + 1));
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) y[j * (nx + 1) + i] = plain(m.x0 + i * dx, m.z0 + j * dz);
+  return (x, z) => {
+    const u = (x - m.x0) / dx, v = (z - m.z0) / dz, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= nx || j >= nz) return plain(x, z);
+    const s = u - i, t = v - j, k = j * (nx + 1) + i, b = y[k + 1], c = y[k + nx + 1];
+    return s + t <= 1 ? y[k] + (b - y[k]) * s + (c - y[k]) * t : y[k + nx + 2] + (c - y[k + nx + 2]) * (1 - s) + (b - y[k + nx + 2]) * (1 - t);
+  };
+}
+
+// What is road, deck or water, on an 8 m grid: 1 beside a street, 2 on a main street, 3 freeway or ramp, 4 water.
+function buildKeepOff(map, ways, toWorld, core) {
+  const RN = 2640, RC = 0.008, g = new Uint8Array(RN * RN), X = core[0] - RN * RC / 2, Z = core[1] - RN * RC / 2;
+  const lay = (x0, z0, x1, z1, r, v) => {
+    const L2 = (x1 - x0) ** 2 + (z1 - z0) ** 2 || 1e-12, j1 = Math.min(RN - 1, Math.floor((Math.max(z0, z1) + r - Z) / RC));
+    for (let j = Math.max(0, Math.floor((Math.min(z0, z1) - r - Z) / RC)); j <= j1; j++) {
+      const z = Z + (j + 0.5) * RC; let a = Math.min(x0, x1) - r, b = Math.max(x0, x1) + r;
+      if (Math.abs(z1 - z0) > 1e-6) { const s = (x1 - x0) / (z1 - z0), m = r * Math.sqrt(1 + s * s), c = x0 + (z - z0) * s; a = Math.max(a, c - m); b = Math.min(b, c + m); }
+      for (let i = Math.max(0, Math.floor((a - X) / RC)); i <= Math.min(RN - 1, Math.floor((b - X) / RC)); i++) {
+        const x = X + (i + 0.5) * RC, t = clamp(((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / L2, 0, 1);
+        if ((x - x0 - (x1 - x0) * t) ** 2 + (z - z0 - (z1 - z0) * t) ** 2 < r * r && g[j * RN + i] < v) g[j * RN + i] = v;
+      }
+    }
+  };
+  // water first: every bank ring filled, an island inside a ring left dry
+  const cross = new Map();
+  for (const { kind, p } of ways || []) if (kind === 4) for (let i = 0; i < p.length; i++) {
+    let [x0, z0] = p[i], [x1, z1] = p[(i + 1) % p.length]; if (z0 > z1) [x0, z0, x1, z1] = [x1, z1, x0, z0];
+    for (let j = Math.max(0, Math.ceil((z0 - Z) / RC - 0.5)); j < RN && Z + (j + 0.5) * RC < z1; j++) { const x = x0 + (Z + (j + 0.5) * RC - z0) / (z1 - z0) * (x1 - x0); cross.has(j) ? cross.get(j).push(x) : cross.set(j, [x]); }
+  }
+  for (const [j, xs] of cross) { xs.sort((a, b) => a - b); for (let q = 0; q + 1 < xs.length; q += 2) g.fill(4, j * RN + clamp(Math.floor((xs[q] - X) / RC), 0, RN), j * RN + clamp(Math.ceil((xs[q + 1] - X) / RC), 0, RN)); }
+  const old = (l, r, v) => { for (let q = 2; q < l.length; q += 2) lay(...toWorld(l[q - 2] / 1000, l[q - 1] / 1000), ...toWorld(l[q] / 1000, l[q + 1] / 1000), r, v); };
+  for (const [k, r, v] of [['minor', 0.010, 1], ['tertiary', 0.012, 1], ['secondary', 0.016, 1], ['primary', 0.018, 1], ['motorway', 0.024, 3]]) for (const l of map.roads?.[k] || []) old(l, r, v);
+  for (const b of map.bridges || []) old(b.p, b.c === 'motorway' ? 0.024 : 0.013, 3);
+  for (const { kind, p } of ways || []) if (kind < 4) for (let i = 1; i < p.length; i++) {
+    const r = Math.max(p[i][2], p[i - 1][2]); if (kind < 2) lay(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], r, 2); else lay(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], r * 1.1 + 0.009, 3);
+  }
+  return (x, z) => { const i = Math.floor((x - X) / RC), j = Math.floor((z - Z) / RC); return i < 0 || j < 0 || i >= RN || j >= RN ? 0 : g[j * RN + i]; };
+}
+
 function houseShape() {
   const v = [], q = 0.5, e = 0.60, tri = (...p) => p.forEach((r) => v.push(...r));
   const A = [-q, 0, -q], B = [q, 0, -q], C = [q, 0, q], D = [-q, 0, q], A1 = [-q, e, -q], B1 = [q, e, -q], C1 = [q, e, q], D1 = [-q, e, q], R0 = [-q, 1, 0], R1 = [q, 1, 0];
@@ -107,7 +269,7 @@ function crownShape() {        // a tree crown without the faces nobody sees
 export async function buildSacCity({ map, blocks, lots, cover, sampleElev, toWorld, latLonToWorld, isPhone, rng }) {
   const capitolMat = floodlit('#f3efe6', 0.95), goldMat = floodlit('#dba63a', 1.25), goldDarkMat = floodlit('#b88a2a', 1.0), steelMat = floodlit('#a3a9ad', 0.25);
   const group = new T.Group(), beacons = [], stats = {};
-  const core = latLonToWorld(...CORE), ground = (x, z) => Math.max(0.08, sampleElev(x, z)) + 0.03;
+  const core = latLonToWorld(...CORE), ground = sheetFloor(lots?.m, sampleElev);
   const at = (x, z) => {          // what the land around a point is used for
     if (!cover) return 0;
     const lon = x / cover.kx + cover.lon0, lat = cover.lat0 - z / cover.kz;
@@ -116,6 +278,15 @@ export async function buildSacCity({ map, blocks, lots, cover, sampleElev, toWor
   };
   const [capX, capZ] = toWorld(-0.312, 0.183), [ax, az] = toWorld(-1.556, 0.602), [bx, bz] = toWorld(-1.619, 0.624), brX = (ax + bx) / 2, brZ = (az + bz) / 2;
   const clear = (x, z) => Math.hypot(x - capX, z - capZ) > 0.13 && Math.hypot(x - brX, z - brZ) > 0.12;
+
+  // ---- 0. Roads, decks and river banks; `off` says what must stay clear
+  const ways = await loadWays(core), off = buildKeepOff(map, ways, toWorld, core); stats.sacKeptOff = 0;
+  await breathe();
+  if (ways) {
+    const G = map.meta.grid, [gx0, gz1] = toWorld(G.x0, G.y0), [gx1, gz0] = toWorld(G.x0 + (G.nx - 1) * G.cell, G.y0 + (G.ny - 1) * G.cell);
+    group.add(...buildWays(ways, ground, core, (x, z) => Math.min(x - gx0, gx1 - x, z - gz0, gz1 - z) < 0.05));
+    await breathe();
+  }
 
   // ---- 1. Large and tall buildings, on their real outlines
   const P = [], N = [], C = [], I = [], casts = [], col = new T.Color();
@@ -187,6 +358,7 @@ export async function buildSacCity({ map, blocks, lots, cover, sampleElev, toWor
   for (let i = 0; i < n; i++) {
     const [x, z] = toWorld(dv.getInt16(i * 2, true) / 1000, dv.getInt16(n * 2 + i * 2, true) / 1000), r = Math.hypot(x - core[0], z - core[1]);
     if (r > 10.5 || !clear(x, z)) continue;
+    if (off(x, z) > 2) { stats.sacKeptOff++; continue; }
     const w = dv.getUint8(n * 4 + i) / 2000, d = dv.getUint8(n * 5 + i) / 2000, rot = dv.getUint8(n * 6 + i) / 256 * Math.PI, hM = dv.getUint16(n * 7 + i * 2, true) / 10;
     (hM < 9 || (hM < 11 && w * d < 0.00045) ? homes : boxes).push([x, z, w, d, rot, hM, r]);
   }
@@ -194,7 +366,7 @@ export async function buildSacCity({ map, blocks, lots, cover, sampleElev, toWor
     const { b, m } = lots, k = Math.floor(b.byteLength / 5), lv = new DataView(b);
     for (let i = 0; i < k; i++) {
       const x = m.x0 + lv.getUint16(i * 2, true) / 1000, z = m.z0 + lv.getUint16(k * 2 + i * 2, true) / 1000;
-      if (clear(x, z)) homes.push([x, z, 0.015 + rng() * 0.005, 0.011 + rng() * 0.003, lv.getUint8(k * 4 + i) / 255 * Math.PI, 6, Math.hypot(x - core[0], z - core[1])]);
+      if (clear(x, z) && off(x, z) < 2) homes.push([x, z, 0.015 + rng() * 0.005, 0.011 + rng() * 0.003, lv.getUint8(k * 4 + i) / 255 * Math.PI, 6, Math.hypot(x - core[0], z - core[1])]);
     }
   }
   // nearest to the middle of the opening view first
@@ -230,19 +402,14 @@ export async function buildSacCity({ map, blocks, lots, cover, sampleElev, toWor
   await breathe();
 
   // ---- 3. Trees: one or two to each patch of real tree cover, plus the mapped park and street trees
-  const trees = [], tp = map.trees || [], RN = 1900, RC = 0.011, street = new Uint8Array(RN * RN);
-  const cell = (x, z) => { const i = Math.floor((x - core[0]) / RC + RN / 2), j = Math.floor((z - core[1]) / RC + RN / 2); return i < 4 || j < 4 || i > RN - 5 || j > RN - 5 ? 0 : j * RN + i; };
-  for (const k of ['primary', 'secondary', 'tertiary', 'minor', 'motorway']) for (const l of map.roads?.[k] || []) for (let q = 2; q < l.length; q += 2) {
-    const [x0, z0] = toWorld(l[q - 2] / 1000, l[q - 1] / 1000), [x1, z1] = toWorld(l[q] / 1000, l[q + 1] / 1000), m = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / (RC * 0.8)) || 1;
-    for (let i = 0; i <= m; i++) { const c = cell(x0 + (x1 - x0) * i / m, z0 + (z1 - z0) * i / m); if (c) { street[c] = street[c + 1] = street[c + RN] = 1; if (k !== 'minor') street[c - 1] = street[c - RN] = 1; if (k === 'motorway') for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) street[c + a + b * RN] = 2; } }
-  }
-  for (let i = 0; i < tp.length; i += 2) { const [x, z] = toWorld(tp[i] / 1000, tp[i + 1] / 1000); if (clear(x, z) && street[cell(x, z)] < 2) trees.push([x, z, 0.0085 + rng() * 0.004, Math.hypot(x - core[0], z - core[1])]); }
+  const trees = [], tp = map.trees || [];
+  for (let i = 0; i < tp.length; i += 2) { const [x, z] = toWorld(tp[i] / 1000, tp[i + 1] / 1000); if (clear(x, z) && off(x, z) < 2) trees.push([x, z, 0.0085 + rng() * 0.004, Math.hypot(x - core[0], z - core[1])]); }
   if (cover) {
     const lonStep = (cover.e - cover.west) / cover.w, latStep = (cover.n - cover.s) / cover.h;
     for (let j = 0; j < cover.h; j++) for (let i = 0; i < cover.w; i++) {
       const v = cover.d[j * cover.w + i]; if (!(v & 1)) continue;
       for (let q = v & 16 ? 2 : 1; q > 0; q--) {
-        const [x, z] = latLonToWorld(cover.n - (j + rng()) * latStep, cover.west + (i + rng()) * lonStep); if (clear(x, z) && !street[cell(x, z)]) trees.push([x, z, 0.009 + rng() * 0.0065, Math.hypot(x - core[0], z - core[1])]);
+        const [x, z] = latLonToWorld(cover.n - (j + rng()) * latStep, cover.west + (i + rng()) * lonStep); if (clear(x, z) && !off(x, z)) trees.push([x, z, 0.009 + rng() * 0.0065, Math.hypot(x - core[0], z - core[1])]);
       }
     }
   }
@@ -269,7 +436,7 @@ export async function buildSacCity({ map, blocks, lots, cover, sampleElev, toWor
     group.add(g);
   }
   {
-    const g = new T.Group(), y = ground(brX, brZ), gap = 0.150, deck = 0.040, w = 0.062, th = 0.200; g.position.set(brX, y, brZ); g.rotation.y = Math.atan2(-(az - bz), ax - bx);
+    const bl = Math.hypot(ax - bx, az - bz) / 0.19, g = new T.Group(), y = Math.max(ground(brX + (ax - bx) / bl, brZ + (az - bz) / bl), ground(brX - (ax - bx) / bl, brZ - (az - bz) / bl)), gap = 0.150, deck = 0.040, w = 0.062, th = 0.200; g.position.set(brX, y, brZ); g.rotation.y = Math.atan2(-(az - bz), ax - bx);
     const box = (sx, sy, sz, x, yy, z, mat) => { const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), mat); m.position.set(x, yy, z); g.add(m); };
     box(0.36, 0.010, w, 0, deck, 0, steelMat);
     for (const s of [-1, 1]) {
@@ -281,7 +448,7 @@ export async function buildSacCity({ map, blocks, lots, cover, sampleElev, toWor
     }
     group.add(g);
     // I Street Bridge, the grey swing span just upstream
-    const [wx, wz] = latLonToWorld(38.58695, -121.5088), [ex, ez] = latLonToWorld(38.58630, -121.5055), k = new T.Group(), L = Math.hypot(ex - wx, ez - wz), yy = ground((wx + ex) / 2, (wz + ez) / 2);
+    const [wx, wz] = latLonToWorld(38.58695, -121.5088), [ex, ez] = latLonToWorld(38.58630, -121.5055), k = new T.Group(), L = Math.hypot(ex - wx, ez - wz), yy = Math.max(ground(wx, wz), ground(ex, ez));
     k.position.set((wx + ex) / 2, yy, (wz + ez) / 2); k.rotation.y = Math.atan2(-(ez - wz), ex - wx);
     for (const [len, hh, yk] of [[L, 0.008, 0.026], [L, 0.008, 0.046], [L * 0.5, 0.006, 0.062]]) { const m = new T.Mesh(new T.BoxGeometry(len, hh, 0.024), steelMat); m.position.y = yk; k.add(m); }
     for (let i = -8; i <= 8; i++) { const m = new T.Mesh(new T.BoxGeometry(0.003, Math.abs(i) < 5 ? 0.036 : 0.02, 0.024), steelMat); m.position.set(i * L / 17, Math.abs(i) < 5 ? 0.044 : 0.036, 0); k.add(m); }
