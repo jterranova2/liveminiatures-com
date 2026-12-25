@@ -5,6 +5,14 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California round 25 (Dec 25, live as `pass25-dec25`): Los Angeles close-up
+
+- **What:** zooming into central Los Angeles (downtown to Hollywood, Griffith Park, Koreatown, USC; about 13 by 16 km) fades in real buildings from zoom 18 to 25, with freeways, streets, parks, trees, lit windows and nine named landmarks. Names wait for their models. Zoom goes to 360 there, as in Sacramento.
+- **Files:** `cali/la-city.js`, `cali/la-landmarks.js`, `cali/ground-socal/la-close.bin.gz`, `la-homes.bin.gz`, `la-homes-more.bin.gz` (desktop only); tools `close_extract.py`, `close_bake.py`. About 692 KB on desktop and 351 KB on phone, only when someone zooms in.
+- **Honest limits:** footprints are mapped; about 110,000 of 215,000 buildings are drawn on desktop, far fewer on phone. Heights are exaggerated (1.8 to 2.3 times), the Hollywood Sign 4 times. Trees, colours and lit windows are illustrative.
+- **Checked:** full visual check 12/12; 12 wide views match round 24; 84 close pictures by day and night at both widths, no page errors; longest pause on arrival 221 ms on this PC; Reset. **Not checked:** a real phone.
+- **Weak:** the ground around the close-up is about 60 m per pixel, so its edge is obvious; phone housing is sparse; downtown towers are dim at night. In progress on local branches `cali/round-26-larim` and `cali/round-26-bayblocks` (Bay Area city blocks).
+
 ## California round 24 (Dec 25, live as `pass24-dec24`)
 
 Answers the round 23 Newark review (6/8 at both widths). Not scored again yet.
