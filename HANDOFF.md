@@ -5,6 +5,13 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California, Bay Area by day (Dec 25, branch `cali/round-26-bayblocks`, not live, not scored)
+
+- **City blocks:** `cali/bay-blocks.js` stands the Bay's towns up by day with the shared code and cream tones of `socal-blocks.js` (Southern California's shapes, shader and zoom steps are unchanged). File: `cali/ground/bay-land-blocks.bin.gz`, 56 KB, 3,683 pieces, two draw calls. Outlines, uses, San Francisco's heights and all buildings of 20 m and more are mapped; how much stands on every other block is estimated from built-up land, home streets and use.
+- **With the older detail (`bay-detail.js`):** while the blocks stand, the small houses lie down and towers, landmarks and their shadows rise onto their block (`aSeat`). The blocks sink into the painted streets from zoom 21 to 40, and after dark they lie flat, so the night picture is the old one. The Port of Oakland keeps its own yards.
+- **Ground:** `bayTone` in `ground.js` turns the salmon town paint to cream by day in the nearer views only. The Delta's checkerboard is covered by its real 2023 fields (`cali/ground/delta-fields.webp`, 57 KB). Angel Island is lower and smoother.
+- **Rebuild:** `norcal-ground/bay_mass.py`, then `socal-ground/blocks.py ... bay`; `norcal-ground/delta_fields.py`. `bay-mass.npz` and `bay-osm.npz` are kept in `review/cali-ground-cache`.
+
 ## California round 24 (Dec 25, live as `pass24-dec24`)
 
 Answers the round 23 Newark review (6/8 at both widths). Not scored again yet.

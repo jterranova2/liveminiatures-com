@@ -26,7 +26,7 @@ export const bayTone = {
 uniform float uBayCream;
 vec3 bayCream(vec3 c, vec2 at) {
   float here = max(1.0 - smoothstep(${((-121.75 + 119.4) * 88.67).toFixed(1)}, ${((-121.55 + 119.4) * 88.67).toFixed(1)}, at.x), smoothstep(${((37.2 - 38.34) * 110.57).toFixed(1)}, ${((37.2 - 38.24) * 110.57).toFixed(1)}, at.y));
-  float clay = smoothstep(1.20, 1.50, c.r / max(c.g, 0.001)) * (1.0 - smoothstep(0.72, 0.92, c.r)) * smoothstep(0.02, 0.08, c.r);
+  float clay = smoothstep(1.17, 1.38, c.r / max(c.g, 0.001)) * (1.0 - smoothstep(0.72, 0.92, c.r)) * smoothstep(0.02, 0.08, c.r) * smoothstep(0.165, 0.215, c.b / max(c.r, 0.001));
   return mix(c, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(1.34, 1.04, 0.62), 0.88 * clay * here * uBayCream);
 }`,
 };
@@ -120,7 +120,7 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
 
   const uKOn = { value: 0 }, uKBox = { value: new T.Vector4(0, 0, 1, 1) };
   // the Delta's real fields (tools/cali/norcal-ground/delta_fields.py; the box is printed there), over the drawn checkerboard
-  const uField = { value: null }, uFieldOn = { value: 0 }, uFieldBox = { value: new T.Vector4(-232.2496, -126.1082, 1 / 97.532, 1 / 115.0614) };
+  const uField = { value: null }, uFieldOn = { value: 0 }, uFieldBox = { value: new T.Vector4(-232.2496, -134.9388, 1 / 97.532, 1 / 123.892) };
   const uUse = { value: null }, uUseBox = { value: new T.Vector4(0, 0, 1, 1) };
   function useMap(c) {
     const px = new Uint8Array(c.w * c.h * 4);

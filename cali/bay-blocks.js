@@ -34,7 +34,7 @@ export function seat(x, z, half = 0.07) {
 
 export function buildBayBlocks(list, sheet) {
   const b = buildBlocks(list, sheet.surface, { day: sheet.day, night: sheet.night, box: sheet.box, wide: sheet.day, wideNight: sheet.night, wideBox: sheet.box }, {
-    name: 'bay-blocks', key: 'bayblocks', corner: [-318, -152], edge: 0.8, lean: 0.8, paint: { head: bayTone.head, body: '\n  px = bayCream(px, vXz);', uniforms: bayTone.uniforms },
+    name: 'bay-blocks', key: 'bayblocks', corner: [-318, -152], edge: 0.8, lean: 0.8, pale: (top, kind) => (kind === 2 ? 0.86 : 0.92 + 0.40 * ease(0.14, 0.50, top)), paint: { head: bayTone.head, body: '\n  px = bayCream(px, vXz);', uniforms: bayTone.uniforms },
     rise: (zoom) => ease(5, 9, zoom) * (1 - ease(21, 40, zoom)) * (1 - ease(0.2, 0.8, windowNight.value)), melt: (zoom) => Math.max(0.12, ease(20, 32, zoom)),
   });
   return { meshes: [b.shade, b.mesh], show: b.show, update(zoom) { b.update(zoom, sheet.color(), sheet.glow()); bayRise.value = b.mesh.visible ? b.rise() : 0; } };

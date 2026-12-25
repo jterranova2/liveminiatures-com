@@ -114,7 +114,7 @@ const SJ_TALL = [
   [3908,1196,43,43,120,20],[3747,916,92,83,121,20],[5014,694,77,81,120,20],[5141,599,96,83,121,20]];
 const SJ_RISE = 0.0148;
 const ISLAND_RISE = 0.0112 * 0.56 * 0.74;      // gentler than the hills on shore: alone in the water, the full scale made a spike
-const ANGEL_RISE = 0.60;                       // and Angel Island, a broad 240 m hill two kilometres across, gentler still
+const ANGEL_RISE = 0.44;                       // and Angel Island, a broad 240 m hill two kilometres across, gentler still
 // Where a building stands among the raised blocks (bay-blocks.js), for the shaders: the height under it, and whether there are blocks around it.
 const seats = (list) => new T.InstancedBufferAttribute(new Float32Array(list.flatMap((b) => seat(b.wx, b.wz, Math.min(b.w, b.d) * 0.6))), 2);
 const LIFT = 'mvPosition.xyz += viewMatrix[1].xyz * aSeat.x * uRise;';
@@ -266,9 +266,9 @@ export function createBayDetailController({
     islandMat = mat;
     [[37.8625, -122.4315, 3.4], [37.8185, -122.3690, 3.4]].forEach(([lat, lon, km], b) => {
       const [cx, cz] = latLonToWorld(lat, lon), geo = new T.PlaneGeometry(km, km, G - 1, G - 1).rotateX(-Math.PI / 2).translate(cx, 0, cz), at = geo.attributes.position, uv = geo.attributes.uv;
-      // the 36 m grid is a little rough for its size: Angel Island's is evened out over some 100 m
+      // the 36 m grid is a little rough for its size: Angel Island's is evened out over some 200 m
       let own = Float32Array.from(h.subarray(b * G * G, (b + 1) * G * G));
-      for (let n = 0; n < (b ? 0 : 3); n++) own = own.map((v, k) => { const i = k % G, j = (k / G) | 0; return i && j && i < G - 1 && j < G - 1 ? (4 * v + 2 * (own[k - 1] + own[k + 1] + own[k - G] + own[k + G]) + own[k - G - 1] + own[k - G + 1] + own[k + G - 1] + own[k + G + 1]) / 16 : v; });
+      for (let n = 0; n < (b ? 0 : 12); n++) own = own.map((v, k) => { const i = k % G, j = (k / G) | 0; return i && j && i < G - 1 && j < G - 1 ? (4 * v + 2 * (own[k - 1] + own[k + 1] + own[k - G] + own[k + G]) + own[k - G - 1] + own[k - G + 1] + own[k + G - 1] + own[k + G + 1]) / 16 : v; });
       for (let i = 0; i < at.count; i++) {
         const x = at.getX(i), z = at.getZ(i);
         at.setY(i, Math.max(own[i] * (1 - own[i] / 800) * ISLAND_RISE * (b ? 1 : ANGEL_RISE), sampleElev(x, z) + 0.02, 0.05) + 0.03);
