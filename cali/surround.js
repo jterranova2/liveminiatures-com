@@ -67,14 +67,14 @@ export function createSurround({ scene, dusk, oceanMat, isPhone, instant, onDirt
   const uMap = { value: null }, uBox = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
   const around = { value: 0 };                                // how much of this layer is drawn, 0 to 1
   const close = { value: 0 };                                 // 1 where only this layer is on: Baja is near there, so it is lighter
-  const baja = { value: null }, bajaOn = { value: 0 };         // a finer picture of the corner of Baja below San Diego, for the SoCal view only
-  let loaded = false, last = 0, bajaAsked = false;
+  const baja = { value: null }, bajaOn = { value: 0 }, bajaN = { value: null }, bajaNOn = { value: 0 };   // finer pictures of the corner of Baja below San Diego, by day and after dark, for the SoCal view only
+  let loaded = false, last = 0, bajaAsked = false, bajaNAsked = false;
 
   const mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uMap, uBox, uOn: around, uDusk: dusk, uClose: close, uBaja: baja, uBajaOn: bajaOn },
+    uniforms: { uMap, uBox, uOn: around, uDusk: dusk, uClose: close, uBaja: baja, uBajaOn: bajaOn, uBajaN: bajaN, uBajaNOn: bajaNOn },
     vertexShader: 'varying vec2 vXz; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXz = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform sampler2D uBaja; uniform float uOn, uDusk, uClose, uBajaOn; varying vec2 vXz;
+    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform sampler2D uBaja, uBajaN; uniform float uOn, uDusk, uClose, uBajaOn, uBajaNOn; varying vec2 vXz;
 void main() {
   vec2 uv = (vXz - uBox.xy) * uBox.zw;
   // from up close the raised border shows a sliver of what lies under it: carry Baja's ground on beneath, not the sea
@@ -86,16 +86,18 @@ void main() {
   // the picture's packing leaves colour blotches on dark land; up close the land keeps one earth colour and only its light and shade
   px.rgb = mix(px.rgb, dot(px.rgb, vec3(0.30, 0.58, 0.12)) * vec3(1.14, 1.0, 0.68), 0.6 * uClose * (1.0 - sea));
   vec3 day = px.rgb * mix(mix(vec3(0.50), vec3(1.10), uClose), vec3(0.94), sea);
-  vec2 bj = (uv / uBox.zw + uBox.xy - vec2(170.0, 490.0)) / vec2(230.0, 160.0), be = smoothstep(vec2(0.0), vec2(0.09), min(bj, 1.0 - bj));
-  vec4 fine = texture2D(uBaja, clamp(bj, 0.0, 1.0));
+  vec2 bj = (vXz - vec2(170.0, 490.0)) / vec2(230.0, 160.0), be = smoothstep(vec2(0.0), vec2(0.09), min(bj, 1.0 - bj));
+  bj = (sqrt(1.0 + 8.0 * clamp(bj, 0.0, 1.0)) - 1.0) * 0.5;      // the picture is finest along the border and the coast
+  vec4 fine = texture2D(uBaja, bj);
   float near = uBajaOn * uClose * be.x * be.y;
   if (near > 0.0) {
-    sea = mix(sea, under ? 0.0 : 1.0 - fine.a, near); px.rgb = mix(px.rgb, fine.rgb, near);
-    day = mix(day, fine.rgb * mix(0.88, 0.94, sea), near);
+    sea = mix(sea, 1.0 - fine.a, near); px.rgb = mix(px.rgb, fine.rgb, near);
+    day = mix(day, fine.rgb * mix(1.0, 0.94, sea), near);        // its land is already lit like California's
   }
   // after dark: moonlit slate land (up close its own dark earth, like California beside it), deep blue water, the relief still there
   float lum = dot(px.rgb, vec3(0.30, 0.58, 0.12));
   vec3 night = mix(mix(lum * vec3(0.115, 0.135, 0.20), px.rgb * vec3(0.063, 0.070, 0.082), uClose), px.rgb * vec3(0.25, 0.24, 0.33), sea);
+  night = mix(night, texture2D(uBajaN, bj).rgb, near * uBajaNOn * (1.0 - sea));                // its own moonlit ground and town lights
   vec3 c = mix(day, night, uDusk);
   // the light falls off evenly with distance from the state, land sooner than water, and is gone before the picture ends
   float far = length((vXz - vec2(-20.0, -10.0)) / vec2(1.12, 1.0));
@@ -126,6 +128,9 @@ void main() {
     t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; uMap.value = t; loaded = true; last = performance.now(); onDirty();
   }).catch(() => {});
 
+  const fetchBaja = (name, map, on) => new T.TextureLoader().loadAsync(`./${name}.webp?v=pass21-dec22`)
+    .then((t) => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; map.value = t; on.value = 1; onDirty(); }).catch(() => {});
+
   // called each drawn frame; asks for another while the look is still easing in or out
   function update(zoom, preset) {
     const want = !loaded ? 0 : VIEWS.has(preset) ? 1 - ease((zoom - 2.6) / 1.4) : 1 - ease((zoom - 1.5) / 0.5);
@@ -139,8 +144,9 @@ void main() {
     close.value = Math.max(0, around.value - wideLook.value);
     if (CLOSE.has(preset) && !bajaAsked) {
       bajaAsked = true;
-      new T.TextureLoader().loadAsync('./baja-dec22.webp?v=pass21-dec22').then((t) => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; baja.value = t; bajaOn.value = 1; onDirty(); }).catch(() => {});
+      fetchBaja('baja-dec24', baja, bajaOn);
     }
+    if (bajaAsked && !bajaNAsked && dusk.value > 0.02) { bajaNAsked = true; fetchBaja('baja-night-dec24', bajaN, bajaNOn); }
     mesh.visible = around.value > 0.002;
   }
   return { update };
