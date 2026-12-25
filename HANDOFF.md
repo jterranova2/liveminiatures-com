@@ -1,3 +1,9 @@
+## Dec 25: New York Harbor round 7 (Claude)
+
+- **What:** the phone opens on the terminals, cranes and docked ships; ground now reaches north and west to the edge of both opening views, so no black shows; the whole airport is there, without planes; Bergen Point is a building site; the map is called New York Harbor in titles, share text, `/room/` and the Newark and San Jose footers.
+- **Engine** `port/assets/index-B1cobuEn.js`, built from `Projects\harbor-port-reach7` (branch `swarm/port-round7`, `05f2c9e`). Handoff for the map: `Projects\harbor-port-combined\HANDOFF.md`.
+- **Undo:** revert the commits titled "New York Harbor round 7". The previous engine `index-Bzw4S5cC.js` is still here.
+
 ## New York Harbor, Dec 24, 2026: detailed ships, crane groups, lit quays, real tanks
 
 - **Engine** `port/assets/index-Bzw4S5cC.js`, built from `Projects\harbor-port-traffic6` (branch `swarm/port-round6`). Handoff for the map itself: `Projects\harbor-port-combined\HANDOFF.md`. Undo: revert this commit; the previous engine `index-DUkInbgd.js` and its homepage files are still here.
