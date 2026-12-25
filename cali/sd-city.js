@@ -11,6 +11,7 @@ import { sunShift } from './ground.js?v=pass29-dec25';
 import { cityLook, flatShadows, put } from './sac-city.js?v=pass29-dec25';
 import { due, lines, pack, rest } from './la-city.js?v=pass29-dec25';
 import { moonlit } from './surround.js?v=pass29-dec25';
+import { buildHills, buildNear } from './sd-near.js?v=pass29-dec25';
 import { sdBox, sdShow, sdTall } from './socal-blocks.js?v=pass29-dec25';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -42,20 +43,23 @@ async function facts(d, polys, isPhone) {
 }
 
 // The ground: the sheet's own surface (its very triangles) over the city, wearing the drawn picture. Open sea and the far rim stay the sheet's.
-function ground(d, s, u, dusk, moon) {
+function surface(d, s) {
   const { grid, under } = s, i0 = Math.floor((d.x0 - grid.x0) / grid.sx), i1 = Math.ceil((d.x1 - grid.x0) / grid.sx), j0 = Math.floor((d.z0 - grid.z0) / grid.sz), j1 = Math.min(grid.nz, Math.ceil((d.z1 - grid.z0) / grid.sz)), w = i1 - i0 + 1, h = j1 - j0 + 1;
   const pos = [], uv = [], nor = [], idx = [];
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = grid.x0 + (i0 + i) * grid.sx, z = grid.z0 + (j0 + j) * grid.sz; pos.push(x, under(x + 1e-5, z + 1e-5), z); uv.push((i0 + i) / grid.nx, (j0 + j) / grid.nz); nor.push(0, 1, 0);
     if (i < w - 1 && j < h - 1) { const a = j * w + i, c = a + w; idx.push(a, c, a + 1, a + 1, c, c + 1); }
   }
-  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); return geo;
+}
+function ground(d, s, u, dusk, moon) {
+  const geo = surface(d, s);
   const mat = new T.MeshStandardMaterial({ map: s.wide, roughness: 0.93, metalness: 0, transparent: true, normalMap: s.bump, normalMapType: T.ObjectSpaceNormalMap, emissive: new T.Color('#ffffff'), emissiveIntensity: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, depthWrite: false });
   mat.onBeforeCompile = (q) => {
     Object.assign(q.uniforms, u);
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vXz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvXz = position.xz;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vXz; uniform float uShow, uDusk, uFarLook, uFine; uniform vec4 uSdBox, uLine, uOldBox; uniform sampler2D uFacts, uCover, uOld, uOldN; uniform vec2 uCore; float town, water, park; vec3 land;
+varying vec2 vXz; uniform float uShow, uDusk, uFarLook, uFine, uCity; uniform vec4 uSdBox, uLine, uOldBox; uniform sampler2D uFacts, uCover, uOld, uOldN; uniform vec2 uCore; float town, water, park; vec3 land;
 ${NOISE}
 ${EDGE}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.55 * town));')
@@ -75,13 +79,17 @@ ${EDGE}`)
   // downtown stands on darker paving, so its pale towers read from farther out
   { vec2 q = vXz - uCore; tone = mix(tone, vec3(0.300, 0.280, 0.250) * (1.0 + 0.3 * plot), 0.72 * exp(-dot(q, q) / 1.3)); }
   tone = mix(tone, mix(vec3(0.262, 0.292, 0.158), vec3(0.330, 0.322, 0.170), uFarLook), smoothstep(0.08, 0.60, land.b) * 0.80);
-  tone = mix(tone, vec3(0.402, 0.398, 0.386), clamp(f.b * 1.7, 0.0, 0.8));
+  // close in, yards and gardens between the homes; works and shops stand on cool gray paving at every distance
+  { vec2 q = vXz - uCore; tone = mix(tone, mix(vec3(0.350, 0.318, 0.215), vec3(0.232, 0.262, 0.122), smoothstep(0.04, 0.50, land.b) * 0.7 + 0.5 * yard + 0.15) * (1.0 + 0.2 * plot), 0.80 * uCity * (1.0 - 0.85 * exp(-dot(q, q) / 1.6))); }
+  tone = mix(tone, vec3(0.385, 0.392, 0.396) * (1.0 + 0.22 * plot), clamp(f.b * 2.5, 0.0, 0.86));
   // canyons and open hills keep the satellite's green and tan, without the soft wide roads of the old picture, broken up by dry brush
   float brush = smoothstep(0.34, 0.66, 0.6 * bn(vXz * 4.3) + 0.4 * bn(vXz.yx * 13.0 + 7.0)); vec3 hill = min(own, low * 1.10 + 0.01); if (hill.b > hill.r) hill = vec3(0.30, 0.29, 0.17);
   hill = mix(hill, dot(hill, vec3(0.30, 0.59, 0.11)) * mix(vec3(0.92, 0.98, 0.56), vec3(1.42, 1.20, 0.80), brush), 0.62);
   vec3 c = mix(hill, tone, town);
   c = mix(c, mix(vec3(0.190, 0.262, 0.086), vec3(0.262, 0.330, 0.112), clamp(0.5 + yard + 0.7 * plot, 0.0, 1.0)) * (f.g > 0.8 ? vec3(1.05, 1.18, 1.0) : vec3(1.0)), park * 0.86);
   c = mix(c, vec3(0.45, 0.43, 0.39), smoothstep(0.75, 1.0, f.b));
+  // airfields: mown dry grass, so the runways stand on clean ground instead of the old picture's soft ones
+  c = mix(c, vec3(0.392, 0.372, 0.236) * (1.0 + 0.16 * plot + 0.10 * yard), 0.94 * (1.0 - smoothstep(0.035, 0.075, length(f.gb - vec2(0.2196, 0.2824)))));
   // the bay: the sheet's own water where it has some; a crisp edge of the same blue where its soft shore spilled over
   float sea = smoothstep(0.08, 0.24, own.b - own.r); vec3 blue = mix(vec3(0.058, 0.210, 0.295), own, sea);
   c = mix(c, blue, water);
@@ -95,7 +103,7 @@ ${EDGE}`)
   totalEmissiveRadiance = lamps * uDusk; }`);
     for (const k of ['LOD']) q.fragmentShader = q.fragmentShader.replaceAll(k, s.isPhone ? '3.2' : '4.2');
   };
-  mat.customProgramCacheKey = () => 'sdground2'; moonlit(mat, dusk, moon);
+  mat.customProgramCacheKey = () => 'sdground3'; moonlit(mat, dusk, moon);
   const m = new T.Mesh(geo, mat); m.name = 'sd-ground'; m.renderOrder = 2.45; return m;
 }
 
@@ -154,7 +162,7 @@ vec3 transformed = vec3(aA.xz + dir * along + vec2(-dir.y, dir.x) * across, 0.0)
 transformed.y = mix(aA.y, aB.y, clamp(along / max(len, 1e-6), 0.0, 1.0)) + 0.004;
 vS = vec4(along, across, len, hw); vK = vec4(kd, aI.x, aI.z + along, aI.w); vXz = transformed.xz; vDir = dir;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vS, vK; varying vec2 vXz, vDir; uniform float uShow, uDusk, uFarLook, uGold, uFine; uniform vec4 uSdBox, uLine; uniform vec2 uSun, uCore; uniform sampler2D uCover;
+varying vec4 vS, vK; varying vec2 vXz, vDir; uniform float uShow, uDusk, uFarLook, uGold, uFine, uCity, uReach; uniform vec4 uSdBox, uLine; uniform vec2 uSun, uCore; uniform sampler2D uCover;
 ${EDGE}
 ${HASH}
 float mark(float d, float w) { float px = max(fwidth(d), 1e-6); return clamp((w * 0.5 + px * 0.5 - abs(d)) / px, 0.0, 1.0) * min(1.0, w / px); }
@@ -172,15 +180,15 @@ ${roof ? `
   float a = small * smoothstep(0.05, 0.3, land.r) * (1.0 - smoothstep(0.030, 0.036, v)) * 0.30 * (1.0 + land.b); o = mix(o, vec3(0.085, 0.075, 0.060), shade / max(a + shade * (1.0 - a), 1e-3)); a += shade * (1.0 - a); o = mix(o, c, roof); a = max(a, roof);
   // too small to tell apart, roofs, yards and shade come to one quiet tone, so a block still reads as a block
   float far = smoothstep(0.006, 0.013, w), full = smoothstep(0.04, 0.34, land.r) * (1.0 - smoothstep(0.028, small > 0.5 ? 0.036 : 0.046, v)) * 0.50;
-  diffuseColor.rgb = mix(o, mix(mix(vec3(0.300, 0.282, 0.205), vec3(0.200, 0.222, 0.120), land.b), vec3(0.40, 0.385, 0.345), 1.0 - small), far) * mix(1.0, 0.40, uDusk); diffuseColor.a = mix(a, full * (1.0 - 0.7 * uDusk), far) * seen * uFine; }`
+  diffuseColor.rgb = mix(o, mix(mix(vec3(0.300, 0.282, 0.205), vec3(0.200, 0.222, 0.120), land.b), vec3(0.40, 0.385, 0.345), 1.0 - small), far) * mix(1.0, 0.40, uDusk); diffuseColor.a = mix(a, full * (1.0 - 0.7 * uDusk), far) * seen * uFine * (1.0 - uCity * (1.0 - smoothstep(uReach - 0.5, uReach, distance(vXz, uCore)))); }`
     : `
 { float d = length(vec2(max(0.0, max(-vS.x, vS.x - vS.z)), x)), w = max(length(vec2(dFdx(d), dFdy(d))), 1e-6), aa = clamp((hw - d) / w + 0.5, 0.0, 1.0);
-  vec3 c = kind == 3.0 ? vec3(0.255, 0.250, 0.238) : kind == 2.0 ? vec3(0.300, 0.293, 0.275) : kind == 1.0 ? vec3(0.430, 0.415, 0.375) : kind == 5.0 ? vec3(0.350, 0.330, 0.290) : kind == 0.0 ? vec3(0.500, 0.478, 0.425) : kind == 8.0 ? vec3(0.27, 0.24, 0.20) : kind == 10.0 ? vec3(0.62, 0.59, 0.52) : vec3(0.215, 0.215, 0.220);
+  vec3 c = kind == 3.0 ? vec3(0.255, 0.250, 0.238) : kind == 2.0 ? vec3(0.300, 0.293, 0.275) : kind == 1.0 ? vec3(0.430, 0.415, 0.375) : kind == 5.0 ? vec3(0.350, 0.330, 0.290) : kind == 0.0 ? vec3(0.500, 0.478, 0.425) : kind == 8.0 ? vec3(0.27, 0.24, 0.20) : kind == 10.0 ? vec3(0.62, 0.59, 0.52) : vec3(0.150, 0.152, 0.160);
   // from farther out cream streets and gray freeways; the wide picture's gold (uGold) is gone by zoom 30
   vec3 wide = kind == 3.0 ? mix(vec3(0.300, 0.292, 0.272), vec3(0.66, 0.45, 0.19), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.64, 0.48, 0.26), uGold) : kind == 5.0 ? vec3(0.64, 0.565, 0.44) : vec3(0.70, 0.625, 0.49);
   if (kind < 5.5) c = mix(c, wide, uFarLook);
   if (kind == 3.0) { float inner = hw - 0.0022, near = 1.0 - uFarLook, lane = mark(mod(x + inner, 0.0041) - 0.00205, 0.0007) * step(abs(x), inner - 0.002); c = mix(c, vec3(0.86, 0.84, 0.76), max(mark(abs(x) - inner, 0.0009), lane * 0.55) * near); }
-  else if (kind == 9.0) c = mix(c, vec3(0.80), max(mark(x, 0.0016) * step(0.45, fract(vK.z / 0.06)), mark(abs(x) - hw + 0.003, 0.0014)) * 0.8);
+  else if (kind == 9.0) c = mix(c, vec3(0.80), max(max(mark(x, 0.0024) * step(0.45, fract(vK.z / 0.075)), mark(abs(x) - hw + 0.0035, 0.0022)), step(0.02, min(vS.x, vS.z - vS.x)) * step(min(vS.x, vS.z - vS.x), 0.075) * step(0.5, fract(x / 0.0075)) * step(abs(x), hw - 0.006) * step(0.4, vS.z)) * 0.85);
   diffuseColor.rgb = c * mix(1.0, kind > 5.5 ? 0.30 : 0.16, uDusk);
   // a street thinner than its line on the screen is drawn fainter instead
   float thin = kind == 5.0 ? mix(0.42, 1.0, smoothstep(0.12, 1.0, vK.y / hw)) : kind == 8.0 ? 0.5 : kind == 3.0 || kind == 9.0 ? 1.0 : mix(0.62, 1.0, smoothstep(0.2, 1.0, vK.y / hw));
@@ -192,7 +200,7 @@ if (kind < 5.5 && uDusk > 0.0) {      // close in single lamps; from farther out
   float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), glow = kind == 3.0 ? 0.25 : kind == 1.0 ? 0.150 : kind == 2.0 ? 0.10 : kind == 5.0 ? 0.075 : 0.110;
   totalEmissiveRadiance += uDusk * mix(vec3(1.0, 0.64, 0.32) * (lit + 0.085) * 0.62, vec3(1.0, 0.60, 0.27) * glow, uFarLook) * (1.0 + 0.8 * exp(-dot(q, q) / 1.5)); }`);
   };
-  mat.customProgramCacheKey = () => `sdstreets1${roof}`; return mat;
+  mat.customProgramCacheKey = () => `sdstreets2${roof}`; return mat;
 }
 
 const FLAT = ['#e6dfd0', '#d8c7aa', '#cfcac0', '#c9a890', '#f0ece2', '#b9b4aa', '#dcc4a8'], SHED = ['#dad9d4', '#c4c8c9', '#eae7df', '#aeb5b8', '#c9c2b4'];
@@ -209,7 +217,7 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
     cells[k * 4] = d.cov[k] * 10.2; cells[k * 4 + 1] = d.work[k] * 85; cells[k * 4 + 2] = 17 * ((d.leaf[q] * (1 - s) + d.leaf[q + 1] * s) * (1 - t) + (d.leaf[q + d.lw] * (1 - s) + d.leaf[q + d.lw + 1] * s) * t); cells[k * 4 + 3] = 255;
   } }
   const cover = new T.DataTexture(cells, d.gw, d.gh); cover.magFilter = cover.minFilter = T.LinearFilter; cover.needsUpdate = true;
-  const rise = { value: 0 }, u = { uShow: sdShow, uSdBox: sdBox, uLine: { value: sheet.line }, uDusk: dusk, uPx: { value: 0.03 }, uFarLook: { value: 1 }, uGold: { value: 1 }, uFine: { value: 0 }, uSun: (sunShift.value ||= new T.Vector2(), sunShift),
+  const rise = { value: 0 }, u = { uShow: sdShow, uSdBox: sdBox, uLine: { value: sheet.line }, uDusk: dusk, uPx: { value: 0.03 }, uFarLook: { value: 1 }, uGold: { value: 1 }, uFine: { value: 0 }, uCity: { value: 0 }, uReach: { value: isPhone ? 4.8 : 8 }, uSun: (sunShift.value ||= new T.Vector2(), sunShift),
     uCover: { value: cover }, uFacts: { value: tex }, uOld: { value: sheet.day }, uOldN: sheet.night, uOldBox: { value: sheet.box }, uCore: { value: new T.Vector2(...core) } };
   group.add(ground(d, { ...sheet, isPhone }, u, dusk, moon)); await breathe();
 
@@ -243,14 +251,14 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
   if (crossing.length) {
     const p = crossing.sort((a, b) => b.length - a.length)[0], cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
     const L = cum.at(-1), at = (s) => { let i = 1; while (i < p.length - 1 && cum[i] < s) i++; const t = clamp((s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]), 0, 1); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t]; };
-    const n = 60, parts = [], pos = [], idx = [], W = 0.018, high = (s) => 0.022 + 0.115 * ease(0, 0.5, s / L) * ease(0, 0.40, 1 - s / L), wall = 0.008;
+    const n = 60, parts = [], pos = [], idx = [], W = 0.030, high = (s) => 0.024 + 0.150 * ease(0, 0.5, s / L) * ease(0, 0.40, 1 - s / L), wall = 0.016;
     for (let i = 0; i <= n; i++) { const s = L * i / n, [x, z] = at(s), [a, b] = at(Math.max(0, s - 0.02)), [c, e] = at(Math.min(L, s + 0.02)), l = Math.hypot(c - a, e - b), nx = -(e - b) / l * W, nz = (c - a) / l * W, y = high(s) + (i === 0 || i === n ? floor(x, z) - 0.018 : 0);
       pos.push(x + nx, y, z + nz, x - nx, y, z - nz, x + nx, y - wall, z + nz, x - nx, y - wall, z - nz); if (i % 3 === 1) parts.push([x, z, y, Math.atan2(nx, nz)]);
       if (i) { const q = (i - 1) * 4, r = i * 4; idx.push(q, r, q + 1, q + 1, r, r + 1, q + 2, q, r + 2, r + 2, q, r, q + 1, q + 3, r + 1, r + 1, q + 3, r + 3); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const mat = new T.MeshStandardMaterial({ color: '#8fb0c4', roughness: 0.8, side: T.DoubleSide, transparent: true, emissive: '#ffb066', emissiveIntensity: 0 }), deck = new T.Mesh(g, mat); deck.renderOrder = 2.95; deck.name = 'sd-bridge';
-    const legs = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new T.MeshStandardMaterial({ color: '#a9b4b6', roughness: 0.9, transparent: true }), parts.length); legs.renderOrder = 2.94; legs.name = 'sd-bridge';
-    parts.forEach(([x, z, y, r], i) => put(legs.instanceMatrix.array, i, x, -0.01, z, 0.008, y, 0.026, r)); group.add(legs, deck); deck.onBeforeRender = () => { mat.opacity = legs.material.opacity = clamp(sdShow.value * 2 - 1, 0, 1); mat.emissiveIntensity = 0.32 * dusk.value; };
+    const mat = new T.MeshStandardMaterial({ color: '#c4dcea', roughness: 0.8, side: T.DoubleSide, transparent: true, emissive: '#ffb066', emissiveIntensity: 0 }), deck = new T.Mesh(g, mat); deck.renderOrder = 2.95; deck.name = 'sd-bridge';
+    const legs = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new T.MeshStandardMaterial({ color: '#d3dadb', roughness: 0.9, transparent: true }), parts.length); legs.renderOrder = 2.94; legs.name = 'sd-bridge';
+    parts.forEach(([x, z, y, r], i) => put(legs.instanceMatrix.array, i, x, -0.01, z, 0.013, y - 0.008, 0.050, r)); group.add(legs, deck); deck.onBeforeRender = () => { mat.opacity = legs.material.opacity = clamp(sdShow.value * 2 - 1, 0, 1); mat.emissiveIntensity = 0.13 * dusk.value; };
   }
 
   // ---- the larger buildings, each in its mapped place, size and turn
@@ -283,11 +291,18 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
 
   await warm(group, below ? [tex, cover, below] : [tex, cover]);
   const all = [...group.children]; let shown = 0; for (const m of all) m.visible = false;
+  // ---- fetched on zooming in: sharper hills first, then the homes, trees and airfields round downtown
+  let hills = null, close = null, askedHills = false, askedClose = false, came = 0;
+  const askHills = async () => { askedHills = true; try { const h = await buildHills({ surface: (b) => surface(b, sheet), u, isPhone }); group.add(h.mesh); await warm(group, [h.tex]); hills = h; onDirty(); } catch (e) { console.warn('[sd-near] the hills stay as they were', e); } };
+  const askClose = async () => { askedClose = true; try { const n = await buildNear({ u, floor, big, small: tiles.flat(), stand: [...parts.values()].flat(), core, isPhone }); group.add(n.group); await warm(n.group, []); close = n; n.start(onDirty, () => { came = performance.now(); globalThis.__sdNearIn = n.counts; onDirty(); }); } catch (e) { console.warn('[sd-near] the city stays as it was', e); } };
   const apply = () => { all.forEach((m, i) => { m.visible = i < shown && (!fine.includes(m) || u.uFine.value > 0.01) && (!stand.includes(m) || rise.value > 0.02) && (m.name !== 'sd-bridge' || sdShow.value > 0.5); }); };
   return {
     group, counts: { strips: (big.length + tiles.reduce((s, t) => s + t.length, 0)) / 10, buildings: stand.reduce((s, m) => s + m.count, 0) },
     // one piece a frame, and only then does it fade in
     start(done) { const next = () => { shown++; apply(); onDirty(); if (shown < all.length) requestAnimationFrame(next); else done(); }; group.visible = true; requestAnimationFrame(next); },
-    update(zoom, near, kmPerPx) { u.uPx.value = kmPerPx; u.uGold.value = 1 - ease(16, 30, zoom); u.uFarLook.value = 1 - ease(70, 170, near); u.uFine.value = ease(20, 42, near); rise.value = ease(17, 27, zoom); sdTall.value = 1 - ease(38, 72, zoom); group.visible = shown < all.length || sdShow.value > 0.002; apply(); },
+    update(zoom, near, kmPerPx, x, z) {
+      const off = Math.hypot(x - core[0], z - core[1]); if (!askedHills && near > 20 && sdShow.value > 0.99) void askHills(); if (!askedClose && near > 46 && off < 11 && sdShow.value > 0.99) void askClose();
+      hills?.set(ease(22, 36, near) * sdShow.value); if (close) { const t = came ? ease(0, 900, performance.now() - came) : 0; u.uCity.value = ease(58, 92, near) * t; close.set(u.uCity.value); if (came && t < 1) onDirty(); }
+      u.uPx.value = kmPerPx; u.uGold.value = 1 - ease(16, 30, zoom); u.uFarLook.value = 1 - ease(70, 170, near); u.uFine.value = ease(20, 42, near); rise.value = ease(17, 27, zoom); sdTall.value = 1 - ease(38, 72, zoom); group.visible = shown < all.length || sdShow.value > 0.002; apply(); },
   };
 }

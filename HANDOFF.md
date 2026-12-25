@@ -34,6 +34,8 @@
 - South of the border: `sd-south.webp` (51 KB) and `sd-south.bin.gz` (10 KB), baked by `tools/cali/socal-ground/sd_south.py`. Real relief, built-up land, water and main roads, drawn flat and quieter than San Diego, only while the close-up shows.
 - Day quarters (clay roofs, pale concrete, older streets) are illustrative. From zoom 28 to 40 downtown keeps extra height (`sdTall`), settling by zoom 72.
 - North of Lake Tahoe, in the closer views, a made-up slope hides the cut edge: California's own ground mirrored across the line (`tahoe.js`). The widest views keep the cut edge.
+- **City level** (`cali/sd-near.js`, asked for by `sd-city.js`): past zoom 46 near downtown, shown from 58 to 92. Small buildings, trees, taxiways, aprons, parking. `sd-near.bin.gz` (all a phone gets, 4.8 km) and `sd-near-more.bin.gz` (to 8 km, desktop), baked by `sd_near.py` after `sd_air_extract.py`. Places and sizes are real; heights are estimated, roof colours illustrative. National City and parts of Ocean Beach have hardly a mapped home: stand-ins there, along real streets, desktop only.
+- **Hills** (`sd-hills.webp`, past zoom 20): a layer that only lightens or darkens what is there. Relief is real (64 m); the small gullies are made up. North Island is masked: the height tiles have a false peak there.
 - The pale patches round Los Angeles were office blocks painted near white. Southern California's `office` tone in `socal-blocks.js` is now a shade off the houses; the Bay keeps its own.
 - Highways no longer stop dead at the edge of the northern ground: they fade over about 40 km (`makeGroundClip` in `ground.js`), and CA-99 now passes the end of CA-46 (one waypoint in `model.js`).
 

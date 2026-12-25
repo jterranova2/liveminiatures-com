@@ -359,7 +359,7 @@ laTown = 0.0; basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNo
       if (!sdAsked && zoom > 11 && Math.hypot(Math.max(bx - x, 0, x - bx - 1 / bw), Math.max(bz - z, 0, z - bz - 1 / bh)) < 500 / zoom) void askSd();
       if (sd) {
         const kmPerPx = Math.max(1260, 1080 * innerHeight / innerWidth) / innerHeight / zoom, t = sdSince ? ease((performance.now() - sdSince) / 900) : 0, was = sdShow.value;
-        sdShow.value = ease((zoom - 13) / 7) * t; sd.update(zoom, 1.4 / kmPerPx * (isPhone ? 1.5 : 1), kmPerPx * (isPhone ? 0.7 : 1)); if (t < 1 || was !== sdShow.value) onDirty?.();
+        sdShow.value = ease((zoom - 13) / 7) * t; sd.update(zoom, 1.4 / kmPerPx * (isPhone ? 1.5 : 1), kmPerPx * (isPhone ? 0.7 : 1), x, z); if (t < 1 || was !== sdShow.value) onDirty?.();
       }
     }
     uFar.value = 1 - ease((zoom - 1.5) / 2.3);
