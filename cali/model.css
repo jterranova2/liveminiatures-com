@@ -490,6 +490,14 @@ body[data-sky="night"] #cal-stage {
   color: var(--muted);
 }
 
+#cal-note a, .sf-details-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(238 242 241 / 35%);
+  text-underline-offset: 2px;
+  pointer-events: auto;
+}
+
 .sf-details-credit {
   margin: 0;
   font-size: 12px;
