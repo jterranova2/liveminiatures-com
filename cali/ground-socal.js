@@ -260,6 +260,7 @@ if (uHole >= 1.0) { vec2 h = (uHBox.zw - uHBox.xy) * 0.5, q = abs(vWxz - uHBox.x
 laTown = 0.0; basNy = texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0; basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0);
 { laUv = (vWxz - uCBox.xy) * uCBox.zw; vec2 ce = smoothstep(0.0, 0.07, vec2(min(laUv.x, 1.0 - laUv.x), laUv.y)); laW = ce.x * ce.y;
   vec4 px = mix(texture2D(map, vMapUv), texture2D(uCore, laUv), laW);
+  px.rgb = mix(px.rgb, vec3(0.66, 0.49, 0.235), 0.62 * smoothstep(0.60, 0.88, px.r) * smoothstep(0.32, 0.56, px.r - px.b) * (1.0 - laW) * (1.0 - uFar));      // the painted freeways past the cities: quiet straw, not bright gold
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
   float wet = 1.0 - smoothstep(0.70, 0.95, px.a), here = smoothstep(0.25, 0.45, px.a);
   float sea = wet * (1.0 - smoothstep(0.036, 0.110, px.r));
@@ -288,7 +289,7 @@ laTown = 0.0; basNy = texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0; basSlope
     };
     const paint = mat.onBeforeCompile;      // the towns' cream by day (socal-blocks.js)
     mat.onBeforeCompile = (s, r) => { paint.call(mat, s, r); Object.assign(s.uniforms, townTone.uniforms); s.fragmentShader = s.fragmentShader.replace('varying vec2 vWxz;', 'varying vec2 vWxz;' + townTone.head); };
-    mat.customProgramCacheKey = () => 'groundsocal20';
+    mat.customProgramCacheKey = () => 'groundsocal21';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
