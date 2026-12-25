@@ -362,7 +362,7 @@ def port_extras(cfg, m, out, nx, nz, sw):
 
 def run(keys):
     for k in keys:
-        bake_sf() if k == 'sf' else main(k)
+        {'sf': bake_sf, 'sacramento': bake_sacramento}.get(k, lambda: main(k))()
     point_page()
 
 
@@ -484,5 +484,98 @@ def bake_sf():
     point_page()
 
 
+
+def bake_sacramento():
+    """Sacramento: downtown, the Capitol park and both banks of the river, from the Sacramento map's own files (the
+    same formats as San Francisco's). The page's script names the files in use, so a new map build is picked up."""
+    import io, re, numpy as np
+    A = os.path.join(ROOT, 'sacramento', 'assets')
+    page = open(os.path.join(ROOT, 'sacramento', 'index.html'), encoding='utf-8').read()
+    js = open(os.path.join(A, re.search(r'assets/(sacramento-[\w-]+\.js)', page)[1]), encoding='utf-8').read()
+    use = lambda stem, ext: os.path.join(A, re.search(stem + r'-[\w-]+\.' + ext, js)[0])
+    meta = json.load(open(use('map', 'json'), encoding='utf-8'))
+    G = meta['meta']['grid']; gnx, gny, cell = G['nx'], G['ny'], G['cell'] * 1000
+    gx0, gy0 = G['x0'] * 1000, G['y0'] * 1000; n = gnx * gny
+    raw = open(use('terrain', 'bin'), 'rb').read()
+    sdf = np.frombuffer(raw[2 * n:3 * n], np.int8).reshape(gny, gnx).astype(np.float32)
+    cover = np.frombuffer(raw[3 * n:4 * n], np.uint8).reshape(gny, gnx)
+    lat0, lon0 = 38.575, -121.49
+    x0, y0, x1, y1 = -2900, -1450, 1700, 2000
+    sw, sh = x1 - x0, y1 - y0
+    W = TEX_W * SS; H = round(W * sh / sw); s = W / sw
+    P = lambda x, y: ((x - x0) * s, (y1 - y) * s)
+    # sample the map's grids at every texture pixel (row 0 of a grid is its south edge)
+    gx = (x0 + (np.arange(W) + .5) / s - gx0) / cell; gy = (y1 - (np.arange(H) + .5) / s - gy0) / cell
+    def smooth(a):
+        c = np.clip(gx.astype(int), 0, gnx - 2); r = np.clip(gy.astype(int), 0, gny - 2)
+        fx = np.clip(gx - c, 0, 1)[None, :].astype(np.float32); fy = np.clip(gy - r, 0, 1)[:, None].astype(np.float32)
+        q = lambda i, j: a[np.ix_(r + i, c + j)]
+        return (q(0, 0) * (1 - fx) + q(0, 1) * fx) * (1 - fy) + (q(1, 0) * (1 - fx) + q(1, 1) * fx) * fy
+    sd = smooth(sdf); land = sd >= 0
+    # the Sacramento map's own land types: ground, park, wood, beach, golf, works, homes, lots, yard, grass, shops, school, bare, farm
+    COV = dict(enumerate(((214, 205, 184), (156, 178, 114), (111, 144, 88), (236, 225, 198), (169, 189, 124), (205, 199, 187), (200, 200, 166),
+                          (184, 181, 174), (190, 176, 154), (180, 191, 140), (224, 209, 186), (179, 189, 138), (205, 189, 160), (185, 182, 124))))
+    rgb = np.zeros((gny, gnx, 3), np.float32)
+    for k, c in COV.items():
+        rgb[cover == k] = c
+    ground = np.stack([smooth(rgb[..., i]) for i in range(3)], -1)
+    depth = np.clip(-sd / 18, 0, 1)[..., None]
+    water = np.array((94, 176, 182), np.float32) * (1 - depth) + np.array((44, 128, 150), np.float32) * depth
+    img = Image.fromarray(np.clip(np.where(land[..., None], ground, water), 0, 255).astype(np.uint8), 'RGB'); d = ImageDraw.Draw(img)
+    pairs = lambda p: [P(p[i], p[i + 1]) for i in range(0, len(p) - 1, 2)]
+    RW = {'minor': (8, (189, 182, 169)), 'tertiary': (11, (169, 164, 155)), 'secondary': (13, (150, 148, 146)), 'primary': (15, (130, 130, 134)), 'motorway': (20, (110, 111, 118))}
+    for k in ('minor', 'tertiary', 'secondary', 'primary', 'motorway'):
+        w, col = RW[k]
+        for p in meta['roads'].get(k, []):
+            if len(p) >= 4:
+                d.line(pairs(p), fill=col, width=max(int(w * s), SS), joint='curve')
+    for p in meta['lines'].get('rail', []):
+        if len(p) >= 4:
+            d.line(pairs(p), fill=C['rail'], width=max(int(5 * s), SS), joint='curve')
+    for b in meta.get('bridges', []):              # river crossings and overpasses, kept apart in the map's data
+        if len(b['p']) >= 4:
+            w, col = RW.get(b['c'], RW['secondary'])
+            d.line(pairs(b['p']), fill=col, width=max(int(w * 1.15 * s), SS), joint='curve')
+    nx = lambda x: round((x - x0) / sw - .5, 5); nz = lambda y: round((y1 - y) / sw - .5 * sh / sw, 5)
+    inside = lambda xs, ys, e=12: min(xs) > x0 + e and max(xs) < x1 - e and min(ys) > y0 + e and max(ys) < y1 - e
+    GW = 200; GH = round(GW * sh / sw)
+    lm = Image.fromarray((land * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)).resize((GW, GH), Image.LANCZOS)
+    out = dict(key='sacramento', aspect=round(sh / sw, 5), metres=sw, origin=dict(lat=lat0, lon=lon0), box=[x0, y0, x1, y1],
+               grid=dict(w=GW, h=GH, b64=base64.b64encode(lm.tobytes()).decode()), runways=[], buildings=[], lanes={'taxi': [], 'ships': []})
+    for t in meta['tall']:
+        r = t['p']
+        if not inside(r[0::2], r[1::2]):
+            continue
+        d.polygon(pairs(r), fill=C['foot'])
+        out['buildings'].append(['o', t['h']] + [v for i in range(0, len(r) - 1, 2) for v in (nx(r[i]), nz(r[i + 1]))])
+    nb = meta['meta']['blocks']; bl = open(use('blocks', 'bin'), 'rb').read(); assert len(bl) == 9 * nb
+    bx = np.frombuffer(bl[:2 * nb], '<i2').astype(float); by = np.frombuffer(bl[2 * nb:4 * nb], '<i2').astype(float)
+    bw, bd, ba = (np.frombuffer(bl[i * nb:(i + 1) * nb], np.uint8) for i in (4, 5, 6)); bh = np.frombuffer(bl[7 * nb:9 * nb], '<u2') / 10
+    idx = np.nonzero((bx > x0 + 12) & (bx < x1 - 12) & (by > y0 + 12) & (by < y1 - 12))[0]
+    idx = idx[np.argsort(-(bw[idx].astype(int) * bd[idx]))[:16000]]
+    pk = np.zeros((len(idx), 8), np.uint8)
+    pk[:, 0:2] = np.round(((bx[idx] - x0) / sw - .5) * 30000).astype('<i2').view(np.uint8).reshape(-1, 2)
+    pk[:, 2:4] = np.round(((y1 - by[idx]) / sw - .5 * sh / sw) * 30000).astype('<i2').view(np.uint8).reshape(-1, 2)
+    pk[:, 4] = bw[idx]; pk[:, 5] = bd[idx]; pk[:, 6] = ba[idx]; pk[:, 7] = np.clip(np.round(bh[idx]), 1, 255)
+    out['blocks'] = base64.b64encode(pk.tobytes()).decode()
+    import random
+    tr = random.Random(5); tl = meta['trees']; T = [(tl[i], tl[i + 1]) for i in range(0, len(tl) - 1, 2) if inside([tl[i]], [tl[i + 1]])]
+    tr.shuffle(T); out['trees'] = [[nx(x), nz(y), tr.randrange(3)] for x, y in T[:2600]]
+    # Tower Bridge, in its gold
+    out['bridges'] = [[nx(-1713), nz(656), nx(-1509), nz(587), 0xc79a3a, [.475, .75], 49]]
+    tex = img.resize((TEX_W, round(TEX_W * sh / sw)), Image.LANCZOS)
+    blob = json.dumps(out, separators=(',', ':')).encode()
+    buf = io.BytesIO(); tex.save(buf, 'WEBP', quality=84, method=6); tb = buf.getvalue()
+    hsh = hashlib.md5(blob + tb).hexdigest()[:8]
+    for f in os.listdir(os.path.join(ROOT, 'assets')):
+        if f.startswith('mini-sacramento-'):
+            os.remove(os.path.join(ROOT, 'assets', f))
+    out['tex'] = f'mini-sacramento-{hsh}.webp'
+    open(os.path.join(ROOT, 'assets', out['tex']), 'wb').write(tb)
+    blob = json.dumps(out, separators=(',', ':')).encode()
+    open(os.path.join(ROOT, 'assets', f'mini-sacramento-{hsh}.json'), 'wb').write(blob)
+    print(f'assets/mini-sacramento-{hsh}.json', len(blob) // 1024, 'KB json,', len(tb) // 1024, 'KB tex,', len(idx), 'blocks,', len(out['buildings']), 'towers,', len(out['trees']), 'trees')
+
+
 if __name__ == '__main__':
-    run(sys.argv[1:] or list(CROPS) + ['sf'])
+    run(sys.argv[1:] or list(CROPS) + ['sf', 'sacramento'])

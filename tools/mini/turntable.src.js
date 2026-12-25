@@ -48,9 +48,9 @@ function start() {
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   $('tt-rail').innerHTML = M.map((m, i) => `<a href="${esc(m.href)}" class="tt-thumb" data-tt-map="${i}" aria-current="${i === 0}"><img src="${esc(m.thumb)}" alt="" width="168" height="105" decoding="async" loading="lazy"><span class="tt-n">${String(i + 1).padStart(2, '0')}</span><span>${esc(m.short)}</span></a>`).join('');
-  $('tt-dots').innerHTML = `<button type="button" class="tt-pn" data-tt-step="-1" aria-label="Previous model">‹</button>` +
-    M.map((m, i) => `<button type="button" class="tt-d" data-tt-i="${i}" aria-label="${esc(m.name)}" aria-current="${i === 0}"></button>`).join('') +
-    `<button type="button" class="tt-pn" data-tt-step="1" aria-label="Next model">›</button>`;
+  $('tt-dots').innerHTML = `<button type="button" class="tt-pn" data-tt-step="-1" tabindex="-1" aria-hidden="true">‹</button>` +
+    M.map((m, i) => `<button type="button" class="tt-d" data-tt-i="${i}" aria-label="Show ${esc(m.name)}" aria-current="${i === 0}"></button>`).join('') +
+    `<button type="button" class="tt-pn" data-tt-step="1" tabindex="-1" aria-hidden="true">›</button>`;
 
   function clockText(m) {
     if (!m.tz) return '';
@@ -71,8 +71,11 @@ function start() {
     $('tt-go').href = m.href;
     $('tt-go').firstChild.textContent = m.go + ' ';
     $('tt-count').textContent = countText(i);
+    /* on a phone the current model leaves the list: keep the keyboard's place */
+    const at = document.activeElement; if (phoneQ.matches && at && at.dataset && at.dataset.ttMap === String(i)) $('tt-go').focus({preventScroll: true});
     hall.querySelectorAll('[data-tt-i],[data-tt-map]').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.ttI ?? b.dataset.ttMap) === i)));
   }
+  const say = i => { const o = $('tt-say'); if (o) o.textContent = `${M[i].name}, ${i + 1} of ${M.length}`; };
   fill(0);
   setInterval(() => { $('tt-clock').textContent = clockText(M[cur]); }, 30000);
 
@@ -91,7 +94,7 @@ function start() {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
 
   /* soft reflections: a dark room with one big warm softbox overhead and two dim ones at the sides */
-  {
+  function reflections() {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const env = new THREE.Scene();
     env.background = new THREE.Color(0x050302);
@@ -109,6 +112,13 @@ function start() {
     scene.environment = pmrem.fromScene(env, 0.03).texture;
     pmrem.dispose();
   }
+  reflections();
+  /* the browser can take the graphics away (a sleeping phone, a driver restart): redraw when they come back, and
+     if they don't within a few seconds of looking, show the plain list */
+  let lostT = 0;
+  const lostWait = () => { clearTimeout(lostT); lostT = setTimeout(() => { if (document.hidden) lostWait(); else off(); }, 5000); };
+  canvas.addEventListener('webglcontextlost', lostWait);
+  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); reflections(); dirty = true; wake(); });
 
   /* the lights: a gallery spot on the model, a low warm fill, a rim from behind. Mood light (Justin, Dec 6: the
      models looked washed out): the fill is low and the spot is a tighter pool raking in from the front left, so the
@@ -334,7 +344,7 @@ void main() {
   vec2 p = vL * vec2(.3, .5) + vec2(z * 1.7, -t * .045);
   vec2 q = vec2(fbm(p + t * .018), fbm(p + vec2(5.2, 1.3) - t * .014));
   float d = smoothstep(.36, .88, fbm(p + 1.9 * q));
-  float m = smoothstep(-6.2, -2.6, vL.x) * (1. - smoothstep(3.2, 7.4, vL.x)) * smoothstep(0., .45, vW.y) * (1. - smoothstep(.1, 2.3, vL.y));
+  float m = smoothstep(-6.2, -2.6, vL.x) * (1. - smoothstep(3.2, 7.4, vL.x)) * smoothstep(0., 1.4, vW.y) * (1. - smoothstep(.1, 2.3, vL.y));
   float lit = 1. - smoothstep(0., 4.6, length((vL - vec2(.6, -.9)) * vec2(.55, 1.)));
   m *= 1. - smoothstep(.7, .97, gl_FragCoord.y / vh); /* fade out before the top edge of the canvas */
   gl_FragColor = vec4(mix(cd, cl, lit * .85), d * m * a * (.55 + .5 * lit));
@@ -422,17 +432,21 @@ void main() {
     base.position.y = .074; base.castShadow = base.receiveShadow = true; g.add(base);
     const gap = new THREE.Mesh(new THREE.BoxGeometry(W - .02, .012, D - .02), reveal);
     gap.position.y = .13; gap.castShadow = gap.receiveShadow = true; g.add(gap);
-    const tex = loader.load(m.img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.needsUpdate = true; dirty = true; wake(); });
-    const topMat = new THREE.MeshBasicMaterial({map: tex, color: 0xffffff, toneMapped: false, clippingPlanes: CLIP});
+    const topMat = new THREE.MeshBasicMaterial({color: 0xffffff, toneMapped: false, clippingPlanes: CLIP});
     const top = new THREE.Mesh(new THREE.BoxGeometry(W, .016, D), [stone, stone, topMat, stone, stone, stone]);
     top.position.y = .144; top.castShadow = top.receiveShadow = true; g.add(top);
     g.position.y = BASE_Y; g.visible = false; holder.add(g);
     g.userData.flat = [base, gap, top];
     g.userData.aura = auraFor(W + .07, D + .07); g.add(g.userData.aura);
-    g.userData.lit = [[topMat, 'color', 1]];
+    g.userData.lit = [[topMat, 'color', 1]]; g.userData.pic = topMat;
     return g;
   });
   blocks[0].visible = true;
+  function flatPic(i) {
+    const b = blocks[i], mat = b.userData.pic; if (b.userData.asked || (minis[i] && minis[i] !== 'loading')) return;
+    b.userData.asked = true;
+    loader.load(M[i].img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; mat.map = t; mat.needsUpdate = true; dirty = true; wake(); });
+  }
   /* the 3D models: where a tile names a baked model (data-mini), the flat picture is swapped for a small 3D
      version of the map on a thin board, with its ground, water, buildings and moving pieces. The one on the stand loads first. */
   const minis = M.map(() => null);
@@ -472,29 +486,35 @@ void main() {
      nothing else keeps them to the clock, so they take a step a minute. */
   const shipsNow = () => { const mm = minis[cur]; if (mm && mm.ships) mm.ships().then(() => { dirty = true; wake(); }); };
   if (still) setInterval(shipsNow, 60e3);
+  /* a download that hangs counts as failed after 40 s, so it can be tried again */
+  const soon = p => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(Error('slow')), 40e3); })]).finally(() => clearTimeout(t)); };
   async function loadMini(i) {
     const m = M[i]; if (!m.mini || minis[i]) return;
     minis[i] = 'loading';
     try {
-      const url = new URL(m.mini, document.baseURI), d = await (await fetch(url)).json();
-      const tex = await loader.loadAsync(new URL(d.tex, url).href); tex.anisotropy = maxAniso;
+      const url = new URL(m.mini, document.baseURI), d = await soon(fetch(url).then(r => { if (!r.ok) throw Error('model ' + r.status); return r.json(); }));
+      const tex = await soon(loader.loadAsync(new URL(d.tex, url).href)); tex.anisotropy = maxAniso;
       const W = Math.min(d.aspect < .62 ? 1.86 : 1.74, 2.22 / Math.hypot(1, d.aspect)); /* the corners stay on the velvet */
       const mm = buildMini(d, tex, {W, top: .056, base: .026, clip: CLIP, live: m.live, ships: m.ships && new URL(m.ships, document.baseURI).href, lite: phoneQ.matches});
+      mm.group.traverse(o => { o.raycast = () => {}; }); /* pointing is tested on the plain slab underneath: testing 26,000 buildings per move stuttered */
       if (mm.sky && d.origin) mm.sky(sunAt(d.origin));
-      blocks[i].userData.flat.forEach(o => { o.visible = false; });
-      { const b = blocks[i]; b.remove(b.userData.aura); b.userData.aura = auraFor(W, W * d.aspect); b.add(b.userData.aura);
+      const dress = () => { const b = blocks[i]; b.remove(b.userData.aura); b.userData.aura = auraFor(W, W * d.aspect); b.add(b.userData.aura);
         const lits = []; mm.group.traverse(o => { const ms = [].concat(o.material || []); for (const q of ms) if (q.emissiveMap && !lits.some(l => l[0] === q)) lits.push([q, 'emissiveIntensity', q.emissiveIntensity]); });
-        b.userData.lit = lits; }
+        b.userData.lit = lits; };
       mm.group.traverse(o => { for (const q of [].concat(o.material || [])) if (q.clippingPlanes === CLIP) { q.clipShadows = true; if (q.envMapIntensity != null) q.envMapIntensity *= .45; } });
       /* wait briefly for the weather, so the model arrives with its clouds and light instead of changing a beat later */
       await Promise.race([weatherFor(mm), new Promise(r => setTimeout(r, 1500))]);
+      dress(); blocks[i].userData.flat.forEach(o => { o.visible = false; });
       blocks[i].add(mm.group); minis[i] = mm; if (i === cur) shipsNow(); dirty = true; wake();
     } catch (e) { minis[i] = null; }
   }
   /* the model the page opens on loads first (?tt=<n> opens on another one), then the rest one by one */
   const T0 = (n => n > 0 && n < M.length ? n : 0)(+new URLSearchParams(location.search).get('tt') || 0);
   const first = loadMini(T0);
-  first.then(() => { const rest = M.map((_, i) => i).filter(i => i !== T0); (function nx() { const i = rest.shift(); if (i != null) setTimeout(() => loadMini(i).then(nx), 200); })(); });
+  first.then(() => { const rest = M.map((_, i) => i).filter(i => i !== T0); (function nx() { const i = rest.shift(); if (i != null) setTimeout(() => Promise.race([loadMini(i), new Promise(r => setTimeout(r, 12e3))]).then(nx), 200); })(); });
+  /* the plain pictures stand in for models that are not here yet; they wait until the first model has arrived */
+  setTimeout(() => flatPic(T0), 3000);
+  Promise.race([first, new Promise(r => setTimeout(r, 6000))]).then(() => M.forEach((m, i) => flatPic(i)));
   /* a soft ring of light that opens on the velvet as one model goes down and the next comes up */
   const ringC = document.createElement('canvas'); ringC.width = 256; ringC.height = 8;
   { const g = ringC.getContext('2d'), gr = g.createLinearGradient(0, 0, 256, 0);
@@ -520,7 +540,19 @@ void main() {
 
   /* on a phone the stand gets whatever height is left on the first screen after the words above and below it */
   const hero = hall.querySelector('.tt-hero');
+  /* every model's words get the room of the longest, so the stand keeps its place when the model changes */
+  let descW = 0;
+  function descRoom() {
+    const d = $('tt-desc'), w = phoneQ.matches ? d.clientWidth : 0;
+    if (w === descW) return;
+    descW = w; d.style.minHeight = ''; if (!w) return;
+    const c = d.cloneNode(); c.removeAttribute('id'); c.style.cssText = 'position:absolute;visibility:hidden;min-height:0;width:' + w + 'px'; d.after(c);
+    let h = 0; for (const m of M) { c.textContent = m.desc; h = Math.max(h, c.offsetHeight); }
+    c.remove(); d.style.minHeight = h + 'px';
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { descW = -1; sizeStage(); });
   function sizeStage() {
+    descRoom();
     if (!phoneQ.matches) { hall.style.removeProperty('--tt-chrome'); return; }
     const h = hall.getBoundingClientRect(), he = hero.getBoundingClientRect(), inf = info.getBoundingClientRect();
     const chrome = Math.round(he.bottom - h.top + inf.height + 12);
@@ -605,7 +637,8 @@ void main() {
     $('tt-prev').style.left = (e.l - 44) + 'px'; $('tt-prev').style.top = e.y + 'px';
     $('tt-next').style.left = (e.r + 44) + 'px'; $('tt-next').style.top = e.y + 'px';
   }
-  new ResizeObserver(frame).observe(stage);
+  /* sizing the canvas clears it, so draw at once or an empty frame shows */
+  new ResizeObserver(() => { frame(); placeSmoke(); renderer.render(scene, camera); }).observe(stage);
   phoneQ.addEventListener('change', frame);
 
   /* switching models: on a computer the old one dissolves and the new one forms; on a phone they slide */
@@ -626,17 +659,18 @@ void main() {
   function go(i, dir) {
     const n = M.length;
     i = (i + n) % n;
-    if (i === cur && !sw) return;
+    if (i === cur) return; /* it is on the stand, or already on its way */
+    flatPic(i); loadMini(i); /* called early, or its first try failed: fetch it now */
     if (!dir) dir = (i - cur + n) % n <= n / 2 ? 1 : -1;
     /* asked again mid-change: carry on from where the cut is, with no jump */
     if (sw && !sw.slide && !phone && !still && sw.tops) {
       if (sw.t < .5) { sw.to = i; sw.tops[1] = topOf(i); }
       else { const c = CLIP[1].constant, a = topOf(sw.to);
         sw.from = sw.to; sw.to = i; sw.tops = [a, topOf(i)]; sw.t = .47 * Math.min(1, Math.max(0, (a - c) / (a - TOP_Y))); }
-      cur = i; fill(i); shipsNow(); wake(); return;
+      cur = i; fill(i); say(i); shipsNow(); wake(); return;
     }
     sw = {from: cur, to: i, t: still ? .999 : 0, dir, slide: phone, x0: blocks[cur].userData.x || 0};
-    cur = i; fill(i); drag = dragTo = 0; shipsNow(); wake();
+    cur = i; fill(i); say(i); drag = dragTo = 0; shipsNow(); wake();
   }
   $('tt-prev').onclick = () => go(cur - 1, -1);
   $('tt-next').onclick = () => go(cur + 1, 1);
@@ -647,7 +681,7 @@ void main() {
   });
   addEventListener('keydown', e => {
     if (!inView || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable],.lm-creator-menu')) return;
     if (e.key === 'ArrowLeft') go(cur - 1);
     if (e.key === 'ArrowRight') go(cur + 1);
   });
@@ -674,8 +708,10 @@ void main() {
     const v = new THREE.Vector3(); blocks[cur].getWorldPosition(v); v.y += .06; v.project(camera);
     const r = canvas.getBoundingClientRect(), st = stage.getBoundingClientRect();
     const x = (v.x + 1) / 2 * r.width + r.left - st.left, y = (1 - v.y) / 2 * r.height + r.top - st.top;
-    tip.firstChild.textContent = coarse ? 'Tap the model to step inside' : 'Click the model to step inside';
-    tip.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+    tip.firstChild.textContent = (coarse ? 'Tap' : 'Click') + (phone ? ' to step inside' : ' the model to step inside');
+    /* on a phone it sits on the table's front, clear of the model and the arrows */
+    const ty = phone ? Math.min(r.height - 22, toScreen(0, TOP - .09, 1.26)[1] + 24) + r.top - st.top : y;
+    tip.style.transform = `translate(${x}px,${ty}px) translate(-50%,-50%)`;
     tip.classList.add('show', 'invite'); tipMode = 'invite'; invite = true; $('tt-go').classList.add('hot'); wake();
     setTimeout(() => { if (tipMode === 'invite') tipOff(); }, 5200);
   }
@@ -716,7 +752,7 @@ void main() {
   });
   stage.addEventListener('pointerleave', () => { if (tipMode === 'hover') tipOff(); if (hover) { hover = false; stage.style.cursor = ''; $('tt-go').classList.remove('hot'); } leanTo = 0; wake(); });
   stage.addEventListener('pointerdown', e => {
-    if (dive) return;
+    if (dive || e.button) return; /* only the main button (or a finger) opens or turns the model */
     if (tipMode === 'invite') tipOff(); down = {x: e.clientX, y: e.clientY, t: performance.now()};
     if (!phone && e.button === 0 && !sw && hit(e)) { held = {x: e.clientX, t: performance.now(), v: 0, moved: false}; try { stage.setPointerCapture(e.pointerId); } catch (x) {} }
   });
@@ -781,7 +817,7 @@ void main() {
     if (!canTick()) return;
     const dt = Math.min(clock.getDelta(), .05);
     if (dome) { const mm = minis[cur], ok = mm && mm !== 'loading', fade = dive ? 1 - Math.min(1, Math.max(0, (dive.t - .2) / .5)) : 1; dome.step(dt, ok && mm.origin ? sunAt(mm.origin) : 30, fade, ok ? mm.wx : null); }
-    let moving = false;
+    let moving = !!held, turningNow = false;
     const k = Math.min(1, dt * 6);
     if (sw && tipMode) tipOff();
     /* pointed at (or inviting a click), the model doesn't move: it glows, like a lit button */
@@ -793,7 +829,7 @@ void main() {
     if (Math.abs(leanTo - lean) > 1e-4) { lean += (leanTo - lean) * Math.min(1, dt * 3); moving = true; } else lean = leanTo;
     const turning = SPIN && !parked && !hover && !sw && !down && !dive && Math.abs(drag) < 1e-3;
     if (held) spinV = 0;
-    else { spinV += ((turning ? SPIN : 0) - spinV) * Math.min(1, dt * (parked ? 3.2 : 2)); spin += spinV * dt; if ((!phone || !coarse) && Math.abs(spinV) > 1e-3) moving = true; }
+    else { spinV += ((turning ? SPIN : 0) - spinV) * Math.min(1, dt * (parked ? 3.2 : 2)); spin += spinV * dt; if ((!phone || !coarse) && Math.abs(spinV) > 1e-3) { if (parked) moving = true; else turningNow = true; } }
     holder.rotation.y = ANGLE + spin + lean;
     if (!still) smoke(dt);
     if (!still) blocks.forEach((b, j) => { const mm = minis[j]; if (mm && mm !== 'loading' && b.visible) mm.step(dt, j === cur); });
@@ -849,7 +885,8 @@ void main() {
     if (moving) dirty = true;
     /* the slow turn and the smoke alone are drawn at most 30 times a second, to spare batteries */
     idleAcc += dt;
-    if (dirty || (!still && idleAcc >= 1 / 30)) { idleAcc = 0; placeSmoke(); renderer.render(scene, camera); dirty = false; }
+    /* on a computer the turn itself is drawn up to about 75 times a second, whatever the screen's own rate */
+    if (dirty || (!still && idleAcc >= (turningNow ? 1 / 80 : 1 / 30))) { idleAcc = 0; placeSmoke(); renderer.render(scene, camera); dirty = false; }
     if ((moving || !still) && canTick()) raf = requestAnimationFrame(tick);
   }
   /* the stand fades in once, when the first model is on it with its weather, so a visitor never sees the flat

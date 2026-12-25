@@ -5,56 +5,60 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>About Live Miniatures: How the Live 3D Maps Are Made</title>
-<meta name="description" content="How Live Miniatures turns real airports and cities into 3D maps that run on live public data (ADS-B flights, today’s weather, the real sun), plus a container port with real ships from a recorded day. Created by Justin Terranova.">
+<meta name="description" content="How Live Miniatures turns real airports, cities and ports into small 3D maps, and what in each one is live, recorded or simulated. Created by Justin Terranova.">
 <meta name="author" content="Justin Terranova">
-<meta name="theme-color" content="#0a0c0d">
+<meta name="theme-color" content="#070403">
 <link rel="canonical" href="https://liveminiatures.com/about/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Live Miniatures">
 <meta property="og:url" content="https://liveminiatures.com/about/">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="About Live Miniatures: how the models are made">
-<meta property="og:description" content="What Live Miniatures is and how the models are made: real map data, live public feeds and the real sun, running in your browser.">
-<meta property="og:image" content="https://liveminiatures.com/media/og-home.jpg">
+<meta property="og:description" content="What Live Miniatures is and how the models are made: real map data, public data feeds and the real sun, running in your browser.">
+<meta property="og:image" content="https://liveminiatures.com/media/og-home-dome.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:alt" content="Four 3D miniatures: Newark Liberty and San José airports with live aircraft, San Francisco and the bay, and Port Newark with its ships.">
+<meta property="og:image:alt" content="A 3D miniature of San Francisco and the bay under a glass dome on a brass-rimmed turntable.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="About Live Miniatures: how the models are made">
-<meta name="twitter:description" content="What Live Miniatures is and how the models are made: real map data, live public feeds and the real sun, running in your browser.">
-<meta name="twitter:image" content="https://liveminiatures.com/media/og-home.jpg">
+<meta name="twitter:description" content="What Live Miniatures is and how the models are made: real map data, public data feeds and the real sun, running in your browser.">
+<meta name="twitter:image" content="https://liveminiatures.com/media/og-home-dome.jpg">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Live Miniatures", "item": "https://liveminiatures.com/"}, {"@type": "ListItem", "position": 2, "name": "About", "item": "https://liveminiatures.com/about/"}]}, {"@type": "AboutPage", "@id": "https://liveminiatures.com/about/#page", "url": "https://liveminiatures.com/about/", "name": "About Live Miniatures: How the Live 3D Maps Are Made", "description": "How Live Miniatures turns real airports and cities into 3D maps that run on live public data (ADS-B flights, today’s weather, the real sun), plus a container port with real ships from a recorded day. Created by Justin Terranova.", "isPartOf": {"@type": "WebSite", "@id": "https://liveminiatures.com/#website", "name": "Live Miniatures", "url": "https://liveminiatures.com/"}, "creator": {"@type": "Person", "@id": "https://liveminiatures.com/#creator", "name": "Justin Terranova", "url": "https://www.justinterranova.com/"}}]}
+{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Live Miniatures", "item": "https://liveminiatures.com/"}, {"@type": "ListItem", "position": 2, "name": "About", "item": "https://liveminiatures.com/about/"}]}, {"@type": "AboutPage", "@id": "https://liveminiatures.com/about/#page", "url": "https://liveminiatures.com/about/", "name": "About Live Miniatures: How the Live 3D Maps Are Made", "description": "How Live Miniatures turns real airports, cities and ports into small 3D maps, and what in each one is live, recorded or simulated. Created by Justin Terranova.", "isPartOf": {"@type": "WebSite", "@id": "https://liveminiatures.com/#website", "name": "Live Miniatures", "url": "https://liveminiatures.com/"}, "creator": {"@type": "Person", "@id": "https://liveminiatures.com/#creator", "name": "Justin Terranova", "url": "https://www.justinterranova.com/"}}]}
 </script>
 <style>
+@font-face{font-family:"Cormorant";src:url(/fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Cormorant";src:url(/fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Cormorant";src:url(/fonts/cormorant-garamond-latin-500-italic.woff2) format("woff2");font-weight:500;font-style:italic;font-display:swap}
 @font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Geist";src:url(/fonts/geist-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:"Geist Mono";src:url(/fonts/geist-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Geist Mono";src:url(/fonts/geist-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
-/* About: same night palette and bar as the home page. Graphite, white ink, mint only for "Live". */
-:root{--bg:#0a0c0d;--panel:#101415;--ink:#eef2f1;--sub:#b3bdba;--dim:#7f8b88;--line:#1f2629;--edge:#2a3337;--mint:#8ff5cf;--mint-ink:#04140e;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:dark}
+/* About: same night palette and bar as the home page. Warm black, brass, serif headings; green only for "Live". */
+:root{--bg:#070403;--panel:#120b08;--ink:#f4ece1;--sub:#cdbfae;--dim:#9a8a78;--line:#2a1c15;--edge:#3d2b20;--brass:#d2ac68;--brass-ink:#1a1008;--live:#9fe3c0;--mint:#d2ac68;--serif:"Cormorant","Cormorant Garamond",Georgia,"Times New Roman",serif;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 h1,h2,h3,p,ul,dl,dd,figure{margin:0}
 ul{padding:0;list-style:none}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:4px}
-::selection{background:var(--mint);color:var(--mint-ink)}
-.skip{position:absolute;left:12px;top:-60px;z-index:20;padding:8px 12px;border-radius:6px;background:var(--mint);color:var(--mint-ink);text-decoration:none}
+::selection{background:var(--mint);color:var(--brass-ink)}
+.skip{position:absolute;left:12px;top:-60px;z-index:20;padding:8px 12px;border-radius:6px;background:var(--mint);color:var(--brass-ink);text-decoration:none}
 .skip:focus{top:10px}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4.5vw,48px)}
 
 /* Bar */
-.top{position:sticky;top:0;z-index:10;background:rgba(10,12,13,.86);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:10;background:rgba(7,4,3,.86);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
-.brand{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;font-weight:600;font-size:16px;letter-spacing:-.02em;text-decoration:none}
+.brand{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;font:600 14px/1 "Geist",sans-serif;letter-spacing:.14em;text-transform:uppercase;text-decoration:none}
+.lm-stand{width:24px;height:24px;color:var(--brass);flex:none}
 .mark{color:var(--mint);font-weight:400}
 .bar nav{display:flex;gap:clamp(18px,2.6vw,30px);font-size:14px}
 .bar nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--sub);text-decoration:none}
@@ -62,11 +66,11 @@ a{color:inherit}
 
 /* Intro */
 .hero{padding:clamp(32px,5vw,64px) 0 clamp(28px,3.6vw,44px)}
-h1{font-weight:600;font-size:clamp(2.3rem,1.5rem + 3vw,3.9rem);line-height:1.03;letter-spacing:-.045em;max-width:17ch;text-wrap:balance}
+h1{font:600 clamp(2.5rem,1.6rem + 3vw,4.1rem)/1.02 var(--serif);letter-spacing:-.01em;max-width:17ch;text-wrap:balance}
 .lead{margin-top:16px;max-width:54ch;color:var(--sub);font-size:clamp(1.05rem,1rem + .35vw,1.25rem);line-height:1.5;text-wrap:pretty}
 .lead2{margin-top:12px;max-width:62ch;color:var(--dim);font-size:15.5px;line-height:1.55;text-wrap:pretty}
 .by{margin-top:14px;font-size:14px;color:var(--dim)}
-.by a{color:var(--ink);text-decoration-color:var(--edge);text-underline-offset:3px}
+.by a{color:var(--ink);text-decoration-color:var(--dim);text-underline-offset:3px}
 .by a:hover{color:var(--ink);text-decoration-color:currentColor}
 
 /* Sections */
@@ -77,34 +81,34 @@ section{margin-top:clamp(44px,6vw,72px)}
 .prose{max-width:68ch}
 .prose p+p{margin-top:14px}
 .prose p{color:var(--sub);text-wrap:pretty}
-.prose a,.range a,.credits a,.fine a{color:var(--ink);text-decoration-color:var(--edge);text-underline-offset:3px}
+.prose a,.range a,.credits a,.fine a{color:var(--ink);text-decoration-color:var(--dim);text-underline-offset:3px}
 .prose a:hover,.range a:hover,.credits a:hover,.fine a:hover{color:var(--mint);text-decoration-color:currentColor}
 
 /* The collection */
-.rack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.tile{display:flex;flex-direction:column;height:100%;overflow:hidden;border:1px solid var(--edge);border-radius:14px;background:var(--panel);color:inherit;text-decoration:none;box-shadow:0 22px 44px -30px #000;transition:border-color .2s,transform .2s}
-.tile:hover{border-color:rgba(143,245,207,.45);transform:translateY(-3px)}
-.shot{position:relative;aspect-ratio:16/10;overflow:hidden;background:#141b1d;border-bottom:1px solid var(--edge)}
+.rack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.tile{display:flex;flex-direction:column;height:100%;overflow:hidden;border:1px solid var(--edge);border-radius:6px;background:var(--panel);color:inherit;text-decoration:none;box-shadow:0 22px 44px -30px #000;transition:border-color .2s,transform .2s}
+.tile:hover{border-color:rgba(210,172,104,.55);transform:translateY(-3px)}
+.shot{position:relative;aspect-ratio:16/10;overflow:hidden;background:#120b08;border-bottom:1px solid var(--edge)}
 .shot img{display:block;width:100%;height:100%;object-fit:cover}
 .cap{flex:1;padding:16px 18px 18px}
 .meta{display:flex;justify-content:space-between;gap:12px;font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
-.live{display:inline-flex;align-items:center;gap:7px;color:var(--mint)}
+.live{display:inline-flex;align-items:center;gap:7px;color:var(--live)}
 .live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 .live.sim{color:#d9a441}.live.sim::before{box-shadow:none}
-.cap h3{margin-top:12px;font-weight:600;font-size:1.3rem;line-height:1.15;letter-spacing:-.03em}
+.cap h3{margin-top:12px;font:600 1.6rem/1.05 var(--serif)}
 .cap p{margin-top:6px;color:var(--sub);font-size:15px;line-height:1.5;text-wrap:pretty}
 .range{margin-top:18px;max-width:68ch;color:var(--sub);text-wrap:pretty}
 
 /* How they are made */
 .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.step{padding:20px 22px 22px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.step{padding:20px 22px 22px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
 .step .k{font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mint)}
-.step h3{margin-top:12px;font-weight:600;font-size:1.15rem;letter-spacing:-.02em;line-height:1.25}
+.step h3{margin-top:12px;font:600 1.5rem/1.15 var(--serif)}
 .step p{margin-top:8px;color:var(--sub);font-size:15px;line-height:1.55;text-wrap:pretty}
 
 /* Screenshots */
 .strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.strip figure,.wide figure{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--edge);border-radius:12px;background:#141b1d}
+.strip figure,.wide figure{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--edge);border-radius:6px;background:#120b08}
 .strip img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
 .wide{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .wide img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
@@ -130,12 +134,11 @@ figcaption b{color:var(--ink);font-weight:500}
 /* Footer */
 .foot{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--line)}
 .foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-block:22px 30px;font:400 12.5px/1.5 var(--mono);color:var(--dim)}
-.foot-in a{color:var(--sub);text-decoration:none}
+.foot-in a{color:var(--sub);text-underline-offset:3px;text-decoration-thickness:1px}
 .foot-in a:hover{color:var(--mint)}
 
 @media (max-width:980px){
   .rack{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .rack li:last-child{grid-column:1/-1}
 }
 @media (max-width:760px){
   .steps,.keys,.cols{grid-template-columns:minmax(0,1fr)}
@@ -152,7 +155,7 @@ figcaption b{color:var(--ink);font-weight:500}
 }
 @media (max-width:420px){
   .bar nav{gap:18px}
-  .brand{font-size:15px}
+  .brand{font-size:12.5px;letter-spacing:.1em}
 }
 @media (prefers-reduced-motion:reduce){
   .tile{transition:none}
@@ -165,7 +168,7 @@ figcaption b{color:var(--ink);font-weight:500}
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="../"><span class="mark" aria-hidden="true">◇</span>Live Miniatures</a>
+    <a class="brand" href="../"><svg class="lm-stand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-4 9 4-9 4-9-4Zm0 0v3l9 4 9-4V9M12 16v4m-4 1h8"/><path d="m7.5 8.8 4.5-2 4.5 2-4.5 2z" fill="#e7bc7d33" stroke-width=".8"/></svg>Live Miniatures</a>
     <nav aria-label="Site"><a href="./" aria-current="page">About</a><a href="https://www.justinterranova.com/">Portfolio</a></nav>
   </div>
 </header>
@@ -173,13 +176,13 @@ figcaption b{color:var(--ink);font-weight:500}
 <main class="wrap" id="main">
   <section class="hero">
     <h1>Small models of real places, running on real data.</h1>
-    <p class="lead">Live Miniatures turns real airports and cities into small 3D models that stay in step with the real place. Each one starts from real map data and is wired to public feeds, so the planes are the ones flying there now, the sun sets when it sets there, and the city sits under today’s weather.</p>
+    <p class="lead">Live Miniatures turns real airports, cities and ports into small 3D models. Each one starts from real map data. The airports show the planes flying there now, San Francisco sits under today’s sun and weather, and every map says what is live, recorded or simulated.</p>
     <p class="lead2">Open Newark and you see which runways are in use and whether the AirTrain is running. Open San Francisco and you see the bay and the bridges in the light they have right now. Each model opens in the browser, on a phone or a computer.</p>
     <p class="by">Created by <a href="https://www.justinterranova.com/">Justin Terranova</a></p>
   </section>
 
   <section aria-labelledby="col-h">
-    <div class="shelf"><h2 id="col-h">The collection</h2><span>3 live · 1 recorded</span></div>
+    <div class="shelf"><h2 id="col-h">The collection</h2><span>7 maps</span></div>
     <ul class="rack">
       <li>
         <a class="tile" href="../ewr/">
@@ -202,11 +205,29 @@ figcaption b{color:var(--ink);font-weight:500}
       <li>
         <a class="tile" href="../port/">
           <div class="shot"><img src="../media/port-dec22b.webp" width="900" height="675" alt="Port Newark and Elizabeth in miniature, with container yards, cranes and ships on Newark Bay" loading="lazy"></div>
-          <div class="cap"><div class="meta"><span>Shipping · Port</span><span class="live sim">Recorded</span></div><h3>Port Newark and Elizabeth</h3><p>Container terminals on Newark Bay from real map data. The ships are real, replayed from a recorded day, not live.</p></div>
+          <div class="cap"><div class="meta"><span>Shipping · Port</span><span class="live sim">Recorded</span></div><h3>New York Harbor</h3><p>The container terminals at Port Newark and Elizabeth, from real map data. The ships are real, replayed from a recorded day, not live.</p></div>
+        </a>
+      </li>
+      <li>
+        <a class="tile" href="../charleston/">
+          <div class="shot"><img src="../media/charleston.webp" width="900" height="675" alt="The Port of Charleston in miniature, with container cranes at Wando Welch and a ship on the Wando River" loading="lazy"></div>
+          <div class="cap"><div class="meta"><span>Shipping · Port</span><span class="live sim">Simulated</span></div><h3>Port of Charleston</h3><p>The terminals, the Ravenel Bridge and the harbor in South Carolina. The ships are simulated.</p></div>
+        </a>
+      </li>
+      <li>
+        <a class="tile" href="../sacramento/">
+          <div class="shot"><img src="../media/sacramento-day-dec9.webp" width="960" height="600" alt="Downtown Sacramento in miniature, with the State Capitol, skyline and river" loading="lazy"></div>
+          <div class="cap"><div class="meta"><span>City · Sacramento</span><span class="live sim">City model</span></div><h3>Sacramento</h3><p>Downtown, the Capitol and the river, with a Construction view of scheduled highway closures and city excavation restrictions.</p></div>
+        </a>
+      </li>
+      <li>
+        <a class="tile" href="../cali/">
+          <div class="shot"><img src="../media/cali.webp" width="960" height="600" alt="California’s coastline and mountains as a 3D terrain miniature" loading="lazy"></div>
+          <div class="cap"><div class="meta"><span>State · California</span><span class="live sim">Public preview</span></div><h3>California</h3><p>The whole state as a terrain miniature, with closer views of the Bay Area, Sacramento and Southern California.</p></div>
         </a>
       </li>
     </ul>
-    <p class="range">The collection covers aviation, cities and shipping today.</p>
+    <p class="range">The collection covers airports, cities, ports and the state of California.</p>
   </section>
 
   <section aria-labelledby="how-h">
@@ -215,17 +236,17 @@ figcaption b{color:var(--ink);font-weight:500}
       <div class="step">
         <span class="k">01 · Real map data</span>
         <h3>The ground is the real ground.</h3>
-        <p>Streets, buildings, parks, rail and shorelines come from OpenStreetMap. Runways and their lighting draw on the FAA’s published airport data. Hills come from public elevation data. In San Francisco, heights are exaggerated a little so the city reads at this size.</p>
+        <p>Streets, buildings, parks, rail and shorelines come mostly from OpenStreetMap. Runways and their lighting draw on the FAA’s published airport data. Hills come from public elevation data. In San Francisco, buildings are drawn about four times their true height so the city reads at this size.</p>
       </div>
       <div class="step">
         <span class="k">02 · Live feeds</span>
-        <h3>What moves is moving now.</h3>
-        <p>Aircraft positions come from public ADS-B receivers, which pick up the signals planes broadcast to everyone. The airport models also read the airport’s runway information (ATIS), FAA delay status, the weather and, at Newark, the AirTrain’s status and its live shuttle buses. At the port, the ships are a replay of September 22 to 23, 2026, from public NOAA and U.S. Coast Guard data, not live positions, and the weather and water readings come from the National Weather Service and NOAA.</p>
+        <h3>Live where it can be.</h3>
+        <p>Aircraft positions come from public ADS-B receivers, which pick up the signals planes broadcast to everyone. The airport models also read the airport’s runway information (ATIS), FAA delay status, the weather and, at Newark, the AirTrain’s status and its live shuttle buses. At New York Harbor, the ships are a replay of September 22 to 23, 2026, from public NOAA and U.S. Coast Guard data, not live positions, and the weather and water readings come from the National Weather Service and NOAA. At the Port of Charleston, the ships are simulated.</p>
       </div>
       <div class="step">
         <span class="k">03 · The real sun</span>
         <h3>Each model keeps its own clock.</h3>
-        <p>The light comes from where the sun actually is over that place, so Newark goes dark about three hours before San José. At dusk the terminal and runway lights come on, and at night the streets glow. San Francisco also takes today’s weather from a live forecast. The port is shown in daylight.</p>
+        <p>The light comes from where the sun actually is over that place, so Newark goes dark about three hours before San José. At dusk the terminal and runway lights come on, and at night the streets glow. San Francisco also takes today’s weather from a live forecast. New York Harbor follows the real sun too. The Port of Charleston’s own map is always shown at mid-morning.</p>
       </div>
       <div class="step">
         <span class="k">04 · In your browser</span>
@@ -237,12 +258,12 @@ figcaption b{color:var(--ink);font-weight:500}
 
   <section aria-labelledby="day-h">
     <div class="shelf"><h2 id="day-h">As the sun goes down</h2><span>Screenshots</span></div>
-    <div class="strip">
+    <div class="strip" tabindex="0" role="region" aria-label="Airport screenshots at dusk and night">
       <figure><img src="../media/ewr-dusk.webp" width="873" height="660" alt="Newark Liberty miniature at dusk, with terminal lights coming on" loading="lazy"><figcaption><b>Newark · Dusk</b><span>Lights on</span></figcaption></figure>
       <figure><img src="../media/ewr-night.webp" width="873" height="660" alt="Newark Liberty miniature at night, with runway and street lights glowing" loading="lazy"><figcaption><b>Newark · Night</b><span>Landing 22L</span></figcaption></figure>
       <figure><img src="../media/sjc-dusk.webp" width="880" height="509" alt="San José airport miniature at dusk, with aircraft at the gates" loading="lazy"><figcaption><b>San José · Dusk</b><span>Landing 30L</span></figcaption></figure>
     </div>
-    <div class="wide">
+    <div class="wide" tabindex="0" role="region" aria-label="San Francisco screenshots at dusk and night">
       <figure><img src="../media/sf-dusk.webp" width="900" height="675" alt="San Francisco miniature at dusk, from the Golden Gate to the Bay Bridge" loading="lazy"><figcaption><b>San Francisco · Dusk</b></figcaption></figure>
       <figure><img src="../media/sf-night.webp" width="900" height="675" alt="San Francisco miniature at night, from the Golden Gate to the Bay Bridge" loading="lazy"><figcaption><b>San Francisco · Night</b></figcaption></figure>
     </div>
@@ -290,16 +311,38 @@ figcaption b{color:var(--ink);font-weight:500}
           <div><dt>Terrain</dt><dd>Public elevation data</dd></div>
           <div><dt>Weather</dt><dd><a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd></div>
         </dl>
-        <h3>Port</h3>
+        <h3>New York Harbor</h3>
         <dl class="credits">
           <div><dt>Map</dt><dd>OpenStreetMap, as above</dd></div>
           <div><dt>Weather and water</dt><dd><a href="https://www.weather.gov">National Weather Service</a> and <a href="https://tidesandcurrents.noaa.gov">NOAA Tides and Currents</a></dd></div>
           <div><dt>Ships</dt><dd><a href="https://hub.marinecadastre.gov/pages/vesseltraffic">Marine Cadastre</a>, NOAA and the U.S. Coast Guard, recorded September 22 to 23, 2026. Not live positions</dd></div>
         </dl>
+        <h3>Port of Charleston</h3>
+        <dl class="credits">
+          <div><dt>Map</dt><dd>OpenStreetMap, as above</dd></div>
+          <div><dt>Weather and water</dt><dd>National Weather Service and NOAA, as above</dd></div>
+          <div><dt>Ships</dt><dd>Simulated</dd></div>
+        </dl>
+        <h3>Sacramento</h3>
+        <dl class="credits">
+          <div><dt>Map</dt><dd>OpenStreetMap, as above; more building outlines from <a href="https://github.com/microsoft/GlobalMLBuildingFootprints">Microsoft Global ML Building Footprints</a></dd></div>
+          <div><dt>Terrain</dt><dd>Public terrain tiles</dd></div>
+          <div><dt>Weather</dt><dd>Open-Meteo, as above</dd></div>
+          <div><dt>Construction view</dt><dd>Caltrans and the City of Sacramento</dd></div>
+        </dl>
+        <h3>California</h3>
+        <dl class="credits">
+          <div><dt>Map</dt><dd>OpenStreetMap, as above, and <a href="https://overturemaps.org/">Overture Maps Foundation</a></dd></div>
+          <div><dt>Land cover</dt><dd>© <a href="https://esa-worldcover.org/">ESA WorldCover</a> project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd></div>
+          <div><dt>Terrain</dt><dd><a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>; United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey</dd></div>
+          <div><dt>Crops</dt><dd>USDA Cropland Data Layer</dd></div>
+          <div><dt>Weather</dt><dd>Open-Meteo, as above</dd></div>
+          <div><dt>Cameras</dt><dd><a href="https://alertcalifornia.org/">ALERTCalifornia | UC San Diego</a>, <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. Public camera snapshots</dd></div>
+        </dl>
       </div>
     </div>
-    <p class="fine">Live Miniatures is a personal project. It is not affiliated with or endorsed by the Port Authority of New York and New Jersey, NJ TRANSIT, Amtrak, the FAA, the City and County of San Francisco, any airport, port terminal, shipping line or airline.</p>
-    <p class="fine" id="visits">Visits are counted without names, emails or cookies: a random ID kept in your browser, the pages opened, time on each page, the site you came from and the kind of device. To show roughly where visitors are, your browser asks <a href="https://www.geojs.io/">GeoJS</a>, a free lookup service, for the city and network of your internet connection; this site keeps the city, region, country, network name and a position rounded to about 10 km, not your IP address. Only the site’s owner can see these counts. Browsers that send Global Privacy Control are not counted, and browsers that send Do Not Track or are set to a European time zone skip the place lookup.</p>
+    <p class="fine">Live Miniatures is a personal project. It is not affiliated with or endorsed by the Port Authority of New York and New Jersey, NJ TRANSIT, Amtrak, the FAA, the City and County of San Francisco, the City of Sacramento, South Carolina Ports, Caltrans, ALERTCalifornia, UC San Diego, or any airport, port terminal, shipping line or airline.</p>
+    <p class="fine" id="visits">Visits are counted without names, emails or cookies: a random ID kept in your browser, the pages opened, time on each page, the site you came from, any campaign label in the link that first brought you here, and the kind of device. To show roughly where visitors are, your browser asks <a href="https://www.geojs.io/">GeoJS</a>, a free lookup service, for the city and network of your internet connection; this site keeps the city, region, country, network name and a position rounded to about 10 km, not your IP address. Only the site’s owner can see these counts. Browsers that send Global Privacy Control are not counted, and browsers that send Do Not Track or are set to a European time zone skip the place lookup.</p>
   </section>
 </main>
 

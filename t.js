@@ -23,7 +23,13 @@
   if (navigator.webdriver || navigator.globalPrivacyControl === true) return;
   if (/bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|embedly|quora link|whatsapp|telegram/i.test(navigator.userAgent || '')) return;
   if (get('lm-count') === 'off') return;
-  try { if (window.top !== window && /(^|\.)liveminiatures\.com$/.test(window.top.location.hostname)) return; } catch (e) {}
+  // Shown inside a Live Miniatures page (the Newark map is): that page counts the visit, so don't count it twice. The
+  // browser hides another site's address from a frame, so ask it for the frame's parent, or who opened the frame.
+  if (window.top !== window) {
+    var parent = '';
+    try { parent = location.ancestorOrigins && location.ancestorOrigins[0] || document.referrer; parent = new URL(parent).hostname; } catch (e) {}
+    if (/(^|\.)liveminiatures\.com$/.test(parent)) return;
+  }
 
   var vid = get('lm-vid');
   if (!vid || !/^[a-z0-9]{12,32}$/.test(vid)) {
@@ -42,11 +48,11 @@
   } catch (e) {}
   var first = null;
   try { first = JSON.parse(get('lm-first') || 'null'); } catch (e) {}
-  if (!first) {
-    first = { src: (q.get('utm_source') || '').slice(0, 60) || null, med: (q.get('utm_medium') || '').slice(0, 60) || null,
-              camp: (q.get('utm_campaign') || '').slice(0, 60) || null };
-    set('lm-first', JSON.stringify(first));
-  }
+  // Tags from a tagged link: plain labels only, so an email address in a link is never kept.
+  function tag(v) { v = String(v == null ? '' : v).trim().replace(/\s+/g, '-'); return /^[A-Za-z0-9._-]{1,60}$/.test(v) ? v : null; }
+  if (!first || typeof first !== 'object') first = { src: q.get('utm_source'), med: q.get('utm_medium'), camp: q.get('utm_campaign') };
+  first = { src: tag(first.src), med: tag(first.med), camp: tag(first.camp) };
+  set('lm-first', JSON.stringify(first));
   var dev = innerWidth < 700 ? 'phone' : innerWidth < 1100 && matchMedia('(pointer: coarse)').matches ? 'tablet' : 'desktop';
   var path = ('/' + (location.pathname || '/').replace(/index\.html$/, '').replace(/[^A-Za-z0-9\/._~%-]/g, '').replace(/^\/+/, '')).slice(0, 120);
   // If the database hasn't had the place columns added yet (lm_creator.sql), it refuses the row; send it again without them.
@@ -84,7 +90,7 @@
     if (cached) return Promise.resolve(cached);
     if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || !window.fetch) return Promise.resolve(null);
     // No place lookup for browsers set to a European time zone (EU and UK rules ask for consent first); still counted.
-    try { if (/^Europe\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) return Promise.resolve(null); } catch (e) {}
+    try { if (/^(Europe\/|Arctic\/Longyearbyen|Atlantic\/(Azores|Canary|Madeira|Reykjavik|Faroe|Faeroe|Jan_Mayen)|Africa\/Ceuta|Asia\/(Nicosia|Famagusta)|Iceland$|Portugal$|Poland$|Eire$|GB|WET$|CET$|MET$|EET$)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) return Promise.resolve(null); } catch (e) {}
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 2500);
     return fetch(GEO, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
