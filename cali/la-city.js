@@ -156,7 +156,7 @@ async function groundMesh(d, floor, old, pics, show, near, rim, dusk, maxAnisotr
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vXz; uniform float uDusk, uShow, uNear; uniform vec4 uRim, uOldBox; uniform sampler2D uOld, uOldN; float mine, level; ${RIM}
 ${old.basin.glsl}`)
       .replace('#include <emissivemap_fragment>', '{ vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; totalEmissiveRadiance *= mix(basinNight(vXz, uOldN, o), texture2D(emissiveMap, vEmissiveMapUv).rgb * mix(0.16, 0.90, coreGlow(vXz)) + lightCarpet(vXz) * 0.8, mine); if (diffuseColor.b > diffuseColor.r * 1.6) totalEmissiveRadiance = vec3(0.007, 0.016, 0.027) * uDusk; totalEmissiveRadiance += ridgeMoon(inverseTransformDirection(normal, viewMatrix)) * uDusk; }').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), level) + (viewMatrix * vec4(basTilt * 1.9, 0.0)).xyz);').replace('#include <map_fragment>', `
-{ basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0); float rim = rimKm(vXz); mine = uNear * smoothstep(0.2, 1.5, rim);
+{ basDown = texture2D(normalMap, vNormalMapUv).xz * 2.0 - 1.0; basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0); float rim = rimKm(vXz); mine = uNear * smoothstep(0.2, 1.5, rim);
   vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; vec3 own = texture2D(map, vMapUv).rgb; float slope = smoothstep(0.025, 0.12, 2.0 - 2.0 * texture2D(normalMap, vNormalMapUv).y), brush = brushOf(vXz);
   // open hillside: dark brush in the folds, pale dry grass between, broken up so it does not look moulded (drawn, not mapped)
   float open = slope * smoothstep(0.96, 1.04, own.g / max(own.r * 0.90, 0.01)) * (1.0 - smoothstep(0.9, 1.1, own.b / max(own.r, 0.01)));
@@ -169,7 +169,7 @@ ${old.basin.glsl}`)
   px.rgb *= mix(vec3(1.0), vec3(0.42, 0.37, 0.34), pale * uDusk); px.rgb *= mix(vec3(1.0), mix(vec3(0.30, 0.27, 0.27), vec3(0.62, 0.50, 0.40), coreGlow(vXz) * (1.0 - mine)), uDusk * basinAt(vXz) * (1.0 - pale));
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= uShow * smoothstep(0.0, 0.20, rim); }`);
   };
-  mat.customProgramCacheKey = () => 'laclose9';
+  mat.customProgramCacheKey = () => 'laclose11';
   const mesh = new T.Mesh(geo, mat); mesh.name = 'la-close-ground'; mesh.renderOrder = 2.5;
   return { mesh, mat, maps: [map, lamps, ntex] };
 }
@@ -218,8 +218,9 @@ function glowing(mat, calm, wide) {
     // from farther out a tower is drawn stouter about its own middle, and slims to its true outline on the way in, so the skyline only gains detail
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMid; uniform float uWiden;').replace('#include <project_vertex>', 'transformed.xz = aMid.xy + (transformed.xz - aMid.xy) * (1.0 + uWiden * aMid.z);\n#include <project_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCalm;')
-    .replace('#include <lights_physical_fragment>', 'totalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 0.35 * uCalm * vCore) + diffuseColor.rgb * vec3(0.20, 0.19, 0.19) * uWinN * uCalm * vCore;\n#include <lights_physical_fragment>'); };
-  mat.customProgramCacheKey = () => `${key}glow2`; return mat;
+    // by day, from farther out, walls keep a deeper shade than roofs, so the towers stand off the town around them
+    .replace('#include <lights_physical_fragment>', 'diffuseColor.rgb *= 1.0 - 0.42 * uCalm * (1.0 - uWinN) * (1.0 - abs(inverseTransformDirection(normal, viewMatrix).y));\ntotalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 0.35 * uCalm * vCore) + diffuseColor.rgb * vec3(0.20, 0.19, 0.19) * uWinN * uCalm * vCore;\n#include <lights_physical_fragment>'); };
+  mat.customProgramCacheKey = () => `${key}glow3`; return mat;
 }
 // the same for flat shadows, whose reach follows the height
 function shortening(mat, rise) {
@@ -322,6 +323,12 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
   while (M.length < P.length) M.push(0, 0, 0);
   for (const [k, list] of [['aMid', M], ['position', P], ['normal', N], ['color', C], ['aInfo', I]]) { tg.setAttribute(k, new T.Float32BufferAttribute(list, 3)); if (due()) await rest(); }
   tg.computeBoundingSphere();
+  // a landmark's name pins to the top of what stands here, not to a guess above it
+  const pinFoot = (x, z) => {
+    const p = PINS.find((q) => Math.hypot(q.at[0] - x, q.at[1] - z) < 0.05); if (!p) return ground(x, z);
+    let top = p.sign ? lifts.sign : -Infinity; if (!p.sign) for (let i = 0; i < P.length; i += 3) if (P[i + 1] > top && Math.hypot(P[i] - x, P[i + 2] - z) < 0.07) top = P[i + 1];
+    return (top > ground(x, z) ? top : ground(x, z)) - p.lift;
+  }, PINS = [[34.0537, -118.243, 0.33], [34.05106, -118.25444, 0.72], [34.05015, -118.25955, 0.78], [34.13412, -118.32167, 0.45, true]].map(([la, lo, lift, sign]) => ({ at: latLonToWorld(la, lo), lift, sign }));      // City Hall, U.S. Bank Tower, Wilshire Grand and the Hollywood Sign, with the lift the page adds (PLACES in model.js)
   const tm = new T.Mesh(tg, glowing(rising(cityLook(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.03 }), 'towers', core, 'la'), high, true), calm, stout)); tm.name = 'la-tall'; group.add(tm);
   await breathe();
 
@@ -395,12 +402,12 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
   };
   return {
     // what la-basin.js, which draws the surroundings, shares with the close-up
-    group, box, ground, main, mini, homes, near: near1, rimBox: rim, rim: (x, z) => rimKm(d, x, z), kit: { house, cube, crown, homeMat, flatMat, treeMat, shedMat: calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 }), 'blocks', core, 'la'), low), calm, new T.Vector3(0.50, 0.485, 0.45)), small, shorten: (m) => shortening(m, small) },
+    group, box, ground, pinFoot, main, mini, homes, near: near1, rimBox: rim, rim: (x, z) => rimKm(d, x, z), kit: { house, cube, crown, homeMat, flatMat, treeMat, shedMat: calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 }), 'blocks', core, 'la'), low), calm, new T.Vector3(0.50, 0.485, 0.45)), small, shorten: (m) => shortening(m, small) },
     start() { requestAnimationFrame(live); },
     // the wide view's blocks are tall for their size; the low buildings that take over from them start tall too and settle on the way in
     update(zoom, color, glow) {
       zoomNow = zoom; const k = show.value; group.visible = k > 0.002;
-      near1.value = ease(60, 140, zoom); calm.value = 1 - ease(85, 190, zoom); stout.value = isPhone ? 1.5 * (1 - ease(70, 230, zoom)) : 1.15 * (1 - ease(58, 150, zoom)); low.value = k * ease(34, 80, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.75 * (1 - ease(52, 130, zoom))); small.value = k * ease(75, 135, zoom); cs.material.opacity = 0.42 * k * ease(45, 130, zoom);
+      near1.value = ease(60, 140, zoom); calm.value = 1 - ease(85, 190, zoom); stout.value = isPhone ? 1.5 * (1 - ease(70, 230, zoom)) : 1.15 * (1 - ease(58, 150, zoom)); low.value = k * ease(34, 80, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.75 * (1 - ease(52, 130, zoom))); small.value = k * ease(75, 135, zoom); cs.material.opacity = 0.42 * k * ease(42, 130, zoom);
       for (const g of lifts) g.scale.y = Math.max(0.001, high.value);
       land.mat.color.copy(color); land.mat.emissiveIntensity = glow; apply();
     },

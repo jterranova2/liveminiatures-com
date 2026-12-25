@@ -53,7 +53,7 @@ function look(part, u, isPhone) {
 vec2 dir = aB.xz - aA.xz; float len = length(dir); dir /= max(len, 1e-6);
 float kd = floor(aI.y + 0.5), hw = aI.x;
 { float least = kd == 3.0 ? 1.0 + 0.5 * uGold : kd == 1.0 ? 1.15 : kd == 0.0 ? 0.75 : kd == 2.0 ? 0.60 : kd == 5.0 ? 0.40 : kd == 7.0 ? 0.8 : kd == 8.0 ? 0.35 : 0.7; hw = max(hw, least * uPx * mix(1.0, 0.72, uDusk)); }
-float ext = ${part === 'roof' ? '(kd == 5.0 ? 0.036 : 0.048)' : part === 'side' ? 'hw + 0.0038 + uPx' : 'hw + uPx'};
+float ext = ${part === 'roof' ? '(kd == 5.0 ? 0.036 : 0.048)' : part === 'side' ? 'max(hw + 0.0038 + uPx, aI.y < 1.5 ? 0.078 : 0.0)' : 'hw + uPx'};
 float along = position.x * (len + 2.0 * ext) - ext, across = position.z * ext;
 vec3 transformed = vec3(aA.xz + dir * along + vec2(-dir.y, dir.x) * across, 0.0).xzy;
 transformed.y = mix(aA.y, aB.y, clamp(along / max(len, 1e-6), 0.0, 1.0)) + 0.004;
@@ -96,12 +96,15 @@ ${part === 'roof' ? `
 { float d = length(vec2(max(0.0, max(-vS.x, vS.x - vS.z)), x)), w = max(length(vec2(dFdx(d), dFdy(d))), 1e-6), aa = clamp((${part === 'side' ? 'hw + 0.0036' : 'hw'} - d) / w + 0.5, 0.0, 1.0);
   ${part === 'side' ? `
   if (kind == 2.0 || kind > 5.5) discard;
-  diffuseColor.rgb = vec3(0.58, 0.55, 0.48) * mix(1.0, 0.40, uDusk); diffuseColor.a = aa * seen * uSide * (kind > 4.5 ? 0.45 : 0.75);`
+  // from farther out the shops along the avenues read as one pale, broken strip on both sides (where the gaps fall is made up)
+  float strip = kind < 1.5 ? (kind > 0.5 ? 1.0 : 0.6) * uFarLook * (1.0 - uGold) : 0.0, lot = lotHash(floor(vK.z / 0.11), x > 0.0 ? 1.0 : -1.0, vK.w).x;
+  float along = step(0.0, vS.x) * step(vS.x, vS.z), row = clamp((0.075 - abs(x)) / w + 0.5, 0.0, 1.0) * along * strip * step(0.34, lot);
+  diffuseColor.rgb = mix(vec3(0.58, 0.55, 0.48), vec3(0.66, 0.615, 0.52) * (0.80 + 0.40 * lot), strip) * mix(1.0, 0.40, uDusk); diffuseColor.a = seen * max(aa * uSide * (kind > 4.5 ? 0.45 : 0.75), row * 0.50 * uFine * (1.0 - uDusk));`
       : `
   vec3 c = kind == 3.0 ? vec3(0.255, 0.250, 0.238) : kind == 2.0 ? vec3(0.300, 0.293, 0.275) : kind == 1.0 ? vec3(0.325, 0.320, 0.302) : kind == 5.0 ? vec3(0.262, 0.256, 0.240) : kind == 0.0 ? vec3(0.375, 0.366, 0.340)
     : kind == 6.0 ? vec3(0.47, 0.45, 0.38) : kind == 7.0 ? vec3(0.70, 0.60, 0.42) : kind == 8.0 ? vec3(0.27, 0.24, 0.20) : vec3(0.215, 0.215, 0.220);
   // from farther out cream streets and gray freeways; the wide picture's gold (uGold) is gone by zoom 32
-  vec3 wide = kind == 3.0 ? mix(vec3(0.320, 0.312, 0.292), vec3(0.72, 0.45, 0.13), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.70, 0.49, 0.20), uGold) : kind == 5.0 ? mix(vec3(0.47, 0.43, 0.345), vec3(0.62, 0.52, 0.36), uGold) : mix(kind == 1.0 ? vec3(0.60, 0.545, 0.435) : vec3(0.52, 0.47, 0.375), vec3(0.74, 0.62, 0.42), uGold);
+  vec3 wide = kind == 3.0 ? mix(vec3(0.215, 0.215, 0.220), vec3(0.72, 0.45, 0.13), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.70, 0.49, 0.20), uGold) : kind == 5.0 ? mix(vec3(0.47, 0.43, 0.345), vec3(0.62, 0.52, 0.36), uGold) : mix(kind == 1.0 ? vec3(0.60, 0.545, 0.435) : vec3(0.52, 0.47, 0.375), vec3(0.74, 0.62, 0.42), uGold);
   if (kind < 5.5) c = mix(c, wide, uFarLook);
   if (kind == 3.0) {      // the same shoulders and lanes as the close-up's freeways
     float inner = hw - 0.0022, near = 1.0 - uFarLook, lane = mark(mod(x + inner, 0.0041) - 0.00205, 0.0007) * step(abs(x), inner - 0.002);
@@ -112,6 +115,7 @@ ${part === 'roof' ? `
   diffuseColor.rgb = c * mix(1.0, kind > 5.5 ? 0.30 : mix(0.22, 0.10, uFarLook), uDusk);
   // a street thinner than its line on the screen is drawn fainter instead
   float thin = kind == 5.0 ? mix(0.35, 1.0, smoothstep(0.25, 1.0, vK.y / hw)) : kind == 8.0 ? 0.35 + 0.5 * uFine : 1.0;
+  if (kind == 5.0 || kind == 0.0) thin *= mix(1.0, kind == 5.0 ? 0.50 : 0.62, uFarLook * (1.0 - uDusk) * (1.0 - uGold));      // by day small streets sink back too, so the freeways stay clear
   if (kind != 3.0) thin *= 1.0 - uDusk * uFarLook * (kind == 1.0 || kind == 2.0 ? 0.25 : kind == 0.0 ? 0.40 : 0.50);      // after dark, seen from farther out, small streets sink into the glow of the town
   diffuseColor.a = aa * seen * thin * (kind == 5.0 ? mix(0.9, 0.85, uFine) : kind == 7.0 ? 0.75 * smoothstep(hw, hw * 0.55, d) : 1.0);`} }`}`)
       .replace('#include <emissivemap_fragment>', part === 'road' ? `#include <emissivemap_fragment>
@@ -120,10 +124,10 @@ if (kind < 5.5 && uDusk > 0.0) {      // near: single lamps, as in the close-up;
   vec2 p = vec2((fract(k) - 0.5) * gap, x - (mod(floor(k), 2.0) * 2.0 - 1.0) * hw * 0.55); float d = dot(p, p);
   vec3 tone = vec3(1.0, 0.64, 0.32);      // the close-up's lamplight
   float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), glow = kind == 3.0 ? 0.27 : kind == 1.0 ? 0.135 : kind == 2.0 ? 0.10 : kind == 5.0 ? 0.050 : 0.090;
-  totalEmissiveRadiance += uDusk * mix(tone * (lit + 0.085) * 0.62, vec3(1.0, 0.57, 0.23) * glow, uFarLook);
+  totalEmissiveRadiance += uDusk * mix(tone * (lit + 0.085) * 0.62, vec3(1.0, 0.66, 0.34) * glow * 0.80, uFarLook);
 }` : '#include <emissivemap_fragment>');
   };
-  mat.customProgramCacheKey = () => `labasin4${part}${isPhone}`; return mat;
+  mat.customProgramCacheKey = () => `labasin6${part}${isPhone}`; return mat;
 }
 
 // under: height of the wide sheet. city: what buildLaCity returned. basin: the uniforms the ground sheets read (ground-socal.js)
