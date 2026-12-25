@@ -32,7 +32,7 @@ function start() {
       img: img.getAttribute('src'), sun: ['sun', 'day', 'dusk', 'night'].map(k => img.dataset[k] ? ` data-${k}="${k === 'sun' ? img.dataset[k] : small(img.dataset[k])}"` : '').join(''), thumb: small(img.getAttribute('src')),
       w: +img.getAttribute('width') || 4, h: +img.getAttribute('height') || 3,
       desc: p ? p.textContent.trim() : '', href: t.href, go: go ? go.textContent.trim() : 'Open',
-      mini: t.dataset.mini || null, live: t.dataset.live || null, ships: t.dataset.ships || null
+      mini: t.dataset.mini || null, live: t.dataset.live || null, ships: t.dataset.ships || null, planes: t.dataset.planes !== 'none'
     };
   });
 
@@ -522,7 +522,7 @@ void main() {
       const [x0, y0, x1, y1] = d.box, sky = d.origin && askWeather({lat: d.origin.lat + (y0 + y1) / 2 / 110574, lon: d.origin.lon + (x0 + x1) / 2 / (111320 * Math.cos(d.origin.lat * Math.PI / 180))});
       const tex = await soon(loader.loadAsync(new URL(d.tex, url).href)); tex.anisotropy = maxAniso;
       const W = Math.min(d.aspect < .62 ? 1.86 : 1.74, 2.22 / Math.hypot(1, d.aspect)); /* the corners stay on the velvet */
-      const mm = buildMini(d, tex, {W, top: .056, base: .026, clip: CLIP, live: m.live, ships: m.ships && new URL(m.ships, document.baseURI).href, lite: phoneQ.matches});
+      const mm = buildMini(d, tex, {W, top: .056, base: .026, clip: CLIP, live: m.live, ships: m.ships && new URL(m.ships, document.baseURI).href, planes: m.planes, lite: phoneQ.matches});
       mm.group.traverse(o => { o.raycast = () => {}; }); /* pointing is tested on the plain slab underneath: testing 26,000 buildings per move stuttered */
       if (mm.sky && d.origin) mm.sky(sunAt(d.origin));
       const dress = () => { const b = blocks[i]; b.remove(b.userData.aura); b.userData.aura = auraFor(W, W * d.aspect); b.add(b.userData.aura);

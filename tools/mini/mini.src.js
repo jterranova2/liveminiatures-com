@@ -84,7 +84,7 @@ function merge(list) {
 
 /* d: the baked JSON. tex: the ground texture. o: {W (model width), top (land height), base (bottom of the slice),
    clip (clipping planes), live (URL of a live plane feed, optional), ships (URL of a recorded day of ships, optional:
-   the model then shows only those, and none if the recording doesn't load)} */
+   the model then shows only those, and none if the recording doesn't load), planes (false keeps every plane off the model)} */
 export function buildMini(d, tex, o) {
   const W = o.W, D = W * d.aspect, TOP = o.top, BASE = o.base, clip = o.clip;
   const EXAG = o.exag || 3.4;
@@ -298,7 +298,8 @@ export function buildMini(d, tex, o) {
   const PS = .042;
   const planes = TAILS.map(t => planeGeo(PS, t));
   const fleet = [];
-  const newPlane = () => { const m = new THREE.Mesh(planes[Math.floor(rnd() * planes.length)], planeMats); m.castShadow = true; m.visible = false; g.add(m); fleet.push(m); return m; };
+  /* a model without planes still makes them, just never shows them: the random numbers are shared, so the other models keep the ones they had */
+  const newPlane = () => { const m = new THREE.Mesh(planes[Math.floor(rnd() * planes.length)], planeMats); m.castShadow = true; m.visible = false; if (o.planes !== false) g.add(m); fleet.push(m); return m; };
   const rws = (d.runways || []).map(r => ({ ax: r[0] * W, az: r[1] * W, bx: r[2] * W, bz: r[3] * W })).map(r => ({ ...r, len: Math.hypot(r.bx - r.ax, r.bz - r.az) }));
   let simOn = true;
   /* planes parked at the gates, nose in (made up; hidden while a live feed answers, so every plane shown is real) */

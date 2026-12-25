@@ -233,3 +233,17 @@ html.tv .port-toolbar-page #side { display: none; }
     line-height: 15px;
   }
 }
+
+/* The Lighting panel sits on the dark toolbar by day too, and the light chip under it must take a click. */
+.port-toolbar-page #lightchip { pointer-events: auto; }
+.port-toolbar-page #card.port-toolbar .lightpicks button:not([aria-pressed="true"]) { background: var(--port-button); border-color: var(--port-rule); color: inherit; }
+.port-toolbar-page #card.port-toolbar .lightpicks button[aria-pressed="true"] { background: #f2f5ef; border-color: #f2f5ef; color: #172120; }
+.port-toolbar-page #card.port-toolbar :is(.lighthead label, #panel .lightmarks, #panel .note) { color: #c9dbd2; }
+/* Fingers: 44 pixels for everything on the panels. */
+.port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #back { font-size: 0; }
+@media (max-width:640px), (pointer:coarse) {
+  .port-toolbar-page #card.port-toolbar:is(.fold,:not(.fold)) #back { width: 44px; }
+  .port-toolbar-page .lightpicks button, .port-toolbar-page #lightchip button { min-height: 44px; }
+  .port-toolbar-page #lightrange { height: 44px; margin: 0; }
+  .port-toolbar-page #card .lm-about summary { min-height: 44px; box-sizing: border-box; padding: 12px 0; }
+}

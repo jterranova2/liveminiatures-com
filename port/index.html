@@ -14,7 +14,7 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="Port Newark and Elizabeth: 3D Miniature Port Map · Live Miniatures">
   <meta property="og:description" content="A small 3D model of the container port on Newark Bay, with real ships from a recorded day (not live positions). Created by Justin Terranova.">
-  <meta property="og:image" content="https://liveminiatures.com/media/og-port-86969ea9.jpg">
+  <meta property="og:image" content="https://liveminiatures.com/media/og-port-ded4f411.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -22,7 +22,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Port Newark and Elizabeth: 3D Miniature Port Map · Live Miniatures">
   <meta name="twitter:description" content="A small 3D model of the container port on Newark Bay, with real ships from a recorded day (not live positions). Created by Justin Terranova.">
-  <meta name="twitter:image" content="https://liveminiatures.com/media/og-port-86969ea9.jpg">
+  <meta name="twitter:image" content="https://liveminiatures.com/media/og-port-ded4f411.jpg">
     <meta name="twitter:image:alt" content="Container piers and ships on the harbor miniature.">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <script type="application/ld+json">
@@ -60,7 +60,7 @@
    },
    "primaryImageOfPage": {
     "@type": "ImageObject",
-    "url": "https://liveminiatures.com/media/og-port-86969ea9.jpg",
+    "url": "https://liveminiatures.com/media/og-port-ded4f411.jpg",
     "width": 1200,
     "height": 630
    },
@@ -77,7 +77,7 @@
    "name": "Port Newark and Elizabeth, 3D miniature port map",
    "url": "https://liveminiatures.com/port/",
    "description": "A 3D miniature map of Port Newark and Elizabeth, the container terminals on Newark Bay, with real ships from a recorded day (not live positions) and the latest weather and water levels. Created by Justin Terranova.",
-   "image": "https://liveminiatures.com/media/og-port-86969ea9.jpg",
+   "image": "https://liveminiatures.com/media/og-port-ded4f411.jpg",
    "creator": {
     "@id": "https://liveminiatures.com/#creator"
    },
@@ -115,8 +115,9 @@
 </script>
   <script>
     try {
-      var h = +new Date().toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/New_York' });
-      var n = (h >= 18 || h < 6);
+      // Night or day by the sun over the harbor, as the map itself decides: hours from solar noon against the length of the day.
+      var d = new Date(), u = d.getUTCHours() + d.getUTCMinutes() / 60, q = (d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5;
+      var n = Math.abs((u - 16.94 + 36) % 24 - 12) > 6.25 + 1.5 * Math.cos((q - 171) / 365 * 2 * Math.PI);
       var m = matchMedia('(max-width:640px) and (orientation:portrait)').matches;
       window.__portPoster = './poster' + (m ? '-phone' : '') + (n ? '-night' : '-day') + '.webp';
       window.__portNight = n;
@@ -126,11 +127,11 @@
     } catch (e) {}
   </script>
   <link rel="preload" href="./data/map.json" as="fetch" type="application/json" crossorigin>
-  <link rel="modulepreload" href="./assets/index-DUkInbgd.js">
+  <link rel="modulepreload" href="./assets/index-Bzw4S5cC.js">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f8ea6'/%3E%3Cpath d='M5 19h22l-3 6H8z' fill='%231f2428'/%3E%3Crect x='9' y='13' width='5' height='6' fill='%23c8553d'/%3E%3Crect x='14' y='13' width='5' height='6' fill='%23d9a441'/%3E%3C/svg%3E">
   <script src="/map-ui.js?v=5" defer></script>
   <script src="/t.js" defer></script>
-  <script type="module" crossorigin src="./assets/index-DUkInbgd.js"></script>
+  <script type="module" crossorigin src="./assets/index-Bzw4S5cC.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-DYfOi0PO.css">
 <style>
 /* the way home: a brass line naming the collection, first thing in the card (Justin, Dec 6: maps felt untethered) */
@@ -165,7 +166,7 @@ body #card{max-height:calc(100svh - 110px)}
 /* full screen lives in the bar now, as on the other maps */
 body #full{display:none}
 </style>
-  <link rel="stylesheet" href="./assets/port-toolbar-v1.css">
+  <link rel="stylesheet" href="./assets/port-toolbar-v1.css?v=2">
   <link rel="stylesheet" href="./assets/port-night-dec10.css">
   <link rel="stylesheet" href="../assets/map-cycle-944c0d5bd388.css">
   <link rel="stylesheet" href="/assets/gallery-header-85bab047f611.css">
@@ -223,11 +224,11 @@ body #full{display:none}
       <div id="ops" aria-label="Current weather and water"><b>Weather and water</b> <span>Reading the weather…</span></div>
       <nav id="menu" aria-label="Panels"></nav>
       <div id="panel"></div>
-      <details class="lm-about"><summary>About this map</summary><p>A 3D miniature map of Port Newark and Elizabeth, the container terminals on Newark Bay in New Jersey, part of the Port of New York and New Jersey, built from OpenStreetMap data. You can turn and zoom it in the browser.</p><p>The ships are real and recorded, not live: September 22 to 23, 2026, played back on today’s New York clock, from NOAA and U.S. Coast Guard public data. Containers, cranes, trucks and road traffic are illustrative. Not for navigation. The weather and water levels come from the National Weather Service and NOAA.</p><p>Created by Justin Terranova as a personal project, part of <a href="/">Live Miniatures</a>. Not affiliated with or endorsed by the Port Authority of New York and New Jersey or any terminal operator or shipping line. <a href="/about/">How the models are made</a></p></details>
+      <details class="lm-about"><summary>More about the port</summary><p>A 3D miniature map of Port Newark and Elizabeth, the container terminals on Newark Bay in New Jersey, part of the Port of New York and New Jersey, built from OpenStreetMap data. You can turn and zoom it in the browser.</p><p>The ships are real and recorded, not live: September 22 to 23, 2026, played back on today’s New York clock, from public U.S. Coast Guard and NOAA data. Containers, cranes, trucks and road traffic are illustrative. Not for navigation. The weather and water levels come from the National Weather Service and NOAA.</p><p>Created by Justin Terranova as a personal project, part of <a href="/">Live Miniatures</a>. Not affiliated with or endorsed by the Port Authority of New York and New Jersey or any terminal operator or shipping line. <a href="/about/">How the models are made</a></p></details>
       <p id="feed" role="status" data-state="backup"><span id="feedline">Real ships, recorded Sept 22–23, 2026 · not live</span></p>
     </main>
   </div>
-  <aside id="alert" class="sheet now" hidden aria-live="polite"><div><b>Next arrival</b> <span id="nowline">Reading the ship log…</span><small>Recorded Sept 22–23, 2026, not live</small></div><button id="nowgo" type="button">Show</button></aside>
+  <aside id="alert" class="sheet now" hidden><div><b>Next arrival</b> <span id="nowline">Reading the ship log…</span><small>Recorded Sept 22–23, 2026, not live</small></div><button id="nowgo" type="button">Show</button></aside>
   <button id="compass" class="sheet" type="button" aria-label="Turn the map north-up"><span>N</span></button>
   <p id="osm"><span class="port-phone-credit">Created by <a href="https://www.justinterranova.com/" target="_blank" rel="noopener">Justin Terranova</a> · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><span class="wxc"> · <span class="long">Weather: </span>NWS, NOAA</span><span class="simnote"> · Recorded ships<span class="long"> · not live</span></span></p>
   <p id="status" role="status"><span class="wait">Unfolding the harbor…</span><span class="bad">The map could not load. Please refresh.</span></p>
