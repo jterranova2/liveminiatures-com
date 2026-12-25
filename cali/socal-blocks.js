@@ -4,9 +4,9 @@
 // which follows the measured building volume on each block. Drawn for the view: the heights themselves, far taller than life.
 // Everything is one mesh and one shadow. On the way in the blocks settle into the painted streets and are gone by zoom 24.
 import * as T from './vendor/three.module.js';
-import { sunShift, windowNight } from './ground.js?v=pass21-dec22';
+import { sunShift, windowNight } from './ground.js?v=pass23-dec24';
 
-const URL_ = './ground-socal/la-blocks.bin.gz?v=pass21-dec22';
+const URL_ = './ground-socal/la-blocks.bin.gz?v=pass23-dec24';
 const KX = 111.32 * Math.cos(37.2 * Math.PI / 180), X0 = 0.4 * KX, Z0 = (37.2 - 34.42) * 110.57, CELL = 0.05, STEP = 1 / 80;
 // homes, denser streets, offices, works, park, airfield, runway, loose leafy suburb
 const TONES = ['#dcb98a', '#c68a5e', '#efe6d3', '#b4b1a8', '#6f9c45', '#c9c8b8', '#4d5356', '#c8bb88'];
@@ -77,7 +77,7 @@ function shape(list, ground) {
 export function buildBlocks(list, ground, core) {
   sunShift.value ||= new T.Vector2();
   const geo = shape(list, ground), uRise = { value: 0 }, uMelt = { value: 0 };
-  const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, emissive: new T.Color('#ffffff'), emissiveIntensity: 0, side: T.DoubleSide });
+  const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, emissive: new T.Color('#ffffff'), emissiveIntensity: 0, side: T.DoubleSide, transparent: true });
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uRise, uMelt, uSun: sunShift, uDusk: windowNight, uCore: core.day, uCoreN: core.night, uCBox: core.box });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aUp; attribute vec2 aSide; attribute vec3 aTone; uniform float uRise; varying vec2 vXz, vSide; varying vec3 vTone;')
@@ -97,7 +97,7 @@ export function buildBlocks(list, ground, core) {
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture2D(uCoreN, (vXz - uCBox.xy) * uCBox.zw).rgb * (1.0 - 0.45 * wall);');
   };
   mat.customProgramCacheKey = () => 'lablocks1';
-  const mesh = new T.Mesh(geo, mat); mesh.name = 'la-blocks'; mesh.frustumCulled = false; mesh.visible = false;
+  const mesh = new T.Mesh(geo, mat); mesh.name = 'la-blocks'; mesh.renderOrder = 2.8; mesh.frustumCulled = false; mesh.visible = false;
   // one flat shadow for all of them, laid on the ground; the stencil keeps overlaps from doubling up (as castShadows in ground.js)
   const dark = new T.MeshBasicMaterial({ color: '#2b2018', transparent: true, opacity: 0.40, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -8,
     stencilWrite: true, stencilRef: 0, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp });

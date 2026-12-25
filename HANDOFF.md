@@ -29,6 +29,15 @@
 - **For Justin:** (1) `https://www.liveminiatures.com` shows a certificate error: in GitHub, Settings > Pages, remove and re-add the custom domain. (2) The homepage's live Newark planes are refused by the relay: add `https://liveminiatures.com` and `https://www.liveminiatures.com` to the relay's `ALLOW_ORIGIN` and redeploy. (3) `justinterranova.com/ewr/` competes with `/ewr/` in search: point its canonical at `https://liveminiatures.com/ewr/`. (4) Decide on a visible Pause button for the turning table (accessibility rule WCAG 2.2.2).
 - **For the map sessions:** SF's text "built for construction and field operations teams" reads as services wording, and `/sf/permitting/` duplicates `/sf/`. Sacramento and Charleston hide "Created by Justin Terranova" on opening. Sacramento's "Live" pill overclaims, and its Tower Bridge label is about 200 m south of the bridge. Port titles should say New York Harbor.
 
+## California round 23, views (Dec 24): Southern California reframed, moonlit hills, quieter neighbours
+
+- **On branch `cali/round-23-view`, not published and not scored against Newark.**
+- **SoCal opening** (`REGION_PRESETS.socal`): desktop looks inland from the sea, Los Angeles left, San Diego right; phone runs down the coast with less sea.
+- **Reset view** returns to the opening of the region you are in (it used to go to Statewide from anywhere); after a search it goes to Statewide.
+- **Labels:** Long Beach and Catalina Island are new. A downtown drawn enlarged now keeps its dot on the real spot, with the name to its right (`--dot-back`). On the phone Catalina is outside the opening picture.
+- **Night hills:** `moonlit` in `surround.js` adds a cool light to slopes only, in the shader. On in the wide views and in Southern California; the Bay and Sacramento close-ups are unchanged.
+- **Land next door:** `calm` in `surround.js` presses its ridges toward their local colour, a shade deeper. No haze. The fine Baja picture is left alone.
+
 ## California round 20 (Dec 22): Bay Area town paint with form, real islands, crisp night towns
 
 - **Live.** Build `pass20-dec22`, owner: the California Mini session. Includes round 19. Full visual check passed; not scored against Newark.

@@ -3,10 +3,10 @@
 // Baked by tools/cali/norcal-ground/bake.py from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If any file fails to load the page keeps its statewide ground and the older Bay sheets.
 import * as T from './vendor/three.module.js';
-import { wideLook, townGlow } from './surround.js?v=pass22-dec24';
+import { wideLook, townGlow, moonlit } from './surround.js?v=pass23-dec24';
 
 const DIR = './ground/';
-const V = '?v=pass22-dec24';
+const V = '?v=pass23-dec24';
 const FEATHER = 0.085;            // share of the sheet that blends into the statewide ground at each edge
 const RELIEF = 0.56;              // finer hills are steeper, so they are drawn a little lower than the statewide ones
 
@@ -104,6 +104,7 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   const uLod = { value: isPhone ? 6.5 : 7.5 };
   const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.42, 1.36, 1.44), wideMoon = new T.Color(2.10, 2.10, 2.72), tmpTint = new T.Color();
 
+  const uKOn = { value: 0 }, uKBox = { value: new T.Vector4(0, 0, 1, 1) };
   const uUse = { value: null }, uUseBox = { value: new T.Vector4(0, 0, 1, 1) };
   function useMap(c) {
     const px = new Uint8Array(c.w * c.h * 4);
@@ -140,12 +141,12 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, transparent: true, normalMap: ntex, normalMapType: T.ObjectSpaceNormalMap,
       emissive: new T.Color('#ffffff'), emissiveIntensity: 0 });
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod, uSOn: clip.south.on, uSBox: clip.south.box, uUse, uUseBox });
+      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod, uSOn: clip.south.on, uSBox: clip.south.box, uKOn, uKBox, uUse, uUseBox });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // Wide views: the sheet takes the statewide picture's broad colour (its own fine detail stays) and lets the
       // open sea fade out, so it never reads as a pasted square. Close up it is simply itself.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uSOn; uniform sampler2D uLand; uniform vec4 uFrame, uSBox;${kind === 'close' ? ' uniform sampler2D uUse; uniform vec4 uUseBox;' : ''}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uSOn, uKOn; uniform sampler2D uLand; uniform vec4 uFrame, uSBox, uKBox;${kind === 'close' ? ' uniform sampler2D uUse; uniform vec4 uUseBox;' : ''}`)
         .replace('#include <map_fragment>', `
 { vec4 px = texture2D(map, vMapUv);
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
@@ -158,6 +159,8 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   px.rgb *= mix(vec3(1.0), k, uFar * dry * 0.9);
   float off = smoothstep(0.02, 0.26, vMapUv.x) * smoothstep(0.02, 0.22, 1.0 - vMapUv.y);
   float a = (1.0 - sea * uFar) * mix(1.0, off, sea);
+  // under the solid middle of the Sacramento sheet it is not drawn: its coarser mesh would poke through at the river bends
+  if (uKOn > 0.5) { vec2 g = (vWxz - uKBox.xy) * uKBox.zw; vec2 q = min(g, 1.0 - g); if (min(q.x, q.y) > ${(FEATHER + 0.02).toFixed(3)}) discard; }
   // where the south sheet lies on top, this one bows out before its own soft edge begins
   if (uSOn > 0.0) { vec2 g = (vWxz - uSBox.xy) * uSBox.zw; float gone = smoothstep(0.09, 0.17, g.y) * smoothstep(0.075, 0.085, min(g.x, 1.0 - g.x));
     a *= 1.0 - uSOn * gone; if (a < 0.01 || (gone > 0.0 && sea < 0.15 && ${GRAIN} < uSOn)) discard; }`
@@ -176,8 +179,9 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk${main || south ? ' * (1.0 - uFar)' : ' * 0.5'});
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= e.x * e.y * a; }`);
     };
-    mat.customProgramCacheKey = () => `ground${kind}9`;
+    mat.customProgramCacheKey = () => `ground${kind}10`;
     if (main) townGlow(mat, windowNight, '((vWxz - uFrame.xy) * uFrame.zw)');
+    if (main) moonlit(mat, windowNight, wideLook);
     const mesh = new T.Mesh(geo, mat);
     mesh.renderOrder = main ? 2 : south ? 2.2 : 2.5; mesh.visible = false; mesh.frustumCulled = false;
     if (!main) { mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -4; }
@@ -220,7 +224,7 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
       const [r, t, c] = await Promise.all([fetch(`${DIR}sac-meta.json${V}`).then((q) => q.json()), load(`sac-day${size}`), loadSacCover()]);
       if (c) useMap(c);
       const sh = makeSheet(r, 150, 0.03, 'close');
-      sh.mat.map = t; sh.mesh.visible = true; sh.mesh.name = 'sacramento-ground'; sh.mat.emissive.set('#ffd2a0'); sac = sh; apply(night);
+      sh.mat.map = t; sh.mesh.visible = true; sh.mesh.name = 'sacramento-ground'; uKBox.value.set(r.x0, r.z0, 1 / (r.x1 - r.x0), 1 / (r.z1 - r.z0)); sh.mat.emissive.set('#ffd2a0'); sac = sh; apply(night);
     } catch { /* the main sheet carries on alone */ }
   }
   // the strip around Monterey Bay, seen along the bottom of the Bay view: fetched on the way there, never for the wide views
@@ -248,7 +252,7 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
       clip.south.on.value = want * arrived; sou.mesh.visible = clip.south.on.value > 0;
       if (want && arrived < 1) onDirty?.();
     } else if (!souAsked && zoom > 6 && Math.hypot(Math.max(SOUTH.x0 - x, 0, x - SOUTH.x1), Math.max(SOUTH.z0 - z, 0, z - SOUTH.z1)) < 1450 / zoom) void askSouth();
-    if (sac) sac.mesh.visible = zoom > 14;
+    if (sac) { sac.mesh.visible = zoom > 14; uKOn.value = sac.mesh.visible ? 1 : 0; }
     else if (!sacAsked && zoom > 24 && Math.hypot(x - sx, z - sz) < 45) void askSac();
   }
   return { ready, setNight: apply, update, farness: () => uFar.value, covers: (x, z) => (main.mesh.visible && ground.inside(x, z) > 0.5) || (clip.south.on.value > 0.5 && sou.inside(x, z) > 0.5) };

@@ -4,10 +4,11 @@
 // or zooms into that area. Baked by tools/cali/socal-ground/ from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If a file fails to load, the statewide ground simply stays.
 import * as T from './vendor/three.module.js';
-import { loadBlocks, buildBlocks } from './socal-blocks.js?v=pass21-dec22';
+import { loadBlocks, buildBlocks } from './socal-blocks.js?v=pass23-dec24';
+import { moonRelief, moonlit } from './surround.js?v=pass23-dec24';
 
 const DIR = './ground-socal/';
-const V = '?v=pass22-dec24';
+const V = '?v=pass23-dec24';
 const X = (lon) => (lon + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), Z = (lat) => (37.2 - lat) * 110.57;
 const BOX = { x0: X(-120.15), x1: X(-115.25), z0: Z(35.65), z1: Z(32.33) }, CORE = { x0: X(-119.35), x1: X(-116.55), z0: Z(34.70), z1: Z(32.33) };
 // the Mexican border: a point on it and its northward direction, set a hair inside the line so the cut is always on painted ground
@@ -170,6 +171,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= rim * here * (1.0 - sea * uFar); }`);
     };
     mat.customProgramCacheKey = () => 'groundsocal2';
+    moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
     await warm?.(mesh, [map, ntex, core]);

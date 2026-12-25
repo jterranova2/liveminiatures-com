@@ -11,12 +11,36 @@ const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 -
 // How much of the wide look is on, 0 to 1. The other regions keep their own look until someone zooms well out of them.
 export const wideLook = { value: 0 };
 
+// Moonlight on the hills after dark: a cool light from the north-west, the same side as the night sun, that never lets the far
+// side of a ridge go black. Flat ground and anything already lit by its own lamps gets almost none, so the towns stay the subject.
+// moonRelief is on in every wide view and all over Southern California; the Bay and Sacramento close-ups keep their own night.
+export const moonRelief = { value: 0 };
+export function moonlit(mat, dusk, amount) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (s, r) => {
+    prev?.call(mat, s, r);
+    s.uniforms.uMoon = amount; s.uniforms.uMoonDusk = dusk;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMoon, uMoonDusk;')
+      .replace('#include <lights_physical_fragment>', `if (uMoon * uMoonDusk > 0.0) {
+  vec3 mn = inverseTransformDirection(normal, viewMatrix);
+  float facing = 0.5 + 0.5 * dot(mn, vec3(-0.741, 0.463, -0.486)), hill = smoothstep(0.03, 0.40, 1.0 - mn.y);
+  float dryLand = smoothstep(-0.02, 0.03, max(diffuseColor.r, diffuseColor.g) - diffuseColor.b * 0.8);
+  float lamps = smoothstep(0.02, 0.16, dot(totalEmissiveRadiance, vec3(0.30, 0.58, 0.12)));
+  float grain = 0.60 + 2.4 * min(0.34, dot(diffuseColor.rgb, vec3(0.30, 0.58, 0.12)));      // the painted gullies stay visible
+  totalEmissiveRadiance += vec3(0.019, 0.029, 0.040) * uMoon * uMoonDusk * hill * dryLand * (1.0 - lamps) * grain * (0.10 + 0.90 * facing * facing);
+}
+#include <lights_physical_fragment>`);
+  };
+  const own = `${key()}|moon`;
+  mat.customProgramCacheKey = () => own;
+}
+
 // After dark in the widest views each town is a small tight cluster of its own street lights with a soft halo round it,
 // from the same land cover. Everywhere else the lamps are left exactly as they are.
 // at: shader code for a point's place in the state picture.
 const uTowns = { value: null };
 export function loadTowns(done) {
-  new T.TextureLoader().loadAsync('./state-towns-dec22b.webp?v=pass22-dec24').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
+  new T.TextureLoader().loadAsync('./state-towns-dec22b.webp?v=pass23-dec24').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
 }
 export function townGlow(mat, windowNight, at) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
@@ -72,9 +96,9 @@ export function createSurround({ scene, dusk, oceanMat, isPhone, instant, onDirt
 
   const mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uMap, uBox, uOn: around, uDusk: dusk, uClose: close, uBaja: baja, uBajaOn: bajaOn, uBajaN: bajaN, uBajaNOn: bajaNOn },
+    uniforms: { uMap, uBox, uOn: around, uDusk: dusk, uClose: close, uBaja: baja, uBajaOn: bajaOn, uBajaN: bajaN, uBajaNOn: bajaNOn, uCalmLod: { value: isPhone ? 4.2 : 5.0 }, uMoon: moonRelief },
     vertexShader: 'varying vec2 vXz; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXz = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform sampler2D uBaja, uBajaN; uniform float uOn, uDusk, uClose, uBajaOn, uBajaNOn; varying vec2 vXz;
+    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform sampler2D uBaja, uBajaN; uniform float uOn, uDusk, uClose, uBajaOn, uBajaNOn, uCalmLod, uMoon; varying vec2 vXz;
 void main() {
   vec2 uv = (vXz - uBox.xy) * uBox.zw;
   // from up close the raised border shows a sliver of what lies under it: carry Baja's ground on beneath, not the sea
@@ -83,6 +107,14 @@ void main() {
   if (under) uv += vec2(0.0953, 0.9954) * 2.0 * (north + 6.0) * uBox.zw;
   vec4 px = texture2D(uMap, uv);
   float sea = under ? 0.0 : smoothstep(-0.005, 0.03, px.b - px.r);
+  // next door is only the setting: its ridges are pressed toward the broad colour round them, so California's own relief leads.
+  // Contrast only, no lighter and no greyer; left alone by the sea, where the broad colour would be half water
+  vec2 st = 0.5 * exp2(uCalmLod) / vec2(textureSize(uMap, 0));
+  vec4 broad = 0.25 * (textureLod(uMap, uv + st, uCalmLod) + textureLod(uMap, uv - st, uCalmLod) + textureLod(uMap, uv + vec2(st.x, -st.y), uCalmLod) + textureLod(uMap, uv + vec2(-st.x, st.y), uCalmLod));
+  broad.rgb /= max(broad.a, 0.12);                             // the picture is empty under the state: without this the border would go dark
+  float calm = mix(0.66, 0.40, uClose) * (1.0 - sea) * (1.0 - smoothstep(-0.02, 0.02, broad.b - broad.r)) * smoothstep(0.12, 0.35, broad.a);
+  px.rgb *= pow(clamp(dot(broad.rgb, vec3(0.30, 0.58, 0.12)) / max(dot(px.rgb, vec3(0.30, 0.58, 0.12)), 0.002), 0.3, 3.0), calm);
+  px.rgb = max(mix(vec3(dot(px.rgb, vec3(0.30, 0.58, 0.12))), px.rgb, 1.0 + 0.18 * (1.0 - sea)), 0.0) * mix(1.0, 0.90, (1.0 - sea) * (1.0 - uClose));      // a shade deeper and richer, so it never pales
   // the picture's packing leaves colour blotches on dark land; up close the land keeps one earth colour and only its light and shade
   px.rgb = mix(px.rgb, dot(px.rgb, vec3(0.30, 0.58, 0.12)) * vec3(1.14, 1.0, 0.68), 0.6 * uClose * (1.0 - sea));
   vec3 day = px.rgb * mix(mix(vec3(0.50), vec3(1.10), uClose), vec3(0.94), sea);
@@ -98,6 +130,7 @@ void main() {
   float lum = dot(px.rgb, vec3(0.30, 0.58, 0.12));
   vec3 night = mix(mix(lum * vec3(0.115, 0.135, 0.20), px.rgb * vec3(0.063, 0.070, 0.082), uClose), px.rgb * vec3(0.25, 0.24, 0.33), sea);
   night = mix(night, texture2D(uBajaN, bj).rgb, near * uBajaNOn * (1.0 - sea));                // its own moonlit ground and town lights
+  night += vec3(0.11, 0.17, 0.24) * lum * lum * uMoon * uClose * (1.0 - sea) * (1.0 - near * uBajaNOn);      // the same moonlight as the hills across the line
   vec3 c = mix(day, night, uDusk);
   // the light falls off evenly with distance from the state, land sooner than water, and is gone before the picture ends
   float far = length((vXz - vec2(-20.0, -10.0)) / vec2(1.12, 1.0));
@@ -124,19 +157,19 @@ void main() {
   };
   oceanMat.needsUpdate = true;
 
-  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass22-dec24`).then((t) => {
+  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass23-dec24`).then((t) => {
     t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; uMap.value = t; loaded = true; last = performance.now(); onDirty();
   }).catch(() => {});
 
-  const fetchBaja = (name, map, on) => new T.TextureLoader().loadAsync(`./${name}.webp?v=pass22-dec24`)
+  const fetchBaja = (name, map, on) => new T.TextureLoader().loadAsync(`./${name}.webp?v=pass23-dec24`)
     .then((t) => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; map.value = t; on.value = 1; onDirty(); }).catch(() => {});
 
   // called each drawn frame; asks for another while the look is still easing in or out
-  function update(zoom, preset) {
+  function update(zoom, preset, z = 0) {
     const want = !loaded ? 0 : VIEWS.has(preset) ? 1 - ease((zoom - 2.6) / 1.4) : 1 - ease((zoom - 1.5) / 0.5);
     const now = performance.now(), step = instant() ? 1 : Math.min(1, (now - last) / 420); last = now;
     const drawn = loaded && CLOSE.has(preset) ? 1 : want;
-    for (const [u, to] of [[wideLook, want], [around, drawn]]) {
+    for (const [u, to] of [[wideLook, want], [around, drawn], [moonRelief, Math.max(want, ease((z - 110) / 80) * (1 - 0.5 * ease((zoom - 12) / 16)))]]) {
       const gap = to - u.value;
       u.value = Math.abs(gap) <= step ? to : u.value + Math.sign(gap) * step;
       if (u.value !== to) onDirty();
