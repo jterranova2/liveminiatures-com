@@ -178,7 +178,8 @@ void main() {
   // after dark: moonlit slate land (up close its own dark earth, like California beside it), deep blue water, the relief still there
   float lum = dot(px.rgb, vec3(0.30, 0.58, 0.12));
   vec3 night = mix(mix(lum * vec3(0.115, 0.135, 0.20), px.rgb * vec3(0.063, 0.070, 0.082), uClose), px.rgb * vec3(0.25, 0.24, 0.33), sea);
-  night = mix(night, texture2D(uBajaN, bj).rgb, near * uBajaNOn * (1.0 - sea));                // its own moonlit ground and town lights
+  vec3 own = texture2D(uBajaN, bj).rgb; own *= mix(1.0, 0.36, smoothstep(0.03, 0.22, own.r - own.b));      // town lights south of the border stay well under San Diego's
+  night = mix(night, own, near * uBajaNOn * (1.0 - sea));                // its own moonlit ground and town lights
   night += vec3(0.11, 0.17, 0.24) * lum * lum * uMoon * uClose * (1.0 - sea) * (1.0 - near * uBajaNOn);      // the same moonlight as the hills across the line
   vec3 c = mix(day, night, uDusk);
   // the light falls off evenly with distance from the state, land sooner than water, and is gone before the picture ends
