@@ -282,12 +282,13 @@ laTown = 0.0; basNy = texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0; basSlope
   float bd = dot(vWxz - uLine.xy, uLine.zw), land = max(1.0 - wet, step(${X(-117.115).toFixed(2)}, vWxz.x));
   px.rgb *= mix(1.0, mix(0.90, 1.0, smoothstep(0.0, 5.0, bd)), land * smoothstep(${X(-117.6).toFixed(1)}, ${X(-117.2).toFixed(1)}, vWxz.x));
   here *= mix(1.0, clamp(bd / max(fwidth(bd) * 1.5, 1e-4), 0.0, 1.0), land * step(${X(-117.2).toFixed(1)}, vWxz.x));
+  here *= 1.0 - uSd * (1.0 - smoothstep(195.0, 200.0, vWxz.x)) * smoothstep(519.0, 525.0, vWxz.y);      // the Coronado Islands: sd-border.js draws them once the San Diego close-up is here
   rim *= mix(1.0, smoothstep(-14.0, -0.5, bd), wet * smoothstep(${X(-117.35).toFixed(1)}, ${X(-117.16).toFixed(1)}, vWxz.x));      // off Tijuana the sea hands over to the wide sea floor
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= rim * here * (1.0 - sea * uFar); }`);
     };
     const paint = mat.onBeforeCompile;      // the towns' cream by day (socal-blocks.js)
     mat.onBeforeCompile = (s, r) => { paint.call(mat, s, r); Object.assign(s.uniforms, townTone.uniforms); s.fragmentShader = s.fragmentShader.replace('varying vec2 vWxz;', 'varying vec2 vWxz;' + townTone.head); };
-    mat.customProgramCacheKey = () => 'groundsocal18';
+    mat.customProgramCacheKey = () => 'groundsocal19';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
@@ -300,7 +301,7 @@ laTown = 0.0; basNy = texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0; basSlope
       const u = (x - BOX.x0) / sx, v = (z - BOX.z0) / sz, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, b = Y(i + 1, j), c = Y(i, j + 1);
       return lower(s + t <= 1 ? Y(i, j) + (b - Y(i, j)) * s + (c - Y(i, j)) * t : Y(i + 1, j + 1) + (c - Y(i + 1, j + 1)) * (1 - s) + (b - Y(i + 1, j + 1)) * (1 - t), x, z);
     } };
-    build2.sd = { under: build2.under, day: core, night: uCoreN, box: uCBox.value, wide: map, bump: ntex, line: LINE, grid: { x0: BOX.x0, z0: BOX.z0, sx, sz, nx, nz } };
+    build2.sd = { under: build2.under, k: elevScale * RELIEF, day: core, night: uCoreN, box: uCBox.value, wide: map, bump: ntex, line: LINE, grid: { x0: BOX.x0, z0: BOX.z0, sx, sz, nx, nz } };
     sheet = { mesh, mat, uWideN, uCoreN, lit: false }; at = read; on.value = 1;
     setNight(night);
     onReady?.(tw); onDirty?.();

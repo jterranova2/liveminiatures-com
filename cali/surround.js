@@ -233,9 +233,9 @@ void main() {
     const to = CLOSE.has(preset) ? 1.10 : 0.62; lift.value += Math.max(-step, Math.min(step, to - lift.value)); if (lift.value !== to) onDirty();
     if (CLOSE.has(preset) && !bajaAsked) {
       bajaAsked = true;
-      fetchBaja('baja-dec24', baja, bajaOn);
+      fetchBaja('baja-dec25', baja, bajaOn);
     }
-    if (bajaAsked && !bajaNAsked && dusk.value > 0.02) { bajaNAsked = true; fetchBaja('baja-night-dec24', bajaN, bajaNOn); }
+    if (bajaAsked && !bajaNAsked && dusk.value > 0.02) { bajaNAsked = true; fetchBaja('baja-night-dec25', bajaN, bajaNOn); }
     mesh.visible = around.value > 0.002;
   }
   return { update };
