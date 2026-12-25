@@ -14,7 +14,7 @@
 import * as T from './vendor/three.module.js';
 import { litWindows, windowNight, castShadows, loadSacCover } from './ground.js?v=pass25-dec25';
 import { buildSacCity } from './sac-city.js?v=pass25-dec25';
-import { closeBox, closeShow } from './ground-socal.js?v=pass25-dec25';
+import { basin, closeBox, tallShow } from './ground-socal.js?v=pass25-dec25';
 import { blockTop, towerFoot } from './socal-blocks.js?v=pass25-dec25';
 
 const DEG = Math.PI / 180;
@@ -1855,8 +1855,8 @@ export function createStatewideCitiesController({
     const wantGroupVisible = wantStateVisible || wantSacVisible;
 
     let changed = towerMats.length ? growFor(zoom) : false;
-    if (closeShow.value !== yielded) {      // the two landmarks drawn whole in the wide view shrink away as the close-up's own rise
-      yielded = closeShow.value; changed = true; const k = 1 - Math.min(1, yielded * 1.4), [x0, z0, x1, z1] = closeBox.value.toArray();
+    if (tallShow.value !== yielded) {      // the two landmarks drawn whole in the wide view shrink away as the close-up's own rise
+      yielded = tallShow.value; changed = true; const k = 1 - Math.min(1, yielded * 1.4), [x0, z0, x1, z1] = closeBox.value.toArray();
       for (const m of heroGroup.children) if (!m.isInstancedMesh && !hubOf(m.position.x, m.position.z) && m.position.x > x0 && m.position.x < x1 && m.position.z > z0 && m.position.z < z1) { m.userData.whole ||= m.scale.clone(); m.scale.copy(m.userData.whole).multiplyScalar(Math.max(0.001, k)); m.visible = k > 0; }
     }
     if (statewideGroup.visible !== wantStateVisible) {
@@ -1913,18 +1913,24 @@ export function createStatewideCitiesController({
     const ease = (a, b) => { const t = Math.max(0, Math.min(1, (zoom - a) / (b - a))); return t * t * (3 - 2 * t); };
     const g = 1 - ease(8.5, 24);
     grow.value.setScalar(ease(8.5, 13));
-    if (g === grown) return false;
-    grown = g; metrics.skyline = g; farOff.value = g;
-    for (const place of skyline) place(g);
+    // Los Angeles' towers come down more slowly, so on the screen they never lose height while someone zooms in. (The old pace holds elsewhere.)
+    const slow = Math.min(1 - ease(8.5, 42), Math.max(0, (64 / zoom - 1) / 2.6));
+    if (g + slow * 10 === grown) return false;
+    grown = g + slow * 10; metrics.skyline = g; farOff.value = g;
+    for (const place of skyline) place(g, slow);
     return true;
   }
   // after dark, from far off, the panes are drawn larger too, so a downtown tower shows lit windows and not a brown wall
   // inside the Los Angeles close-up (la-city.js) the enlarged towers and their shadows dissolve, once back on their real spots, into the real ones
-  const yielding = (mat) => {
+  // around it (la-basin.js) they settle to the close-up's own scale; foot: where the box stands, from -0.5 (centred) to 0
+  const yielding = (mat, foot = '-0.5') => {
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
     mat.onBeforeCompile = (s, r) => {
-      prev.call(mat, s, r); s.uniforms.uYield = closeShow; s.uniforms.uYBox = closeBox;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vYxz;').replace('#include <project_vertex>', `#include <project_vertex>
+      prev.call(mat, s, r); s.uniforms.uYield = tallShow; s.uniforms.uYBox = closeBox; s.uniforms.uYSet = basin.set; s.uniforms.uYBas = basin.box;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vYxz; uniform float uYSet; uniform vec4 uYBas;').replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+if (uYSet > 0.0) { vec2 g = (instanceMatrix[3].xz - uYBas.xy) * uYBas.zw, e = smoothstep(0.0, 0.045, min(g, 1.0 - g)); float k = uYSet * e.x * e.y; transformed.xz *= 1.0 - 0.30 * k; transformed.y = (transformed.y - (${foot})) * (1.0 - 0.36 * k) + (${foot}); }
+#endif`).replace('#include <project_vertex>', `#include <project_vertex>
 { vec4 yp = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
   yp = instanceMatrix * yp;
@@ -1933,7 +1939,7 @@ export function createStatewideCitiesController({
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vYxz; uniform float uYield; uniform vec4 uYBox;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (uYield > 0.0) { vec2 h = (uYBox.zw - uYBox.xy) * 0.5, q = abs(vYxz - uYBox.xy - h) - h + 4.0; if (4.0 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0) > 0.25 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(0.55, 1.0, uYield)) discard; }`);
     };
-    mat.customProgramCacheKey = () => `${key}yield`;
+    mat.customProgramCacheKey = () => `${key}yield${foot}`;
   };
   const glow = (mat) => {
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
@@ -1987,9 +1993,9 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
       const q = hubOf(x, z);
       if (q) {
         const s = m.scale.clone(), up = m.position.y - ground(x, z), on = towerFoot(q.ax + (x - q.ax) * q.spread, q.az + (z - q.az) * q.spread);      // on: the raised block it stands on in the wide view
-        skyline.push((g) => {
-          const kw = 1 + (q.spread - 1) * g, kb = 1 + (q.broad * 0.82 - 1) * g, kh = 1 + (q.high - 1) * g, wx = q.ax + (x - q.ax) * kw, wz = q.az + (z - q.az) * kw;
-          m.scale.set(s.x * kb, s.y * kh, s.z * kb); m.position.set(wx, (g ? ground(wx, wz) : ground(x, z)) + up * kh + on * g, wz);
+        skyline.push((old, slow) => {
+          const g = q.z < 440 ? slow : old, kw = 1 + (q.spread - 1) * g, kb = 1 + (q.broad * 0.82 - 1) * g, kh = 1 + (q.high - 1) * g, wx = q.ax + (x - q.ax) * kw, wz = q.az + (z - q.az) * kw;
+          m.scale.set(s.x * kb, s.y * kh, s.z * kb); m.position.set(wx, (g ? ground(wx, wz) : ground(x, z)) + up * kh + on * old, wz);
         });
       }
     }
@@ -2032,10 +2038,10 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
     for (const core of [true, false]) {
       const list = keep.filter((i) => Boolean(hubOf(x[i], z[i])) === core).map((i) => standOn(box(i, core ? 0.10 : 0.07)));
       const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), core ? base : far, list.length), casts = list.filter((q) => q.h > 0.187), shade = castShadows(T, casts);
-      const put = (m, n, q, far, isShade) => {
+      const put = (m, n, q, far, isShade, lift = far) => {      // lift: how far its city block still stands up
         const { hub } = q, kw = hub ? 1 + (hub.spread - 1) * far : 1, kb = !hub ? 1 : q.far ? 1 + (hub.broad - 1) * far : 1 - far, kh = !hub ? 1 : q.far ? 1 + (hub.high - 1) * far : 1 - far;
         const wx = far ? hub.ax + (q.wx - hub.ax) * kw : q.wx, wz = far ? hub.az + (q.wz - hub.az) * kw : q.wz;
-        const g = (far ? skyGround(wx, wz) : q.g) + (isShade ? 0 : q.on * far), tall = q.h * kh, side = far ? Math.max(q.w, q.d) * kb : 0;      // from far off a slab stands as a square tower
+        const g = (far ? skyGround(wx, wz) : q.g) + (isShade ? 0 : q.on * lift), tall = q.h * kh, side = far ? Math.max(q.w, q.d) * kb : 0;      // from far off a slab stands as a square tower
         o.position.set(wx, isShade ? g + 0.03 : g + (tall - sink) * 0.5, wz); o.scale.set(q.w * kb * (1 - far * 0.6) + side * far * 0.6, isShade ? tall : tall + sink, q.d * kb * (1 - far * 0.6) + side * far * 0.6);
         if (hub && !q.far && far > 0.97) o.scale.setScalar(0);
         o.rotation.set(0, q.rot, 0); o.updateMatrix(); m.setMatrixAt(n, o.matrix);
@@ -2045,13 +2051,13 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
         put(mesh, n, q, 0, false); mesh.setColorAt(n, c.set(pal[Math.floor(r() * pal.length)]));
       });
       if (core) {
-        shade.material.opacity = 0.36; yielding(shade.material);
+        shade.material.opacity = 0.36; yielding(shade.material, '0.0');
         const all = [...list.map((q, n) => [mesh, n, q, false]), ...casts.map((q, n) => [shade, n, q, true])];
-        skyline.push((g) => {
-          for (const [m, n, q, isShade] of all) put(m, n, q, g, isShade);
+        skyline.push((g, slow) => {
+          for (const [m, n, q, isShade] of all) put(m, n, q, q.hub.z < 440 ? slow : g, isShade, g);
           mesh.instanceMatrix.needsUpdate = shade.instanceMatrix.needsUpdate = true;
         });
-      } else { growing(shade.material, '0.0'); yielding(shade.material); mesh.geometry.setAttribute('aOn', new T.InstancedBufferAttribute(Float32Array.from(list, (q) => q.on), 1)); }
+      } else { growing(shade.material, '0.0'); yielding(shade.material, '0.0'); mesh.geometry.setAttribute('aOn', new T.InstancedBufferAttribute(Float32Array.from(list, (q) => q.on), 1)); }
       mesh.name = core ? 'socal-downtowns' : 'socal-towers'; mesh.frustumCulled = false; statewideGroup.add(shade, mesh); made.push(mesh, shade);
     }
     metrics.socalTowers = keep.length; grown = -1;

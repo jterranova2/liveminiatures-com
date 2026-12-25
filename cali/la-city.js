@@ -4,7 +4,7 @@
 // rail line and parking lot; finer hills from AWS Terrain Tiles; tree cover from ESA WorldCover.
 // Drawn for the view: heights (low buildings about 1.8 times life as in Sacramento, towers about 2.3, and more
 // while the wide view's tall blocks and towers are still settling), wall and roof colours, gabled roofs, where exactly a tree stands inside a
-// tree-covered patch, a yard or street tree beside about one house in three, lamp spacing and lit windows. Buildings without a mapped height get one from their use and size (close_bake.py).
+// tree-covered patch, a yard or street tree beside about every second house, lamp spacing and lit windows. Buildings without a mapped height get one from their use and size (close_bake.py).
 // The ground is painted here from those same lines instead of being downloaded as a picture. Its broad colour is the existing sheet's.
 import * as T from './vendor/three.module.js';
 import { castShadows } from './ground.js?v=pass25-dec25';
@@ -14,11 +14,12 @@ import { landmarks } from './la-landmarks.js?v=pass25-dec25';
 const V = '?v=pass25-dec25', DIR = './ground-socal/';
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const tallOf = (m) => m / 1000 * (1.8 + 0.5 * clamp((m - 14) / 60, 0, 1));      // gentler than Sacramento's: these towers are two and a half times as tall
+// The very tallest are stretched a little more, by one rule that keeps their real order, so downtown climbs to its peak at Wilshire Grand and the U.S. Bank Tower.
+const tallOf = (m) => m / 1000 * (1.8 + 0.3 * clamp((m - 14) / 60, 0, 1) + 1.0 * ease(90, 330, m));      // gentler than Sacramento's: these towers are two and a half times as tall
 const makeRng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 // One gzip file: a JSON directory, then its arrays (the layout is described in tools/cali/socal-ground/close_bake.py).
-async function pack(name) {
+export async function pack(name) {
   const r = await fetch(`${DIR}${name}.bin.gz${V}`); if (!r.ok) throw new Error(`${name}: ${r.status}`);
   const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true);
   const dir = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), base = 4 + n, out = { ...dir.meta };
@@ -30,7 +31,7 @@ async function pack(name) {
   return out;
 }
 // lines and outlines are stored as steps from point to point, wrapping at 65536
-function lines(count, dx, dz, box, unit) {
+export function lines(count, dx, dz, box, unit) {
   const out = []; let x = 0, z = 0, k = 0;
   for (const n of count) { const p = new Array(n); for (let i = 0; i < n; i++, k++) { x = (x + dx[k]) & 65535; z = (z + dz[k]) & 65535; p[i] = [box.x0 + x * unit, box.z0 + z * unit]; } out.push(p); }
   return out;
@@ -56,7 +57,7 @@ const rimKm = (d, x, z) => { const hx = (d.x1 - d.x0) / 2, hz = (d.z1 - d.z0) / 
 
 // ---- the painted ground, day and night
 const PAINT = {      // park, golf, cemetery, pitch, parking, works and rail yards, shops, campus, lake, river, wild hillside
-  1: '#7f9455', 2: '#86a458', 3: '#829a60', 4: '#6f9a58', 5: '#b3aa9b', 6: '#b9b0a0', 7: '#c3b295', 8: '#c4b8a0', 9: '#4f7f8d', 10: '#5d8285', 11: '#6f8049' };
+  1: '#7f9455', 2: '#86a458', 3: '#829a60', 4: '#6f9a58', 5: '#a5a39d', 6: '#b3b0a9', 7: '#bdb4a3', 8: '#bfb7a6', 9: '#4f7f8d', 10: '#5d8285', 11: '#6f8049' };
 function paint(d, polys, main, mini, rail, old, isPhone, yards) {
   const W = isPhone ? 1536 : 3072, k = W / (d.x1 - d.x0), H = Math.round((d.z1 - d.z0) * k), px = ([x, z]) => [(x - d.x0) * k, (z - d.z0) * k];
   const sheet = (w) => { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * H / W); return [c, c.getContext('2d', { alpha: false })]; };
@@ -72,11 +73,13 @@ function paint(d, polys, main, mini, rail, old, isPhone, yards) {
 
   const [day, g] = sheet(W); g.lineJoin = g.lineCap = 'round'; g.imageSmoothingQuality = 'high';
   g.drawImage(from(old.day.image, old.box), 0, 0, W, H);
-  // hills keep their colour; the flat city is a warm stucco grey-tan, so streets and roofs read against it
+  // hills wear dry chaparral, brush and grass; the flat city is a cool light paving grey, so streets and roofs read against it
   { const e = document.createElement('canvas'), v = e.getContext('2d'), im = v.createImageData(d.cw, d.ch), c = d.cover; e.width = d.cw; e.height = d.ch;
-    for (let i = 0; i < c.length; i++) { const t = c[i], q = t === 1 ? [92, 112, 62, 150] : t === 2 ? [150, 146, 92, 120] : t === 3 ? [128, 124, 78, 140] : yards[i] > 1 ? [168, 160, 112, 60 + Math.min(110, yards[i] * 22)] : [190, 172, 138, 105]; im.data.set(q, i * 4); }
+    for (let i = 0; i < c.length; i++) { const t = c[i], q = t === 1 ? [98, 106, 66, 185] : t === 2 ? [166, 152, 106, 175] : t === 3 ? [139, 130, 88, 185] : yards[i] > 1 ? [160, 156, 122, 80 + Math.min(100, yards[i] * 20)] : [182, 174, 158, 165]; im.data.set(q, i * 4); }
     v.putImageData(im, 0, 0); g.drawImage(e, 0, 0, W, H); }
-  for (const { kind, p } of polys) { g.fillStyle = PAINT[kind]; g.globalAlpha = kind === 9 || kind === 10 ? 1 : kind === 5 || kind === 7 || kind === 8 ? 0.55 : 0.78; g.beginPath(); trace(g, p, 1, true); g.fill(); }
+  const size = (p) => { let a = 0; p.forEach(([x, z], i) => { const [u, v] = p[(i + 1) % p.length]; a += x * v - u * z; }); return Math.abs(a / 2); };
+  // a park of more than 1.2 square kilometres is wild hillside, not lawn: the brush shows through
+  for (const { kind, p } of polys) { const wild = (kind === 1 || kind === 11) && size(p) > 1.2; g.fillStyle = wild ? '#8f8658' : PAINT[kind]; g.globalAlpha = wild ? 0.22 : kind === 9 || kind === 10 ? 1 : kind === 5 || kind === 7 || kind === 8 ? 0.55 : 0.78; g.beginPath(); trace(g, p, 1, true); g.fill(); }
   g.globalAlpha = 1;
   for (const { kind, p } of polys) if (kind === 10) { g.save(); g.beginPath(); trace(g, p, 1, true); g.clip(); road(g, [[...p, p[0]]], 1, '#b7b3a6', 0.074); g.restore(); }      // the river: a concrete channel with a stream down its middle
   road(g, rail, 1, '#8d857a', 0.006, 0.8);
@@ -87,7 +90,8 @@ function paint(d, polys, main, mini, rail, old, isPhone, yards) {
   // night: the old sheet's glow very softly, then the lamps of every street
   const N = isPhone ? 768 : 1536, s = N / W, [night, n] = sheet(N); n.lineJoin = n.lineCap = 'round'; n.imageSmoothingQuality = 'high';
   n.fillStyle = '#0a0704'; n.fillRect(0, 0, night.width, night.height);
-  if (old.night.image?.width > 1) { n.globalAlpha = 0.26; n.drawImage(from(old.night.image, old.box), 0, 0, night.width, night.height); n.globalAlpha = 1; }
+  if (old.night.image?.width > 1) { n.globalAlpha = 0.26; n.drawImage(from(old.night.image, old.box), 0, 0, night.width, night.height); n.globalAlpha = 1;
+    n.globalCompositeOperation = 'color'; n.fillStyle = '#c9a26b'; n.fillRect(0, 0, night.width, night.height); }      // one lamplight everywhere: the old picture is orange from Hollywood west
   n.globalCompositeOperation = 'lighter';
   for (const { kind, p } of polys) if (kind === 5 || kind === 7 || kind === 8) { n.fillStyle = kind === 7 ? '#1c1107' : '#120c07'; n.beginPath(); trace(n, p, s, true); n.fill(); }
   road(n, mini, s, '#1f1207', 0.012, 0.9);
@@ -95,6 +99,9 @@ function paint(d, polys, main, mini, rail, old, isPhone, yards) {
   return { day, night };
 }
 
+const BRUSH = `float bh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float bn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bh(i), bh(i + vec2(1.0, 0.0)), f.x), mix(bh(i + vec2(0.0, 1.0)), bh(i + 1.0), f.x), f.y); }
+float brushOf(vec2 p) { vec2 q = p + 400.0; float w = fwidth(p.x) + fwidth(p.y), n = 0.45 * bn(q * 4.3) + 0.33 * bn(q.yx * 13.0 + 7.0) + 0.22 * mix(bn(q * 41.0), 0.5, smoothstep(0.010, 0.030, w)); return smoothstep(0.34, 0.66, n); }`;
 function groundMesh(d, floor, old, pics, show, near, rim, dusk, maxAnisotropy) {
   const { hw, hh } = d, n = hw * hh, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), nor = new Float32Array(n * 3), idx = new Uint32Array((hw - 1) * (hh - 1) * 6), bump = new Uint8Array(n * 4), y = floor.y;
   for (let j = 0, q = 0; j < hh; j++) for (let i = 0; i < hw; i++) {
@@ -110,18 +117,24 @@ function groundMesh(d, floor, old, pics, show, near, rim, dusk, maxAnisotropy) {
   const mat = new T.MeshStandardMaterial({ map, roughness: 0.93, metalness: 0, transparent: true, normalMap: ntex, normalMapType: T.ObjectSpaceNormalMap, emissive: new T.Color('#ffffff'), emissiveMap: lamps, emissiveIntensity: 0,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uDusk: dusk, uShow: show, uNear: near, uRim: rim, uOld: { value: old.day }, uOldN: old.nightNow, uOldBox: { value: old.box } });
+    Object.assign(s.uniforms, { uDusk: dusk, uShow: show, uNear: near, uRim: rim, uOld: { value: old.day }, uOldN: old.nightNow, uOldBox: { value: old.box } }, old.basin.uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vXz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvXz = position.xz;');
     // from further out, and toward the rim, it wears the wide sheet's own picture, so the two meet without an outline
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vXz; uniform float uDusk, uShow, uNear; uniform vec4 uRim, uOldBox; uniform sampler2D uOld, uOldN; float mine; ${RIM}`)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(texture2D(uOldN, (vXz - uOldBox.xy) * uOldBox.zw).rgb, texture2D(emissiveMap, vEmissiveMapUv).rgb, mine);').replace('#include <map_fragment>', `
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vXz; uniform float uDusk, uShow, uNear; uniform vec4 uRim, uOldBox; uniform sampler2D uOld, uOldN; float mine; ${RIM}
+${old.basin.glsl}
+${BRUSH}`)
+      .replace('#include <emissivemap_fragment>', '{ vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; totalEmissiveRadiance *= mix(basinNight(vXz, uOldN, o), texture2D(emissiveMap, vEmissiveMapUv).rgb, mine); }').replace('#include <map_fragment>', `
 { float rim = rimKm(vXz); mine = uNear * smoothstep(0.2, 1.5, rim);
-  vec4 px = vec4(mix(texture2D(uOld, (vXz - uOldBox.xy) * uOldBox.zw).rgb, texture2D(map, vMapUv).rgb, mine), 1.0);
+  vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; vec3 own = texture2D(map, vMapUv).rgb; float slope = smoothstep(0.025, 0.12, 2.0 - 2.0 * texture2D(normalMap, vNormalMapUv).y), brush = brushOf(vXz);
+  // open hillside: dark brush in the folds, pale dry grass between, broken up so it does not look moulded (drawn, not mapped)
+  float open = slope * smoothstep(0.96, 1.04, own.g / max(own.r * 0.90, 0.01)) * (1.0 - smoothstep(0.9, 1.1, own.b / max(own.r, 0.01)));
+  own = mix(own, mix(own * vec3(0.52, 0.56, 0.52), own * vec3(1.36, 1.24, 1.10), brush), open * 0.85);
+  vec4 px = vec4(mix(basinDay(vXz, uOld, o, texture2D(uOld, o).rgb, 1.0), own, mine), 1.0);
   float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b);
-  px.rgb *= mix(vec3(1.0), vec3(0.48, 0.41, 0.34), pale * uDusk);
+  px.rgb *= mix(vec3(1.0), vec3(0.48, 0.41, 0.34), pale * uDusk); px.rgb *= mix(vec3(1.0), vec3(0.62, 0.50, 0.40), uDusk * basinAt(vXz) * (1.0 - mine) * (1.0 - pale));
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= uShow * smoothstep(0.0, 0.20, rim); }`);
   };
-  mat.customProgramCacheKey = () => 'laclose1';
+  mat.customProgramCacheKey = () => 'laclose3';
   const mesh = new T.Mesh(geo, mat); mesh.name = 'la-close-ground'; mesh.renderOrder = 2.5;
   return { mesh, mat, maps: [map, lamps, ntex] };
 }
@@ -154,6 +167,13 @@ function rising(mat, rise, own = false) {
   };
   mat.customProgramCacheKey = () => `${key}rise${own}`; return mat;
 }
+// from farther out a building is only a pixel or two, and sunny walls beside shaded ones turn to speckle: there they move toward one quiet tone
+function calmer(mat, calm) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (s, r) => { prev.call(mat, s, r); s.uniforms.uCalm = calm; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCalm;')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.43, 0.33) * (1.0 - 0.6 * uWinN), 0.72 * uCalm);'); };
+  mat.customProgramCacheKey = () => `${key}calm`; return mat;
+}
 // the same for flat shadows, whose reach follows the height
 function shortening(mat, rise) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
@@ -176,14 +196,16 @@ function tiles(list, d, n) {
   return out.filter((q) => q.length);
 }
 
+// a clump of trees here, open ground there
+const grove = (x, z) => 0.5 + 0.28 * Math.sin(x * 21 + 2.2 * Math.sin(z * 9)) + 0.28 * Math.sin(z * 26 + 2.6 * Math.sin(x * 11 + 1));
 const HIGH = ['#d9d2c4', '#8ea2ae', '#cdbfa6', '#9fb0b8', '#c9c2b4', '#7f929e', '#e2ddd0'], STONE = ['#eee6d8'], BLUE = ['#86a3b4'], MID = ['#e0d4bd', '#d4c3a6', '#cfc9bd', '#c4a58a', '#e6dfce', '#c9b89c'];
-const FLAT = [['#e2d6be', '#d8c7aa', '#cfc8bb', '#c9ab90', '#ebe4d4', '#d9bfa2'], ['#dad6cd', '#c9cac7', '#e4dfd3', '#bfc3c4', '#d3c9b8']];      // homes and shops; works and warehouses
+const FLAT = [['#e6dfd0', '#d8c7aa', '#c4c6c4', '#c29a80', '#f0ece2', '#a9aaa8', '#dcc4a8', '#b9aea0'], ['#dad9d4', '#c4c8c9', '#eae7df', '#aeb5b8', '#d3c9b8', '#9fa3a3']];      // homes and shops; works and warehouses
 
 // base: { x, z height of the painted sheet, k0 its scale, day, night, box its pictures }, show: shared 0 to 1, warm: compiles before anything is shown
-export async function buildLaCity({ under, k0, old, show, dusk, latLonToWorld, isPhone, maxAnisotropy, warm, onDirty }) {
+export async function buildLaCity({ under, k0, old, show, tall: tallShow, dusk, latLonToWorld, isPhone, maxAnisotropy, warm, onDirty }) {
   const [d, near, more] = await Promise.all([pack('la-close'), pack('la-homes'), isPhone ? null : pack('la-homes-more').catch(() => null)]), rng = makeRng(90012);
   const core = latLonToWorld(34.0500, -118.2560), box = d, group = new T.Group(); group.name = 'la-close'; group.visible = false;
-  const near1 = { value: 0 }, rim = { value: new T.Vector4(d.x0, d.z0, d.x1, d.z1) }, low = { value: 0 }, high = { value: 0 }, small = { value: 0 }, floor = makeFloor(d, k0, under), ground = floor.at;
+  const near1 = { value: 0 }, calm = { value: 0 }, rim = { value: new T.Vector4(d.x0, d.z0, d.x1, d.z1) }, low = { value: 0 }, high = { value: 0 }, small = { value: 0 }, floor = makeFloor(d, k0, under), ground = floor.at;
   await breathe();
   const mini = lines(d.miniN, d.miniX, d.miniZ, box, 0.002), rail = lines(d.railN, d.railX, d.railZ, box, 0.002), polys = lines(d.polyN, d.polyX, d.polyZ, box, 0.002).map((p, i) => ({ kind: d.polyK[i], p }));
   const wp = lines(d.wayN, d.wayX, d.wayZ, box, 0.001); let w = 0;
@@ -250,7 +272,7 @@ export async function buildLaCity({ under, k0, old, show, dusk, latLonToWorld, i
   // ---- every other footprint: houses with a gabled roof, flat-roofed blocks for shops, flats and works
   // on a slope the foot goes down to the lowest corner
   const seat = (x, z, r) => Math.min(ground(x - r, z - r), ground(x + r, z - r), ground(x - r, z + r), ground(x + r, z + r));
-  const cube = new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), flatMat = rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 }), 'blocks', core, 'la'), low);
+  const cube = new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), flatMat = calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 }), 'blocks', core, 'la'), low), calm);
   for (const part of tiles(boxes, d, isPhone ? 2 : 3)) {
     const m = new T.InstancedMesh(cube, flatMat, part.length); m.name = 'la-blocks-close';
     part.forEach(([x, z, w, dd, rot, hM, use], i) => {
@@ -262,14 +284,14 @@ export async function buildLaCity({ under, k0, old, show, dusk, latLonToWorld, i
   }
   const cs = castShadows(T, casts.map((b) => ({ ...b, g: b.g - 0.029 }))); shortening(cs.material, high); cs.name = 'la-shade'; group.add(cs); await breathe();
 
-  const house = houseShape(), homeMat = rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, metalness: 0 }), 'homes', core, 'la'), small), quad = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const wave = (x, z) => 0.5 + 0.25 * Math.sin(x * 1.7 + z * 0.8) + 0.25 * Math.sin(z * 2.1 - x * 1.2 + 1), GREY = new T.Color('#978d80'), TILE = new T.Color('#c0805f'), PALE = new T.Color('#cdbfa8'), fine = [];
+  const house = houseShape(), homeMat = calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, metalness: 0 }), 'homes', core, 'la'), small), calm), quad = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const wave = (x, z) => 0.5 + 0.25 * Math.sin(x * 1.7 + z * 0.8) + 0.25 * Math.sin(z * 2.1 - x * 1.2 + 1), GREY = new T.Color('#8a8781'), TILE = new T.Color('#c0785a'), PALE = new T.Color('#cdc2ae'), ROOFS = ['#e3dfd6', '#6f6d6b', '#a8a59c', '#b98f6e', '#8f7f70'].map((q) => new T.Color(q)), fine = [];
   for (const part of tiles(homes, d, 4)) {
     const m = new T.InstancedMesh(house, homeMat, part.length), sh = flatShadows(quad, part.length, 0.30); shortening(sh.material, small); sh.frustumCulled = true; m.name = 'la-homes';
     for (let i = 0; i < part.length; i++) {
       const [x, z, w, dd, a, hM] = part[i], long = w >= dd, g = ground(x, z), s = seat(x, z, Math.min(w, dd) * 0.5), h = tallOf(hM) + Math.min(0.004, w * 0.1), t = a + (long ? 0 : Math.PI / 2);
       put(m.instanceMatrix.array, i, x, s - 0.003, z, long ? w : dd, h + g - s, long ? dd : w, t); put(sh.instanceMatrix.array, i, x, g + 0.001, z, long ? w : dd, h * 0.9, long ? dd : w, t);
-      const k = wave(x, z); m.setColorAt(i, col.copy(k > 0.50 ? TILE : k > 0.34 ? PALE : GREY).lerp(rng() > 0.5 ? PALE : GREY, 0.2 + rng() * 0.55).multiplyScalar(0.92 + rng() * 0.2));
+      const k = wave(x, z); m.setColorAt(i, col.copy(k > 0.50 ? TILE : k > 0.34 ? PALE : GREY).lerp(rng() > 0.45 ? ROOFS[Math.floor(rng() * 5)] : rng() > 0.5 ? PALE : GREY, 0.15 + rng() * 0.65).multiplyScalar(0.92 + rng() * 0.2));
     }
     fine.push(sh, m); group.add(sh, m); await breathe();
   }
@@ -277,17 +299,17 @@ export async function buildLaCity({ under, k0, old, show, dusk, latLonToWorld, i
   // ---- trees: mapped single trees, then a few to each patch the satellite sees as tree cover
   const trees = []; { let x = 0, z = 0; for (let i = 0; i < d.treeX.length; i++) { x = (x + d.treeX[i]) & 65535; z = (z + d.treeZ[i]) & 65535; trees.push([d.x0 + x * 0.002, d.z0 + z * 0.002, 0.0065 + rng() * 0.003]); } }
   const cx = (d.x1 - d.x0) / d.cw, cz = (d.z1 - d.z0) / d.ch, some = isPhone ? 0.3 : 1;
-  for (const [x, z, w, dd, a] of homes) if (rng() < 0.34) {      // illustrative: at the front or back of the lot
+  for (const [x, z, w, dd, a] of homes) if (rng() < 0.5) {      // illustrative: at the front or back of the lot
     const s = rng() > 0.5 ? 1 : -1, r = 0.004 + Math.max(w, dd) / 2, t = a + (w >= dd ? Math.PI / 2 : 0), tx = x + Math.cos(t) * r * s, tz = z - Math.sin(t) * r * s; if (!off(tx, tz)) trees.push([tx, tz, 0.0055 + rng() * 0.0035]);
   }
   for (let j = 0; j < d.ch; j++) for (let i = 0; i < d.cw; i++) {
-    const v = d.cover[j * d.cw + i]; let q = v === 1 ? 1 + (rng() < 0.35) : v === 3 && rng() < 0.4 ? 1 : 0; if (rng() > some) q = 0;
+    const v = d.cover[j * d.cw + i]; const thick = grove(d.x0 + i * cx, d.z0 + j * cz) > 0.5; let q = v === 1 ? (yards[j * d.cw + i] ? 1 + (rng() < 0.35) : thick ? 2 + (rng() < 0.4) : rng() < 0.3 ? 1 : 0) : v === 3 && rng() < (thick ? 0.8 : 0.1) ? 1 : 0; if (rng() > some) q = 0;
     for (; q > 0; q--) { const x = d.x0 + (i + rng()) * cx, z = d.z0 + (j + rng()) * cz; if (!off(x, z)) trees.push([x, z, v === 1 ? 0.008 + rng() * 0.0055 : 0.005 + rng() * 0.004]); }
   }
   for (let i = trees.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)), t = trees[i]; trees[i] = trees[j]; trees[j] = t; }      // any cut falls evenly
   await breathe();
   const crown = crownShape(), treeMat = rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 }), 'trees', core, 'la'), small), GREENS = ['#64804a', '#587443', '#778c55', '#50703f', '#88905a'], disc = new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
-  for (const part of tiles(trees.filter((t) => rimKm(d, t[0], t[1]) > 0.4 + rng() * 1.1).slice(0, isPhone ? 20000 : 75000), d, 3)) {
+  for (const part of tiles(trees.filter((t) => rimKm(d, t[0], t[1]) > 0.4 + rng() * 1.1).slice(0, isPhone ? 20000 : 90000), d, 3)) {
     const m = new T.InstancedMesh(crown, treeMat, part.length), sh = flatShadows(disc, part.length, 0.34); shortening(sh.material, small); sh.frustumCulled = true; m.name = 'la-trees';
     part.forEach(([x, z, r], i) => { const g = ground(x, z), a = i % 7; put(m.instanceMatrix.array, i, x, g, z, r, r * 1.15, r, a); put(sh.instanceMatrix.array, i, x, g + 0.001, z, r, r * 1.3, r, a); m.setColorAt(i, col.set(GREENS[Math.floor(rng() * 5)]).multiplyScalar(0.9 + rng() * 0.25)); });
     fine.push(sh, m); group.add(sh, m); await breathe();
@@ -301,18 +323,20 @@ export async function buildLaCity({ under, k0, old, show, dusk, latLonToWorld, i
   const parts = group.children.slice(1); for (const m of parts) m.visible = false;
   let zoomNow = 0, shown = 0; const live = () => { shown++; apply(); onDirty(); if (shown < parts.length) requestAnimationFrame(live); };
   const apply = () => {
-    const k = show.value, fineOn = small.value > 0.01, laneOn = ease(60, 110, zoomNow) * k;
+    const k = show.value, fineOn = small.value > 0.01, laneOn = ease(75, 125, zoomNow) * k;
     parts.forEach((m, i) => { m.visible = i < shown && (!fine.includes(m) || fineOn) && (!lanes.includes(m) || laneOn > 0.01); });
     for (const m of lanes) m.material.opacity = m.material.userData.full * laneOn;
-    for (const m of streets) m.material.opacity = m.material.userData.full * k * ease(40, 110, zoomNow);
+    for (const m of streets) m.material.opacity = m.material.userData.full * k * ease(60, 125, zoomNow);
     red.material.opacity = dusk.value * 0.95 * k;
   };
   return {
-    group, box, ground, start() { requestAnimationFrame(live); },
+    // what la-basin.js, which draws the surroundings, shares with the close-up
+    group, box, ground, main, mini, homes, near: near1, rimBox: rim, rim: (x, z) => rimKm(d, x, z), kit: { house, cube, crown, homeMat, flatMat, treeMat, small, shorten: (m) => shortening(m, small) },
+    start() { requestAnimationFrame(live); },
     // the wide view's blocks are tall for their size; the low buildings that take over from them start tall too and settle on the way in
     update(zoom, color, glow) {
       zoomNow = zoom; const k = show.value; group.visible = k > 0.002;
-      near1.value = ease(36, 140, zoom); low.value = k * ease(20, 34, zoom) * (1 + 0.9 * (1 - ease(30, 120, zoom))); high.value = k * (1 + 0.45 * (1 - ease(26, 110, zoom))); small.value = k * ease(48, 105, zoom); cs.material.opacity = 0.42 * k * ease(24, 85, zoom);
+      near1.value = ease(60, 140, zoom); calm.value = 1 - ease(75, 165, zoom); low.value = k * ease(34, 80, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.45 * (1 - ease(26, 110, zoom))); small.value = k * ease(75, 135, zoom); cs.material.opacity = 0.42 * k * ease(45, 130, zoom);
       for (const g of lifts) g.scale.y = Math.max(0.001, high.value);
       land.mat.color.copy(color); land.mat.emissiveIntensity = glow; apply();
     },
