@@ -69,6 +69,13 @@ vec3 blocksOf(vec2 xz, vec3 tone, float on, vec3 land) { float px = max(length(d
   vec3 r = h > 0.62 ? vec3(0.520, 0.255, 0.155) : h > 0.34 ? vec3(0.660, 0.605, 0.500) : h > 0.14 ? vec3(0.415, 0.385, 0.340) : vec3(0.800, 0.765, 0.690), yard = mix(vec3(0.345, 0.312, 0.205), vec3(0.195, 0.245, 0.105), clamp(0.25 + land.b + 0.6 * (quarter - 0.4), 0.0, 1.0));
   vec3 o = mix(mix(yard, vec3(0.430, 0.412, 0.360), street), vec3(0.120, 0.110, 0.085), shade * 0.55); o = mix(o, r, roof);
   float fine = 1.0 - smoothstep(0.011, 0.024, px); vec3 flat_ = tone * (1.0 + 0.34 * (quarter - 0.5) + 0.09 * street); return mix(tone, mix(flat_, o, fine * 0.92), on * (1.0 - smoothstep(0.030, 0.070, px))); }`;
+// which way the main streets of each 1.5 km square run, for the painted blocks; use(kind): which roads count
+function turns(d, way, use) {
+  const w = Math.ceil((d.x1 - d.x0) / 1.5), h = Math.ceil((d.z1 - d.z0) / 1.5), c = new Float32Array(w * h), s = new Float32Array(w * h), out = new Uint8Array(w * h);
+  for (let i = 0; i < way.length; i++) if (use(d.wayK[i])) for (let q = 1; q < way[i].length; q++) { const [ax, az] = way[i][q - 1], [bx, bz] = way[i][q], L = Math.hypot(bx - ax, bz - az), t = 4 * Math.atan2(bz - az, bx - ax), k = clamp(Math.floor(((az + bz) / 2 - d.z0) / 1.5), 0, h - 1) * w + clamp(Math.floor(((ax + bx) / 2 - d.x0) / 1.5), 0, w - 1); c[k] += L * Math.cos(t); s[k] += L * Math.sin(t); }
+  for (let k = 0; k < w * h; k++) { let a = 0, b = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const x = k % w + i, y = Math.floor(k / w) + j; if (x >= 0 && y >= 0 && x < w && y < h) { const f = i || j ? 0.25 : 1; a += c[y * w + x] * f; b += s[y * w + x] * f; } } out[k] = Math.round((Math.atan2(b, a) / (2 * Math.PI) + 1) % 1 * 255); }
+  const t = new T.DataTexture(out, w, h, T.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; return t;
+}
 function ground(d, s, u, dusk, moon) {
   const geo = surface(d, s);
   const mat = new T.MeshStandardMaterial({ map: s.wide, roughness: 0.93, metalness: 0, transparent: true, normalMap: s.bump, normalMapType: T.ObjectSpaceNormalMap, emissive: new T.Color('#ffffff'), emissiveIntensity: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, depthWrite: false });
@@ -241,12 +248,7 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
   };
   const [bx0, bz1] = latLonToWorld(32.6868, -117.1625), [bx1, bz0] = latLonToWorld(32.6985, -117.1440), crossing = [], onBridge = ([x, z]) => x > bx0 && x < bx1 && z > bz0 && z < bz1;
   const way = await lines(d.wayN, d.wayX, d.wayZ, d, 0.005), order = [8, 9, 10, 0, 20, 1, 2, 3];
-  if (isPhone) {      // which way the main streets of each 1.5 km square run, for the painted blocks
-    const w = Math.ceil((d.x1 - d.x0) / 1.5), h = Math.ceil((d.z1 - d.z0) / 1.5), c = new Float32Array(w * h), s = new Float32Array(w * h), out = new Uint8Array(w * h);
-    for (let i = 0; i < way.length; i++) if (d.wayK[i] < 2 || d.wayK[i] === 20) for (let q = 1; q < way[i].length; q++) { const [ax, az] = way[i][q - 1], [bx, bz] = way[i][q], L = Math.hypot(bx - ax, bz - az), t = 4 * Math.atan2(bz - az, bx - ax), k = clamp(Math.floor(((az + bz) / 2 - d.z0) / 1.5), 0, h - 1) * w + clamp(Math.floor(((ax + bx) / 2 - d.x0) / 1.5), 0, w - 1); c[k] += L * Math.cos(t); s[k] += L * Math.sin(t); }
-    for (let k = 0; k < w * h; k++) { let a = 0, b = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const x = k % w + i, y = Math.floor(k / w) + j; if (x >= 0 && y >= 0 && x < w && y < h) { const f = i || j ? 0.25 : 1; a += c[y * w + x] * f; b += s[y * w + x] * f; } } out[k] = Math.round((Math.atan2(b, a) / (2 * Math.PI) + 1) % 1 * 255); }
-    const t = new T.DataTexture(out, w, h, T.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; u.uTurn.value = t;
-  }
+  if (isPhone) u.uTurn.value = turns(d, way, (k) => k < 2 || k === 20);
   for (const kind of order) for (let i = 0; i < way.length; i++) if (d.wayK[i] === kind) {
     let p = way[i]; if (kind === 3 && p.some(onBridge)) { const k = p.map(onBridge), s = k.indexOf(true), e = k.lastIndexOf(true); if (e - s > 3) { crossing.push(p.slice(Math.max(0, s - 1), e + 2)); if (s > 1) await lay(p.slice(0, s), 3, HALF[3]); if (e < p.length - 2) await lay(p.slice(e + 1), 3, HALF[3]); continue; } }
     await lay(p, kind === 20 ? 0 : kind, HALF[kind]);
@@ -277,7 +279,7 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
   const mat = cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 }), 'blocks', core, 'sd'), lift = (m, shadow) => {
     const prev = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uRise = rise; s.uniforms.uTall = sdTall; s.uniforms.uTallAt = u.uCore; s.vertexShader = shadow ? s.vertexShader.replace('uniform vec2 uSun;', 'uniform vec2 uSun; uniform float uRise;').replace('uSun * length', 'uSun * uRise * length') : s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uRise, uTall; uniform vec2 uTallAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y *= uRise * (1.0 + 1.1 * uTall * exp(-dot(instanceMatrix[3].xz - uTallAt, instanceMatrix[3].xz - uTallAt) / 1.6));');
       // street light on the walls and roofs, so an unlit block is never a black speck on the lit ground
-      if (!shadow) { s.uniforms.uSdDusk = dusk; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk;').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(0.055, 0.064, 0.086) * uSdDusk;\n#include <opaque_fragment>'); } }; m.customProgramCacheKey = () => `${key}sdrise3`; return m; };
+      if (!shadow) { s.uniforms.uSdDusk = dusk; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk;').replace('vec3(1.0, 0.60, 0.26) * uWinN * exp', 'vec3(0.86, 0.70, 0.54) * uWinN * exp').replace('#include <lights_physical_fragment>', 'diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * vec3(0.95, 1.0, 1.10), 0.7 * uSdDusk);\n#include <lights_physical_fragment>').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(0.055, 0.064, 0.086) * uSdDusk;\n#include <opaque_fragment>'); } }; m.customProgramCacheKey = () => `${key}sdrise4`; return m; };
   lift(mat, false); const parts = new Map(), stand = [], S = isPhone ? 20 : 12; let bx = 0, bz = 0;
   for (let i = 0; i < d.bW.length; i++) {
     if ((i & 127) === 0 && due()) await rest(); bx = (bx + d.bX[i]) & 65535; bz = (bz + d.bZ[i]) & 65535; const x = d.x0 + bx * 0.005, z = d.z0 + bz * 0.005, w = d.bW[i] * 0.002, e = d.bD[i] * 0.002, far = Math.hypot(x - core[0], z - core[1]);
@@ -299,13 +301,13 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
     for (const t of tiles) if (t.length) { const g = strips(t); add(g, roofs, 2.54, fine); add(g, road, 2.57, lanes); await breathe(); }
   } catch { /* the main streets stand on their own */ }
 
-  let below = []; try { const b = await buildBorder({ u, sheet, strips, isPhone, maxAnisotropy, moon, NOISE, LAMPS: LAMPS.replace('SPACE', isPhone ? '4.0' : '4.6') }); group.add(...b.meshes); below = b.maps; } catch (e) { console.warn('[sd-border] the older picture of Baja stays', e); }
+  let below = [], south = null; try { const b = await buildBorder({ u, sheet, strips, isPhone, maxAnisotropy, moon, NOISE, LAMPS: LAMPS.replace('SPACE', isPhone ? '4.0' : '4.6'), turns }); group.add(...b.meshes); below = b.maps; south = b.hills; } catch (e) { console.warn('[sd-border] the older picture of Baja stays', e); }
 
   await warm(group, [tex, cover, ...below]);
   const all = [...group.children]; let shown = 0; for (const m of all) m.visible = false;
   // ---- fetched on zooming in: sharper hills first, then the homes, trees and airfields round downtown
-  let hills = null, close = null, askedHills = false, askedClose = false, came = 0;
-  const askHills = async () => { askedHills = true; try { const h = await buildHills({ surface: (b) => surface(b, sheet), u, isPhone }); group.add(h.mesh); await warm(group, [h.tex]); hills = h; onDirty(); } catch (e) { console.warn('[sd-near] the hills stay as they were', e); } };
+  let hills = [], close = null, askedHills = false, askedClose = false, came = 0;
+  const askHills = async () => { askedHills = true; for (const at of south ? [null, south] : [null]) try { const h = await buildHills({ surface: (b) => surface(b, sheet), u, isPhone, south: at }); group.add(h.mesh); await warm(group, [h.tex]); hills.push(h); onDirty(); } catch (e) { console.warn('[sd-near] the hills stay as they were', e); } };
   const askClose = async () => { askedClose = true; try { const n = await buildNear({ u, floor, big, small: tiles.flat(), stand: [...parts.values()].flat(), core, isPhone }); group.add(n.group); await warm(n.group, []); close = n; n.start(onDirty, () => { came = performance.now(); globalThis.__sdNearIn = n.counts; onDirty(); }); } catch (e) { console.warn('[sd-near] the city stays as it was', e); } };
   const apply = () => { all.forEach((m, i) => { m.visible = i < shown && (!fine.includes(m) || u.uFine.value > 0.01) && (!stand.includes(m) || rise.value > 0.02) && (m.name !== 'sd-bridge' || sdShow.value > 0.5); }); };
   return {
@@ -314,7 +316,7 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
     start(done) { const next = () => { shown++; apply(); onDirty(); if (shown < all.length) requestAnimationFrame(next); else done(); }; group.visible = true; requestAnimationFrame(next); },
     update(zoom, near, kmPerPx, x, z) {
       const off = Math.hypot(x - core[0], z - core[1]); if (!askedHills && near > 20 && sdShow.value > 0.99) void askHills(); if (!askedClose && near > 46 && off < 11 && sdShow.value > 0.99) void askClose();
-      hills?.set(ease(22, 36, near) * sdShow.value); if (close) { const t = came ? ease(0, 900, performance.now() - came) : 0; u.uCity.value = ease(58, 92, near) * t; close.set(u.uCity.value); if (came && t < 1) onDirty(); }
+      for (const h of hills) h.set(ease(22, 36, near) * sdShow.value); if (close) { const t = came ? ease(0, 900, performance.now() - came) : 0; u.uCity.value = ease(58, 92, near) * t; close.set(u.uCity.value); if (came && t < 1) onDirty(); }
       u.uPx.value = kmPerPx; u.uGold.value = 1 - ease(16, 30, zoom); u.uFarLook.value = 1 - ease(70, 170, near); u.uFine.value = ease(20, 42, near); rise.value = ease(17, 27, zoom); sdTall.value = 1 - ease(38, 72, zoom); group.visible = shown < all.length || sdShow.value > 0.002; apply(); },
   };
 }

@@ -50,12 +50,16 @@ export function sdSettle(mat, foot) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (s, r) => {
     prev.call(mat, s, r); s.uniforms.uSd = sdShow; s.uniforms.uSdBox = sdBox; s.uniforms.uSdTall = sdTall;
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uSd, uSdTall; uniform vec4 uSdBox; ${SD_AT}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uSd, uSdTall; uniform vec4 uSdBox; varying float vSdHere; ${SD_AT}`).replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
-{ float k = sdAt(instanceMatrix[3].xz); transformed.xz *= 1.0 - mix(0.24, 0.04, uSdTall) * k; transformed.y = (transformed.y - (${foot})) * (1.0 - mix(0.30, -0.25, uSdTall) * k) + (${foot}); }
+{ float k = sdAt(instanceMatrix[3].xz); vSdHere = k; transformed.xz *= 1.0 - mix(0.24, 0.04, uSdTall) * k; transformed.y = (transformed.y - (${foot})) * (1.0 - mix(0.30, -0.25, uSdTall) * k) + (${foot}); }
+#else
+vSdHere = sdAt((modelMatrix * vec4(transformed, 1.0)).xz);
 #endif`);
+    // after dark San Diego's towers trade the warm glow all towers share for a neutral one of the same strength, so their walls are gray, not brown
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSdHere;').replace('#include <lights_physical_fragment>', 'if (vSdHere > 0.0) { totalEmissiveRadiance += (emissive.r * vec3(0.54, 0.49, 0.47) - emissive) * vSdHere; diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * vec3(1.05, 1.0, 0.95), 0.6 * vSdHere * min(1.0, emissive.r * 12.0)); }\n#include <lights_physical_fragment>');
   };
-  mat.customProgramCacheKey = () => `${key}sd2${foot}`;
+  mat.customProgramCacheKey = () => `${key}sd3${foot}`;
 }
 
 const holds = ([xs, zs], x, z) => {

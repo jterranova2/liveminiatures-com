@@ -58,6 +58,10 @@
 - See-through, two-sided materials need `forceSinglePass: true`. Without it three.js draws them twice and looks their program up anew twice a frame per piece (`getParameters` and `getProgram` in a profile). Set in `sd-city.js` and `sd-near.js`; `la-basin.js`, `socal-blocks.js` and `sac-city.js` still lack it.
 - The land across the border is `sd-border.js` (was `south()` in `sd-city.js`), fetched with the San Diego close-up: real relief at California's own height scale from the line to 9 km south, sinking into `surround.js` by 28 km. `sd_border.py` paints it by running `bake.py` on that strip. `ground-socal.js` lends the height scale (`sheet.k`).
 - The Coronado Islands were drawn twice, by the SoCal sheet and by the Baja pictures, at two heights. They are out of `baja-dec25.webp` and `baja-night-dec25.webp`; the sheet draws them until the San Diego close-up is in, then `sd-border.js` does.
+- Below San Diego: Tijuana's small streets, blocks and roofs are made up and painted on the ground (`TOWN` in `sd-border.js`), each quarter turned like its real main roads. They show from about zoom 50 in. The Baja hills have the same fine relief as San Diego's (`buildHills` with `south`, `sd-hills-south.webp`, baked by `sd_hills_south.py`), fetched on zooming in.
+- The land below the line sinks to the wide sea floor over 16 km, no faster: the SoCal sheet's sea runs on 14 km past the line off Tijuana and would lie over lower land as a veil.
+- `baja_islands.py` also quiets the bright shallows in `baja-dec25.webp`.
+- San Diego's towers were brown at night because every tower shares a warm glow (`applyNight` in `statewide-cities.js`). `sdSettle` in `socal-blocks.js` swaps it for a neutral one inside San Diego's box only.
 - The pale patches round Los Angeles were office blocks painted near white. Southern California's `office` tone in `socal-blocks.js` is now a shade off the houses; the Bay keeps its own.
 - Highways no longer stop dead at the edge of the northern ground: they fade over about 40 km (`makeGroundClip` in `ground.js`), and CA-99 now passes the end of CA-46 (one waypoint in `model.js`).
 
