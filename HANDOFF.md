@@ -1,3 +1,10 @@
+## New York Harbor, Dec 24, 2026: detailed ships, crane groups, lit quays, real tanks
+
+- **Engine** `port/assets/index-Bzw4S5cC.js`, built from `Projects\harbor-port-traffic6` (branch `swarm/port-round6`). Handoff for the map itself: `Projects\harbor-port-combined\HANDOFF.md`. Undo: revert this commit; the previous engine `index-DUkInbgd.js` and its homepage files are still here.
+- **New:** detailed ships of every kind, 36 cranes in groups at 10 berths, warm quay light on the water at night, round storage tanks, invented buildings removed from industrial land, true bridges, ships slid clear of each other and the shore, readable Lighting buttons.
+- **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
+- **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
+
 ## California round 23 (Dec 24): Los Angeles in real city blocks, Southern California reframed, moonlit hills
 
 - **Live.** Build `pass23-dec24`, owner: the California Mini session. Full visual check passed at both widths, no errors in slow day and night zooms into Los Angeles, Reset returns to the opening. **Newark score (fresh reviewer): 6/8 desktop, 6/8 phone** (phone was 5); below the 7/8 bar. Best: Bay at night and Sacramento, 7. Weakest: SoCal by day, 5. Biggest asks, now on local `cali/round-24-*` branches: quieter Los Angeles blocks with real density, the same blocks in San Diego, no grey film or doubled border on cloudy nights, pills off the cities they name, even shoreline halo gone, lighter phone controls. After those: real detail when zoomed into Los Angeles.
