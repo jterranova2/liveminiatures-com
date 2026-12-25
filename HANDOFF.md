@@ -11,6 +11,7 @@
 - **Files:** `cali/la-city.js`, `cali/la-landmarks.js`, `cali/ground-socal/la-close.bin.gz`, `la-homes.bin.gz`, `la-homes-more.bin.gz` (desktop only); tools `close_extract.py`, `close_bake.py`. About 692 KB on desktop and 351 KB on phone, only when someone zooms in.
 - **Honest limits:** footprints are mapped; about 110,000 of 215,000 buildings are drawn on desktop, far fewer on phone. Heights are exaggerated (1.8 to 2.3 times), the Hollywood Sign 4 times. Trees, colours and lit windows are illustrative.
 - **Checked:** full visual check 12/12; 12 wide views match round 24; 84 close pictures by day and night at both widths, no page errors; longest pause on arrival 221 ms on this PC; Reset. **Not checked:** a real phone.
+- **Newark score (fresh reviewer): 6/8 desktop, 6/8 phone, below the 7/8 bar.** By view: statewide, NorCal, Sacramento and SoCal 7 at both widths; Central Valley 7 and 6; Bay Area 6; the Los Angeles close-up 4 on desktop and 3 on phone, with two hard failures: its sharp area ends in blur, and gold freeways dominate from zoom 30 to 60. Both are being fixed first.
 - **Weak:** the ground around the close-up is about 60 m per pixel, so its edge is obvious; phone housing is sparse; downtown towers are dim at night. In progress on local branches `cali/round-26-larim` and `cali/round-26-bayblocks` (Bay Area city blocks).
 
 ## California round 24 (Dec 25, live as `pass24-dec24`)
