@@ -31,7 +31,7 @@ export async function pack(name) {
   for (const [k, [type, count, at]] of Object.entries(dir.arrays)) {
     const lo = new Uint8Array(b, base + at, count); if (type === 'u8') { out[k] = lo; continue; }
     const hi = new Uint8Array(b, base + at + count, count), a = out[k] = type === 'u16' ? new Uint16Array(count) : new Int16Array(count);
-    for (let i = 0; i < count; i++) { const v = lo[i] | hi[i] << 8; a[i] = type === 'u16' ? v : (v >>> 1) ^ -(v & 1); }
+    for (let i = 0; i < count; i++) { const v = lo[i] | hi[i] << 8; a[i] = type === 'u16' ? v : (v >>> 1) ^ -(v & 1); if ((i & 8191) === 8191 && due()) await rest(); }
     if (due()) await rest();
   }
   return out;
@@ -297,7 +297,8 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
   const streets = [], add = (list, tag, into) => { for (const m of buildWays(list, ground, core, () => false, 'la')) { m.name = tag; m.material.userData.full = m.material.opacity; fading(m.material); into.push(m); group.add(m); } };
   const lanes = []; { const step = Math.ceil(mini.length / 5); for (let i = 0; i < mini.length; i += step) { add(mini.slice(i, i + step).map((p) => ({ kind: 0, p: p.map(([x, z]) => [x, z, 0.0042, 0]) })), 'la-streets', lanes); await breathe(); } }
   for (const m of lanes) m.renderOrder -= 0.01;
-  add(main, 'la-roads', streets); await breathe();
+  // the great roads in three goes, so no one step holds the page: level streets, level freeways, then everything with a bridge in it, which lies over both
+  { const up = (w) => w.p.some((q) => q[3] > 0.0015), level = main.filter((w) => !up(w)); for (const part of [level.filter((w) => w.kind < 2), level.filter((w) => w.kind > 1), main.filter(up)]) if (part.length) { add(part, 'la-roads', streets); await breathe(); } }
 
   // ---- large and tall buildings on their real outlines, with their mapped parts
   const stout = { value: 0 }, M = [], mid = [0, 0, 0], sites = new Map(); const P = [], N = [], C = [], I = [], casts = [], col = new T.Color(), beacons = [];
@@ -398,20 +399,22 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
   }
 
   // ---- trees: mapped single trees, then a few to each patch the satellite sees as tree cover
-  const trees = []; { let x = 0, z = 0; for (let i = 0; i < d.treeX.length; i++) { x = (x + d.treeX[i]) & 65535; z = (z + d.treeZ[i]) & 65535; trees.push([d.x0 + x * 0.002, d.z0 + z * 0.002, 0.0065 + rng() * 0.003]); } }
+  const trees = []; { let x = 0, z = 0; for (let i = 0; i < d.treeX.length; i++) { if ((i & 1023) === 0 && due()) await rest(); x = (x + d.treeX[i]) & 65535; z = (z + d.treeZ[i]) & 65535; trees.push([d.x0 + x * 0.002, d.z0 + z * 0.002, 0.0065 + rng() * 0.003]); } }
   const cx = (d.x1 - d.x0) / d.cw, cz = (d.z1 - d.z0) / d.ch, some = isPhone ? 0.3 : 1;
-  for (const [x, z, w, dd, a] of homes) if (rng() < 0.5) {      // illustrative: at the front or back of the lot
+  let nth = 0; for (const [x, z, w, dd, a] of homes) { if ((++nth & 1023) === 0 && due()) await rest(); if (rng() >= 0.5) continue;      // illustrative: at the front or back of the lot
     const s = rng() > 0.5 ? 1 : -1, r = 0.004 + Math.max(w, dd) / 2, t = a + (w >= dd ? Math.PI / 2 : 0), tx = x + Math.cos(t) * r * s, tz = z - Math.sin(t) * r * s; if (!off(tx, tz)) trees.push([tx, tz, 0.0055 + rng() * 0.0035]);
   }
   for (let j = 0; j < d.ch; j++) { if (due()) await rest(); for (let i = 0; i < d.cw; i++) {
     const v = d.cover[j * d.cw + i]; const thick = grove(d.x0 + i * cx, d.z0 + j * cz) > 0.5; let q = v === 1 ? (yards[j * d.cw + i] ? 1 + (rng() < 0.35) : thick ? 2 + (rng() < 0.4) : rng() < 0.3 ? 1 : 0) : v === 3 && rng() < (thick ? 0.8 : 0.1) ? 1 : 0; if (rng() > some) q = 0;
     for (; q > 0; q--) { const x = d.x0 + (i + rng()) * cx, z = d.z0 + (j + rng()) * cz; if (!off(x, z)) trees.push([x, z, v === 1 ? 0.008 + rng() * 0.0055 : 0.005 + rng() * 0.004]); }
   } }
-  for (let i = trees.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)), t = trees[i]; trees[i] = trees[j]; trees[j] = t; }      // any cut falls evenly
+  for (let i = trees.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)), t = trees[i]; trees[i] = trees[j]; trees[j] = t; if ((i & 4095) === 0 && due()) await rest(); }      // any cut falls evenly
   await breathe();
   const crown = crownShape(), treeMat = calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 }), 'trees', core, 'la'), small), calm, new T.Vector3(0.200, 0.270, 0.112), true), GREENS = ['#4f8040', '#437237', '#64904a', '#3c6a34', '#76894c'], disc = new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
   const treeShade = shadeTiles(disc, 0.38, (m) => shortening(m, small));
-  for (const part of tiles(trees.filter((t) => rimKm(d, t[0], t[1]) > 0.4 + rng() * 1.1).slice(0, isPhone ? 20000 : 90000), d, 3)) {
+  const kept = [], most = isPhone ? 20000 : 90000; for (let i = 0; i < trees.length; i++) { if ((i & 2047) === 0 && due()) await rest(); if (rimKm(d, trees[i][0], trees[i][1]) > 0.4 + rng() * 1.1 && kept.length < most) kept.push(trees[i]); }
+  await breathe();
+  for (const part of tiles(kept, d, 3)) {
     const m = new T.InstancedMesh(crown, treeMat, part.length), sh = treeShade(part.length); m.name = 'la-trees';
     for (let i = 0; i < part.length; i++) { if ((i & 63) === 0 && due()) await rest(); const [x, z, r] = part[i], g = ground(x, z), a = i % 7; put(m.instanceMatrix.array, i, x, g, z, r, r * 1.15, r, a); put(sh.instanceMatrix.array, i, x, g + 0.001, z, r, r * 1.3, r, a); m.setColorAt(i, col.set(GREENS[Math.floor(rng() * 5)]).multiplyScalar(0.9 + rng() * 0.25)); }
     fine.push(sh, m); group.add(sh, m); await breathe();
