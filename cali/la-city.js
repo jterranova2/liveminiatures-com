@@ -99,9 +99,6 @@ function paint(d, polys, main, mini, rail, old, isPhone, yards) {
   return { day, night };
 }
 
-const BRUSH = `float bh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float bn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bh(i), bh(i + vec2(1.0, 0.0)), f.x), mix(bh(i + vec2(0.0, 1.0)), bh(i + 1.0), f.x), f.y); }
-float brushOf(vec2 p) { vec2 q = p + 400.0; float w = fwidth(p.x) + fwidth(p.y), n = 0.45 * bn(q * 4.3) + 0.33 * bn(q.yx * 13.0 + 7.0) + 0.22 * mix(bn(q * 41.0), 0.5, smoothstep(0.010, 0.030, w)); return smoothstep(0.34, 0.66, n); }`;
 function groundMesh(d, floor, old, pics, show, near, rim, dusk, maxAnisotropy) {
   const { hw, hh } = d, n = hw * hh, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), nor = new Float32Array(n * 3), idx = new Uint32Array((hw - 1) * (hh - 1) * 6), bump = new Uint8Array(n * 4), y = floor.y;
   for (let j = 0, q = 0; j < hh; j++) for (let i = 0; i < hw; i++) {
@@ -121,8 +118,7 @@ function groundMesh(d, floor, old, pics, show, near, rim, dusk, maxAnisotropy) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vXz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvXz = position.xz;');
     // from further out, and toward the rim, it wears the wide sheet's own picture, so the two meet without an outline
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vXz; uniform float uDusk, uShow, uNear; uniform vec4 uRim, uOldBox; uniform sampler2D uOld, uOldN; float mine; ${RIM}
-${old.basin.glsl}
-${BRUSH}`)
+${old.basin.glsl}`)
       .replace('#include <emissivemap_fragment>', '{ vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; totalEmissiveRadiance *= mix(basinNight(vXz, uOldN, o), texture2D(emissiveMap, vEmissiveMapUv).rgb, mine); }').replace('#include <map_fragment>', `
 { float rim = rimKm(vXz); mine = uNear * smoothstep(0.2, 1.5, rim);
   vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; vec3 own = texture2D(map, vMapUv).rgb; float slope = smoothstep(0.025, 0.12, 2.0 - 2.0 * texture2D(normalMap, vNormalMapUv).y), brush = brushOf(vXz);
@@ -321,10 +317,12 @@ export async function buildLaCity({ under, k0, old, show, tall: tallShow, dusk, 
   await warm(group, land.maps);
   // one part a frame: everything at once would hold the page
   const parts = group.children.slice(1); for (const m of parts) m.visible = false;
-  let zoomNow = 0, shown = 0; const live = () => { shown++; apply(); onDirty(); if (shown < parts.length) requestAnimationFrame(live); };
+  // houses and trees go to the graphics card one part a frame too, the first time someone comes near enough to see them
+  let zoomNow = 0, shown = 0, upTo = 0, coming = false; const next = () => { upTo++; apply(); onDirty(); if (upTo < fine.length) requestAnimationFrame(next); }; const live = () => { shown++; apply(); onDirty(); if (shown < parts.length) requestAnimationFrame(live); };
   const apply = () => {
     const k = show.value, fineOn = small.value > 0.01, laneOn = ease(75, 125, zoomNow) * k;
-    parts.forEach((m, i) => { m.visible = i < shown && (!fine.includes(m) || fineOn) && (!lanes.includes(m) || laneOn > 0.01); });
+    if (fineOn && !coming) { coming = true; requestAnimationFrame(next); }
+    parts.forEach((m, i) => { m.visible = i < shown && (!fine.includes(m) || (fineOn && fine.indexOf(m) < upTo)) && (!lanes.includes(m) || laneOn > 0.01); });
     for (const m of lanes) m.material.opacity = m.material.userData.full * laneOn;
     for (const m of streets) m.material.opacity = m.material.userData.full * k * ease(60, 125, zoomNow);
     red.material.opacity = dusk.value * 0.95 * k;
@@ -336,7 +334,7 @@ export async function buildLaCity({ under, k0, old, show, tall: tallShow, dusk, 
     // the wide view's blocks are tall for their size; the low buildings that take over from them start tall too and settle on the way in
     update(zoom, color, glow) {
       zoomNow = zoom; const k = show.value; group.visible = k > 0.002;
-      near1.value = ease(60, 140, zoom); calm.value = 1 - ease(75, 165, zoom); low.value = k * ease(34, 80, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.45 * (1 - ease(26, 110, zoom))); small.value = k * ease(75, 135, zoom); cs.material.opacity = 0.42 * k * ease(45, 130, zoom);
+      near1.value = ease(60, 140, zoom); calm.value = 1 - ease(75, 165, zoom); low.value = k * ease(34, 80, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.75 * (1 - ease(52, 130, zoom))); small.value = k * ease(75, 135, zoom); cs.material.opacity = 0.42 * k * ease(45, 130, zoom);
       for (const g of lifts) g.scale.y = Math.max(0.001, high.value);
       land.mat.color.copy(color); land.mat.emissiveIntensity = glow; apply();
     },

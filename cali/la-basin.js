@@ -1,7 +1,7 @@
 // The ground around the Los Angeles close-up (la-city.js): the San Fernando Valley to Long Beach, Santa Monica to Whittier, drawn from lines
 // instead of a picture, so roads stay crisp at any zoom. Fetched after the close-up, only when someone zooms toward Los Angeles.
 // Real (OpenStreetMap, baked by tools/cali/socal-ground/basin_bake.py): every street, freeway, runway, railway, river and park outline, and how
-// much of each 200 m square buildings cover.
+// much of each 250 m square buildings cover.
 // Estimated: road widths, from the kind of road. Farther out than about zoom 110 roads are drawn wider than life so they can be seen.
 // Illustrative: the single roofs, yards and trees along the streets, on the ground and standing up near the close-up's rim. They only follow how
 // built-up that square really is; no roof here is a mapped building.
@@ -24,11 +24,12 @@ vec4 lotHash(float k, float side, float seed) { uint h = mixUp(uint(k) * 15838u 
 
 // ---- parks, water, works and shops, painted once; the shader keeps their edges sharp
 const PAINT = { 1: '#7f9455', 2: '#86a458', 3: '#829a60', 6: '#b9b0a0', 7: '#c3b295', 9: '#4f7f8d', 10: '#b7b3a6', 12: '#a9a88c' };
-function paint(d, polys, isPhone) {
+async function paint(d, polys, isPhone) {
   const c = document.createElement('canvas'), k = (isPhone ? 1536 : 3072) / (d.x1 - d.x0); c.width = isPhone ? 1536 : 3072; c.height = Math.round((d.z1 - d.z0) * k);
-  const g = c.getContext('2d');
-  polys.forEach((p, i) => { g.fillStyle = PAINT[d.polyK[i]]; g.beginPath(); p.forEach(([x, z], q) => (q ? g.lineTo((x - d.x0) * k, (z - d.z0) * k) : g.moveTo((x - d.x0) * k, (z - d.z0) * k))); g.fill(); });
-  const t = new T.CanvasTexture(c); t.flipY = false; t.premultiplyAlpha = true; t.colorSpace = T.NoColorSpace; return t;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  for (let i = 0; i < polys.length; i++) { const p = polys[i]; if (i % 250 === 249) await breathe(); g.fillStyle = PAINT[d.polyK[i]]; g.beginPath(); p.forEach(([x, z], q) => (q ? g.lineTo((x - d.x0) * k, (z - d.z0) * k) : g.moveTo((x - d.x0) * k, (z - d.z0) * k))); g.fill(); }
+  // handed over as a finished bitmap, made off the page's own thread, so nothing waits on it; its colours are already multiplied by their cover
+  const t = new T.Texture(await createImageBitmap(c, { premultiplyAlpha: 'premultiply' })); t.flipY = false; t.premultiplyAlpha = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; return t;
 }
 
 // Every stretch of road is one flat strip, given its width by the graphics card.
@@ -51,7 +52,7 @@ function look(part, u, isPhone) {
       .replace('#include <begin_vertex>', `
 vec2 dir = aB.xz - aA.xz; float len = length(dir); dir /= max(len, 1e-6);
 float kd = floor(aI.y + 0.5), hw = aI.x;
-{ float least = kd == 3.0 ? 1.15 + 0.5 * uGold : kd == 1.0 ? 1.15 : kd == 0.0 ? 0.75 : kd == 2.0 ? 0.60 : kd == 5.0 ? 0.40 : kd == 7.0 ? 0.8 : kd == 8.0 ? 0.35 : 0.7; hw = max(hw, least * uPx); }
+{ float least = kd == 3.0 ? 1.0 + 0.5 * uGold : kd == 1.0 ? 1.15 : kd == 0.0 ? 0.75 : kd == 2.0 ? 0.60 : kd == 5.0 ? 0.40 : kd == 7.0 ? 0.8 : kd == 8.0 ? 0.35 : 0.7; hw = max(hw, least * uPx); }
 float ext = ${part === 'roof' ? '(kd == 5.0 ? 0.036 : 0.048)' : part === 'side' ? 'hw + 0.0038 + uPx' : 'hw + uPx'};
 float along = position.x * (len + 2.0 * ext) - ext, across = position.z * ext;
 vec3 transformed = vec3(aA.xz + dir * along + vec2(-dir.y, dir.x) * across, 0.0).xzy;
@@ -100,7 +101,7 @@ ${part === 'roof' ? `
   vec3 c = kind == 3.0 ? vec3(0.255, 0.250, 0.238) : kind == 2.0 ? vec3(0.300, 0.293, 0.275) : kind == 1.0 ? vec3(0.430, 0.415, 0.375) : kind == 5.0 ? vec3(0.350, 0.330, 0.290) : kind == 0.0 ? vec3(0.500, 0.478, 0.425)
     : kind == 6.0 ? vec3(0.47, 0.45, 0.38) : kind == 7.0 ? vec3(0.70, 0.60, 0.42) : kind == 8.0 ? vec3(0.27, 0.24, 0.20) : vec3(0.215, 0.215, 0.220);
   // from farther out cream streets and gray freeways; the wide picture's gold (uGold) is gone by zoom 32
-  vec3 wide = kind == 3.0 ? mix(vec3(0.270, 0.264, 0.250), vec3(0.72, 0.45, 0.13), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.70, 0.49, 0.20), uGold) : kind == 5.0 ? mix(vec3(0.56, 0.51, 0.41), vec3(0.62, 0.52, 0.36), uGold) : mix(vec3(0.66, 0.60, 0.48), vec3(0.74, 0.62, 0.42), uGold);
+  vec3 wide = kind == 3.0 ? mix(vec3(0.320, 0.312, 0.292), vec3(0.72, 0.45, 0.13), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.70, 0.49, 0.20), uGold) : kind == 5.0 ? mix(vec3(0.56, 0.51, 0.41), vec3(0.62, 0.52, 0.36), uGold) : mix(vec3(0.66, 0.60, 0.48), vec3(0.74, 0.62, 0.42), uGold);
   if (kind < 5.5) c = mix(c, wide, uFarLook);
   if (kind == 3.0) {      // the same shoulders and lanes as the close-up's freeways
     float inner = hw - 0.0022, near = 1.0 - uFarLook, lane = mark(mod(x + inner, 0.0041) - 0.00205, 0.0007) * step(abs(x), inner - 0.002);
@@ -127,10 +128,10 @@ if (kind < 5.5 && uDusk > 0.0) {      // near: single lamps, as in the close-up;
 // under: height of the wide sheet. city: what buildLaCity returned. basin: the uniforms the ground sheets read (ground-socal.js)
 export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAnisotropy, warm, onDirty }) {
   const [d, more] = await Promise.all([pack('la-basin'), isPhone ? null : pack('la-basin-more').catch(() => null)]), group = new T.Group(); group.name = 'la-basin'; group.visible = false;
-  const polys = lines(d.polyN, d.polyX, d.polyZ, d, 0.005), tex = paint(d, polys, isPhone); tex.anisotropy = maxAnisotropy; await breathe();
+  const polys = lines(d.polyN, d.polyX, d.polyZ, d, 0.005), tex = await paint(d, polys, isPhone); tex.anisotropy = maxAnisotropy; await breathe();
   const land = new Uint8Array(d.gw * d.gh * 4); for (let i = 0; i < d.cov.length; i++) { land[i * 4] = d.cov[i] * 0.04 * 255; land[i * 4 + 1] = d.work[i] * 85; land[i * 4 + 3] = 255; }
   const cover = new T.DataTexture(land, d.gw, d.gh); cover.magFilter = cover.minFilter = T.LinearFilter; cover.needsUpdate = true;
-  const built = (x, z) => { const i = Math.floor((x - d.x0) / 0.2), j = Math.floor((z - d.z0) / 0.2); return i < 0 || j < 0 || i >= d.gw || j >= d.gh ? [0, 0] : [d.cov[j * d.gw + i] * 0.04, d.work[j * d.gw + i] / 3]; };
+  const built = (x, z) => { const i = Math.floor((x - d.x0) / 0.25), j = Math.floor((z - d.z0) / 0.25); return i < 0 || j < 0 || i >= d.gw || j >= d.gh ? [0, 0] : [d.cov[j * d.gw + i] * 0.04, d.work[j * d.gw + i] / 3]; };
   const rim = city.rim, floor = (x, z) => (rim(x, z) > 0 ? Math.max(under(x, z), city.ground(x, z)) : under(x, z));
 
   // ---- streets into strips; on hills they are cut short enough to lie on the land
@@ -177,7 +178,7 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
     for (let k = Math.ceil(along / lot - 0.5); (k + 0.5) * lot < along + L; k++) for (const side of [1, -1]) {
       const u0 = (k + 0.5) * lot - along; if (u0 < 0) continue;
       const h = lotHash(k, side, seed), a = (h & 255) / 255, b = (h >>> 8 & 255) / 255, c = (h >>> 16 & 255) / 255, e = (h >>> 24) / 255, half = isHome ? [lot * (0.29 + 0.13 * b), 0.0050 + 0.0028 * c] : [lot * (0.34 + 0.14 * b), 0.008 + 0.006 * c], v = ((isHome ? 0.0125 : 0.0135) + half[1]) * side;
-      const x = ax + dx * u0 - dz * v, z = az + dz * u0 + dx * v, [cov, works] = built(x, z), out = rim(x, z); if (a > cov * (isHome ? 1.9 : 1.55) || (isHome && works > 0.5) || out > 1.7) continue;
+      const x = ax + dx * u0 - dz * v, z = az + dz * u0 + dx * v, [cov, works] = built(x, z), out = rim(x, z); if (a > cov * (isHome ? 1.9 : 1.55) || works > 0.5 || out > 1.7) continue;
       const luck = (mixUp(h) & 1023) / 1023; if (luck < ease(0.2, reach, -out) || (isPhone && luck < 0.65 + 0.35 * ease(0, reach, -out))) continue;
       if (taken.has(cell(x, z))) continue; taken.add(cell(x, z));
       (isHome ? homes : shops).push([x, z, half[0] * 2, half[1] * 2, turn, e, c]);
@@ -198,8 +199,8 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
 
   await warm(group, [tex, cover]);
   basin.paint.value = tex; basin.cover.value = cover;
-  const parts = [...group.children]; for (const m of parts) m.visible = false; let shown = 0, now = 0;
-  const apply = () => { const f = u.uFine.value > 0.01; parts.forEach((m, i) => { m.visible = i < shown && (!fine.includes(m) || f) && (!stand.includes(m) || kit.small.value > 0.01) && (!lanes.includes(m) || now > 30); }); };
+  const parts = [...group.children]; for (const m of parts) m.visible = false; let shown = 0, now = 0, upTo = 0, coming = false; const late = [...fine, ...stand], next = () => { upTo++; apply(); onDirty(); if (upTo < late.length) requestAnimationFrame(next); };
+  const apply = () => { const f = u.uFine.value > 0.01; if (f && !coming) { coming = true; requestAnimationFrame(next); } parts.forEach((m, i) => { m.visible = i < shown && (!late.includes(m) || late.indexOf(m) < upTo) && (!fine.includes(m) || f) && (!stand.includes(m) || kit.small.value > 0.01) && (!lanes.includes(m) || now > 30); }); };
   const live = () => { shown++; apply(); onDirty(); if (shown < parts.length) requestAnimationFrame(live); };
   return {
     group, counts: { strips: small.length + big.length, homes: homes.length, shops: shops.length, trees: trees.length }, start(done) { window.__basinIn = this.counts; requestAnimationFrame(live); done(); },

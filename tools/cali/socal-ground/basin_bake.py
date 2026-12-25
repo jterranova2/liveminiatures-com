@@ -1,7 +1,7 @@
 """Bake the ground around the Los Angeles close-up (cali/la-basin.js): the San Fernando Valley to Long Beach, Santa Monica to Whittier.
    python basin_bake.py <cache> <repo>/cali/ground-socal [picture.png]      reads what extract.py and buildings.py left in <cache>; numpy only, under 1 GB
    la-basin.bin.gz       freeways, ramps and main streets, runways, rail, rivers, the shore, parks, water, works and shops, how built-up the land
-                         is (200 m squares), and the small streets nearest the close-up: all a phone gets
+                         is (250 m squares), and the small streets nearest the close-up: all a phone gets
    la-basin-more.bin.gz  the other small streets, desktop only
    Real (OpenStreetMap): every line and outline, and the share of each square that buildings cover. Pieces of one street are joined and straightened by up
    to 8 m. Estimated: road widths, from the kind of road (la-basin.js). The middle is left out: the close-up's own files have it.
@@ -99,11 +99,11 @@ course = np.vstack([l for k, l in main if k == 6]); course = np.vstack([a + (b -
 def channel(p): q = np.vstack([p, p[:1]]); return 4 * math.pi * area(p) / length(q) ** 2 < .22 and min(np.hypot(*(course - c).T).min() for c in p[::3]) < 60
 polys = [(10 if k == 9 and channel(p) else k, p) for k, p in polys]; print('channels', sum(k == 10 for k, _ in polys))
 
-# ---- how much of each 200 m square buildings cover, in sixteenths of 60 in 100, and how much of that is works
-M = np.load(cache + '/la-mass.npz'); LX, LZ = 0.4 * KX, (37.2 - 34.42) * KY; gw, gh = math.ceil(WM / 200), math.ceil(HM / 200)
-i0, j0 = round((X0 - LX) / .05), round((Z0 - LZ) / .05); cell = lambda a: np.nan_to_num(M[a][j0:j0 + gh * 4, i0:i0 + gw * 4]).reshape(gh, 4, gw, 4).sum((1, 3))
+# ---- how much of each 250 m square buildings cover, in sixteenths of 60 in 100, and how much of that is works
+M = np.load(cache + '/la-mass.npz'); LX, LZ = 0.4 * KX, (37.2 - 34.42) * KY; gw, gh = math.ceil(WM / 250), math.ceil(HM / 250)
+i0, j0 = round((X0 - LX) / .05), round((Z0 - LZ) / .05); cell = lambda a: np.nan_to_num(M[a][j0:j0 + gh * 5, i0:i0 + gw * 5]).reshape(gh, 5, gw, 5).sum((1, 3))
 a, w = cell('area'), cell('work'); print('area per square', np.percentile(a, [5, 50, 90, 99]), 'work', w.max(), gw, gh)
-cov = np.round(a / (.04 * .6) * 15).clip(0, 15); wk = np.round(w / np.maximum(a, 1e-9) * 3).clip(0, 3) * (cov > 1)
+cov = np.round(a / (.0625 * .6) * 15).clip(0, 15); wk = np.round(w / np.maximum(a, 1e-9) * 3).clip(0, 3) * (cov > 1)
 u8, u16 = lambda v: np.array(v, 'u1'), lambda v: np.array(v, '<u2'); P = {}
 P['wayK'] = u8([k for k, _ in main]); P['wayN'] = u16([len(l) for _, l in main]); P['wayX'], P['wayZ'] = steps([l for _, l in main])
 P['polyK'] = u8([k for k, _ in polys]); P['polyN'] = u16([len(l) for _, l in polys]); P['polyX'], P['polyZ'] = steps([l for _, l in polys])

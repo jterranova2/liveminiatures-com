@@ -29,21 +29,32 @@ export const closeShow = { value: 0 }, tallShow = { value: 0 }, closeBox = { val
 // The basin around the close-up (la-basin.js): how far it has taken over, where it lies, its painted parks and water, and how built-up the land is.
 // Until its files are here show stays 0 and every picture is the sheet's own.
 const blank = () => { const t = new T.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; };
-export const basin = { show: { value: 0 }, set: { value: 0 }, mend: { value: 0 }, box: { value: new T.Vector4(X(-118.68), Z(34.32), 1 / (X(-117.90) - X(-118.68)), 1 / (Z(33.70) - Z(34.32))) }, paint: { value: blank() }, cover: { value: blank() } };
+export const basin = { show: { value: 0 }, set: { value: 0 }, mend: { value: 0 }, wide: { value: 1 }, box: { value: new T.Vector4(X(-118.68), Z(34.32), 1 / (X(-117.90) - X(-118.68)), 1 / (Z(33.70) - Z(34.32))) }, paint: { value: blank() }, cover: { value: blank() } };
 const BASIN = {
-  uniforms: { uBas: basin.show, uBasMend: basin.mend, uBasBox: basin.box, uBasPaint: basin.paint, uBasCover: basin.cover },
-  glsl: `uniform float uBas, uBasMend; uniform vec4 uBasBox; uniform sampler2D uBasPaint, uBasCover;
+  uniforms: { uBas: basin.show, uBasMend: basin.mend, uBasWide: basin.wide, uBasBox: basin.box, uBasPaint: basin.paint, uBasCover: basin.cover, uBasMid: closeBox },
+  glsl: `uniform float uBas, uBasMend, uBasWide; uniform vec4 uBasBox, uBasMid; uniform sampler2D uBasPaint, uBasCover;
+float bh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float bn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bh(i), bh(i + vec2(1.0, 0.0)), f.x), mix(bh(i + vec2(0.0, 1.0)), bh(i + 1.0), f.x), f.y); }
+float brushOf(vec2 p) { vec2 q = p + 400.0; float w = fwidth(p.x) + fwidth(p.y), n = 0.45 * bn(q * 4.3) + 0.33 * bn(q.yx * 13.0 + 7.0) + 0.22 * mix(bn(q * 41.0), 0.5, smoothstep(0.010, 0.030, w)); return smoothstep(0.34, 0.66, n); }
 float basinAt(vec2 xz) { vec2 g = (xz - uBasBox.xy) * uBasBox.zw, e = smoothstep(0.0, 0.045, min(g, 1.0 - g)); return uBas * e.x * e.y; }
 float basinBuilt(vec2 g, vec3 low) { return max(smoothstep(0.05, 0.26, texture2D(uBasCover, g).r), smoothstep(0.98, 1.10, low.r / max(low.g, 0.01))); }
 // old: the sheet's own picture, whose soft wide streets are smoothed away; the hills keep their relief and colour
 vec3 basinDay(vec2 xz, sampler2D old, vec2 uv, vec3 own, float dry) {
   float k = basinAt(xz) * dry; if (k <= 0.0) return own;
-  vec2 g = (xz - uBasBox.xy) * uBasBox.zw; vec3 low = textureLod(old, uv, LOD).rgb, tone = vec3(0.468, 0.408, 0.306);
+  vec2 g = (xz - uBasBox.xy) * uBasBox.zw; vec3 low = textureLod(old, uv, LOD).rgb, tone = mix(vec3(0.468, 0.408, 0.306), vec3(0.560, 0.425, 0.278), uBasWide);      // cool paving up close, the wide picture's warm town from farther out
   // flat land is town even where no roof is mapped (yards, airfields, wide roads); only green slopes count as open country
   vec2 land = texture2D(uBasCover, g).rg; float built = basinBuilt(g, low);
-  tone *= mix(1.05, 0.90, smoothstep(0.15, 0.45, land.r)); tone = mix(tone, vec3(0.440, 0.412, 0.352), land.g * 0.7);
+  float patch_ = bn(xz * 1.7 + 90.0) - 0.5, plot = bn(xz * 5.3 + 40.0) - 0.5;      // illustrative: districts and blocks are never quite one colour
+  tone *= mix(1.10, 0.84, smoothstep(0.12, 0.46, land.r)) * (1.0 + 0.16 * plot); tone *= 1.0 + patch_ * vec3(0.10, 0.02, -0.10);
+#if PHONE
+  // a phone is not sent the small streets farther out: there a faint, made-up weave of blocks stands in for them
+  { vec2 h = (uBasMid.zw - uBasMid.xy) * 0.5, q = max(abs(xz - uBasMid.xy - h) - h, 0.0), b = xz / vec2(0.105, 0.190), f = abs(fract(b) - 0.5) * vec2(0.105, 0.190), w = fwidth(xz) + 1e-5, lane = clamp((f - vec2(0.0525, 0.095) + 0.006) / w + 0.5, 0.0, 1.0);
+    float out_ = smoothstep(1.8, 3.0, length(q)) * smoothstep(0.08, 0.30, land.r) * (1.0 - smoothstep(0.012, 0.035, max(w.x, w.y)));
+    tone *= 1.0 + out_ * mix(0.13 * (bh(floor(b)) - 0.75), 0.11, max(lane.x, lane.y)); }
+#endif
+  tone = mix(tone, vec3(0.440, 0.412, 0.352), land.g * 0.7);
   vec3 town = mix(mix(low, tone, smoothstep(-0.03, 0.06, low.b - low.r * 0.72)), tone, 0.76);
-  vec3 c = mix(min(own, low * 1.12 + 0.01), town, built);
+  vec3 c = mix(min(own, low * 1.12 + 0.01) * mix(vec3(0.74, 0.78, 0.74), vec3(1.20, 1.14, 1.04), brushOf(xz)), town, built);
   vec4 t = texture2D(uBasPaint, g); float a = mix(t.a, clamp((t.a - 0.5) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0), 0.8);
   vec3 p = pow(t.rgb / max(t.a, 0.02), vec3(2.2)); a *= mix(p.g > p.r * 1.08 ? 0.80 : 0.55, 1.0, step(p.r * 1.3, p.b));
   return mix(own, mix(c, p, a), k);
@@ -60,7 +71,7 @@ const breath = () => new Promise((r) => setTimeout(r, 0));
 export function createSocalGround({ scene, baseElev, elevScale, land, frame, isPhone, maxAnisotropy, dusk, warm, latLonToWorld, onDirty, onReady, onClose }) {
   const on = { value: 0 }, near = { value: 0 }, sea = { value: 0 }, box = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
   const uFar = { value: 0 };
-  BASIN.glsl = BASIN.glsl.replaceAll('LOD', isPhone ? '3.2' : '4.2');
+  BASIN.glsl = BASIN.glsl.replaceAll('LOD', isPhone ? '3.2' : '4.2').replaceAll('#if PHONE', isPhone ? '#if 1' : '#if 0');
   let near2 = null, nearSince = 0;
   let city = null, cityAsked = false, citySince = 0, build2 = null, at = null, sheet = null, blocks = null, seen = 0, asked = false, night = 0, nightAsked = false;
   const size = isPhone ? '-phone' : '';
@@ -286,7 +297,7 @@ laTown = 0.0;
     if (near2) {      // a phone's picture is about twice as coarse at the same zoom, less its finer screen
       const kmPerPx = Math.max(1260, 1080 * innerHeight / innerWidth) / innerHeight / zoom, t = ease((performance.now() - nearSince) / 900), was = basin.show.value;
       const z2 = 1.4 / kmPerPx * (isPhone ? 1.5 : 1); basin.show.value = ease((zoom - 19) / 9) * t; basin.set.value = basin.show.value * ease((z2 - 50) / 70);
-      near2.update(z2, kmPerPx * (isPhone ? 0.7 : 1), zoom); if (t < 1 || was !== basin.show.value) onDirty?.();
+      basin.wide.value = 1 - ease((z2 - 45) / 75); near2.update(z2, kmPerPx * (isPhone ? 0.7 : 1), zoom); if (t < 1 || was !== basin.show.value) onDirty?.();
     }
     uFar.value = 1 - ease((zoom - 1.5) / 2.3);
     near.value = zoom > 2.8 ? 1 : 0; sea.value = uFar.value < 0.01 ? 1 : 0;
