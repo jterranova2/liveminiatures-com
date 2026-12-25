@@ -11,9 +11,11 @@
 - **City ground by day** (`socal-blocks.js`, `bay-blocks.js`): finer blocks and soft seams in the Bay and Southern California, clear centres, variety from mapped use and tree cover. `townTone` keeps the ground one cream colour on the way in (it used to flash orange from zoom 14 to 28). All five block files must ship with the code.
 - **Names and views** (`model.js`, `model.css`, `surround.js`): dark landmark tags; neighbouring land and the state's cut edge always drawn, so no black notch at Lake Tahoe; phone searches for Los Angeles, Yosemite and Lake Tahoe have their own views; Reset right after a drag lands exactly.
 - **Checked:** visual check 12/12; 16 opening views; Los Angeles at both widths, noon and night; San Diego; six searches; Reset; no page errors. Longest arrival pause in six runs: 201 ms (round 27 reached 445). **Not checked:** a real phone, continuous zooming, dusk.
+- **Newark score (fresh reviewer): 6/8 desktop, 6/8 phone, below the 7/8 bar.** By view (desktop, phone): statewide, NorCal, Bay Area, Sacramento 7, 7; Central Valley 7, 6; SoCal 6, 6; San Diego 6, 5; Los Angeles middle zooms 4, 4; close-up 6, 5. One hard failure: the night fix went too far, so from zoom 30 to 60 freeways are bright lines over a nearly black, empty basin. By day the same zooms are blank tan.
+- **Next (local):** `cali/round-28-la` (basin glow and texture at middle zooms, steady skyline), `cali/round-29-cities` (San Diego, pale smudges, night seam), `cali/round-29-names` (middle-zoom names, search views).
 - **Open:** Mount Shasta is unnamed on the phone state view; + on a phone zooms to the screen centre. Test browsers now start muted.
 
-## California, city ground by day (Dec 25, branch `cali/round-28-cities`, not live, not scored)
+## California, city ground by day (Dec 25, live since round 28)
 
 - **Why:** the round 27 review put the Bay and Southern California openings at 6/8: slabs with dark cracks, no visible centres.
 - **Blocks:** finer cuts and narrower streets; by day low suburbs have soft edges and a faint shared shadow, only centres have dark sides. Files: `la` 46 KB, `sd` 13 KB, `cv` 3 KB, `av` 2 KB, Bay 62 KB. No new draw calls.
