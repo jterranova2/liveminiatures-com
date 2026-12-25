@@ -5,6 +5,14 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California round 28 (Dec 25, live as `pass28-dec25`): Los Angeles after dark, city ground by day, landmark tags
+
+- **Night in Los Angeles** (`ground-socal.js`, `la-basin.js`, `la-city.js`): fixes the hard failure from the round 27 review. Small streets sink back, freeways are thin warm lines, downtown is brightest at every zoom, tower windows are cooler, ridges get faint moonlight. Warehouses, homes and hill trees continue past the mapped close-up; those are illustrative.
+- **City ground by day** (`socal-blocks.js`, `bay-blocks.js`): finer blocks and soft seams in the Bay and Southern California, clear centres, variety from mapped use and tree cover. `townTone` keeps the ground one cream colour on the way in (it used to flash orange from zoom 14 to 28). All five block files must ship with the code.
+- **Names and views** (`model.js`, `model.css`, `surround.js`): dark landmark tags; neighbouring land and the state's cut edge always drawn, so no black notch at Lake Tahoe; phone searches for Los Angeles, Yosemite and Lake Tahoe have their own views; Reset right after a drag lands exactly.
+- **Checked:** visual check 12/12; 16 opening views; Los Angeles at both widths, noon and night; San Diego; six searches; Reset; no page errors. Longest arrival pause in six runs: 201 ms (round 27 reached 445). **Not checked:** a real phone, continuous zooming, dusk.
+- **Open:** Mount Shasta is unnamed on the phone state view; + on a phone zooms to the screen centre. Test browsers now start muted.
+
 ## California, city ground by day (Dec 25, branch `cali/round-28-cities`, not live, not scored)
 
 - **Why:** the round 27 review put the Bay and Southern California openings at 6/8: slabs with dark cracks, no visible centres.
