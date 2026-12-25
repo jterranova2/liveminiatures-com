@@ -6,7 +6,8 @@
 // Projects directly into California's exact WGS84 world space (1 unit = 1 km, latLonToWorld + sampleElev)
 // with zero page reload, zero private grid data, and synchronized astronomical day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows, castShadows, sunShift, windowNight, groundPaint } from './ground.js?v=pass25-dec25';
+import { litWindows, castShadows, sunShift, windowNight, groundPaint, bayTone } from './ground.js?v=pass25-dec25';
+import { loadBayBlocks, buildBayBlocks, bayRise, seat } from './bay-blocks.js?v=pass25-dec25';
 
 const DEG = Math.PI / 180;
 const BAY_LAT0 = 37.775;
@@ -88,10 +89,11 @@ function makeShade([x0, z0], [x1, z1], cell = 0.2) {
 // Bridge towers and cables rise above their deck in the wide view; the deck itself stays put.
 function liftAbove(mat, deckY, k = BRIDGE_LIFT) {
   mat.onBeforeCompile = (s) => {
-    s.uniforms.uWide = wideView;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWide;')
+    s.uniforms.uWide = wideView; s.uniforms.uRise = bayRise;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWide, uRise; attribute vec2 aSeat;')
       .replace('#include <project_vertex>', `#include <project_vertex>
 mvPosition.xyz += viewMatrix[1].xyz * uWide * ${k.toFixed(2)} * max(0.0, (modelMatrix * vec4(transformed, 1.0)).y - ${deckY.toFixed(2)});
+${LIFT}
 gl_Position = projectionMatrix * mvPosition;`);
   };
   mat.customProgramCacheKey = () => `lift${deckY}${k}`;
@@ -112,13 +114,19 @@ const SJ_TALL = [
   [3908,1196,43,43,120,20],[3747,916,92,83,121,20],[5014,694,77,81,120,20],[5141,599,96,83,121,20]];
 const SJ_RISE = 0.0148;
 const ISLAND_RISE = 0.0112 * 0.56 * 0.74;      // gentler than the hills on shore: alone in the water, the full scale made a spike
+const ANGEL_RISE = 0.60;                       // and Angel Island, a broad 240 m hill two kilometres across, gentler still
+// Where a building stands among the raised blocks (bay-blocks.js), for the shaders: the height under it, and whether there are blocks around it.
+const seats = (list) => new T.InstancedBufferAttribute(new Float32Array(list.flatMap((b) => seat(b.wx, b.wz, Math.min(b.w, b.d) * 0.6))), 2);
+const LIFT = 'mvPosition.xyz += viewMatrix[1].xyz * aSeat.x * uRise;';
 const DOWNTOWNS = [[37.7915, -122.4000, 1.5, 1.0], [37.8055, -122.2705, 1.25, 1.0], [37.3352, -121.8895, 1.25, 0.9], [37.8705, -122.2665, 0.8, 0.5]];
 function calmFromAfar(mat, downtowns, shade) {
   const lit = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (s, r) => {
     lit?.call(mat, s, r);
+    Object.assign(s.uniforms, bayTone.uniforms); s.uniforms.uRise = bayRise;
     s.uniforms.uWide = wideView; s.uniforms.uDown = { value: downtowns }; s.uniforms.uShade = shade.tex; s.uniforms.uShadeBox = shade.box; s.uniforms.uSun = sunShift; s.uniforms.uPaint = groundPaint.map; s.uniforms.uPaintBox = groundPaint.box;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+uniform float uRise; attribute vec2 aSeat;${bayTone.head}
 uniform float uWide, uWinN; uniform vec4 uDown[${downtowns.length}]; varying float vLow; varying float vDown;
 uniform sampler2D uShade, uPaint; uniform vec4 uShadeBox, uPaintBox; uniform vec2 uSun; varying float vShade;
 float hoodHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -140,7 +148,7 @@ vLow = uWide * (1.0 - smoothstep(0.36, 0.50, length(instanceMatrix[1].xyz))) * (
   vec2 at = instanceMatrix[3].xz; float hood = 0.62 * hoodNoise(at * vec2(0.55, 0.62) + 3.7) + 0.38 * hoodNoise(at.yx * 1.35);
   vec3 roof = mix(vec3(0.44, 0.33, 0.235), vec3(0.67, 0.58, 0.44), smoothstep(0.22, 0.78, hood)) * (0.96 + 0.08 * fract(at.x * 7.31));
   // and mostly the ground's own paint, so downtowns, works, parks and hill streets run on through the roofs
-  if (uPaintBox.z > 0.0) { vec2 pv = (at - uPaintBox.xy) * uPaintBox.zw; roof = mix(roof, textureLod(uPaint, pv, 3.2).rgb * vec3(0.95, 0.91, 0.84) * (0.98 + 0.04 * fract(at.x * 7.31)), 0.92); }
+  if (uPaintBox.z > 0.0) { vec2 pv = (at - uPaintBox.xy) * uPaintBox.zw; roof = mix(roof, bayCream(textureLod(uPaint, pv, 3.2).rgb, at) * vec3(0.95, 0.91, 0.84) * (0.98 + 0.04 * fract(at.x * 7.31)), 0.92); }
   vColor.rgb = mix(vColor.rgb, roof, 0.92 * vLow);
   // blocks of a skyline share a warm stone from afar, some lighter and some deeper, so a downtown reads as one cluster and not as salt and pepper
   vColor.rgb = mix(vColor.rgb, mix(vec3(0.60, 0.46, 0.33), vec3(0.96, 0.83, 0.64), fract(at.x * 5.17 + at.y * 3.3)), 0.66 * uWide * (1.0 - vLow)); }
@@ -151,6 +159,7 @@ objectNormal = normalize(mix(objectNormal, vec3(0.0, 1.0, 0.0), 0.94 * vLow));`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
 transformed.xz *= 1.0 + 0.04 * vLow + (0.38 - 0.16 * uWinN) * uWide * (1.0 - vLow);
+transformed *= 1.0 - aSeat.y * uRise * (1.0 - smoothstep(0.44, 0.54, length(instanceMatrix[1].xyz)));      // the blocks stand for the small houses
 #endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>
 { vec4 tw = vec4(transformed, 1.0);
@@ -160,6 +169,7 @@ transformed.xz *= 1.0 + 0.04 * vLow + (0.38 - 0.16 * uWinN) * uWide * (1.0 - vLo
   float foot = 0.10, grow = smoothstep(0.06, 0.20, vDown);
 #endif
   mvPosition.xyz += viewMatrix[1].xyz * uWide * ${TALL_LIFT.toFixed(2)} * grow * max(0.0, (modelMatrix * tw).y - foot);
+  ${LIFT}
   gl_Position = projectionMatrix * mvPosition; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWide; varying float vLow; varying float vDown; varying float vShade; uniform vec2 uSun;')
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -173,7 +183,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.55, 0.64), vShade * vLow);
   totalEmissiveRadiance += uWinN * uWide * (vec3(0.050, 0.034, 0.016) * vLow + vec3(1.0, 0.64, 0.30) * vDown * mix(0.03, 0.38 * side, wall)); }
 #include <lights_physical_fragment>`);
   };
-  mat.customProgramCacheKey = () => `${key}calm5`;
+  mat.customProgramCacheKey = () => `${key}calm6`;
 }
 
 export function createBayDetailController({
@@ -184,8 +194,9 @@ export function createBayDetailController({
   onDirty,
   groundReady,
   warm,
+  paper,
 }) {
-  let hasGround = false;
+  let hasGround = false, cityBlocks = null;
   const lampScale = { value: 1 };
   const group = new T.Group();
   group.name = 'bay-area-in-scene-detail';
@@ -255,9 +266,12 @@ export function createBayDetailController({
     islandMat = mat;
     [[37.8625, -122.4315, 3.4], [37.8185, -122.3690, 3.4]].forEach(([lat, lon, km], b) => {
       const [cx, cz] = latLonToWorld(lat, lon), geo = new T.PlaneGeometry(km, km, G - 1, G - 1).rotateX(-Math.PI / 2).translate(cx, 0, cz), at = geo.attributes.position, uv = geo.attributes.uv;
+      // the 36 m grid is a little rough for its size: Angel Island's is evened out over some 100 m
+      let own = Float32Array.from(h.subarray(b * G * G, (b + 1) * G * G));
+      for (let n = 0; n < (b ? 0 : 3); n++) own = own.map((v, k) => { const i = k % G, j = (k / G) | 0; return i && j && i < G - 1 && j < G - 1 ? (4 * v + 2 * (own[k - 1] + own[k + 1] + own[k - G] + own[k + G]) + own[k - G - 1] + own[k - G + 1] + own[k + G - 1] + own[k + G + 1]) / 16 : v; });
       for (let i = 0; i < at.count; i++) {
         const x = at.getX(i), z = at.getZ(i);
-        at.setY(i, Math.max(h[b * G * G + i] * (1 - h[b * G * G + i] / 800) * ISLAND_RISE, sampleElev(x, z) + 0.02, 0.05) + 0.03);
+        at.setY(i, Math.max(own[i] * (1 - own[i] / 800) * ISLAND_RISE * (b ? 1 : ANGEL_RISE), sampleElev(x, z) + 0.02, 0.05) + 0.03);
         uv.setXY(i, ((x - cx) / km + 0.5 + b) / 2, (z - cz) / km + 0.5);
       }
       geo.computeVertexNormals();
@@ -600,12 +614,14 @@ export function createBayDetailController({
       shade.done();
       if (!boxes.length) return;
       const mesh = castShadows(T, boxes), mat = mesh.material, base = mat.onBeforeCompile;
-      mat.opacity = 0.24;
+      mat.opacity = 0.24; mesh.geometry.setAttribute('aSeat', seats(boxes));
+      // on the raised blocks, and so after them; its own stencil bit, or the blocks' shadow would cut holes in it
+      mesh.renderOrder = 2.85; mat.stencilFuncMask = mat.stencilWriteMask = 0x80; mat.stencilZPass = T.InvertStencilOp;
       mat.onBeforeCompile = (s, r) => {
-        base(s, r); s.uniforms.uWide = wideView;
-        s.vertexShader = s.vertexShader.replace('uniform vec2 uSun;', 'uniform vec2 uSun; uniform float uWide;').replace('wp.y -= up;', 'wp.y += 0.13 * uWide - up;');
+        base(s, r); s.uniforms.uWide = wideView; s.uniforms.uRise = bayRise;
+        s.vertexShader = s.vertexShader.replace('uniform vec2 uSun;', 'uniform vec2 uSun; uniform float uWide, uRise; attribute vec2 aSeat;').replace('wp.y -= up;', 'wp.y += mix(0.13, 0.04 + aSeat.x, uRise) * uWide - up;');
       };
-      mat.customProgramCacheKey = () => 'bayshadow1';
+      mat.customProgramCacheKey = () => 'bayshadow2';
       group.add(mesh);
     };
     const heroBoxes = [];
@@ -821,15 +837,14 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
       const [sjX, sjZ] = latLonToWorld(37.3345, -121.8905);
       let i = 0;
       const place = (list) => {
-        const mesh = new T.InstancedMesh(townGeo, blockMat, list.length), o = new T.Object3D(), col = new T.Color();
+        const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), blockMat, list.length), o = new T.Object3D(), col = new T.Color();
         list.forEach((b, k) => {
           o.position.set(b.wx, Math.max(0.05, sampleElev(b.wx, b.wz)) + b.h * 0.5 - 0.081, b.wz);
           o.scale.set(b.w, b.h + 0.18, b.d); o.rotation.set(0, b.rot, 0); o.updateMatrix();
           mesh.setMatrixAt(k, o.matrix); mesh.setColorAt(k, col.set(b.tone));
         });
-        group.add(mesh);
+        mesh.geometry.setAttribute('aSeat', seats(list)); group.add(mesh);
       };
-      const townGeo = new T.BoxGeometry(1, 1, 1);
       const step = () => {
         const list = [], lamps = [], end = Math.min(n, i + 6000);
         for (; i < end; i++) {
@@ -885,7 +900,7 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
       }
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      group.add(mesh);
+      mesh.geometry.setAttribute('aSeat', seats(allBlocks)); group.add(mesh);
     }
 
     // ---- 5. Iconic SF, Oakland, UC Berkeley & Downtown San Jose silhouettes + Bay Islands + Port of Oakland
@@ -1166,7 +1181,7 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
     {
       const towers = sjReal.filter((b) => b.h >= 0.6), mats = [mGlassBright, mLimestone, mBronze], geo = new T.BoxGeometry(1, 1, 1), o = new T.Object3D();
       mats.forEach((mat, k) => {
-        const own = towers.filter((b, i) => i % 3 === k), mesh = new T.InstancedMesh(geo, mat, own.length);
+        const own = towers.filter((b, i) => i % 3 === k), mesh = new T.InstancedMesh(geo.clone().setAttribute('aSeat', seats(own)), mat, own.length);
         own.forEach((b, i) => {
           o.position.set(b.wx, Math.max(0.05, sampleElev(b.wx, b.wz)) + b.h * 0.5 - 0.081, b.wz); o.scale.set(b.w, b.h + 0.18, b.d); o.rotation.set(0, b.rot, 0); o.updateMatrix();
           mesh.setMatrixAt(i, o.matrix); heroBoxes.push(b);
@@ -1327,6 +1342,13 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
       cg.add(boom);
       heroGroup.add(cg);
     }
+    // a landmark's parts share the lowest seat found under any of them, so it rises onto its block in one piece
+    heroGroup.updateMatrixWorld(true);
+    const parts = heroGroup.children.filter((q) => !q.isInstancedMesh), low = parts.map((q) => seat(q.position.x, q.position.z)[0]);
+    parts.forEach((q, i) => {
+      const s = Math.min(...low.filter((_, k) => Math.hypot(parts[k].position.x - q.position.x, parts[k].position.z - q.position.z) < 0.17));
+      if (s > 0) q.traverse((m) => { if (m.isMesh) m.geometry.setAttribute('aSeat', new T.BufferAttribute(new Float32Array(m.geometry.attributes.position.count * 2).fill(s), 2)); });
+    });
     group.add(heroGroup);
     addShadows([...heroBoxes, ...allBlocks.filter((b) => b.h > 0.26)]);
 
@@ -1622,6 +1644,7 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
           fetch('./ground/bay-blocks.bin.gz?v=pass25-dec25').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
           fetch('./ground/meta.json?v=pass25-dec25').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
+        const blocksReady = typeof DecompressionStream === 'undefined' ? null : loadBayBlocks();
         const islandReady = typeof DecompressionStream === 'undefined' ? null : Promise.all([
           new T.TextureLoader().loadAsync('./ground/islands.webp?v=pass25-dec25'),
           fetch('./ground/islands.bin.gz?v=pass25-dec25').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
@@ -1644,7 +1667,9 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
         }
         const [sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf] = await Promise.all(fetches);
         hasGround = Boolean(await groundReady);
+        const land = hasGround && paper ? await blocksReady : null;
         buildGeometry(sfMap, sfTerrainBuf, bayMap, bayTerrainBuf, sfBlocksBuf || null, await townReady, hasGround ? await islandReady : null);
+        if (land) { cityBlocks = buildBayBlocks(land, paper); group.add(...cityBlocks.meshes); cityBlocks.show(); metrics.landBlocks = land.length; }
         // the graphics card gets its programs ready in the background, so the first frame of the Bay does not stall
         await new Promise((r) => setTimeout(r, 30));
         if (warm) await Promise.race([Promise.resolve(warm(group)).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
@@ -1667,6 +1692,7 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
     lampScale.value = Math.max(0.16, Math.min(1, 15 / zoom));
     const wide = 1 - Math.max(0, Math.min(1, (zoom - 24) / 26));
     if (wide !== wideView.value) { wideView.value = wide; for (const q of nightAddMats) if (q.wide) q.mat.opacity = currentNight * q.k * wide; }
+    cityBlocks?.update(zoom);
     const distKm = Math.hypot(targetX - bayCenterX, targetZ - bayCenterZ);
     const wantLoad = activePreset === 'bay' || (zoom >= 2.65 && distKm < 115);
     if (wantLoad && status === 'idle') {

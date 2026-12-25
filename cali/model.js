@@ -1755,7 +1755,7 @@ try {
   });
 
   bayDetail = createBayDetailController({
-    groundReady: groundSheet?.ready,
+    groundReady: groundSheet?.ready, paper: groundSheet?.paper,
     scene,
     latLonToWorld,
     sampleElev,
