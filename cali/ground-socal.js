@@ -25,8 +25,8 @@ const settled = (c, f) => c * (1 + (RELIEF - 1) * f);
 const drop = (c, f) => f * Math.min(3, 0.15 + 0.6 * Math.max(0, c));
 // The Los Angeles close-up (la-city.js, loaded only when someone zooms in there): how far it has taken over, 0 to 1, and where it lies.
 // tallShow: the same for its towers, which take over later, once the wide view's enlarged ones are down to their size
-// Up close the drawn-up heights made walls of the Hollywood Hills: inside the close-up, land above 130 m keeps 55% of its extra height (illustrative)
-const KNEE = '0.90', EASED = '0.45';
+// Up close the drawn-up heights made walls of the Hollywood Hills: inside the close-up, land above 130 m keeps 42% of its extra height (illustrative)
+const KNEE = '0.90', EASED = '0.58';
 // farther out only the mountains come down, above HIGH (375 m), easing in over the first 16 km inside OUTER
 const HIGH = '2.60', OUTEASE = '0.42', OUTER = [X(-119.10), Z(34.70), X(-117.35), Z(33.60)], outer = (x, z) => { const t = Math.max(0, Math.min(1, Math.min(x - OUTER[0], OUTER[2] - x, z - OUTER[1], OUTER[3] - z) / 16)); return t * t * (3 - 2 * t); };
 const lower = (y, x, z) => Math.min(nearer(y, x, z), y - Math.max(0, y - +HIGH) * +OUTEASE * outer(x, z));
@@ -288,7 +288,7 @@ laTown = 0.0; basNy = texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0; basSlope
     };
     const paint = mat.onBeforeCompile;      // the towns' cream by day (socal-blocks.js)
     mat.onBeforeCompile = (s, r) => { paint.call(mat, s, r); Object.assign(s.uniforms, townTone.uniforms); s.fragmentShader = s.fragmentShader.replace('varying vec2 vWxz;', 'varying vec2 vWxz;' + townTone.head); };
-    mat.customProgramCacheKey = () => 'groundsocal19';
+    mat.customProgramCacheKey = () => 'groundsocal20';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;

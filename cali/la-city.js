@@ -131,6 +131,19 @@ async function paint(d, polys, main, mini, rail, old, isPhone, yards) {
     if (ball) { g.setLineDash([]); g.strokeStyle = '#86847f'; g.lineWidth = gap * 0.8; g.beginPath(); for (let q = 0; q < 18; q++) { g.moveTo(0, 0); g.lineTo(Math.cos(q * 0.349) * R, Math.sin(q * 0.349) * R); } g.stroke(); }      // the aisles that run out from the park
     g.restore(); if (due()) await rest();
   }
+  // a phone gets only part of the homes, so roofs and back gardens are painted along both sides of its small streets
+  // (illustrative: the streets are real, which roof stands where is made up)
+  if (isPhone) {
+    const sides = (far) => { const r = []; for (const p of mini) for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [u, v] = p[i], L = Math.hypot(u - a, v - b); if (L < 0.03 || Math.hypot((a + u) / 2 - d.mid[0], (b + v) / 2 - d.mid[1]) < 1.7) continue;
+      const c = d.cover[Math.min(d.ch - 1, Math.max(0, Math.floor((b + v) / 2 * d.ch / (d.z1 - d.z0) - d.z0 * d.ch / (d.z1 - d.z0)))) * d.cw + Math.min(d.cw - 1, Math.max(0, Math.floor(((a + u) / 2 - d.x0) * d.cw / (d.x1 - d.x0))))]; if (c === 2) continue;
+      const e = Math.min(0.014, L * 0.2) / L, nx = (b - v) / L * far, nz = (u - a) / L * far; for (const s of [1, -1]) r.push([[a + (u - a) * e + nx * s, b + (v - b) * e + nz * s], [u - (u - a) * e + nx * s, v - (v - b) * e + nz * s]]); } return r; };
+    const front = sides(0.0205), back = sides(0.036); await rest(); g.lineCap = 'butt'; const m = k / 1000;      // m: one metre
+    const row = async (list, tone, km, dash, off) => { g.setLineDash(dash.map((v) => v * m)); g.lineDashOffset = off * m; await road(g, list, 1, tone, km); };
+    await row(back, 'rgba(74,98,46,0.80)', 0.012, [16, 13, 27, 21, 12, 34], 0);
+    await row(front, 'rgba(66,62,44,0.60)', 0.019, [15, 5], 1.5);
+    for (const [tone, dash, off] of [['#d3cab8', [14, 46, 14, 26, 14, 66], 0], ['#a89d8a', [14, 66, 14, 86], 20], ['#b57d5e', [14, 86, 14, 66], 40]]) await row(front, tone, 0.0145, dash, off);
+    g.setLineDash([]); g.lineCap = 'round';
+  }
   await road(g, rail, 1, 'rgba(120,110,94,0.62)', 0.005, 0.7);
   await road(g, mini, 1, 'rgba(150,156,108,0.30)', 0.015); await road(g, mini, 1, isPhone ? 'rgba(140,138,108,0.60)' : '#8d8a74', 0.0085, 0.9);      // small streets stay close to the ground, so the avenues lead
   for (const [q, km, tone] of [[0, 0.026, '#8f9168'], [1, 0.034, '#83865f']]) await road(g, byKind(q), 1, tone, km);
@@ -175,12 +188,12 @@ async function groundMesh(d, floor, old, pics, show, near, rim, dusk, maxAnisotr
     // from further out, and toward the rim, it wears the wide sheet's own picture, so the two meet without an outline
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vXz; uniform float uDusk, uShow, uNear; uniform vec4 uRim, uOldBox; uniform sampler2D uOld, uOldN; float mine, level; ${RIM}
 ${old.basin.glsl}`)
-      .replace('#include <emissivemap_fragment>', '{ vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; totalEmissiveRadiance *= mix(basinNight(vXz, uOldN, o), texture2D(emissiveMap, vEmissiveMapUv).rgb * mix(0.22, 0.52, coreGlow(vXz)) * vec3(0.92, 1.0, 1.12) + lightCarpet(vXz) * 0.8, mine); if (diffuseColor.b > diffuseColor.r * 1.6) totalEmissiveRadiance = vec3(0.007, 0.016, 0.027) * uDusk; totalEmissiveRadiance += ridgeMoon(inverseTransformDirection(normal, viewMatrix)) * uDusk; }').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), level) + (viewMatrix * vec4(basTilt * 1.9, 0.0)).xyz);').replace('#include <map_fragment>', `
+      .replace('#include <emissivemap_fragment>', '{ vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; totalEmissiveRadiance *= mix(basinNight(vXz, uOldN, o), texture2D(emissiveMap, vEmissiveMapUv).rgb * mix(0.22, 0.52, coreGlow(vXz)) * vec3(0.74, 0.94, 1.22) + lightCarpet(vXz) * vec3(0.66, 0.78, 0.92), mine); if (diffuseColor.b > diffuseColor.r * 1.6) totalEmissiveRadiance = vec3(0.007, 0.016, 0.027) * uDusk; totalEmissiveRadiance += ridgeMoon(inverseTransformDirection(normal, viewMatrix)) * uDusk; }').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), level) + (viewMatrix * vec4(basTilt * 1.9, 0.0)).xyz);').replace('#include <map_fragment>', `
 { basNy = texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0; basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0); float rim = rimKm(vXz); mine = uNear * smoothstep(0.2, 1.5, rim);
   vec2 o = (vXz - uOldBox.xy) * uOldBox.zw; vec3 own = texture2D(map, vMapUv).rgb; float slope = smoothstep(0.025, 0.12, 2.0 - 2.0 * texture2D(normalMap, vNormalMapUv).y), brush = brushOf(vXz);
   // open hillside: dark brush in the folds, pale dry grass between, broken up so it does not look moulded (drawn, not mapped)
   float open = slope * smoothstep(0.96, 1.04, own.g / max(own.r * 0.90, 0.01)) * (1.0 - smoothstep(0.9, 1.1, own.b / max(own.r, 0.01)));
-  own = mix(own, mix(own * vec3(0.52, 0.56, 0.52), own * vec3(1.36, 1.24, 1.10), brush), open * 0.45);
+  own = mix(own, mix(own * vec3(0.52, 0.56, 0.52), own * vec3(1.36, 1.24, 1.10), brush), open * 0.68);
   vec3 wide = basinDay(vXz, uOld, o, texture2D(uOld, o).rgb, 1.0), lean = basTilt; float moor = basHill; basTilt = vec3(0.0); own = dryHill(own, vXz, 1.0, open); basTilt = mix(lean, basTilt, mine); basHill = mix(moor, basHill, mine);
   vec4 px = vec4(mix(wide, own, mine), 1.0);
   // level ground is lit level: the easing between the two surfaces, and ditches in the heights, only made soft smudges
@@ -189,7 +202,7 @@ ${old.basin.glsl}`)
   px.rgb *= mix(vec3(1.0), vec3(0.42, 0.37, 0.34), pale * uDusk); px.rgb *= mix(vec3(1.0), mix(vec3(0.30, 0.27, 0.27), vec3(0.62, 0.50, 0.40), coreGlow(vXz) * (1.0 - mine)), uDusk * basinAt(vXz) * (1.0 - pale));
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= uShow * smoothstep(0.0, 0.20, rim); }`);
   };
-  mat.customProgramCacheKey = () => 'laclose14';
+  mat.customProgramCacheKey = () => 'laclose15';
   const mesh = new T.Mesh(geo, mat); mesh.name = 'la-close-ground'; mesh.renderOrder = 2.5;
   return { mesh, mat, maps: [map, lamps, ntex] };
 }
@@ -223,13 +236,14 @@ function rising(mat, rise, own = false) {
   mat.customProgramCacheKey = () => `${key}rise${own}`; return mat;
 }
 // from farther out a building is only a pixel or two, and sunny walls beside shaded ones turn to speckle: there they move toward one quiet tone
-function calmer(mat, calm, tone = new T.Vector3(0.46, 0.415, 0.285), tree = false) {
+function calmer(mat, calm, tone = new T.Vector3(0.46, 0.415, 0.285), tree = null) {      // tree: how much larger the crowns are drawn from farther out, where they would be under a pixel (illustrative)
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-  mat.onBeforeCompile = (s, r) => { prev.call(mat, s, r); s.uniforms.uCalm = calm; s.uniforms.uCalmTone = { value: tone }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCalm; uniform vec3 uCalmTone;')
-    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uCalmTone * (1.0 - 0.6 * uWinN), 0.80 * uCalm);`)
+  mat.onBeforeCompile = (s, r) => { prev.call(mat, s, r); s.uniforms.uCalm = calm; s.uniforms.uCalmTone = { value: tone }; if (tree) { s.uniforms.uBig = tree; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBig;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= uBig;'); }
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCalm; uniform vec3 uCalmTone;')
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uCalmTone * (1.0 - 0.6 * uWinN), ${tree ? '0.55' : '0.80'} * uCalm);`)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.6 * uCalm));')
     .replace('#include <lights_physical_fragment>', `${tree ? 'totalEmissiveRadiance += vec3(0.010, 0.015, 0.015) * uWinN;' : 'totalEmissiveRadiance += (vec3(0.052, 0.034, 0.018) + vec3(0.075, 0.058, 0.040) * vCore) * uWinN * uCalm;      // downtown glows as one from farther out'}\n// trees take a little moonlight, so they are no black dots on the hills\n#include <lights_physical_fragment>`); };
-  mat.customProgramCacheKey = () => `${key}calm2${tree}`; return mat;
+  mat.customProgramCacheKey = () => `${key}calm3${!!tree}`; return mat;
 }
 // the towers keep the wide view's brightness after dark until the camera is near, so downtown never dips on the way in
 function glowing(mat, calm, wide) {
@@ -273,7 +287,7 @@ const FLAT = [['#e6dfd0', '#d8c7aa', '#cbc4b4', '#c29a80', '#f0ece2', '#b5ac9c',
 export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow, dusk, latLonToWorld, isPhone, maxAnisotropy, warm, onDirty }) {
   const [d, near, more] = await Promise.all([pack('la-close'), pack('la-homes'), isPhone ? null : pack('la-homes-more').catch(() => null)]), rng = makeRng(90012);
   const core = latLonToWorld(34.0500, -118.2560), box = d, group = new T.Group(); group.name = 'la-close'; group.visible = false;
-  const near1 = { value: 0 }, calm = { value: 0 }, rim = { value: new T.Vector4(d.x0, d.z0, d.x1, d.z1) }, low = { value: 0 }, high = { value: 0 }, small = { value: 0 }, floor = await makeFloor(d, k0, under, lower), ground = floor.at;
+  const near1 = { value: 0 }, calm = { value: 0 }, big = { value: 1 }, rim = { value: new T.Vector4(d.x0, d.z0, d.x1, d.z1) }, low = { value: 0 }, high = { value: 0 }, small = { value: 0 }, floor = await makeFloor(d, k0, under, lower), ground = floor.at;
   await breathe();
   const mini = await lines(d.miniN, d.miniX, d.miniZ, box, 0.002), rail = await lines(d.railN, d.railX, d.railZ, box, 0.002), polys = (await lines(d.polyN, d.polyX, d.polyZ, box, 0.002)).map((p, i) => ({ kind: d.polyK[i], p }));
   const wp = await lines(d.wayN, d.wayX, d.wayZ, box, 0.001); let w = 0;
@@ -415,7 +429,7 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
   } }
   for (let i = trees.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)), t = trees[i]; trees[i] = trees[j]; trees[j] = t; if ((i & 4095) === 0 && due()) await rest(); }      // any cut falls evenly
   await breathe();
-  const crown = crownShape(), treeMat = calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 }), 'trees', core, 'la'), small), calm, new T.Vector3(0.200, 0.270, 0.112), true), GREENS = ['#4f8040', '#437237', '#64904a', '#3c6a34', '#76894c'], disc = new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
+  const crown = crownShape(), treeMat = calmer(rising(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 }), 'trees', core, 'la'), small), calm, new T.Vector3(0.150, 0.245, 0.085), big), GREENS = ['#4f8040', '#437237', '#64904a', '#3c6a34', '#76894c'], disc = new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
   const treeShade = shadeTiles(disc, 0.38, (m) => shortening(m, small));
   const kept = [], most = isPhone ? 42000 : 100000; for (let i = 0; i < trees.length; i++) { if ((i & 2047) === 0 && due()) await rest(); if (rimKm(d, trees[i][0], trees[i][1]) > 0.4 + rng() * 1.1 && kept.length < most) kept.push(trees[i]); }
   await breathe();
@@ -448,7 +462,7 @@ export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow,
     // the wide view's blocks are tall for their size; the low buildings that take over from them start tall too and settle on the way in
     update(zoom, color, glow) {
       zoomNow = zoom; const k = show.value; group.visible = k > 0.002;
-      near1.value = ease(60, 140, zoom); calm.value = isPhone ? 1 - ease(130, 300, zoom) : 1 - ease(85, 190, zoom); stout.value = isPhone ? 1.5 * (1 - ease(70, 230, zoom)) : 1.15 * (1 - ease(58, 150, zoom)); low.value = k * ease(30, 72, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.75 * (1 - ease(52, 130, zoom))); small.value = k * ease(75, 135, zoom); cs.material.opacity = (isPhone ? 0.26 : 0.36) * k * ease(42, 130, zoom);
+      near1.value = ease(60, 140, zoom); big.value = 1 + (isPhone ? 0.85 : 0.30) * (1 - ease(110, 280, zoom)); calm.value = isPhone ? 1 - ease(130, 300, zoom) : 1 - ease(85, 190, zoom); stout.value = isPhone ? 1.5 * (1 - ease(70, 230, zoom)) : 1.15 * (1 - ease(58, 150, zoom)); low.value = k * ease(30, 72, zoom) * (1 + 0.5 * (1 - ease(50, 120, zoom))); high.value = tallShow.value * (1 + 0.75 * (1 - ease(52, 130, zoom))); small.value = k * (isPhone ? ease(62, 105, zoom) : ease(75, 135, zoom)); cs.material.opacity = (isPhone ? 0.26 : 0.36) * k * ease(42, 130, zoom);
       for (const g of lifts) g.scale.y = Math.max(0.001, high.value);
       land.mat.color.copy(color); land.mat.emissiveIntensity = glow; apply();
     },
