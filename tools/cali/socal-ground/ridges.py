@@ -24,7 +24,7 @@ for y in range(y0, y1 + 1):
 dem = np.maximum(dem, 0); fine = dem - gaussian_filter(dem, 3.4)      # what a 300 m grid cannot hold
 gy, gx = np.gradient(gaussian_filter(dem, 3.0), 63.0); steep = np.clip((np.hypot(gx, gy) - 0.05) / 0.13, 0, 1); fine *= gaussian_filter(steep, 2.0)
 print('metres left out: ', np.percentile(np.abs(fine[steep > .5]), [50, 90, 99]).round(1))
-for name, w, q in (('la-ridges', 1792, 62), ('la-ridges-phone', 1024, 58)):
+for name, w, q in (('la-ridges', 1792, 62), ('la-ridges-phone', 1408, 54)):
     h = round(w * (LAT[0] - LAT[1]) * 110.57 / ((LON[1] - LON[0]) * 111.32 * math.cos(math.radians(37.2))))
     lon = LON[0] + (np.arange(w) + .5) / w * (LON[1] - LON[0]); lat = LAT[0] + (np.arange(h) + .5) / h * (LAT[1] - LAT[0])
     yy, xx = np.meshgrid((ty(lat) - y0) * 256 - .5, (tx(lon) - x0) * 256 - .5, indexing='ij')

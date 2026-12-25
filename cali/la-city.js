@@ -7,10 +7,18 @@
 // tree-covered patch, a yard or street tree beside about every second house, lamp spacing and lit windows. Buildings without a mapped height get one from their use and size (close_bake.py).
 // The ground is painted here from those same lines instead of being downloaded as a picture. Its broad colour is the existing sheet's.
 import * as T from './vendor/three.module.js';
+<<<<<<< HEAD
 import { castShadows } from './ground.js?v=pass34-dec25';
 import { buildWays, cityLook, crownShape, flatShadows, houseShape, put } from './sac-city.js?v=pass34-dec25';
 import { skyline, tallOf } from './ground-socal.js?v=pass34-dec25';
 import { landmarks } from './la-landmarks.js?v=pass34-dec25';
+=======
+import { castShadows } from './ground.js?v=pass34-dec25';
+import { buildWays, cityLook, crownShape, flatShadows, houseShape, put } from './sac-city.js?v=pass34-dec25';
+import { tight } from './la-pack.js?v=pass34-dec25';
+import { skyline, tallOf } from './ground-socal.js?v=pass34-dec25';
+import { landmarks } from './la-landmarks.js?v=pass34-dec25';
+>>>>>>> d643cb6
 
 const V = '?v=pass34-dec25', DIR = './ground-socal/';
 const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -286,7 +294,7 @@ const FLAT = [['#e6dfd0', '#d8c7aa', '#cbc4b4', '#c29a80', '#f0ece2', '#b5ac9c',
 
 // base: { x, z height of the painted sheet, k0 its scale, day, night, box its pictures }, show: shared 0 to 1, warm: compiles before anything is shown
 export async function buildLaCity({ under, lower, k0, old, show, tall: tallShow, dusk, latLonToWorld, isPhone, maxAnisotropy, warm, onDirty }) {
-  const [d, near, more] = await Promise.all([pack('la-close'), pack('la-homes'), isPhone ? null : pack('la-homes-more').catch(() => null)]), rng = makeRng(90012);
+  const [d, near, more] = await Promise.all([tight('la-close'), tight('la-homes'), isPhone ? null : tight('la-homes-more').catch(() => null)]), rng = makeRng(90012);
   const core = latLonToWorld(34.0500, -118.2560), box = d, group = new T.Group(); group.name = 'la-close'; group.visible = false;
   const near1 = { value: 0 }, calm = { value: 0 }, big = { value: 1 }, rim = { value: new T.Vector4(d.x0, d.z0, d.x1, d.z1) }, low = { value: 0 }, high = { value: 0 }, small = { value: 0 }, floor = await makeFloor(d, k0, under, lower), ground = floor.at;
   await breathe();
