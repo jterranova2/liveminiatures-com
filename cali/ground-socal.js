@@ -25,6 +25,12 @@ const settled = (c, f) => c * (1 + (RELIEF - 1) * f);
 const drop = (c, f) => f * Math.min(3, 0.15 + 0.6 * Math.max(0, c));
 // The Los Angeles close-up (la-city.js, loaded only when someone zooms in there): how far it has taken over, 0 to 1, and where it lies.
 // tallShow: the same for its towers, which take over later, once the wide view's enlarged ones are down to their size
+// Up close the drawn-up heights made walls of the Hollywood Hills: inside the close-up, land above 130 m keeps 55% of its extra height (illustrative)
+const KNEE = '0.90', EASED = '0.45';
+const lower = (y, x, z) => {
+  if (y <= +KNEE) return y; const { x: x0, y: z0, z: x1, w: z1 } = closeBox.value, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, a = Math.abs(x - x0 - hx) - hx + 4, b = Math.abs(z - z0 - hz) - hz + 4;
+  const t = Math.max(0, Math.min(1, (4 - Math.hypot(Math.max(a, 0), Math.max(b, 0)) - Math.min(Math.max(a, b), 0) - 0.3) / 1.9)); return y - (y - +KNEE) * +EASED * t * t * (3 - 2 * t);
+};
 export const closeShow = { value: 0 }, tallShow = { value: 0 }, closeBox = { value: new T.Vector4(X(-118.355), Z(34.150), X(-118.205), Z(34.003)) };
 // The basin around the close-up (la-basin.js): how far it has taken over, where it lies, its painted parks and water, and how built-up the land is.
 // Until its files are here show stays 0 and every picture is the sheet's own.
@@ -49,7 +55,7 @@ vec3 ridgeMoon(vec3 n) { float f = 0.5 + 0.5 * dot(n, vec3(-0.741, 0.463, -0.486
 vec3 dryHill(vec3 c, vec2 xz, float k, float hill) {      // late-summer chaparral and dry grass over the green of the satellite picture
   float w = max(fwidth(xz.x), fwidth(xz.y)); basHill = k * hill; if (k * hill < 0.01) return c;
   vec3 r = ridges(xz, w); float brush = brushOf(xz), l = dot(c, vec3(0.30, 0.59, 0.11)); basTilt = vec3(r.y, 0.0, r.z) * k * hill;
-  vec3 dry = l * mix(vec3(0.76, 0.80, 0.42), vec3(1.26, 1.09, 0.70), clamp(brush + 0.5 * r.x, 0.0, 1.0));
+  vec3 dry = l * mix(mix(vec3(0.62, 0.80, 0.38), vec3(0.76, 0.80, 0.42), uBasWide), mix(vec3(1.08, 1.05, 0.62), vec3(1.26, 1.09, 0.70), uBasWide), clamp(brush + 0.5 * r.x, 0.0, 1.0));
   return mix(c, mix(c, dry, mix(0.42, 0.74, brush)) * (1.0 + 0.75 * r.x), k * hill); }
 float basinAt(vec2 xz) { vec2 g = (xz - uBasBox.xy) * uBasBox.zw, e = smoothstep(0.0, 0.045, min(g, 1.0 - g)); return uBas * e.x * e.y; }
 float basinBuilt(vec2 g, vec3 low) { float r = texture2D(uBasCover, g).r; return max(smoothstep(0.05, 0.26, r), smoothstep(0.98, 1.10, low.r / max(low.g, 0.01))) * (1.0 - 0.9 * basSlope * (1.0 - smoothstep(0.12, 0.35, r))); }      // a dry yellow slope is still a hill
@@ -59,7 +65,7 @@ vec3 basinDay(vec2 xz, sampler2D old, vec2 uv, vec3 own, float dry) {
   vec2 g = (xz - uBasBox.xy) * uBasBox.zw; vec3 low = textureLod(old, uv, LOD).rgb, tone = mix(vec3(0.468, 0.414, 0.322), vec3(0.545, 0.428, 0.296), uBasWide);      // cool paving up close, the wide picture's warm town from farther out
   // flat land is town even where no roof is mapped (yards, airfields, wide roads); only green slopes count as open country
   vec3 land = texture2D(uBasCover, g).rgb; float built = basinBuilt(g, low);
-  float patch_ = bn(xz * 1.7 + 90.0) - 0.5, plot = bn(xz * 5.3 + 40.0) - 0.5;      // illustrative: districts and blocks are never quite one colour
+  vec3 plain = tone; float patch_ = bn(xz * 1.7 + 90.0) - 0.5, plot = bn(xz * 5.3 + 40.0) - 0.5;      // illustrative: districts and blocks are never quite one colour
   tone *= mix(1.10, 0.84, smoothstep(0.12, 0.46, land.r)) * (1.0 + 0.26 * plot); tone *= 1.0 + patch_ * vec3(0.24, 0.08, -0.16);
   // illustrative: roofs, yards and gardens as a fine grain, so built land never reads as blank tan at any distance
   { float w = max(fwidth(xz.x), fwidth(xz.y)), town_ = smoothstep(0.06, 0.26, land.r); vec2 p = xz + 400.0; float a1 = bh(floor(p / vec2(0.046, 0.038))), a2 = bh(floor(p / vec2(0.135, 0.105)) + 3.0);
@@ -68,11 +74,12 @@ vec3 basinDay(vec2 xz, sampler2D old, vec2 uv, vec3 own, float dry) {
 #if PHONE
   // a phone is not sent the small streets farther out: there a faint, made-up weave of blocks stands in for them
   { vec2 h = (uBasMid.zw - uBasMid.xy) * 0.5, q = max(abs(xz - uBasMid.xy - h) - h, 0.0), b = xz / vec2(0.105, 0.190), f = abs(fract(b) - 0.5) * vec2(0.105, 0.190), w = fwidth(xz) + 1e-5, lane = clamp((f - vec2(0.0525, 0.095) + 0.006) / w + 0.5, 0.0, 1.0);
-    float out_ = smoothstep(1.8, 3.0, length(q)) * smoothstep(0.08, 0.30, land.r) * (1.0 - smoothstep(0.012, 0.035, max(w.x, w.y)));
-    tone *= 1.0 + out_ * mix(0.13 * (bh(floor(b)) - 0.75), 0.06, max(lane.x, lane.y)); }
+    float out_ = smoothstep(1.8, 3.0, length(q)) * smoothstep(0.08, 0.30, land.r) * (1.0 - smoothstep(0.024, 0.060, max(w.x, w.y)));
+    tone *= 1.0 + out_ * mix(0.30 * (bh(floor(b)) - 0.70), 0.10, max(lane.x, lane.y)); }
 #endif
+  vec3 weave = tone / max(plain, vec3(0.01));      // leafy streets keep the same grain of roofs and blocks
   // real districts: leafy streets where the satellite sees trees, cool grey where works and warehouses stand
-  tone = mix(tone, mix(vec3(0.262, 0.292, 0.158), vec3(0.330, 0.322, 0.170), uBasWide), smoothstep(0.08, 0.60, land.b) * 0.86);
+  tone = mix(tone, mix(vec3(0.228, 0.272, 0.146), vec3(0.330, 0.322, 0.170), uBasWide) * mix(vec3(1.0), weave, 0.85), smoothstep(0.08, 0.60, land.b) * 0.86);
   float works = smoothstep(0.35, 0.80, land.g) * smoothstep(0.03, 0.16, land.r); tone = mix(tone, vec3(0.352, 0.356, 0.356) * (1.0 + 0.45 * plot), works * 0.88);
   vec3 town = mix(mix(low, tone, smoothstep(-0.03, 0.06, low.b - low.r * 0.72)), tone, 0.88);
   // the folds of the hills stay as crisp as in the wide view, and a touch deeper
@@ -218,7 +225,9 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     const uCBox = { value: new T.Vector4(CORE.x0, CORE.z0, 1 / (CORE.x1 - CORE.x0), 1 / (CORE.z1 - CORE.z0)) };
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { uHole: closeShow, uHBox: closeBox, uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine }, shoreUniforms, BASIN.uniforms);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;').replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uHole; uniform vec4 uHBox;').replace('#include <begin_vertex>', `#include <begin_vertex>
+{ vec2 h = (uHBox.zw - uHBox.xy) * 0.5, q = abs(transformed.xz - uHBox.xy - h) - h + 4.0; float rim = 4.0 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
+  transformed.y -= max(0.0, transformed.y - ${KNEE}) * ${EASED} * smoothstep(0.3, 2.2, rim) * uHole; }      // settles to the close-up's lower hills as that takes over`).replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // alpha is a key: land 1, open sea two thirds, across the border 0. How far out the sea is shows in its own blue.
       // In the wide views the sheet takes the statewide picture's broad colour, so it never reads as a pasted square.
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uHole; uniform vec4 uHBox; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW, laTown; vec2 laUv;\n' + SHORE + BASIN.glsl)
@@ -256,7 +265,7 @@ laTown = 0.0; basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNo
     };
     const paint = mat.onBeforeCompile;      // the towns' cream by day (socal-blocks.js)
     mat.onBeforeCompile = (s, r) => { paint.call(mat, s, r); Object.assign(s.uniforms, townTone.uniforms); s.fragmentShader = s.fragmentShader.replace('varying vec2 vWxz;', 'varying vec2 vWxz;' + townTone.head); };
-    mat.customProgramCacheKey = () => 'groundsocal9';
+    mat.customProgramCacheKey = () => 'groundsocal11';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
@@ -265,9 +274,9 @@ laTown = 0.0; basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNo
     scene.add(mesh); mesh.visible = true;
     // the close-up stands on this mesh's own surface (its triangles, not the finer grid they were read from)
     const sx = (BOX.x1 - BOX.x0) / nx, sz = (BOX.z1 - BOX.z0) / nz, Y = (i, j) => pos[(j * (nx + 1) + i) * 3 + 1];
-    build2 = { old: { basin: BASIN, day: core, night: null, nightNow: uCoreN, box: uCBox.value }, under: (x, z) => {
+    build2 = { old: { basin: BASIN, day: core, night: null, nightNow: uCoreN, box: uCBox.value }, lower, under: (x, z) => {
       const u = (x - BOX.x0) / sx, v = (z - BOX.z0) / sz, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, b = Y(i + 1, j), c = Y(i, j + 1);
-      return s + t <= 1 ? Y(i, j) + (b - Y(i, j)) * s + (c - Y(i, j)) * t : Y(i + 1, j + 1) + (c - Y(i + 1, j + 1)) * (1 - s) + (b - Y(i + 1, j + 1)) * (1 - t);
+      return lower(s + t <= 1 ? Y(i, j) + (b - Y(i, j)) * s + (c - Y(i, j)) * t : Y(i + 1, j + 1) + (c - Y(i + 1, j + 1)) * (1 - s) + (b - Y(i + 1, j + 1)) * (1 - t), x, z);
     } };
     sheet = { mesh, mat, uWideN, uCoreN, lit: false }; at = read; on.value = 1;
     setNight(night);
