@@ -12,6 +12,7 @@
 - **Region tab and names follow the camera.** After a search or a drag, Reset goes to the opening of the region you are in (this replaces the round 23 note).
 - **Phone Central Valley** opens on Sacramento to Bakersfield.
 - Not scored against Newark yet.
+- **Checked:** full visual check 12/12, 15 clear and 1 cloudy views, 22 Los Angeles close pictures by day, Reset; no page errors. Longest pause arriving in Los Angeles was 368 ms at phone size on this PC. **Not checked:** a real phone, dusk with the Bay blocks part-raised.
 
 ### Bay Area by day
 
