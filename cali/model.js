@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { createBayDetailController } from './bay-detail.js?v=pass21-dec22';
-import { createSurround, wideLook, townGlow, loadTowns, earthFace } from './surround.js?v=pass21-dec22';
+import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace } from './surround.js?v=pass21-dec22';
 import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass21-dec22';
 import { createSocalGround } from './ground-socal.js?v=pass21-dec22';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
@@ -167,6 +167,7 @@ const REGIONAL_PLACES = [
   { name: 'Santa Rosa', lat: 38.4404, lon: -122.7141, layer: 'cities', kind: 'city', priority: 2.5, zoom: 7.5, note: 'Sonoma County · North Bay', aliases: ['santa rosa', 'sonoma', 'north bay'] },
   { name: 'San Luis Obispo', lat: 35.2828, lon: -120.6596, layer: 'cities', kind: 'city', priority: 2.6, zoom: 7.5, note: 'Central Coast', aliases: ['san luis obispo', 'slo'] },
   { name: 'Riverside', lat: 33.9806, lon: -117.3755, layer: 'cities', kind: 'city', priority: 2.7, zoom: 7.5, note: 'Inland Empire', aliases: ['riverside', 'inland empire'] },
+  { name: 'Long Beach', lat: 33.768, lon: -118.192, layer: 'cities', kind: 'city', priority: 2.8, zoom: 14, minZoom: 5, note: 'Los Angeles County · San Pedro Bay', aliases: [] },
   { name: 'Stockton', lat: 37.9577, lon: -121.2908, layer: 'cities', kind: 'city', priority: 2.7, zoom: 7.5, note: 'San Joaquin Delta gateway', aliases: ['stockton'] },
   { name: 'Chico', lat: 39.7285, lon: -121.8375, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.6, note: 'Northern Sacramento Valley', aliases: ['chico'] },
   { name: 'El Centro', lat: 32.7920, lon: -115.5631, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.7, note: 'Imperial Valley', aliases: ['el centro', 'imperial valley'] },
@@ -185,6 +186,7 @@ const REGIONAL_PLACES = [
   { name: 'Mojave Desert', lat: 35.01, lon: -115.95, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 2.0, zoom: 2.7, note: 'High desert basin · Southeastern California', aliases: ['mojave', 'mojave desert'] },
   { name: 'Pacific Ocean', lat: 35.80, lon: -123.35, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.2, zoom: 1.8, note: 'Off the Central California coast', aliases: ['pacific', 'pacific ocean', 'ocean'] },
   { name: 'Channel Islands', lat: 34.01, lon: -119.77, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 3.5, note: 'Southern California Bight archipelago', aliases: ['channel islands', 'santa cruz island'] },
+  { name: 'Catalina Island', lat: 33.387, lon: -118.416, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.35, zoom: 9, minZoom: 3, note: 'Channel Islands · off Los Angeles', aliases: ['catalina', 'santa catalina', 'avalon'] },
   { name: 'Central Valley', lat: 37.05, lon: -120.42, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 2.4, zoom: 2.35, note: 'Sacramento & San Joaquin agricultural trough', aliases: ['central valley', 'san joaquin valley', 'sacramento valley'] },
   { name: 'Salton Sea', lat: 33.32, lon: -115.84, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.5, zoom: 3.5, note: 'Rift lake below sea level · Imperial & Coachella valleys', aliases: ['salton sea', 'salton'] },
   { name: 'Lassen Peak', lat: 40.4882, lon: -121.5050, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.6, zoom: 3.8, note: '10,457 ft volcanic dome · Southern Cascades', aliases: ['lassen', 'lassen peak', 'mt lassen'] },
@@ -194,12 +196,10 @@ const REGIONAL_PLACES = [
 
 // Findable, not labelled: places people search for
 const SEARCH_ONLY = [
-  { name: 'Long Beach', lat: 33.768, lon: -118.192, zoom: 14, note: 'Los Angeles County · San Pedro Bay', aliases: [] },
   { name: 'Santa Monica', lat: 34.015, lon: -118.492, zoom: 14, note: 'Los Angeles County coast', aliases: [] },
   { name: 'Malibu', lat: 34.030, lon: -118.779, zoom: 12, note: 'Santa Monica Mountains coast', aliases: [] },
   { name: 'Anaheim', lat: 33.836, lon: -117.914, zoom: 12, note: 'Orange County', aliases: ['orange county', 'disneyland'] },
   { name: 'San Bernardino', lat: 34.108, lon: -117.290, zoom: 10, note: 'Inland Empire', aliases: [] },
-  { name: 'Catalina Island', lat: 33.387, lon: -118.416, zoom: 9, note: 'Channel Islands · off Los Angeles', aliases: ['catalina', 'santa catalina', 'avalon'] },
   { name: 'Joshua Tree', lat: 33.881, lon: -115.901, zoom: 6, note: 'National park · Mojave and Colorado deserts', aliases: ['joshua tree national park'] },
   { name: 'Barstow', lat: 34.899, lon: -117.023, zoom: 7, note: 'Mojave Desert · I-15 and I-40', aliases: [] },
   { name: 'Santa Cruz', lat: 36.974, lon: -122.031, zoom: 11, note: 'North end of Monterey Bay', aliases: [] },
@@ -413,8 +413,8 @@ const REGION_PRESETS = {
     ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
   socal: IS_NARROW
-    ? { lat: 33.72, lon: -117.62, zoom: 8.0, polar: 0.66, azimuth: 0.60 }
-    : { lat: 33.64, lon: -117.71, zoom: 6.3, polar: 0.68, azimuth: -0.36 },
+    ? { lat: 33.735, lon: -117.55, zoom: 8.3, polar: 0.66, azimuth: 0.60 }        // the coast runs down the left side, Los Angeles at the top, San Diego above the buttons
+    : { lat: 33.77, lon: -117.37, zoom: 7.15, polar: 0.73, azimuth: -0.75 },      // looking inland from the sea: Los Angeles on the left, San Diego on the right
 };
 
 // Focused geographic bounds per region chunk so labels outside the active chunk stay out of your way
@@ -1128,7 +1128,7 @@ try {
     roughness: 0.94,
     metalness: 0.01,
   });
-  groundClip.patch(terrainMat); socalGround.patch(terrainMat); townGlow(terrainMat, windowNight, 'vMapUv');
+  groundClip.patch(terrainMat); socalGround.patch(terrainMat); townGlow(terrainMat, windowNight, 'vMapUv'); moonlit(terrainMat, windowNight, moonRelief);
   // after dark every town in the state is lit from real built-up land; fetched the first time it is night
   const terrainNightTint = new T.Color('#aca6c4');
   const terrainWideNight = new T.Color(1.86, 1.76, 1.80);
@@ -2835,7 +2835,7 @@ try {
     for (const btn of camModeButtons) {
       btn.setAttribute('aria-pressed', String(btn.dataset.camMode === 'tilted'));
     }
-    goToPreset('state');
+    goToPreset(REGION_PRESETS[activePreset] ? activePreset : 'state');      // back to the opening of the view you are in
   });
 
   for (const btn of zoomButtons) {
@@ -3104,7 +3104,7 @@ try {
   const _proj = new T.Vector3();
 
   // names that would sit right on the small thing they name step aside, in screen pixels
-  const SKYLINE_KM = { 'Los Angeles': 3.8, 'San Diego': 2.8 };
+  const SKYLINE_KM = { 'Los Angeles': 3.8, 'San Diego': 2.8, 'Long Beach': 2.0 };
   const LABEL_ASIDE = { 'Lake Tahoe': [-42, -15], 'Mount Shasta': [0, -12], 'Salton Sea': [-6, -20], 'Channel Islands': [52, 30] };
 
   function projectLabels() {
@@ -3215,10 +3215,10 @@ try {
       if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.el.hidden=true;continue;}
       // a plain name has a bare dot, so the dot sits exactly on the town and the name runs beside it
       const plain = pin.kind === 'city';
-      // where a downtown stands enlarged, its skyline marks the spot and the name steps clear to its right
+      // where a downtown stands enlarged, the name steps clear to its right and the dot stays on the spot
       const past = camera.zoom < 4 ? 0 : SKYLINE_KM[pin.name] * (statewideCities?.getMetrics().skyline || 0) || 0;
-      const aside = past ? [past * camera.zoom * h / (camera.top - camera.bottom), 0] : LABEL_ASIDE[pin.name];
-      pin.el.classList.toggle('cal-pin--skyline', past > 0.8);
+      const aside = past ? [Math.max(0, past * camera.zoom * h / (camera.top - camera.bottom) - 9), 0] : LABEL_ASIDE[pin.name];
+      if (plain) pin.el.style.setProperty('--dot-back', `${past ? -Math.round(aside[0]) : 0}px`);
       if (plain) { pin.el.hidden = false; pin.ground ||= new T.Vector3(pin.pos.x, sampleElev(pin.pos.x, pin.pos.z), pin.pos.z); }
       if(tryPlace(plain ? pin.ground : pin.pos, pin.el, pin.estW, pin.estH, tight && pin.kind === 'exhibit' ? 3 : 8, 5, false, pin.id === 'sf', plain ? pin.el.offsetWidth * 0.5 - 7 + (past ? aside[0] : 0) : tight && pin.id === 'sacramento' ? 18 : aside ? aside[0] : 0, aside ? aside[1] : 0)&&pin.kind==='camera')visibleCameras++;
     }
@@ -3317,7 +3317,7 @@ try {
     if (layerState.roads) {
       updateRoadDetailForZoom();
     }
-    surround.update(camera.zoom, activePreset);
+    surround.update(camera.zoom, activePreset, controls.target.z);
     syncSharpness();
     if (groundSheet) groundSheet.update(camera.zoom, controls.target.x, controls.target.z);
     socalGround.update(camera.zoom, controls.target.x, controls.target.z, activePreset);

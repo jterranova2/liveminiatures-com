@@ -4,6 +4,7 @@
 // or zooms into that area. Baked by tools/cali/socal-ground/ from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If a file fails to load, the statewide ground simply stays.
 import * as T from './vendor/three.module.js';
+import { moonRelief, moonlit } from './surround.js?v=pass21-dec22';
 
 const DIR = './ground-socal/';
 const V = '?v=pass21-dec22';
@@ -169,6 +170,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= rim * here * (1.0 - sea * uFar); }`);
     };
     mat.customProgramCacheKey = () => 'groundsocal2';
+    moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
     await warm?.(mesh, [map, ntex, core]);
