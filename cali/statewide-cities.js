@@ -12,10 +12,10 @@
 // Strictly WGS84-grounded onto California's terrain (1 unit = 1 km, latLonToWorld + sampleElev)
 // with synchronized day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows, windowNight, castShadows, loadSacCover } from './ground.js?v=pass25-dec25';
-import { buildSacCity } from './sac-city.js?v=pass25-dec25';
-import { closeBox, closeShow } from './ground-socal.js?v=pass25-dec25';
-import { blockTop, towerFoot } from './socal-blocks.js?v=pass25-dec25';
+import { litWindows, windowNight, castShadows, loadSacCover } from './ground.js?v=pass26-dec25';
+import { buildSacCity } from './sac-city.js?v=pass26-dec25';
+import { closeBox, closeShow } from './ground-socal.js?v=pass26-dec25';
+import { blockTop, towerFoot } from './socal-blocks.js?v=pass26-dec25';
 
 const DEG = Math.PI / 180;
 
@@ -1785,8 +1785,8 @@ export function createStatewideCitiesController({
       try {
         // homes for streets the building file has no footprints on
         const lotsReady = !hasGround || typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/sac-lots.bin.gz?v=pass25-dec25').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/sac-meta.json?v=pass25-dec25').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/sac-lots.bin.gz?v=pass26-dec25').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/sac-meta.json?v=pass26-dec25').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         if (hasGround) void loadSacCover();
         const fetches = [

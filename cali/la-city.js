@@ -7,11 +7,11 @@
 // tree-covered patch, a yard or street tree beside about one house in three, lamp spacing and lit windows. Buildings without a mapped height get one from their use and size (close_bake.py).
 // The ground is painted here from those same lines instead of being downloaded as a picture. Its broad colour is the existing sheet's.
 import * as T from './vendor/three.module.js';
-import { castShadows } from './ground.js?v=pass25-dec25';
-import { buildWays, cityLook, crownShape, flatShadows, houseShape, put } from './sac-city.js?v=pass25-dec25';
-import { landmarks } from './la-landmarks.js?v=pass25-dec25';
+import { castShadows } from './ground.js?v=pass26-dec25';
+import { buildWays, cityLook, crownShape, flatShadows, houseShape, put } from './sac-city.js?v=pass26-dec25';
+import { landmarks } from './la-landmarks.js?v=pass26-dec25';
 
-const V = '?v=pass25-dec25', DIR = './ground-socal/';
+const V = '?v=pass26-dec25', DIR = './ground-socal/';
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const tallOf = (m) => m / 1000 * (1.8 + 0.5 * clamp((m - 14) / 60, 0, 1));      // gentler than Sacramento's: these towers are two and a half times as tall
