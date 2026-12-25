@@ -80,11 +80,11 @@ ${EDGE}`)
   c = mix(c, blue, water);
   c *= mix(vec3(1.0), mix(vec3(0.34, 0.31, 0.31), vec3(1.9, 1.75, 1.75), water), uDusk * max(town, water));
   diffuseColor.rgb *= c; diffuseColor.a *= uShow * edgeOf(vXz) * (1.0 - water * sea); }`)
-      // after dark the streets' lamps light the ground between them: a soft warm carpet, thicker where more is built, brightest downtown
-      .replace('#include <emissivemap_fragment>', `{ vec2 q = vXz - uCore; float core = exp(-dot(q, q) / 2.2), l = dot(textureLod(uOldN, (vXz - uOldBox.xy) * uOldBox.zw, LOD - 0.7).rgb, vec3(0.30, 0.59, 0.11)), grain = 0.55 + 0.9 * bn(vXz * vec2(9.0, 8.0) + 11.0);
-  // the wide view's own picture of the lit streets, a little soft, makes the glow round the crisp lines drawn over it
-  vec3 glow = textureLod(uOldN, (vXz - uOldBox.xy) * uOldBox.zw, mix(2.0, 0.6, uFarLook)).rgb; float dry = 1.0 - water * smoothstep(0.03, 0.12, l);
-  vec3 lamps = glow * mix(0.92, 0.66, uFine) * dry + vec3(1.0, 0.63, 0.31) * (0.030 * smoothstep(0.02, 0.42, land.r) * grain + 0.10 * l * (1.0 - 0.6 * park)) * town + vec3(1.0, 0.66, 0.36) * 0.08 * core * (1.0 - water);
+      // after dark all built land keeps one soft, even glow of windows and porch lights (from how built-up it is, not mapped lamp by lamp), as in
+      // la-basin.js; streets are only the thin lines drawn over it, never a halo, and downtown is the brightest place
+      .replace('#include <emissivemap_fragment>', `{ vec2 q = vXz - uCore, p = vXz + 400.0; float core = exp(-dot(q, q) / 1.5), w = max(fwidth(vXz.x), fwidth(vXz.y)), r = max(land.r, max(land.g * 0.22, 0.16 * town));
+  float grain = mix(0.35 + 1.3 * bh(floor(p / vec2(0.062, 0.048))), 1.0, smoothstep(0.018, 0.045, w)) * mix(0.70 + 0.6 * bh(floor(p / vec2(0.21, 0.17)) + 7.0), 1.0, smoothstep(0.06, 0.14, w));
+  vec3 lamps = mix(vec3(1.0, 0.70, 0.40), vec3(1.0, 0.76, 0.48), uFarLook) * mix(0.036, 0.062, uFarLook) * smoothstep(0.02, 0.24, r) * (0.75 + 0.45 * r) * grain * town * (1.0 - 0.75 * park) + vec3(0.34, 0.215, 0.105) * core * (1.0 - water) * (0.55 + 0.45 * grain);
   totalEmissiveRadiance = lamps * uDusk; }`);
     for (const k of ['LOD']) q.fragmentShader = q.fragmentShader.replaceAll(k, s.isPhone ? '3.2' : '4.2');
   };
@@ -111,7 +111,7 @@ function streets(u, roof) {
       .replace('#include <begin_vertex>', `
 vec2 dir = aB.xz - aA.xz; float len = length(dir); dir /= max(len, 1e-6);
 float kd = floor(aI.y + 0.5), hw = aI.x;
-{ float least = kd == 3.0 ? 0.85 + 0.45 * uGold : kd == 1.0 ? 0.70 : kd == 0.0 ? 0.52 : kd == 2.0 ? 0.50 : kd == 5.0 ? 0.34 : kd == 9.0 ? 0.8 : 0.40; hw = max(hw, least * uPx * mix(1.0, 0.80, uDusk)); }
+{ float least = kd == 3.0 ? 0.85 + 0.45 * uGold : kd == 1.0 ? 0.70 : kd == 0.0 ? 0.52 : kd == 2.0 ? 0.50 : kd == 5.0 ? 0.34 : kd == 9.0 ? 0.8 : 0.40; hw = max(hw, least * uPx * mix(1.0, 0.66, uDusk)); }
 float ext = ${roof ? '(kd == 5.0 ? 0.036 : 0.048)' : 'hw + uPx'}, along = position.x * (len + 2.0 * ext) - ext, across = position.z * ext;
 vec3 transformed = vec3(aA.xz + dir * along + vec2(-dir.y, dir.x) * across, 0.0).xzy;
 transformed.y = mix(aA.y, aB.y, clamp(along / max(len, 1e-6), 0.0, 1.0)) + 0.004;
@@ -152,8 +152,8 @@ ${roof ? `
       .replace('#include <emissivemap_fragment>', roof ? '#include <emissivemap_fragment>' : `#include <emissivemap_fragment>
 if (kind < 5.5 && uDusk > 0.0) {      // close in single lamps; from farther out the whole road glows
   float gap = kind == 3.0 ? 0.105 : kind == 1.0 ? 0.062 : 0.078, k = vK.z / gap, far = smoothstep(0.22, 0.60, fwidth(k)); vec2 p = vec2((fract(k) - 0.5) * gap, x - (mod(floor(k), 2.0) * 2.0 - 1.0) * hw * 0.55), q = vXz - uCore; float d = dot(p, p);
-  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), glow = kind == 3.0 ? 0.42 : kind == 1.0 ? 0.30 : kind == 2.0 ? 0.24 : kind == 5.0 ? 0.20 : 0.27;
-  totalEmissiveRadiance += uDusk * mix(vec3(1.0, 0.64, 0.32) * (lit + 0.085) * 0.62, vec3(1.0, 0.60, 0.27) * glow, uFarLook) * (1.0 + 0.9 * exp(-dot(q, q) / 2.6)); }`);
+  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), glow = kind == 3.0 ? 0.25 : kind == 1.0 ? 0.150 : kind == 2.0 ? 0.10 : kind == 5.0 ? 0.075 : 0.110;
+  totalEmissiveRadiance += uDusk * mix(vec3(1.0, 0.64, 0.32) * (lit + 0.085) * 0.62, vec3(1.0, 0.60, 0.27) * glow, uFarLook) * (1.0 + 0.8 * exp(-dot(q, q) / 1.5)); }`);
   };
   mat.customProgramCacheKey = () => `sdstreets1${roof}`; return mat;
 }

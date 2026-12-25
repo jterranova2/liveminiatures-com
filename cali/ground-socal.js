@@ -218,12 +218,12 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     const uCore = { value: core }, uWideN = { value: none }, uCoreN = { value: none }, uLine = { value: LINE };
     const uCBox = { value: new T.Vector4(CORE.x0, CORE.z0, 1 / (CORE.x1 - CORE.x0), 1 / (CORE.z1 - CORE.z0)) };
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uHole: closeShow, uHBox: closeBox, uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine }, shoreUniforms, BASIN.uniforms);
+      Object.assign(s.uniforms, { uHole: closeShow, uHBox: closeBox, uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine, uSd: sdShow, uSdBox: sdBox }, shoreUniforms, BASIN.uniforms);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;').replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // alpha is a key: land 1, open sea two thirds, across the border 0. How far out the sea is shows in its own blue.
       // In the wide views the sheet takes the statewide picture's broad colour, so it never reads as a pasted square.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uHole; uniform vec4 uHBox; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW, laTown; vec2 laUv;\n' + SHORE + BASIN.glsl)
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(texture2D(uWideN, vMapUv).rgb, basinNight(vWxz, uCoreN, laUv), laW);\ntotalEmissiveRadiance += ridgeMoon(inverseTransformDirection(normal, viewMatrix)) * uDusk;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uHole; uniform vec4 uHBox; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine, uSdBox; uniform float uSd; float laW, laTown; vec2 laUv;\n' + SHORE + BASIN.glsl)
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(texture2D(uWideN, vMapUv).rgb, basinNight(vWxz, uCoreN, laUv), laW);\n{ vec2 h = 0.5 / uSdBox.zw, q = max(abs(vWxz - uSdBox.xy - h) - h, 0.0); float l = dot(totalEmissiveRadiance, vec3(0.30, 0.59, 0.11)); totalEmissiveRadiance = mix(totalEmissiveRadiance, l * vec3(1.28, 0.86, 0.40) * 0.42, uSd * (1.0 - smoothstep(35.0, 75.0, length(q)))); }      // the coast past the San Diego close-up keeps its light level\ntotalEmissiveRadiance += ridgeMoon(inverseTransformDirection(normal, viewMatrix)) * uDusk;')
         // streets run level: in town the coarse relief, with its ditches and bumps, is mostly smoothed away
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), laTown * mix(0.6, 0.97, smoothstep(0.972, 0.991, texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0))) + (viewMatrix * vec4(basTilt * 1.9, 0.0)).xyz);')
         .replace('#include <map_fragment>', `
@@ -257,7 +257,7 @@ laTown = 0.0; basSlope = 1.0 - smoothstep(0.850, 0.945, texture2D(normalMap, vNo
     };
     const paint = mat.onBeforeCompile;      // the towns' cream by day (socal-blocks.js)
     mat.onBeforeCompile = (s, r) => { paint.call(mat, s, r); Object.assign(s.uniforms, townTone.uniforms); s.fragmentShader = s.fragmentShader.replace('varying vec2 vWxz;', 'varying vec2 vWxz;' + townTone.head); };
-    mat.customProgramCacheKey = () => 'groundsocal9';
+    mat.customProgramCacheKey = () => 'groundsocal10';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
