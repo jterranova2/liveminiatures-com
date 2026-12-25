@@ -209,6 +209,7 @@ Answers the round 23 Newark review (6/8 at both widths). Not scored again yet.
 | New York Harbor | 7.5 | 6.5 | phone shows mostly water and houses; black space past the map edge |
 | Sacramento | 6.5 | 7 | dim, flat light; grey-beige buildings blend together |
 
+- **Sacramento round 11, rated again Dec 25, 1:50 PM PT:** same model, brief and two picture orders, with the old and new builds photographed back to back so the time of day is not a factor. Old build 6.25 overall, 5.5 looks, 7 phone. Round 11: 6.75 overall (6.5, 7), 6.75 looks, 7.5 phone. The other six maps' pictures were identical in every run and still moved by up to half a point, so the overall gain is small; the gain in looks is clearer. Still the lowest of the seven. New biggest thing holding it back: repetitive box-shaped towers and near-identical rows of houses, most of all close up. Dim light and beige buildings are no longer named.
 - **Screenshot tip:** `/ewr/` and `/sjc/` are frames from another address, so Puppeteer draws them at half size in 2x phone shots. Launch with `--disable-site-isolation-trials --disable-features=IsolateOrigins,site-per-process`. The site itself is fine.
 
 ## Homepage and shared pages, Dec 24, 2026
