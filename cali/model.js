@@ -1,12 +1,12 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass23-dec24';
-import { createClouds } from './clouds.js?v=pass23-dec24';
-import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace, quietLakes } from './surround.js?v=pass23-dec24';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass23-dec24';
-import { createSocalGround } from './ground-socal.js?v=pass23-dec24';
+import { createBayDetailController } from './bay-detail.js?v=pass24-dec24';
+import { createClouds } from './clouds.js?v=pass24-dec24';
+import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace, quietLakes } from './surround.js?v=pass24-dec24';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass24-dec24';
+import { createSocalGround } from './ground-socal.js?v=pass24-dec24';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass23-dec24';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass24-dec24';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -61,7 +61,7 @@ const weatherBadge = document.querySelector('#cal-weather-badge');
 
 // Opening straight onto Sacramento: its files start downloading with the terrain instead of after it
 if (/^(sac|sacramento)$/i.test(new URLSearchParams(location.search).get('preset') || '')) {
-  for (const f of ['sac-public-data/map.json', 'sac-public-data/blocks.bin', 'ground/sac-lots.bin.gz?v=pass23-dec24', 'ground/sac-ways.bin.gz?v=pass23-dec24', 'ground/sac-cover.bin.gz?v=pass23-dec24']) {
+  for (const f of ['sac-public-data/map.json', 'sac-public-data/blocks.bin', 'ground/sac-lots.bin.gz?v=pass24-dec24', 'ground/sac-ways.bin.gz?v=pass24-dec24', 'ground/sac-cover.bin.gz?v=pass24-dec24']) {
     const l = document.createElement('link');
     l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = new URL(f, import.meta.url).href;
     document.head.append(l);
@@ -717,11 +717,11 @@ try {
   controls.listenToKeyEvents(canvas);
 
   const [res, land, ground, stateLine] = await Promise.all([
-    fetch('./height-dec22b.bin?v=pass23-dec24'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass23-dec24'),
+    fetch('./height-dec22b.bin?v=pass24-dec24'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass24-dec24'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
-    fetch('./state-line.json?v=pass23-dec24').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('./state-line.json?v=pass24-dec24').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -1175,7 +1175,7 @@ try {
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
     loadTowns(() => { dirty = true; });
-    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass23-dec24').then((t) => {
+    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass24-dec24').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();
@@ -2341,13 +2341,22 @@ try {
     return { records, observedLabel };
   }
 
+  // The clouds fade out in the close views, so when it is cloudy there the badge says it and says they are hidden.
+  function weatherWords() {
+    const at = controls.target, seen = weatherState.stations;
+    let near = -1, best = Infinity;
+    weatherStationMeta.forEach((m, i) => { const d = (m.wx - at.x) ** 2 + (m.wz - at.z) ** 2; if (d < best) { best = d; near = i; } });
+    const hidden = camera.zoom > 4.3 && activeUseCase !== 'weather' && seen && seen[near] && Number(seen[near].cloud) >= 40;
+    return hidden ? `Cloudy now, hidden up close · Open-Meteo · ${weatherState.observedLabel} PT` : `Current weather · Open-Meteo model · ${weatherState.observedLabel} PT`;
+  }
+
   async function ensureLiveWeather() {
     if (weatherState.loading) return;
 
     // 1. Check in-memory cache
     if (weatherState.stations && (Date.now() - weatherState.fetchedAt) < WEATHER_TTL_MS) {
       weatherGroup.visible = layerState.weather;
-      setWeatherBadge(`Current weather · Open-Meteo model · ${weatherState.observedLabel} PT`, 'ok');
+      setWeatherBadge(weatherWords(), 'ok');
       dirty = true;
       return;
     }
@@ -2364,7 +2373,7 @@ try {
           weatherState.error = false;
           paintSpatialWeather(parsed.records);
           weatherGroup.visible = layerState.weather;
-          setWeatherBadge(`Current weather · Open-Meteo model · ${weatherState.observedLabel} PT`, 'ok');
+          setWeatherBadge(weatherWords(), 'ok');
           return;
         }
       }
@@ -2409,7 +2418,7 @@ try {
       paintSpatialWeather(records);
       if (layerState.weather) {
         weatherGroup.visible = true;
-        setWeatherBadge(`Current weather · Open-Meteo model · ${observedLabel} PT`, 'ok');
+        setWeatherBadge(weatherWords(), 'ok');
       }
     } catch {
       clearTimeout(timer);
@@ -3188,6 +3197,7 @@ try {
   };
 
   function projectLabels() {
+    if (layerState.weather && weatherState.stations && !weatherState.loading && !weatherState.error) { const words = weatherWords(); if (weatherBadge.textContent !== words) setWeatherBadge(words, 'ok'); }
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     const topSafe = (headerEl ? headerEl.getBoundingClientRect().bottom : 68) + (w < 760 ? 30 : 14);

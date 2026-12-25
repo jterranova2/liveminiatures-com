@@ -15,7 +15,7 @@ export const wideLook = { value: 0 };
 const NEAR = { x0: -505, x1: 545, z0: -560, z1: 590 };
 const uNear = { value: null }, uNearOn = { value: 0 }, uNearBox = { value: new T.Vector4(NEAR.x0, NEAR.z0, 1 / (NEAR.x1 - NEAR.x0), 1 / (NEAR.z1 - NEAR.z0)) };
 export function loadNear(isPhone, done) {
-  new T.TextureLoader().loadAsync(`./near-dec25${isPhone ? '-phone' : ''}.webp?v=pass23-dec24`).then((t) => { t.flipY = false; t.anisotropy = 4; uNear.value = t; uNearOn.value = 1; done(); }).catch(() => {});
+  new T.TextureLoader().loadAsync(`./near-dec25${isPhone ? '-phone' : ''}.webp?v=pass24-dec24`).then((t) => { t.flipY = false; t.anisotropy = 4; uNear.value = t; uNearOn.value = 1; done(); }).catch(() => {});
 }
 // The painted sheets shade water by its distance from the nearest shore, which drew the same pale rim round every coast, pond and
 // channel. By day that rim is taken back to the open water's own blue; pale water stays only where the real floor is shallow, in uneven patches.
@@ -78,7 +78,7 @@ export function moonlit(mat, dusk, amount) {
 // at: shader code for a point's place in the state picture.
 const uTowns = { value: null };
 export function loadTowns(done) {
-  new T.TextureLoader().loadAsync('./state-towns-dec22b.webp?v=pass23-dec24').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
+  new T.TextureLoader().loadAsync('./state-towns-dec22b.webp?v=pass24-dec24').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
 }
 export function townGlow(mat, windowNight, at) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
@@ -207,13 +207,13 @@ void main() {
   };
   oceanMat.needsUpdate = true;
 
-  new T.TextureLoader().loadAsync(`./surround-dec25${isPhone ? '-phone' : ''}.webp?v=pass23-dec24`).then((t) => {
+  new T.TextureLoader().loadAsync(`./surround-dec25${isPhone ? '-phone' : ''}.webp?v=pass24-dec24`).then((t) => {
     t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; uMap.value = t; loaded = true; last = performance.now(); onDirty();
   }).catch(() => {});
 
   loadNear(isPhone, onDirty);
 
-  const fetchBaja = (name, map, on) => new T.TextureLoader().loadAsync(`./${name}.webp?v=pass23-dec24`)
+  const fetchBaja = (name, map, on) => new T.TextureLoader().loadAsync(`./${name}.webp?v=pass24-dec24`)
     .then((t) => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; map.value = t; on.value = 1; onDirty(); }).catch(() => {});
 
   // called each drawn frame; asks for another while the look is still easing in or out
