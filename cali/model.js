@@ -3080,7 +3080,7 @@ try {
   const _proj = new T.Vector3();
 
   // names that would sit right on the small thing they name step aside, in screen pixels
-  const SKYLINE_KM = { 'Los Angeles': 4.6, 'San Diego': 6.2 };
+  const SKYLINE_KM = { 'Los Angeles': 4.6, 'San Diego': 6.2, 'San Jose': 1.2 };
   const LABEL_ASIDE = { 'Lake Tahoe': [-42, -15], 'Mount Shasta': [0, -12], 'Salton Sea': [-6, -20], 'Channel Islands': [52, 30] };
 
   function projectLabels() {
@@ -3192,7 +3192,7 @@ try {
       // a plain name has a bare dot, so the dot sits exactly on the town and the name runs beside it
       const plain = pin.kind === 'city';
       // where a downtown stands enlarged, its skyline marks the spot and the name steps clear to its right
-      const past = camera.zoom < 4 ? 0 : SKYLINE_KM[pin.name] * (statewideCities?.getMetrics().skyline || 0) || 0;
+      const past = camera.zoom < 4 ? 0 : SKYLINE_KM[pin.name] * ((pin.name === 'San Jose' ? bayDetail?.getMetrics().skyline : statewideCities?.getMetrics().skyline) || 0) || 0;
       const aside = past ? [past * camera.zoom * h / (camera.top - camera.bottom), 0] : LABEL_ASIDE[pin.name];
       pin.el.classList.toggle('cal-pin--skyline', past > 0.8);
       if (plain) { pin.el.hidden = false; pin.ground ||= new T.Vector3(pin.pos.x, sampleElev(pin.pos.x, pin.pos.z), pin.pos.z); }
