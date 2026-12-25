@@ -9,6 +9,7 @@ import * as T from './vendor/three.module.js';
 import { sunShift } from './ground.js?v=pass33-dec25';
 import { put } from './sac-city.js?v=pass33-dec25';
 import { Rows, due, eachLine, lines, pack, rest, shadeTiles, warmEach } from './la-city.js?v=pass33-dec25';
+import { tight } from './la-pack.js?v=pass33-dec25';
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -73,7 +74,7 @@ if (seen < 0.003) discard;
 ${part === 'roof' ? `
 { float w = max(fwidth(vS.y), fwidth(vS.x)) * 0.9, small = step(4.5, kind), lot = small > 0.5 ? ${LOT} : ${SHOP}, v = abs(x), side = x > 0.0 ? 1.0 : -1.0;
   if (vS.x < 0.0 || vS.x > vS.z || vK.z < 0.0) discard;
-  float k = floor(vK.z / lot), f = vK.z - (k + 0.5) * lot; vec4 r = lotHash(k, side, vK.w); vec3 land = texture2D(uCover, (vXz - uBox.xy) * uBox.zw).rgb; float works = step(0.5, land.g);
+  float k = floor(vK.z / lot), f = vK.z - (k + 0.5) * lot; vec4 r = lotHash(k, side, vK.w); vec3 land = texture2D(uCover, (vXz - uBox.xy) * uBox.zw).rgb; float works = step(0.5, land.g); land.b = max(land.b, 0.45 * exp(min(rimKm(vXz), 0.0) / 7.0) * step(0.05, land.r));      // gardens as green as the close-up's beside it, easing off outward (illustrative)
   float here = step(r.x, land.r * mix(1.55, 1.9, small));
   vec2 half_ = small > 0.5 ? mix(vec2(lot * (0.29 + 0.13 * r.y), 0.0050 + 0.0028 * r.z), vec2(lot * 0.5, 0.009), works) : vec2(lot * (0.34 + 0.14 * r.y), 0.008 + 0.006 * r.z);
   float mid = (small > 0.5 ? 0.0125 : 0.0135) + half_.y; vec2 p = vec2(f, v - mid);
@@ -130,12 +131,12 @@ if (kind < 5.5 && uDusk > 0.0) {      // near: single lamps, as in the close-up;
   totalEmissiveRadiance += uDusk * vec3(1.0, 0.92, 0.74) * mix(1.1 * exp(-dot(p, p) / (r * r)), 0.34, far);
 }` : '#include <emissivemap_fragment>');
   };
-  mat.customProgramCacheKey = () => `labasin11${part}${isPhone}`; return mat;
+  mat.customProgramCacheKey = () => `labasin12${part}${isPhone}`; return mat;
 }
 
 // under: height of the wide sheet. city: what buildLaCity returned. basin: the uniforms the ground sheets read (ground-socal.js)
 export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAnisotropy, warm, onDirty }) {
-  const [d, more] = await Promise.all([pack('la-basin'), isPhone ? null : pack('la-basin-more').catch(() => null)]), group = new T.Group(); group.name = 'la-basin'; group.visible = false;
+  const [d, more] = await Promise.all([tight('la-basin'), isPhone ? null : tight('la-basin-more').catch(() => null)]), group = new T.Group(); group.name = 'la-basin'; group.visible = false;
   const polys = await lines(d.polyN, d.polyX, d.polyZ, d, 0.005), tex = await paint(d, polys, isPhone); tex.anisotropy = maxAnisotropy; await breathe();
   const land = new Uint8Array(d.gw * d.gh * 4); for (let i = 0; i < d.cov.length; i++) { land[i * 4] = d.cov[i] * 0.04 * 255; land[i * 4 + 1] = d.work[i] * 85; land[i * 4 + 3] = 255; }
   for (let j = 0; j < d.gh; j++) for (let i = 0; i < d.gw; i++) {      // leafiness comes on squares twice as wide
@@ -195,7 +196,7 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
       const luck = (mixUp(h) & 1023) / 1023; if (isHome ? luck < ease(reach * 0.15, reach, -out) || (isPhone && luck < 0.35 + 0.65 * ease(reach * 0.2, reach, -out)) : luck < ease(far * 0.2, far, -out)) continue;
       if (taken.has(cell(x, z))) continue; taken.add(cell(x, z));
       (isHome ? homes : shops).add(x, z, half0 * 2, half1 * 2, turn, e, c);
-      if (isHome && b > 0.42) { const t = (k + 0.15 + 0.7 * c) * lot - along, w = (0.0305 - 0.002 * e) * side; trees.add(ax + dx * t - dz * w, az + dz * t + dx * w, 0.0055 + 0.003 * e); }
+      if (isHome ? b > 0.30 : b > 0.55) { const t = (k + 0.15 + 0.7 * c) * lot - along, w = (0.0305 - 0.002 * e) * side; trees.add(ax + dx * t - dz * w, az + dz * t + dx * w, 0.0055 + 0.003 * e); }
     }
   }
   // ---- warehouse districts: broad flat roofs between the real streets, over every square whose mapped buildings are mostly works (illustrative too)

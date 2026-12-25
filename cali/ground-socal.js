@@ -102,6 +102,9 @@ vec3 basinDay(vec2 xz, sampler2D old, vec2 uv, vec3 own, float dry) {
   // real districts: leafy streets where the satellite sees trees, cool grey where works and warehouses stand
   tone = mix(tone, mix(vec3(0.228, 0.272, 0.146), vec3(0.330, 0.322, 0.170), uBasWide) * mix(vec3(1.0), weave, 0.85), smoothstep(0.08, 0.60, land.b) * 0.86);
   float works = smoothstep(0.35, 0.80, land.g) * smoothstep(0.03, 0.16, land.r); tone = mix(tone, mix(mix(vec3(0.350, 0.352, 0.350), vec3(0.320, 0.362, 0.400), uBasWide), mix(vec3(0.470, 0.468, 0.455), vec3(0.500, 0.530, 0.550), uBasWide), step(0.58, bh(floor((xz + 400.0) / vec2(0.21, 0.15)) + 5.0)) * (1.0 - smoothstep(0.07, 0.19, max(fwidth(xz.x), fwidth(xz.y)))) * 0.8 + 0.1) * (1.0 + 0.35 * plot), works * 0.92);      // cool sheds with paler roofs among them
+  // the close-up's leafy blocks carry on past its rim and only ease off over many kilometres (how green each block is there is illustrative)
+  { vec2 h = (uBasMid.zw - uBasMid.xy) * 0.5, q = max(abs(xz - uBasMid.xy - h) - h, 0.0); float leafy = (1.0 - uBasWide) * exp(-length(q) / RIMKM) * smoothstep(0.02, 0.16, land.r) * (1.0 - works * mix(0.50, 0.05, smoothstep(3.0, 7.0, CORE.x - xz.x) * smoothstep(-7.0, -5.0, xz.y - CORE.y)));      // shops, not industry, fill the blocks from Hollywood to Beverly Hills
+    tone = mix(tone, vec3(0.255, 0.290, 0.150) * mix(vec3(1.0), clamp(weave, 0.6, 1.5), 0.85), 0.72 * leafy); }
   { vec2 q = xz - CORE; float c = 1.4 * exp(-dot(q, q) / 9.0); tone = mix(tone, vec3(0.115, 0.122, 0.135), clamp(c, 0.0, 1.0) * mix(0.0, 0.80, uBasWide)); tone = mix(tone, vec3(0.185, 0.186, 0.192), min(1.0, centres(xz) * 1.45) * 0.85 * uBasWide); }      // the big centres stand on darker, shaded streets, so their pale towers show
   vec3 town = mix(mix(low, tone, smoothstep(-0.03, 0.06, low.b - low.r * 0.72)), tone, 0.88);
   // the folds of the hills stay as crisp as in the wide view, and a touch deeper
@@ -139,7 +142,7 @@ const breath = () => new Promise((r) => setTimeout(r, 0));
 export function createSocalGround({ scene, baseElev, elevScale, land, frame, isPhone, maxAnisotropy, dusk, warm, latLonToWorld, onDirty, onReady, onClose }) {
   const on = { value: 0 }, near = { value: 0 }, sea = { value: 0 }, box = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
   const uFar = { value: 0 };
-  BASIN.glsl = BASIN.glsl.replaceAll('LOD', isPhone ? '3.2' : '4.2').replaceAll('OCT', isPhone ? '2' : '3').replace('CORE_X', X(-118.2555).toFixed(3)).replace('CORE_Z', Z(34.0500).toFixed(3)).replace(/([WH])_(\d)/g, (_, k, n) => { const [la, lo] = (k === 'W' ? [[34.0502, -118.2600], [34.0618, -118.3090], [34.0625, -118.3614], [34.0670, -118.4000]] : [[34.1016, -118.3000], [34.1016, -118.3450], [34.0980, -118.3000], [34.0978, -118.3650]])[n - 1]; return `${X(lo).toFixed(3)}, ${Z(la).toFixed(3)}`; }).replace('HOLLY', `${X(-118.333).toFixed(3)}, ${Z(34.0990).toFixed(3)}`).replace('MONICA', `${X(-118.4930).toFixed(3)}, ${Z(34.0170).toFixed(3)}`).replace('BEACH', `${X(-118.1920).toFixed(3)}, ${Z(33.7700).toFixed(3)}`).replaceAll('#if PHONE', isPhone ? '#if 1' : '#if 0');
+  BASIN.glsl = BASIN.glsl.replaceAll('LOD', isPhone ? '3.2' : '4.2').replace('RIMKM', isPhone ? '11.0' : '8.0').replaceAll('OCT', isPhone ? '2' : '3').replace('CORE_X', X(-118.2555).toFixed(3)).replace('CORE_Z', Z(34.0500).toFixed(3)).replace(/([WH])_(\d)/g, (_, k, n) => { const [la, lo] = (k === 'W' ? [[34.0502, -118.2600], [34.0618, -118.3090], [34.0625, -118.3614], [34.0670, -118.4000]] : [[34.1016, -118.3000], [34.1016, -118.3450], [34.0980, -118.3000], [34.0978, -118.3650]])[n - 1]; return `${X(lo).toFixed(3)}, ${Z(la).toFixed(3)}`; }).replace('HOLLY', `${X(-118.333).toFixed(3)}, ${Z(34.0990).toFixed(3)}`).replace('MONICA', `${X(-118.4930).toFixed(3)}, ${Z(34.0170).toFixed(3)}`).replace('BEACH', `${X(-118.1920).toFixed(3)}, ${Z(33.7700).toFixed(3)}`).replaceAll('#if PHONE', isPhone ? '#if 1' : '#if 0');
   let near2 = null, nearSince = 0;
   let sd = null, sdAsked = false, sdSince = 0;      // San Diego's close-up (sd-city.js)
   let city = null, cityAsked = false, citySince = 0, build2 = null, at = null, sheet = null, blocks = null, seen = 0, asked = false, night = 0, nightAsked = false;
@@ -299,7 +302,7 @@ laTown = 0.0; basNy = texture2D(normalMap, vNormalMapUv).y * 2.0 - 1.0; basSlope
     };
     const paint = mat.onBeforeCompile;      // the towns' cream by day (socal-blocks.js)
     mat.onBeforeCompile = (s, r) => { paint.call(mat, s, r); Object.assign(s.uniforms, townTone.uniforms); s.fragmentShader = s.fragmentShader.replace('varying vec2 vWxz;', 'varying vec2 vWxz;' + townTone.head); };
-    mat.customProgramCacheKey = () => 'groundsocal22';
+    mat.customProgramCacheKey = () => 'groundsocal24';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
