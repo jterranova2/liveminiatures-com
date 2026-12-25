@@ -22,7 +22,7 @@ const HALF = { 0: 0.0056, 20: 0.0076, 1: 0.0096, 2: 0.0040, 3: 0.0125, 5: 0.0048
 const LOT = 0.0175, SHOP = 0.032;
 const NOISE = `float bh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float bn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bh(i), bh(i + vec2(1.0, 0.0)), f.x), mix(bh(i + vec2(0.0, 1.0)), bh(i + 1.0), f.x), f.y); }`;
-const EDGE = 'float edgeOf(vec2 xz) { vec2 g = (xz - uSdBox.xy) * uSdBox.zw, e = smoothstep(0.0, 0.05, min(g, 1.0 - g)); e.y = mix(e.y, smoothstep(0.0, 0.05, g.y) * smoothstep(0.0, 0.004, 1.0 - g.y), smoothstep(-1.0, 1.0, xz.x - uLine.x)); return e.x * e.y * smoothstep(0.0, 0.08, dot(xz - uLine.xy, uLine.zw)); }';
+const EDGE = 'float edgeOf(vec2 xz) { vec2 g = (xz - uSdBox.xy) * uSdBox.zw, e = smoothstep(0.0, 0.09, min(g, 1.0 - g)); e.y = mix(e.y, smoothstep(0.0, 0.09, g.y) * smoothstep(0.0, 0.004, 1.0 - g.y), smoothstep(-1.0, 1.0, xz.x - uLine.x)); return e.x * e.y * smoothstep(0.0, 0.08, dot(xz - uLine.xy, uLine.zw)); }';
 
 // ---- the land painted once, as plain facts: red is water, green parks and lawns, blue paving (works and shops a little, piers fully)
 const FACT = { 13: '#000000', 7: '#00002c', 6: '#000058', 12: '#003848', 1: '#00b000', 3: '#009000', 2: '#00e000', 9: '#ff0000', 14: '#0000ff' };
@@ -94,50 +94,52 @@ ${EDGE}`)
   land = texture2D(uCover, g).rgb; water = f.r; park = clamp(f.g * 1.15, 0.0, 1.0);
   town = max(smoothstep(0.06, 0.24, land.r), smoothstep(1.16, 1.36, low.r / max(low.g, 0.01)) * (1.0 - smoothstep(0.9, 1.05, low.b / max(low.r, 0.01)))) * (1.0 - water);
   // illustrative: districts and blocks are never quite one colour
-  float patch_ = bn(vXz * 1.3 + 90.0) - 0.5, plot = bn(vXz * vec2(5.3, 4.1) + 40.0) - 0.5, yard = bn(vXz * 17.0) - 0.5;
+  float calm = 1.0 - 0.60 * uFarLook, patch_ = calm * (bn(vXz * 1.3 + 90.0) - 0.5), plot = bn(vXz * vec2(5.3, 4.1) + 40.0) - 0.5, yard = bn(vXz * 17.0) - 0.5;
   vec3 tone = mix(vec3(0.468, 0.414, 0.322), vec3(0.545, 0.428, 0.296), uFarLook);
   tone *= mix(1.10, 0.80, smoothstep(0.12, 0.50, land.r)) * (1.0 + 0.26 * plot + 0.18 * yard); tone *= 1.0 + patch_ * vec3(0.24, 0.08, -0.16);
   // illustrative: quarters of clay roofs, of pale concrete and of older gray-brown streets, each a few kilometres wide, with blocks of their own inside
   // real: the densest streets are the grayest, loosely built ones the warmest
   float w = max(fwidth(vXz.x), fwidth(vXz.y)), full = smoothstep(0.06, 0.26, land.r), plots = 0.5 + 0.5 * (1.0 - smoothstep(0.045, 0.13, w)); vec2 lots = vXz + 400.0; float a2 = bh(floor(lots / vec2(0.135, 0.105)) + 3.0);
   { float q1 = smoothstep(0.54, 0.66, bn(vXz * 0.62 + 17.0)), q2 = smoothstep(0.50, 0.64, bn(vXz * 0.55 + 61.0)), dense = smoothstep(0.30, 0.62, land.r), block = bh(floor(mat2(0.94, 0.34, -0.34, 0.94) * vXz / vec2(0.62, 0.44)) + 5.0);
-    tone = mix(tone, vec3(0.402, 0.384, 0.346) * (1.0 + 0.24 * plot), max(0.62 * dense, 0.78 * q2 * (1.0 - q1))); tone *= mix(vec3(1.0), vec3(1.08, 0.84, 0.66), q1 * (1.0 - 0.6 * dense) * 0.62); tone *= 1.0 + 0.22 * (block - 0.5) * full * (1.0 - smoothstep(0.10, 0.30, w));
+    tone = mix(tone, vec3(0.402, 0.384, 0.346) * (1.0 + 0.24 * plot), calm * max(0.62 * dense, 0.78 * q2 * (1.0 - q1))); tone *= mix(vec3(1.0), vec3(1.08, 0.84, 0.66), calm * q1 * (1.0 - 0.6 * dense) * 0.62); tone *= 1.0 + 0.22 * (block - 0.5) * full * (1.0 - smoothstep(0.10, 0.30, w));
     float a1 = bh(floor(lots / vec2(0.046, 0.038))); vec3 m1 = a1 > 0.70 ? vec3(1.30, 1.28, 1.22) : a1 > 0.36 ? vec3(0.96, 0.92, 0.86) : vec3(0.62, 0.70, 0.56);
     tone *= mix(vec3(1.0), m1, 0.62 * full * (1.0 - smoothstep(0.016, 0.046, w))); tone *= 1.0 + (a2 - 0.5) * 0.42 * full * (1.0 - smoothstep(0.045, 0.13, w));
     // gardens and street trees gather in patches
-    tone = mix(tone, vec3(0.205, 0.268, 0.112) * (0.8 + 0.5 * a2), full * (1.0 - land.g) * 0.85 * smoothstep(0.43, 0.60, bn(vXz * 2.6 + 70.0) * 0.68 + bn(vXz * 8.0) * 0.32) * smoothstep(-0.05, 0.22, land.b)); }
+    tone = mix(tone, vec3(0.205, 0.268, 0.112) * (0.8 + 0.5 * a2), full * (1.0 - land.g) * 0.85 * (1.0 - 0.72 * uFarLook) * smoothstep(0.43, 0.60, bn(vXz * 2.6 + 70.0) * 0.68 + bn(vXz * 8.0) * 0.32) * smoothstep(-0.05, 0.22, land.b)); }
   // downtown stands on darker paving, so its pale towers read from farther out
-  { vec2 q = vXz - uCore; tone = mix(tone, vec3(0.300, 0.280, 0.250) * (1.0 + 0.3 * plot), 0.72 * exp(-dot(q, q) / 1.3)); }
-  tone = mix(tone, mix(vec3(0.262, 0.292, 0.158), vec3(0.330, 0.322, 0.170), uFarLook), smoothstep(0.06, 0.48, land.b) * 0.86);
+  { vec2 q = vXz - uCore; tone = mix(tone, vec3(0.300, 0.280, 0.250) * (1.0 + 0.3 * plot), mix(0.72, 0.88, uFarLook) * exp(-dot(q, q) / mix(1.3, 2.4, uFarLook))); }
+  tone = mix(tone, mix(vec3(0.262, 0.292, 0.158), vec3(0.330, 0.322, 0.170), uFarLook), smoothstep(0.06, 0.48, land.b) * mix(0.86, 0.34, uFarLook));      // from the middle distance homes are one warm family, so works and parks stand apart from them
   // close in, yards and gardens between the homes; works and shops stand on cool gray paving at every distance
   { vec2 q = vXz - uCore; tone = mix(tone, mix(vec3(0.350, 0.318, 0.215), vec3(0.232, 0.262, 0.122), smoothstep(0.04, 0.50, land.b) * 0.7 + 0.5 * yard + 0.15) * (1.0 + 0.2 * plot), 0.80 * uCity * (1.0 - 0.85 * exp(-dot(q, q) / 1.6))); }
   // real land use: works and warehouses on cool blue-gray ground with paler sheds among them, shops on pale paving
   { float shops = clamp(f.b * 2.5, 0.0, 1.0), works = max(smoothstep(0.35, 0.75, land.g) * smoothstep(0.03, 0.16, land.r), shops * step(WORKS - 0.02, f.b) * step(f.b, WORKS + 0.02)), shed = step(0.58, a2) * plots;
-    tone = mix(tone, vec3(0.415, 0.418, 0.412) * (1.0 + 0.22 * plot), shops * 0.86); tone = mix(tone, mix(vec3(0.262, 0.298, 0.332), vec3(0.450, 0.484, 0.508), 0.12 + 0.72 * shed) * (1.0 + 0.30 * plot), works * 0.90); }
+    tone = mix(tone, vec3(0.415, 0.418, 0.412) * (1.0 + 0.22 * plot), shops * 0.86); tone = mix(tone, mix(mix(vec3(0.262, 0.298, 0.332), vec3(0.300, 0.350, 0.405), uFarLook), mix(vec3(0.450, 0.484, 0.508), vec3(0.500, 0.560, 0.610), uFarLook), 0.12 + 0.72 * shed) * (1.0 + 0.30 * plot), works * 0.90); }
 ${s.isPhone ? '  tone = blocksOf(vXz, tone, 1.0 - uCity * (1.0 - smoothstep(uReach - 2.4, uReach - 0.4, distance(vXz, uCore))), land);' : ''}
   // canyons and open hills keep the satellite's green and tan, without the soft wide roads of the old picture, broken up by dry brush
   float brush = smoothstep(0.34, 0.66, 0.6 * bn(vXz * 4.3) + 0.4 * bn(vXz.yx * 13.0 + 7.0)); vec3 hill = min(own, low * 1.10 + 0.01); if (hill.b > hill.r) hill = vec3(0.30, 0.29, 0.17);
   hill = mix(hill, dot(hill, vec3(0.30, 0.59, 0.11)) * mix(vec3(0.92, 0.98, 0.56), vec3(1.42, 1.20, 0.80), brush), 0.62);
   vec3 c = mix(hill, tone, town);
-  c = mix(c, mix(vec3(0.190, 0.262, 0.086), vec3(0.262, 0.330, 0.112), clamp(0.5 + yard + 0.7 * plot, 0.0, 1.0)) * (f.g > 0.8 ? vec3(1.05, 1.18, 1.0) : vec3(1.0)), park * 0.86);
+  c = mix(c, mix(vec3(0.190, 0.262, 0.086), vec3(0.262, 0.330, 0.112), clamp(0.5 + yard + 0.7 * plot, 0.0, 1.0)) * mix(vec3(1.0), vec3(0.74, 1.02, 0.72), uFarLook) * (f.g > 0.8 ? vec3(1.05, 1.18, 1.0) : vec3(1.0)), park * mix(0.86, 0.95, uFarLook));
   c = mix(c, vec3(0.45, 0.43, 0.39), smoothstep(0.75, 1.0, f.b));
   // airfields: mown dry grass, so the runways stand on clean ground instead of the old picture's soft ones
   field = 1.0 - smoothstep(0.035, 0.075, length(f.gb - vec2(0.2196, 0.2824))); c = mix(c, vec3(0.392, 0.372, 0.236) * (1.0 + 0.16 * plot + 0.10 * yard), 0.94 * field);
   // the bay: the sheet's own water where it has some; a crisp edge of the same blue where its soft shore spilled over
   float sea = smoothstep(0.08, 0.24, own.b - own.r); vec3 blue = mix(vec3(0.058, 0.210, 0.295), own, sea);
-  c = mix(c, blue, water);
+  c = mix(c, blue * mix(1.0, 0.82, uFarLook * (1.0 - uDusk)), water);
   c *= mix(vec3(1.0), mix(vec3(0.27, 0.26, 0.275), vec3(1.9, 1.75, 1.75), water), uDusk * max(town, water));
+    // toward the rim the ground takes on the wide picture's own colours over several kilometres, so the detail area has no visible edge (at the border it runs on)
+  { vec2 m = min(g, 1.0 - g); m.y = mix(m.y, g.y, smoothstep(-1.0, 1.0, vXz.x - uLine.x)); float rim = (1.0 - smoothstep(0.03, 0.20, min(m.x, m.y))) * (1.0 - water); c = mix(c, mix(own, low, 0.35) * mix(1.0, 0.30, uDusk * town), 0.85 * rim); }
   diffuseColor.rgb *= c; diffuseColor.a *= uShow * edgeOf(vXz) * (1.0 - water * sea); }`)
       // after dark all built land keeps one soft, even glow of windows and porch lights (from how built-up it is, not mapped lamp by lamp), as in
       // la-basin.js; streets are only the thin lines drawn over it, never a halo, and downtown is the brightest place
       .replace('#include <emissivemap_fragment>', `{ vec2 q = vXz - uCore, p = vXz + 400.0; float core = exp(-dot(q, q) / 1.5), w = max(fwidth(vXz.x), fwidth(vXz.y)), r = max(land.r, max(land.g * 0.22, 0.16 * town));
   float grain = mix(0.35 + 1.3 * bh(floor(p / vec2(0.062, 0.048))), 1.0, smoothstep(0.018, 0.045, w)) * mix(0.70 + 0.6 * bh(floor(p / vec2(0.21, 0.17)) + 7.0), 1.0, smoothstep(0.06, 0.14, w));
-  vec3 lamps = mix(vec3(1.0, 0.70, 0.40), vec3(1.0, 0.76, 0.48), uFarLook) * mix(0.024, 0.036, uFarLook) * smoothstep(0.02, 0.24, r) * (0.75 + 0.45 * r) * grain * town * (1.0 - 0.75 * park) + mix(vec3(0.075, 0.046, 0.022), vec3(0.24, 0.155, 0.078), uFarLook) * core * (1.0 - water) * (0.55 + 0.45 * grain);
-  float some = town * (1.0 - water) * (1.0 - 0.94 * park) * (1.0 - field); if (uDusk > 0.0 && some > 0.02) lamps += lampsOf(p, some * (0.20 + 0.72 * smoothstep(0.02, 0.45, r)), uPx) * mix(0.42, 0.52, uFarLook) * (1.0 + 0.5 * core) * (1.0 - 0.45 * uCity * (1.0 - smoothstep(uReach - 1.0, uReach, distance(vXz, uCore))));
+  vec3 lamps = mix(vec3(1.0, 0.70, 0.40), vec3(1.0, 0.76, 0.48), uFarLook) * mix(0.024, 0.050, uFarLook) * smoothstep(0.02, 0.24, r) * (0.75 + 0.45 * r) * grain * town * (1.0 - 0.75 * park) + mix(vec3(0.075, 0.046, 0.022), vec3(0.40, 0.270, 0.145), uFarLook) * core * (1.0 - water) * (0.55 + 0.45 * grain);
+  float some = town * (1.0 - water) * (1.0 - 0.94 * park) * (1.0 - field); if (uDusk > 0.0 && some > 0.02) lamps += lampsOf(p, some * (0.20 + 0.72 * smoothstep(0.02, 0.45, r)), uPx) * mix(0.42, 0.34, uFarLook) * (1.0 + 0.5 * core) * (1.0 - 0.45 * uCity * (1.0 - smoothstep(uReach - 1.0, uReach, distance(vXz, uCore))));
   totalEmissiveRadiance = lamps * uDusk; }`);
     for (const [k, v] of [['LOD', s.isPhone ? '3.2' : '4.2'], ['SPACE', s.isPhone ? '4.0' : '4.6'], ['WORKS', (parseInt(FACT[6].slice(5), 16) / 255).toFixed(4)]]) q.fragmentShader = q.fragmentShader.replaceAll(k, v);
   };
-  mat.customProgramCacheKey = () => `sdground5${!!s.isPhone}`; moonlit(mat, dusk, moon);
+  mat.customProgramCacheKey = () => `sdground6${!!s.isPhone}`; moonlit(mat, dusk, moon);
   const m = new T.Mesh(geo, mat); m.name = 'sd-ground'; m.renderOrder = 2.45; return m;
 }
 
@@ -202,15 +204,17 @@ ${roof ? `
       .replace('#include <emissivemap_fragment>', roof ? '#include <emissivemap_fragment>' : `#include <emissivemap_fragment>
 if (kind < 5.5 && uDusk > 0.0) {      // close in single lamps; from farther out the whole road glows
   float gap = kind == 3.0 ? 0.105 : kind == 1.0 ? 0.062 : 0.078, k = vK.z / gap, far = smoothstep(0.22, 0.60, fwidth(k)); vec2 p = vec2((fract(k) - 0.5) * gap, x - (mod(floor(k), 2.0) * 2.0 - 1.0) * hw * 0.55), q = vXz - uCore; float d = dot(p, p);
-  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), glow = kind == 3.0 ? 0.25 : kind == 1.0 ? 0.150 : kind == 2.0 ? 0.10 : kind == 5.0 ? 0.075 : 0.110;
+  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), glow = kind == 3.0 ? 0.42 : kind == 1.0 ? 0.120 : kind == 2.0 ? 0.13 : kind == 5.0 ? 0.040 : 0.070;      // bright freeways, dim main roads, side streets hardly there
   totalEmissiveRadiance += uDusk * mix(vec3(1.0, 0.64, 0.32) * (lit + 0.085) * 0.62, vec3(1.0, 0.60, 0.27) * glow, uFarLook) * (1.0 + 0.8 * exp(-dot(q, q) / 1.5)); }
 if (kind == 9.0 && uDusk > 0.0) {      // runways: quiet white lights along both edges (about 60 m apart, fewer from farther out), green where a landing starts; illustrative
   float gap = 0.060 * exp2(max(ceil(log2(uPx * 5.0 / 0.060)), 0.0)), wide_ = hw - 0.0030, near = smoothstep(1.2, 2.6, wide_ / uPx), size = max(0.0030, 0.62 * uPx); vec2 e = vec2((fract(vS.x / gap) - 0.5) * gap, mix(x, abs(x) - wide_, near)), t = vec2(min(vS.x, vS.z - vS.x) - size, (fract(x / 0.012) - 0.5) * 0.012);
   float on = step(0.0, vS.x) * step(vS.x, vS.z); totalEmissiveRadiance += uDusk * on * (vec3(1.0, 0.90, 0.72) * 0.46 * exp(-dot(e, e) / (size * size)) + vec3(0.18, 0.80, 0.45) * 0.30 * exp(-t.x * t.x / (size * size)) * near * step(0.4, vS.z)); }`);
   };
-  mat.customProgramCacheKey = () => `sdstreets3${roof}`; return mat;
+  mat.customProgramCacheKey = () => `sdstreets4${roof}`; return mat;
 }
 
+// Tijuana's made-up blocks (sd-border.js) are drawn large for the middle distance and come down to a more likely size close in
+const SOUTH = 'float southOf() { return dot(instanceMatrix[3].xz - uSouth.xy, uSouth.zw) < 0.0 ? mix(0.50, 1.0, uFarLook) : 1.0; }';
 const FLAT = ['#e6dfd0', '#d8c7aa', '#cfcac0', '#c9a890', '#f0ece2', '#b9b4aa', '#dcc4a8'], SHED = ['#dad9d4', '#c4c8c9', '#eae7df', '#aeb5b8', '#c9c2b4'];
 const mixUp = (n) => { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
@@ -277,9 +281,9 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
 
   // ---- the larger buildings, each in its mapped place, size and turn
   const mat = cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 }), 'blocks', core, 'sd'), lift = (m, shadow) => {
-    const prev = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uRise = rise; s.uniforms.uTall = sdTall; s.uniforms.uTallAt = u.uCore; s.vertexShader = shadow ? s.vertexShader.replace('uniform vec2 uSun;', 'uniform vec2 uSun; uniform float uRise;').replace('uSun * length', 'uSun * uRise * length') : s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uRise, uTall; uniform vec2 uTallAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y *= uRise * (1.0 + 1.1 * uTall * exp(-dot(instanceMatrix[3].xz - uTallAt, instanceMatrix[3].xz - uTallAt) / 1.6));');
+    const prev = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uRise = rise; s.uniforms.uTall = sdTall; s.uniforms.uTallAt = u.uCore; s.uniforms.uSouth = u.uLine; s.uniforms.uFarLook = u.uFarLook; s.vertexShader = shadow ? s.vertexShader.replace('uniform vec2 uSun;', `uniform vec2 uSun; uniform float uRise, uFarLook; uniform vec4 uSouth; ${SOUTH}`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz *= southOf();').replace('uSun * length', 'uSun * uRise * length') : s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uRise, uTall, uFarLook; uniform vec2 uTallAt; uniform vec4 uSouth; varying float vSouth; ${SOUTH}`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= southOf(); vSouth = southOf() < 1.0 || uFarLook > 0.999 && dot(instanceMatrix[3].xz - uSouth.xy, uSouth.zw) < 0.0 ? 1.0 : 0.0; transformed.y *= uRise * (1.0 + 1.1 * uTall * exp(-dot(instanceMatrix[3].xz - uTallAt, instanceMatrix[3].xz - uTallAt) / 1.6));');
       // street light on the walls and roofs, so an unlit block is never a black speck on the lit ground
-      if (!shadow) { s.uniforms.uSdDusk = dusk; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk;').replace('vec3(1.0, 0.60, 0.26) * uWinN * exp', 'vec3(0.86, 0.70, 0.54) * uWinN * exp').replace('#include <lights_physical_fragment>', 'diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * vec3(0.95, 1.0, 1.10), 0.7 * uSdDusk);\n#include <lights_physical_fragment>').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(0.055, 0.064, 0.086) * uSdDusk;\n#include <opaque_fragment>'); } }; m.customProgramCacheKey = () => `${key}sdrise4`; return m; };
+      if (!shadow) { s.uniforms.uSdDusk = dusk; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk; varying float vSouth;').replace('vec3(1.0, 0.60, 0.26) * uWinN * exp', 'vec3(0.86, 0.70, 0.54) * uWinN * exp').replace('#include <lights_physical_fragment>', 'diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * vec3(0.95, 1.0, 1.10), 0.7 * uSdDusk);\n#include <lights_physical_fragment>').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(0.055, 0.064, 0.086) * uSdDusk; outgoingLight *= mix(vec3(1.0), vec3(0.62, 0.50, 0.38), vSouth * uSdDusk);\n#include <opaque_fragment>'); } }; m.customProgramCacheKey = () => `${key}sdrise5`; return m; };
   lift(mat, false); const parts = new Map(), stand = [], S = isPhone ? 20 : 12; let bx = 0, bz = 0;
   for (let i = 0; i < d.bW.length; i++) {
     if ((i & 127) === 0 && due()) await rest(); bx = (bx + d.bX[i]) & 65535; bz = (bz + d.bZ[i]) & 65535; const x = d.x0 + bx * 0.005, z = d.z0 + bz * 0.005, w = d.bW[i] * 0.002, e = d.bD[i] * 0.002, far = Math.hypot(x - core[0], z - core[1]);
@@ -287,11 +291,12 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
     const k = Math.floor((x - d.x0) / S) * 16 + Math.floor((z - d.z0) / S), q = [x, z, w, e, d.bR[i] / 64 * Math.PI, d.bH[i] * 0.0018, d.bU[i], i]; parts.get(k)?.push(q) ?? parts.set(k, [q]);
   }
   const cube = new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), roofline = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), col = new T.Color();
-  for (const list of parts.values()) {
+  const raise = async (list, floor) => {
     const m = new T.InstancedMesh(cube, mat, list.length), sh = flatShadows(roofline, list.length, 0.34); lift(sh.material, true); m.name = sh.name = 'sd-buildings'; sh.frustumCulled = true;
     for (let i = 0; i < list.length; i++) { if ((i & 63) === 0 && due()) await rest(); const [x, z, w, e, r, h, use, n] = list[i], y = floor(x, z); put(m.instanceMatrix.array, i, x, y - 0.004, z, w, h + 0.004, e, -r); put(sh.instanceMatrix.array, i, x, y + 0.004, z, w, h, e, -r); const pal = use === 1 ? SHED : FLAT; m.setColorAt(i, col.set(pal[Math.floor(mixUp(n * 7 + 1) * pal.length)]).multiplyScalar(0.90 + 0.14 * mixUp(n * 7 + 2))); }
     m.computeBoundingSphere(); sh.boundingSphere = m.boundingSphere; stand.push(m, sh); group.add(sh, m); await breathe();
-  }
+  };
+  for (const list of parts.values()) await raise(list, floor);
 
   await breathe();
 
@@ -301,7 +306,7 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
     for (const t of tiles) if (t.length) { const g = strips(t); add(g, roofs, 2.54, fine); add(g, road, 2.57, lanes); await breathe(); }
   } catch { /* the main streets stand on their own */ }
 
-  let below = [], south = null; try { const b = await buildBorder({ u, sheet, strips, isPhone, maxAnisotropy, moon, NOISE, LAMPS: LAMPS.replace('SPACE', isPhone ? '4.0' : '4.6'), turns }); group.add(...b.meshes); below = b.maps; south = b.hills; } catch (e) { console.warn('[sd-border] the older picture of Baja stays', e); }
+  let below = [], south = null; try { const b = await buildBorder({ u, sheet, strips, isPhone, maxAnisotropy, moon, NOISE, LAMPS: LAMPS.replace('SPACE', isPhone ? '4.0' : '4.6'), turns }); group.add(...b.meshes); if (b.blocks.length) await raise(b.blocks, b.floor); below = b.maps; south = b.hills; } catch (e) { console.warn('[sd-border] the older picture of Baja stays', e); }
 
   await warm(group, [tex, cover, ...below]);
   const all = [...group.children]; let shown = 0; for (const m of all) m.visible = false;
