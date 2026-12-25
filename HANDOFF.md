@@ -7,6 +7,7 @@
 
 ## California round 32 (Dec 25, live as `pass32-dec25`): the border, one Los Angeles night, smoother movement
 
+- **Newark score of round 32: 6/8 desktop, 6/8 phone** (opening 2, terrain 2, material and light 1, hierarchy 1 at both widths), with one hard failure on desktop: the new El Centro search view (fat gold roads over blurred ground). Regions, desktop and phone: statewide, NorCal, Bay, Central Valley and SoCal opening 7, 7; Sacramento 8, 7; Los Angeles middle zooms 5, 5 and close-up 6, 5; San Diego middle zooms 6, 5 and close-up 7, 7; the border 4, 4. Biggest items after El Centro: Los Angeles towers that change between zoom 28 and 60, every street alike at night, khaki noon ground, detail edges, Tijuana without buildings. In work for round 33.
 - **Border and Tijuana** (`sd-border.js`, `baja-dec25.webp`, `sd-hills-south.webp`): hills carry on across the Mexican border, Tijuana has towns, main roads and lamps, one sharp set of Coronado Islands. Its small streets, blocks and roofs are illustrative.
 - **San Diego night** (`sd-city.js`, `sd-near.js`, `socal-blocks.js`): dark roofs, neutral gray towers, single lamps, bridge and runway lights.
 - **Los Angeles** (`ground-socal.js`, `la-city.js`, `la-basin.js`, `la-ridges*.webp`): one street network at night from zoom 21 to 90; ridges from real heights (about 63 m); olive ground and pale avenues by day; on phone, roofs and gardens painted along the real small streets (which roofs is made up); lights at LAX and the freight yard; Hollywood Sign pin above the letters.
