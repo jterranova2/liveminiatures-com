@@ -177,9 +177,9 @@ const viewFor = (phone, desk) => (window.innerWidth < 760 ? phone : desk);
 const REGIONAL_PLACES = [
   { name: 'Los Angeles', lat: 34.0522, lon: -118.2437, layer: 'cities', kind: 'city', priority: 1.1, zoom: 150, view: { zoom: window.innerWidth < 760 ? 210 : 150, at: [34.058, -118.2446], polar: 0.92, azimuth: -0.75 }, note: 'Southern California', aliases: ['la', 'los angeles'] },
   { name: 'San Diego', lat: 32.7157, lon: -117.1611, leftWide: window.innerWidth < 760, layer: 'cities', kind: 'city', priority: 1.2, zoom: 115, view: viewFor({ zoom: 135, at: [32.709, -117.171], polar: 0.86, azimuth: -0.75 }, { zoom: 115, at: [32.704, -117.176], polar: 0.85, azimuth: -0.75 }), note: 'South Coast', aliases: ['sd', 'san diego'] },
-  { name: 'Fresno', lat: 36.7378, lon: -119.7871, layer: 'cities', kind: 'city', priority: 1.5, zoom: 12, note: 'Central San Joaquin Valley', aliases: ['fresno'] },
-  { name: 'Redding', lat: 40.5865, lon: -122.3917, layer: 'cities', kind: 'city', priority: 1.6, zoom: 12, note: 'Upper Sacramento River · Shasta Cascade', aliases: ['redding'] },
-  { name: 'Eureka', lat: 40.8021, lon: -124.1637, layer: 'cities', kind: 'city', priority: 1.7, zoom: 11, view: viewFor({ zoom: 12, at: [40.883, -123.988], polar: 0.6, azimuth: 0.24 }, { zoom: 11, at: [40.747, -123.824], polar: 0.6, azimuth: -0.3 }), note: 'Humboldt Bay · North Coast', aliases: ['eureka', 'humboldt', 'arcata'] },
+  { name: 'Fresno', lat: 36.7378, lon: -119.7871, layer: 'cities', kind: 'city', priority: 1.5, zoom: viewFor(12, 9), note: 'Central San Joaquin Valley', aliases: ['fresno'] },
+  { name: 'Redding', lat: 40.5865, lon: -122.3917, layer: 'cities', kind: 'city', priority: 1.6, zoom: viewFor(12, 8.5), note: 'Upper Sacramento River · Shasta Cascade', aliases: ['redding'] },
+  { name: 'Eureka', lat: 40.8021, lon: -124.1637, layer: 'cities', kind: 'city', priority: 1.7, zoom: 11, view: viewFor({ zoom: 12, at: [40.883, -123.988], polar: 0.6, azimuth: 0.24 }, { zoom: 9, at: [40.7349, -123.7489], polar: 0.6, azimuth: -0.3 }), note: 'Humboldt Bay · North Coast', aliases: ['eureka', 'humboldt', 'arcata'] },
   { name: 'Bakersfield', lat: 35.3733, lon: -119.0187, layer: 'cities', kind: 'city', priority: 1.9, zoom: 12, note: 'Southern San Joaquin Valley', aliases: ['bakersfield', 'kern'] },
   { name: 'Santa Barbara', lat: 34.4208, lon: -119.6982, layer: 'cities', kind: 'city', priority: 1.95, zoom: 11, note: 'South Central Coast', aliases: ['santa barbara', 'sb'] },
   { name: 'Monterey', lat: 36.6002, lon: -121.8947, layer: 'cities', kind: 'city', priority: 2.0, zoom: 11, note: 'Central Coast', aliases: ['monterey', 'monterey bay', 'carmel'] },
@@ -189,12 +189,12 @@ const REGIONAL_PLACES = [
   { name: 'Berkeley', lat: 37.8715, lon: -122.2730, layer: 'cities', kind: 'city', priority: 2.2, zoom: 14.5, minZoom: 5.5, note: 'East Bay · University of California campus', aliases: ['berkeley', 'uc berkeley', 'campanile'] },
   { name: 'San Mateo', lat: 37.5630, lon: -122.3255, layer: 'cities', kind: 'city', priority: 2.4, zoom: 12.5, minZoom: 5.5, note: 'Mid-Peninsula shoreline', aliases: ['san mateo', 'peninsula'] },
   { name: 'Santa Rosa', lat: 38.4404, lon: -122.7141, layer: 'cities', kind: 'city', priority: 2.5, zoom: 12, note: 'Sonoma County · North Bay', aliases: ['santa rosa', 'sonoma', 'north bay'] },
-  { name: 'San Luis Obispo', lat: 35.2828, lon: -120.6596, layer: 'cities', kind: 'city', priority: 2.6, zoom: 11, note: 'Central Coast', aliases: ['san luis obispo', 'slo'] },
+  { name: 'San Luis Obispo', lat: 35.2828, lon: -120.6596, layer: 'cities', kind: 'city', priority: 2.6, zoom: viewFor(11, 8.5), note: 'Central Coast', aliases: ['san luis obispo', 'slo'] },
   { name: 'Riverside', lat: 33.9806, lon: -117.3755, layer: 'cities', kind: 'city', priority: 2.7, zoom: 18, note: 'Inland Empire', aliases: ['riverside', 'inland empire'] },
   { name: 'Long Beach', lat: 33.768, lon: -118.192, layer: 'cities', kind: 'city', priority: 2.8, zoom: 14, minZoom: 5, note: 'Los Angeles County · San Pedro Bay', aliases: [] },
   { name: 'Stockton', lat: 37.9577, lon: -121.2908, layer: 'cities', kind: 'city', priority: 2.7, zoom: 12, note: 'San Joaquin Delta gateway', aliases: ['stockton'] },
-  { name: 'Chico', lat: 39.7285, lon: -121.8375, layer: 'cities', kind: 'city', priority: 2.6, zoom: 12, note: 'Northern Sacramento Valley', aliases: ['chico'] },
-  { name: 'El Centro', lat: 32.7920, lon: -115.5631, layer: 'cities', kind: 'city', priority: 2.6, zoom: 30, view: viewFor({ zoom: 28, at: [33.028, -115.569], polar: 0.6, azimuth: 0 }, { zoom: 30, at: [32.907, -115.574], polar: 0.6, azimuth: 0 }), note: 'Imperial Valley', aliases: ['el centro', 'imperial valley'] },
+  { name: 'Chico', lat: 39.7285, lon: -121.8375, layer: 'cities', kind: 'city', priority: 2.6, zoom: viewFor(12, 8.5), note: 'Northern Sacramento Valley', aliases: ['chico'] },
+  { name: 'El Centro', lat: 32.7920, lon: -115.5631, layer: 'cities', kind: 'city', priority: 2.6, zoom: 13, view: viewFor({ zoom: 14, at: [33.1761, -115.6087], polar: 0.6, azimuth: 0.095 }, { zoom: 13, at: [33.0035, -115.5882], polar: 0.6, azimuth: 0.095 }), note: 'Imperial Valley', aliases: ['el centro', 'imperial valley'] },
 
   { name: 'Sierra Nevada', lat: 37.45, lon: -118.85, at: [38.05, -120.42], atPhone: [38.25, -120.073], textPhone: 'Sierra\nNevada', atValley: [37.12, -119.22], layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 1.7, zoom: 4, view: viewFor({ zoom: 4, at: [37.606, -119.827], polar: 0.6, azimuth: 0.5 }, { zoom: 4, at: [37.807, -119.728], polar: 0.6, azimuth: -0.8 }), note: '400-mile granite range along eastern California', aliases: ['sierra', 'sierra nevada', 'sierras'] },
   { name: 'Lake Tahoe', lat: 39.0968, lon: -120.0324, at: [39.09, -120.13], side: -1, gap: 7, under: [38.82, -119.96], layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 1.7, zoom: 12, view: viewFor({ zoom: 12, at: [39.273, -120.280], polar: 0.5, azimuth: 0.2 }, { zoom: 12, at: [39.187, -120.604], polar: 0.5, azimuth: 0.15 }), note: 'Northern Sierra crest', aliases: ['tahoe', 'lake tahoe'] },
@@ -322,8 +322,12 @@ const ROAD_TIER_1 = [
   ],
   // I-8: San Diego -> Alpine -> Ocotillo -> El Centro -> Yuma / AZ
   [
-    [32.76, -117.21], [32.80, -116.95], [32.83, -116.77], [32.74, -116.25], [32.729, -116.059], [32.74, -115.99],
-    [32.78, -115.56], [32.73, -114.72],
+    // its real line (OpenStreetMap, simplified), so it meets the same road painted into the Southern California ground
+    [32.76, -117.21], [32.80, -117.00], [32.837, -116.88], [32.849, -116.80], [32.833, -116.64], [32.819, -116.56], [32.758, -116.48],
+    [32.722, -116.40], [32.693, -116.32], [32.661, -116.24], [32.637, -116.16], [32.676, -116.08], [32.729, -116.04], [32.746, -115.92],
+    [32.772, -115.77], [32.774, -115.56], [32.773, -115.34], [32.7695, -115.285], [32.7544, -115.229], [32.7288, -115.146],
+    [32.7088, -115.083], [32.7081, -114.984], [32.7119, -114.929], [32.7341, -114.897], [32.7481, -114.872], [32.7596, -114.843], [32.7468, -114.747],
+    [32.7437, -114.719], [32.7372, -114.654], [32.7293, -114.621],
   ],
 ];
 
@@ -404,7 +408,7 @@ const HIGHWAY_SHIELDS = [
   { label: '15', interstate: true, lat: 35.074, lon: -116.408 },
   { label: '40', interstate: true, lat: 34.724, lon: -115.652 },
   { label: '395', interstate: false, lat: 37.376, lon: -118.421 },
-  { label: '8', interstate: true, lat: 32.729, lon: -116.059 },
+  { label: '8', interstate: true, lat: 32.738, lon: -115.98 },
   // Southern California close up, each on its real freeway (OpenStreetMap)
   { label: '10', interstate: true, lat: 33.9212, lon: -116.7484, minZoom: 4 },
   { label: '15', interstate: true, lat: 33.4005, lon: -117.1696, minZoom: 4 },
@@ -1232,7 +1236,7 @@ try {
   scene.add(terrainMesh);
 
   // Clean architectural cut-board terrain skirt ONLY along inland borders (Oregon/Nevada/Arizona/Mexico)
-  const skirtVerts = [];
+  const skirtVerts = [], bankVerts = [], BANK = 5;
   const skirtBaseY = -1.25;
   const topAt = (wx, wz) => {
     // read between the same points the drawn ground uses, so the top of the cut face follows it without steps
@@ -1261,6 +1265,10 @@ try {
     for (let c = 0; c < cuts; c++) {
       const x1 = ax + (bx - ax) * c / cuts, z1 = az + (bz - az) * c / cuts, x2 = ax + (bx - ax) * (c + 1) / cuts, z2 = az + (bz - az) * (c + 1) / cuts;
       const y1 = topAt(x1, z1), y2 = topAt(x2, z2);
+      if (z1 > 480 && x1 > 350 && x2 > 350) {      // past the Southern California sheet the desert runs on into Mexico: a low sand bank, not a cut face
+        bankVerts.push(x1, y1, z1, x2, y2, z2, x1, skirtBaseY, z1 + BANK, x2, y2, z2, x2, skirtBaseY, z2 + BANK, x1, skirtBaseY, z1 + BANK);
+        continue;
+      }
       skirtVerts.push(x1, y1, z1, x2, y2, z2, x1, skirtBaseY, z1, x2, y2, z2, x2, skirtBaseY, z2, x1, skirtBaseY, z1);
     }
   }
@@ -1277,6 +1285,25 @@ try {
     earthFace(skirtMat, windowNight);
     socalGround.patch(skirtMat, 0);
     scene.add(new T.Mesh(skirtGeo, skirtMat));
+  }
+  let bankMat = null;
+  if (bankVerts.length) {
+    // painted with the state's own ground from just inside the line, and fading out at its foot
+    const bankGeo = new T.BufferGeometry(), n = bankVerts.length / 3, up = [], uv = [], tint = [], foot = [0, 0, 1, 0, 1, 1];
+    for (let k = 0; k < n; k++) {
+      const x = bankVerts[k * 3], z = bankVerts[k * 3 + 2], f = foot[k % 6];
+      up.push(0, 1, 0); uv.push((x - FRAME.x) / FRAME.texW, (z - (f ? BANK + 1.7 : 0.9) - FRAME.z) / FRAME.texH); tint.push(1, 1, 1, 1 - f);
+    }
+    bankGeo.setAttribute('position', new T.Float32BufferAttribute(bankVerts, 3)); bankGeo.setAttribute('normal', new T.Float32BufferAttribute(up, 3));
+    bankGeo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); bankGeo.setAttribute('color', new T.Float32BufferAttribute(tint, 4));
+    bankMat = new T.MeshStandardMaterial({ map: land, vertexColors: true, roughness: 0.94, metalness: 0.01, transparent: true, side: T.DoubleSide });
+    // the ground's broad colour only, so nothing near the line is drawn out into streaks
+    bankMat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= texture2D(map, vMapUv, 3.5).rgb;'); };
+    bankMat.customProgramCacheKey = () => 'border-bank';
+    moonlit(bankMat, windowNight, moonRelief);
+    socalGround.patch(bankMat, 0);
+    const bank = new T.Mesh(bankGeo, bankMat); bank.renderOrder = 1.15;
+    scene.add(bank);
   }
 
   // the far half of Lake Tahoe, so the lake is never cut by the edge
@@ -1635,7 +1662,7 @@ try {
       // the coast road's few waypoints cut across bays: pull any stretch with open sea on its west side back onto land
       const dry = (x, z) => readCell(Math.round((x - FRAME.x) / FRAME.step), Math.round((z - FRAME.z) / FRAME.step)) > 3;
       const pull = sampled.map((q) => {
-        if (dry(q.x - 1.5, q.z)) return 0;
+        if (q.x > 250 || dry(q.x - 1.5, q.z)) return 0;      // the Imperial Valley lies below sea level, but it is no coast
         for (let k = 3; k < 40; k += 3) if (dry(q.x - k, q.z)) return 0;
         for (let k = 0.5; k < 14; k += 0.5) if (dry(q.x + k, q.z) && dry(q.x + k - 1.5, q.z)) return k;
         return 0;
@@ -1752,11 +1779,12 @@ try {
     const wxDim = activeUseCase === 'weather' ? 0.55 : 1.0;
     const close = smoothstep(1.1, 3.8, z);
 
-    roadTier1Casing.material.opacity = (0.13 + 0.08 * close) * wxDim;
-    roadTier1Mesh.material.opacity = (0.66 + 0.16 * close) * wxDim * (1 - 0.35 * currentNightGlow);
+    const calm = smoothstep(5, 11, z);      // close to a town the road is a fine quiet line, never a gold band
+    roadTier1Casing.material.opacity = (0.13 + 0.08 * close - 0.09 * calm) * wxDim;
+    roadTier1Mesh.material.opacity = (0.66 + 0.16 * close - 0.12 * calm) * wxDim * (1 - 0.35 * currentNightGlow);
     // on-screen half-widths in pixels, turned into kilometres at this zoom
     const kmPerPx = ((camera.top - camera.bottom) / camera.zoom) / Math.max(1, renderer.domElement.clientHeight);
-    const px = (m, halfPx) => { m.material.userData.uHalf.value = Math.max(m.material.userData.baseHalf * 0.5, halfPx * kmPerPx); };
+    const px = (m, halfPx) => { m.material.userData.uHalf.value = halfPx * kmPerPx; };
     const slim = IS_NARROW ? 0.76 + 0.24 * smoothstep(1.4, 6, z) : 1;      // a phone shows the whole state small: finer, quieter highways
     if (slim < 1) roadTier1Mesh.material.opacity *= 1 - (1 - slim) * 0.9 * (1 - currentNightGlow);
     px(roadTier1Casing, (1.2 + 0.4 * close) * slim);
@@ -3711,6 +3739,7 @@ try {
     socalGround.update(camera.zoom, controls.target.x, controls.target.z, activePreset);
     if (currentNightGlow > 0.02) lightTerrain(currentNightGlow);
     tahoe?.update(terrainMat.color);
+    bankMat?.color.copy(terrainMat.color);
     let closeDetailHandOff = false;
     if (bayDetail) {
       bayDetail.update({
