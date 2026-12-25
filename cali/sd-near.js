@@ -3,9 +3,9 @@
 // Stand-ins: where hardly a home is mapped but the land is built up (National City, parts of Ocean Beach), homes along the real streets.
 // Estimated: these buildings' heights (one or two floors; none are mapped). Illustrative: roof colours, each tree's exact spot, and a tree beside some homes.
 import * as T from './vendor/three.module.js';
-import { windowNight } from './ground.js?v=pass33-dec25';
-import { cityLook, crownShape, flatShadows, houseShape, put } from './sac-city.js?v=pass33-dec25';
-import { due, lines, pack, rest, Rows } from './la-city.js?v=pass33-dec25';
+import { windowNight } from './ground.js?v=pass34-dec25';
+import { cityLook, crownShape, flatShadows, houseShape, put } from './sac-city.js?v=pass34-dec25';
+import { due, lines, pack, rest, Rows } from './la-city.js?v=pass34-dec25';
 
 const ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -14,7 +14,7 @@ const breathe = () => new Promise((r) => setTimeout(r, 0));
 // (real slopes, made-up gullies). geo is the land's own surface. south: the same for the hills of Baja, on the land of sd-border.js
 const HILLS = { x0: 186, x1: 254, z0: 458, z1: 516 }, SOUTH = { x0: 192, x1: 268, z0: 503, z1: 560 };
 export async function buildHills({ surface, u, isPhone, south = null }) {
-  const tex = await new T.TextureLoader().loadAsync(`./ground-socal/sd-hills${south ? '-south' : ''}.webp?v=pass33-dec25`); tex.flipY = false; tex.colorSpace = T.NoColorSpace; tex.anisotropy = 4;
+  const tex = await new T.TextureLoader().loadAsync(`./ground-socal/sd-hills${south ? '-south' : ''}.webp?v=pass34-dec25`); tex.flipY = false; tex.colorSpace = T.NoColorSpace; tex.anisotropy = 4;
   const show = { value: 0 }, b = south ? SOUTH : HILLS, mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1.2, polygonOffsetUnits: -3,
     blending: T.CustomBlending, blendSrc: T.DstColorFactor, blendDst: T.SrcColorFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
     uniforms: { uHills: { value: tex }, uHBox: { value: new T.Vector4(b.x0, b.z0, 1 / (b.x1 - b.x0), 1 / (b.z1 - b.z0)) }, uOn: show, uDusk: u.uDusk, uLine: u.uLine, uCover: south ? south.town : u.uCover, uSdBox: south ? south.box : u.uSdBox },

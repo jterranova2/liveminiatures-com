@@ -8,10 +8,10 @@
 // Everything is one mesh and one shadow. On the way in the blocks settle into the painted streets and are gone by zoom 24.
 // The Bay Area's blocks use the same code with a look of their own (bay-blocks.js).
 import * as T from './vendor/three.module.js';
-import { sunShift, windowNight } from './ground.js?v=pass33-dec25';
+import { sunShift, windowNight } from './ground.js?v=pass34-dec25';
 
 // the Los Angeles basin with Riverside and Temecula, San Diego County, the Coachella Valley, Lancaster and Palmdale
-const AREAS = ['la', 'sd', 'cv', 'av'], URL_ = (area) => `./ground-socal/${area}-blocks.bin.gz?v=pass33-dec25`;
+const AREAS = ['la', 'sd', 'cv', 'av'], URL_ = (area) => `./ground-socal/${area}-blocks.bin.gz?v=pass34-dec25`;
 const KX = 111.32 * Math.cos(37.2 * Math.PI / 180), X0 = 0.4 * KX, Z0 = (37.2 - 34.42) * 110.57, CELL = 0.05, STEP = 1 / 80;
 // homes, denser streets, offices, works, park, airfield, runway, loose leafy suburb
 const TONES = ['#e0cda9', '#ecdabb', '#fffaf0', '#c6c1b5', '#7f9f58', '#98a47c', '#e0ded4', '#dcd0ae'], LEAVES = '#b3bb8c';

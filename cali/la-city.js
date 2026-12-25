@@ -7,12 +7,12 @@
 // tree-covered patch, a yard or street tree beside about every second house, lamp spacing and lit windows. Buildings without a mapped height get one from their use and size (close_bake.py).
 // The ground is painted here from those same lines instead of being downloaded as a picture. Its broad colour is the existing sheet's.
 import * as T from './vendor/three.module.js';
-import { castShadows } from './ground.js?v=pass33-dec25';
-import { buildWays, cityLook, crownShape, flatShadows, houseShape, put } from './sac-city.js?v=pass33-dec25';
-import { skyline, tallOf } from './ground-socal.js?v=pass33-dec25';
-import { landmarks } from './la-landmarks.js?v=pass33-dec25';
+import { castShadows } from './ground.js?v=pass34-dec25';
+import { buildWays, cityLook, crownShape, flatShadows, houseShape, put } from './sac-city.js?v=pass34-dec25';
+import { skyline, tallOf } from './ground-socal.js?v=pass34-dec25';
+import { landmarks } from './la-landmarks.js?v=pass34-dec25';
 
-const V = '?v=pass33-dec25', DIR = './ground-socal/';
+const V = '?v=pass34-dec25', DIR = './ground-socal/';
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 // Long loops hand the page back every few milliseconds, so arriving never holds a frame: `if (due()) await rest();`
 let since = 0;
