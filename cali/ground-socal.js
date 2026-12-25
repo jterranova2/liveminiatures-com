@@ -23,13 +23,15 @@ const inside = (x, z) => {
 // (settled), and the old ground under the sheet a little lower still (drop), so there is no step where it is cut away.
 const settled = (c, f) => c * (1 + (RELIEF - 1) * f);
 const drop = (c, f) => f * Math.min(3, 0.15 + 0.6 * Math.max(0, c));
+// The Los Angeles close-up (la-city.js, loaded only when someone zooms in there): how far it has taken over, 0 to 1, and where it lies.
+export const closeShow = { value: 0 }, closeBox = { value: new T.Vector4(X(-118.355), Z(34.142), X(-118.205), Z(34.003)) };
 const breath = () => new Promise((r) => setTimeout(r, 0));
 
 // baseElev: the page's heights without this sheet. dusk: the shared night value. onReady runs once the sheet is showing.
-export function createSocalGround({ scene, baseElev, elevScale, land, frame, isPhone, maxAnisotropy, dusk, warm, onDirty, onReady }) {
+export function createSocalGround({ scene, baseElev, elevScale, land, frame, isPhone, maxAnisotropy, dusk, warm, latLonToWorld, onDirty, onReady, onClose }) {
   const on = { value: 0 }, near = { value: 0 }, sea = { value: 0 }, box = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
   const uFar = { value: 0 };
-  let at = null, sheet = null, blocks = null, seen = 0, asked = false, night = 0, nightAsked = false;
+  let city = null, cityAsked = false, citySince = 0, build2 = null, at = null, sheet = null, blocks = null, seen = 0, asked = false, night = 0, nightAsked = false;
   const size = isPhone ? '-phone' : '';
 
   // Cuts the sheet's solid middle out of the old ground, and (onlyNear) out of the drawn highways once zoomed in.
@@ -141,13 +143,14 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     const uCore = { value: core }, uWideN = { value: none }, uCoreN = { value: none }, uLine = { value: LINE };
     const uCBox = { value: new T.Vector4(CORE.x0, CORE.z0, 1 / (CORE.x1 - CORE.x0), 1 / (CORE.z1 - CORE.z0)) };
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine });
+      Object.assign(s.uniforms, { uHole: closeShow, uHBox: closeBox, uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;').replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // alpha is a key: land 1, open sea two thirds, across the border 0. How far out the sea is shows in its own blue.
       // In the wide views the sheet takes the statewide picture's broad colour, so it never reads as a pasted square.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW; vec2 laUv;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uHole; uniform vec4 uHBox; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW; vec2 laUv;')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(texture2D(uWideN, vMapUv).rgb, texture2D(uCoreN, laUv).rgb, laW);')
         .replace('#include <map_fragment>', `
+if (uHole >= 1.0) { vec2 q = min(vWxz - uHBox.xy, uHBox.zw - vWxz); if (min(q.x, q.y) > 0.47) discard; }      // under the solid middle of the Los Angeles close-up
 { laUv = (vWxz - uCBox.xy) * uCBox.zw; vec2 ce = smoothstep(0.0, 0.07, vec2(min(laUv.x, 1.0 - laUv.x), laUv.y)); laW = ce.x * ce.y;
   vec4 px = mix(texture2D(map, vMapUv), texture2D(uCore, laUv), laW);
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
@@ -170,13 +173,19 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   rim *= mix(1.0, smoothstep(-14.0, -0.5, bd), wet * smoothstep(${X(-117.35).toFixed(1)}, ${X(-117.16).toFixed(1)}, vWxz.x));      // off Tijuana the sea hands over to the wide sea floor
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= rim * here * (1.0 - sea * uFar); }`);
     };
-    mat.customProgramCacheKey = () => 'groundsocal2';
+    mat.customProgramCacheKey = () => 'groundsocal3';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
     await warm?.(mesh, [map, ntex, core]);
     const tw = await tall, pieces = await cut; await breath();
     scene.add(mesh); mesh.visible = true;
+    // the close-up stands on this mesh's own surface (its triangles, not the finer grid they were read from)
+    const sx = (BOX.x1 - BOX.x0) / nx, sz = (BOX.z1 - BOX.z0) / nz, Y = (i, j) => pos[(j * (nx + 1) + i) * 3 + 1];
+    build2 = { old: { day: core, night: uCoreN.value, box: uCBox.value }, under: (x, z) => {
+      const u = (x - BOX.x0) / sx, v = (z - BOX.z0) / sz, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, b = Y(i + 1, j), c = Y(i, j + 1);
+      return s + t <= 1 ? Y(i, j) + (b - Y(i, j)) * s + (c - Y(i, j)) * t : Y(i + 1, j + 1) + (c - Y(i + 1, j + 1)) * (1 - s) + (b - Y(i + 1, j + 1)) * (1 - t);
+    } };
     sheet = { mesh, mat, uWideN, uCoreN, lit: false }; at = read; on.value = 1;
     setNight(night);
     onReady?.(tw); onDirty?.();
@@ -194,6 +203,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     sheet.mat.color.copy(dayTint).lerp(tmp.copy(nightTint).lerp(wideNight, uFar.value), night);
     sheet.mat.emissiveIntensity = sheet.lit ? night * (0.95 + 1.3 * uFar.value) : 0;
     blocks?.update(seen, sheet.mat.color, sheet.mat.emissiveIntensity);
+    city?.update(seen, sheet.mat.color, night * 0.95);
   }
   function setNight(n) {
     night = n; light();
@@ -206,10 +216,27 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     if (asked || typeof DecompressionStream === 'undefined') return;
     asked = true; build().catch(() => {});
   }
+  async function askCity() {
+    cityAsked = true;
+    try {
+      const { buildLaCity } = await import('./la-city.js?v=pass23-dec24');
+      build2.old.night = sheet.uCoreN.value;      // the old lamp picture, if it is already here
+      const c = await buildLaCity({ ...build2, k0: elevScale * RELIEF, show: closeShow, dusk, latLonToWorld, isPhone, maxAnisotropy, warm, onDirty });
+      scene.add(c.group); city = c; citySince = performance.now(); c.start(); onClose?.(c); onDirty?.();
+    } catch (e) { console.warn('[la-city] the close-up did not load; the painted city stays', e); }
+  }
   function update(zoom, x, z, preset) {
     seen = zoom;
     if (!asked && (preset === 'socal' || (zoom > 3.6 && inside(x, z) > 0.02))) ask();
     if (!sheet) return;
+    // fetched a little before it is needed: past zoom 15, with Los Angeles in or near the picture
+    const { x: hx0, y: hz0, z: hx1, w: hz1 } = closeBox.value;
+    if (!cityAsked && zoom > 15 && Math.hypot(Math.max(hx0 - x, 0, x - hx1), Math.max(hz0 - z, 0, z - hz1)) < 700 / zoom) void askCity();
+    if (city) {
+      const t = Math.min(1, (performance.now() - citySince) / 700), was = closeShow.value;
+      closeShow.value = ease((zoom - 18) / 7) * ease(t);
+      if (t < 1 || was !== closeShow.value) onDirty?.();
+    }
     uFar.value = 1 - ease((zoom - 1.5) / 2.3);
     near.value = zoom > 2.8 ? 1 : 0; sea.value = uFar.value < 0.01 ? 1 : 0;
     light();

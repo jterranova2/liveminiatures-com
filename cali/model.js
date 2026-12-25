@@ -179,6 +179,15 @@ const REGIONAL_PLACES = [
   { name: 'Death Valley', lat: 36.2419, lon: -116.8258, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 1.8, zoom: 3.5, note: 'Badwater Basin (-282 ft) · Eastern Mojave', aliases: ['death valley', 'badwater'] },
   { name: 'State Capitol', lat: 38.5746, lon: -121.4940, lift: 0.05, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 60, minZoom: 20, note: 'California State Capitol · Sacramento', aliases: ['capitol', 'state capitol'] },
   { name: 'Tower Bridge', lat: 38.5792, lon: -121.5098, lift: 0.03, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 60, minZoom: 20, note: 'Tower Bridge · Sacramento River', aliases: ['tower bridge'] },
+  { name: 'City Hall', lat: 34.0537, lon: -118.243, lift: 0.42, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Los Angeles City Hall · 1928', aliases: ['la city hall', 'los angeles city hall'] },
+  { name: 'U.S. Bank Tower', lat: 34.05106, lon: -118.25444, lift: 1.0, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 150, minZoom: 40, note: 'Downtown Los Angeles', aliases: ['us bank tower', 'library tower'] },
+  { name: 'Wilshire Grand', lat: 34.05015, lon: -118.25955, lift: 1.1, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.3, zoom: 150, minZoom: 40, note: 'Tallest tower in California', aliases: ['wilshire grand center'] },
+  { name: 'Crypto.com Arena', lat: 34.043, lon: -118.2673, lift: 0.12, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 150, minZoom: 40, note: 'Downtown Los Angeles', aliases: ['staples center', 'crypto arena'] },
+  { name: 'Disney Hall', lat: 34.0553, lon: -118.2498, lift: 0.12, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.35, zoom: 150, minZoom: 40, note: 'Walt Disney Concert Hall', aliases: ['walt disney concert hall'] },
+  { name: 'Dodger Stadium', lat: 34.0738, lon: -118.24, lift: 0.12, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Elysian Park · Los Angeles', aliases: ['dodgers'] },
+  { name: 'Hollywood Sign', lat: 34.13412, lon: -118.32167, lift: 0.1, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.15, zoom: 150, minZoom: 40, note: 'Mount Lee · Hollywood Hills', aliases: ['hollywood sign'] },
+  { name: 'Griffith Observatory', lat: 34.11825, lon: -118.30036, lift: 0.08, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Griffith Park · Los Angeles', aliases: ['observatory'] },
+  { name: 'LA Memorial Coliseum', lat: 34.0139, lon: -118.2879, lift: 0.1, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.3, zoom: 150, minZoom: 40, note: 'Exposition Park · Los Angeles', aliases: ['coliseum'] },
   { name: 'Sacramento River', lat: 38.5480, lon: -121.5122, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['sacramento river'] },
   { name: 'American River', lat: 38.5906, lon: -121.4560, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['american river'] },
   { name: 'Yosemite', lat: 37.7456, lon: -119.5936, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.9, zoom: 3.8, note: 'Glacial valley · Central Sierra Nevada', aliases: ['yosemite', 'yosemite valley', 'half dome', 'tioga'] },
@@ -733,7 +742,7 @@ try {
   const groundClip = makeGroundClip(ground);
   // Southern California has its own sheet, fetched only when someone goes there
   const socalGround = createSocalGround({
-    scene, baseElev: norcalElev, elevScale: FRAME.elevScale, land, frame: FRAME, isPhone: IS_NARROW, dusk: windowNight,
+    scene, baseElev: norcalElev, elevScale: FRAME.elevScale, land, frame: FRAME, isPhone: IS_NARROW, dusk: windowNight, latLonToWorld,
     maxAnisotropy: Math.min(renderer.capabilities.getMaxAnisotropy(), 8), onDirty: () => { dirty = true; },
     warm: async (mesh, maps) => {
       mesh.visible = true; await renderer.compileAsync(mesh, camera, scene); mesh.visible = false;
@@ -747,6 +756,8 @@ try {
         pin.pos.y += sampleElev(pin.pos.x, pin.pos.z) - norcalElev(pin.pos.x, pin.pos.z); pin.ground = null;
       }
     },
+    // the Los Angeles close-up has finer hills: its landmarks' names settle onto them
+    onClose: ({ ground: g, box: b }) => { for (const pin of pinItems) if (pin.pos.x > b.x0 && pin.pos.x < b.x1 && pin.pos.z > b.z0 && pin.pos.z < b.z1) { pin.pos.y += g(pin.pos.x, pin.pos.z) - sampleElev(pin.pos.x, pin.pos.z); pin.ground = null; } },
   });
   const sampleElev = socalGround.elev;
   let groundSheet = null;
@@ -2701,10 +2712,10 @@ try {
     controls.update();
   }
 
-  // Sacramento has real buildings to look at, so the camera may go closer there than anywhere else
-  const [sacX, sacZ] = latLonToWorld(38.5790, -121.4945);
+  // Sacramento and central Los Angeles have real buildings to look at, so the camera may go closer there than anywhere else
+  const [sacX, sacZ] = latLonToWorld(38.5790, -121.4945), [dtlaX, dtlaZ] = latLonToWorld(34.0720, -118.2800);
   function setReach(tx, tz) {
-    if (Math.hypot(tx - sacX, tz - sacZ) < 12) controls.maxZoom = 360.0;
+    if (Math.hypot(tx - sacX, tz - sacZ) < 12 || Math.hypot(tx - dtlaX, tz - dtlaZ) < 9) controls.maxZoom = 360.0;
     else if (camera.zoom <= 240) controls.maxZoom = 240.0;
   }
 
