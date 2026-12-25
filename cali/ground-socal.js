@@ -70,7 +70,7 @@ float basinBuilt(vec2 g, vec3 low) { float r = texture2D(uBasCover, g).r; return
 // old: the sheet's own picture, whose soft wide streets are smoothed away; the hills keep their relief and colour
 vec3 basinDay(vec2 xz, sampler2D old, vec2 uv, vec3 own, float dry) {
   basTilt = vec3(0.0); basHill = 0.0; float k = basinAt(xz) * dry; basK = k; if (k <= 0.0) return own;
-  vec2 g = (xz - uBasBox.xy) * uBasBox.zw; vec3 low = textureLod(old, uv, LOD).rgb, tone = mix(vec3(0.462, 0.396, 0.305), vec3(0.505, 0.398, 0.268), uBasWide);      // cool paving up close, the wide picture's warm town from farther out
+  vec2 g = (xz - uBasBox.xy) * uBasBox.zw; vec3 low = textureLod(old, uv, LOD).rgb, tone = mix(vec3(0.462, 0.396, 0.305), vec3(0.520, 0.392, 0.258), uBasWide);      // cool paving up close, the wide picture's warm town from farther out
   // flat land is town even where no roof is mapped (yards, airfields, wide roads); only green slopes count as open country
   vec3 land = texture2D(uBasCover, g).rgb; float built = basinBuilt(g, low);
   vec3 plain = tone; float patch_ = bn(xz * 1.7 + 90.0) - 0.5, plot = bn(xz * 5.3 + 40.0) - 0.5;      // illustrative: districts and blocks are never quite one colour
@@ -79,7 +79,7 @@ vec3 basinDay(vec2 xz, sampler2D old, vec2 uv, vec3 own, float dry) {
   { float w = max(fwidth(xz.x), fwidth(xz.y)), town_ = smoothstep(0.06, 0.26, land.r); vec2 p = xz + 400.0; float a1 = bh(floor(p / vec2(0.046, 0.038))), a2 = bh(floor(p / vec2(0.135, 0.105)) + 3.0), a3 = bh(floor((p + vec2(0.036, 0.030)) / vec2(0.135, 0.105)) + 3.0);
     vec3 m1 = a1 > 0.70 ? vec3(1.30, 1.28, 1.22) : a1 > 0.36 ? vec3(0.96, 0.92, 0.86) : vec3(0.62, 0.70, 0.56);
     tone *= mix(vec3(1.0), m1, 0.62 * town_ * (1.0 - smoothstep(0.016, 0.046, w))); float block = town_ * (1.0 - smoothstep(0.045, 0.13, w)); tone *= 1.0 + ((a2 - 0.5) * 0.62 - 0.34 * smoothstep(0.10, 0.45, a3 - a2)) * block; tone *= mix(1.0, 0.96, town_);      // a taller block shades its lower neighbour
-    tone = mix(tone, vec3(0.215, 0.285, 0.115) * (0.8 + 0.5 * a2), town_ * (1.0 - land.g) * 0.80 * smoothstep(0.46, 0.66, bn(xz * 3.1 + 70.0) * 0.7 + bn(xz * 9.0) * 0.3)); }      // gardens and street trees gather in patches
+    tone = mix(tone, vec3(0.190, 0.275, 0.098) * (0.8 + 0.5 * a2), town_ * (1.0 - land.g) * 0.80 * smoothstep(0.46, 0.66, bn(xz * 3.1 + 70.0) * 0.7 + bn(xz * 9.0) * 0.3)); }      // gardens and street trees gather in patches
 #if PHONE
   // a phone is not sent the small streets farther out: there a faint, made-up weave of blocks stands in for them
   { vec2 h = (uBasMid.zw - uBasMid.xy) * 0.5, q = max(abs(xz - uBasMid.xy - h) - h, 0.0), b = xz / vec2(0.105, 0.190), f = abs(fract(b) - 0.5) * vec2(0.105, 0.190), w = fwidth(xz) + 1e-5, lane = clamp((f - vec2(0.0525, 0.095) + 0.006) / w + 0.5, 0.0, 1.0);
@@ -89,8 +89,8 @@ vec3 basinDay(vec2 xz, sampler2D old, vec2 uv, vec3 own, float dry) {
   vec3 weave = tone / max(plain, vec3(0.01));      // leafy streets keep the same grain of roofs and blocks
   // real districts: leafy streets where the satellite sees trees, cool grey where works and warehouses stand
   tone = mix(tone, mix(vec3(0.228, 0.272, 0.146), vec3(0.330, 0.322, 0.170), uBasWide) * mix(vec3(1.0), weave, 0.85), smoothstep(0.08, 0.60, land.b) * 0.86);
-  float works = smoothstep(0.35, 0.80, land.g) * smoothstep(0.03, 0.16, land.r); tone = mix(tone, mix(vec3(0.300, 0.330, 0.352), vec3(0.500, 0.525, 0.540), step(0.58, bh(floor((xz + 400.0) / vec2(0.21, 0.15)) + 5.0)) * (1.0 - smoothstep(0.07, 0.19, max(fwidth(xz.x), fwidth(xz.y)))) * 0.8 + 0.1) * (1.0 + 0.35 * plot), works * 0.92);      // cool sheds with paler roofs among them
-  { vec2 q = xz - CORE; float c = 1.25 * exp(-dot(q, q) / 7.0); tone = mix(tone, vec3(0.155, 0.160, 0.170), clamp(c, 0.0, 1.0) * mix(0.20, 0.80, uBasWide)); tone = mix(tone, vec3(0.270, 0.262, 0.250), centres(xz) * 0.8 * uBasWide); }      // the big centres stand on darker, shaded streets, so their pale towers show
+  float works = smoothstep(0.35, 0.80, land.g) * smoothstep(0.03, 0.16, land.r); tone = mix(tone, mix(vec3(0.235, 0.278, 0.318), vec3(0.440, 0.480, 0.510), step(0.58, bh(floor((xz + 400.0) / vec2(0.21, 0.15)) + 5.0)) * (1.0 - smoothstep(0.07, 0.19, max(fwidth(xz.x), fwidth(xz.y)))) * 0.8 + 0.1) * (1.0 + 0.35 * plot), works * 0.92);      // cool sheds with paler roofs among them
+  { vec2 q = xz - CORE; float c = 1.4 * exp(-dot(q, q) / 9.0); tone = mix(tone, vec3(0.115, 0.122, 0.135), clamp(c, 0.0, 1.0) * mix(0.20, 0.80, uBasWide)); tone = mix(tone, vec3(0.270, 0.262, 0.250), centres(xz) * 0.8 * uBasWide); }      // the big centres stand on darker, shaded streets, so their pale towers show
   vec3 town = mix(mix(low, tone, smoothstep(-0.03, 0.06, low.b - low.r * 0.72)), tone, 0.88);
   // the folds of the hills stay as crisp as in the wide view, and a touch deeper
   vec3 hill = min(own, low * 1.40 + 0.015); hill *= clamp(pow(dot(hill, vec3(0.30, 0.59, 0.11)) / max(dot(low, vec3(0.30, 0.59, 0.11)), 0.01), 0.45), 0.72, 1.15) * mix(0.90, 1.0, uBasWide);
@@ -276,7 +276,7 @@ laTown = 0.0; basDown = texture2D(normalMap, vNormalMapUv).xz * 2.0 - 1.0; basSl
     };
     const paint = mat.onBeforeCompile;      // the towns' cream by day (socal-blocks.js)
     mat.onBeforeCompile = (s, r) => { paint.call(mat, s, r); Object.assign(s.uniforms, townTone.uniforms); s.fragmentShader = s.fragmentShader.replace('varying vec2 vWxz;', 'varying vec2 vWxz;' + townTone.head); };
-    mat.customProgramCacheKey = () => 'groundsocal14';
+    mat.customProgramCacheKey = () => 'groundsocal15';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
@@ -355,7 +355,7 @@ laTown = 0.0; basDown = texture2D(normalMap, vNormalMapUv).xz * 2.0 - 1.0; basSl
     if (!cityAsked && zoom > 15 && Math.hypot(Math.max(hx0 - x, 0, x - hx1), Math.max(hz0 - z, 0, z - hz1)) < 700 / zoom) void askCity();
     if (city) {
       const t = Math.min(1, (performance.now() - citySince) / 700), was = closeShow.value;
-      closeShow.value = ease((zoom - 18) / 7) * ease(t); tallShow.value = ease((zoom - 36) / 18) * ease(t);
+      closeShow.value = ease((zoom - 18) / 7) * ease(t); tallShow.value = ease((zoom - 29) / 15) * ease(t);
       if (t < 1 || was !== closeShow.value) onDirty?.();
     }
     basin.mend.value = ease((zoom - 13) / 7);
