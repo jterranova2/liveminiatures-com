@@ -176,7 +176,7 @@ float kind = floor(vW.w + 0.5), road = step(kind, 3.5);
     c = mix(vec3(0.045, 0.115, 0.135), vec3(0.44, 0.39, 0.30), smoothstep(-0.0015, 0.0025, x));
     diffuseColor.a = smoothstep(-0.011, -0.001, x) * (1.0 - smoothstep(0.006, 0.015, x)) * mix(0.88, 0.45, uWinN);
   } else {
-    c = kind > 2.5 ? vec3(0.255, 0.250, 0.238) : kind > 1.5 ? vec3(0.300, 0.293, 0.275) : kind > 0.5 ? vec3(0.430, 0.415, 0.375) : vec3(0.560, 0.535, 0.475);
+    c = kind > 2.5 ? vec3(0.255, 0.250, 0.238) : kind > 1.5 ? vec3(0.300, 0.293, 0.275) : ${place === 'la' ? 'kind > 0.5 ? vec3(0.325, 0.320, 0.302) : vec3(0.400, 0.390, 0.362)' : 'kind > 0.5 ? vec3(0.430, 0.415, 0.375) : vec3(0.560, 0.535, 0.475)'};
     if (kind > 1.5) {
       float inner = hw - 0.0022;
       c = mix(c, vec3(0.42, 0.41, 0.38), smoothstep(inner, inner + 0.0008, abs(x)));

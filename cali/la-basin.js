@@ -7,8 +7,8 @@
 // built-up that square really is; no roof here is a mapped building.
 import * as T from './vendor/three.module.js';
 import { sunShift } from './ground.js?v=pass29-dec25';
-import { flatShadows, put } from './sac-city.js?v=pass29-dec25';
-import { due, lines, pack, rest } from './la-city.js?v=pass29-dec25';
+import { put } from './sac-city.js?v=pass29-dec25';
+import { Rows, due, eachLine, lines, pack, rest, shadeTiles, warmEach } from './la-city.js?v=pass29-dec25';
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -79,26 +79,26 @@ ${part === 'roof' ? `
   float mid = (small > 0.5 ? 0.0125 : 0.0135) + half_.y; vec2 p = vec2(f, v - mid);
   vec2 sun = vec2(dot(uSun, vDir), dot(uSun, vec2(-vDir.y, vDir.x)) * side) * (small > 0.5 ? 0.009 : 0.013);
   float roof = slab(p, half_, w) * here, shade = slab(p - sun, half_, w) * here * (1.0 - uDusk);
-  vec3 warm = r.w > 0.5 ? vec3(0.527, 0.216, 0.115) : r.w > 0.28 ? vec3(0.610, 0.539, 0.423) : vec3(0.254, 0.242, 0.220);      // the close-up's own roof colours
+  vec3 warm = r.w > 0.5 ? vec3(0.527, 0.216, 0.115) : r.w > 0.28 ? vec3(0.610, 0.539, 0.423) : vec3(0.262, 0.256, 0.244);      // the close-up's own roof colours
   vec3 flat_ = r.w > 0.6 ? vec3(0.760, 0.672, 0.515) : r.w > 0.3 ? vec3(0.624, 0.578, 0.497) : vec3(0.584, 0.407, 0.279);
   if (fract(r.z * 7.0) > 0.62) warm = r.y > 0.5 ? vec3(0.77, 0.74, 0.67) : vec3(0.165, 0.155, 0.150);      // now and then a white or a dark roof
-  vec3 c = mix(flat_, mix(warm, vec3(0.50, 0.46, 0.39), 0.15 + 0.40 * r.y), small * (1.0 - works)) * (0.9 + 0.2 * r.z);
+  vec3 c = mix(flat_, mix(warm, vec3(0.53, 0.505, 0.455), 0.15 + 0.40 * r.y), small * (1.0 - works)) * (0.9 + 0.2 * r.z);
   c *= 1.0 + small * (1.0 - works) * (1.0 - uDusk) * 0.13 * (dot(vec2(-vDir.y, vDir.x) * side, -normalize(uSun + 1e-5)) > 0.0 == (p.y > 0.0) ? 1.0 : -1.2);      // the two sides of a gabled roof
   float yard = small * (1.0 - works) * smoothstep(0.05, 0.3, land.r) * (1.0 - smoothstep(0.030, 0.036, v)) * 0.30, tree = small * (1.0 - works) * step(mix(0.42, 0.10, land.b), r.y) * smoothstep(0.05, 0.2, land.r);
   float d = length(vec2(vK.z - (k + 0.15 + 0.7 * r.z) * lot, v - 0.0305 + 0.002 * r.w)); tree *= clamp((0.0026 + 0.0018 * r.w + 0.0016 * land.b - d) / w + 0.5, 0.0, 1.0);
-  vec3 o = mix(vec3(0.30, 0.30, 0.15), vec3(0.165, 0.215, 0.090), land.b); float a = yard * (1.0 + land.b);
-  o = mix(o, vec3(0.085, 0.075, 0.060), shade * 0.5 / max(a + shade * 0.5 * (1.0 - a), 1e-3)); a += shade * 0.5 * (1.0 - a);
-  o = mix(o, vec3(0.115, 0.180, 0.070), tree); a = max(a, tree); o = mix(o, c, roof); a = max(a, roof);
+  vec3 o = mix(vec3(0.240, 0.285, 0.135), vec3(0.130, 0.205, 0.072), land.b); float a = yard * (1.0 + land.b);
+  o = mix(o, vec3(0.075, 0.072, 0.066), shade * 0.62 / max(a + shade * 0.62 * (1.0 - a), 1e-3)); a += shade * 0.62 * (1.0 - a);
+  o = mix(o, vec3(0.082, 0.175, 0.052), tree); a = max(a, tree); o = mix(o, c, roof); a = max(a, roof);
   diffuseColor.rgb = o * mix(1.0, 0.40, uDusk); // too small to tell apart, roofs, yards and shade come to one quiet tone, so a block still reads as a block
   float far = smoothstep(0.006, 0.013, w), full = smoothstep(0.04, 0.34, land.r) * (1.0 - smoothstep(small > 0.5 ? 0.028 : 0.030, small > 0.5 ? 0.036 : 0.046, v)) * 0.50;
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(vec3(0.300, 0.282, 0.205), vec3(0.200, 0.222, 0.120), land.b), vec3(0.40, 0.385, 0.345), max(works, 1.0 - small)) * mix(1.0, 0.40, uDusk), far); diffuseColor.a = mix(a, full, far) * seen * uFine; }`
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(vec3(0.284, 0.282, 0.220), vec3(0.158, 0.208, 0.096), land.b), vec3(0.40, 0.385, 0.345), max(works, 1.0 - small)) * mix(1.0, 0.40, uDusk), far); diffuseColor.a = mix(a, full, far) * seen * uFine; }`
     : `
 { float d = length(vec2(max(0.0, max(-vS.x, vS.x - vS.z)), x)), w = max(length(vec2(dFdx(d), dFdy(d))), 1e-6), aa = clamp((${part === 'side' ? 'hw + 0.0036' : 'hw'} - d) / w + 0.5, 0.0, 1.0);
   ${part === 'side' ? `
   if (kind == 2.0 || kind > 5.5) discard;
   diffuseColor.rgb = vec3(0.58, 0.55, 0.48) * mix(1.0, 0.40, uDusk); diffuseColor.a = aa * seen * uSide * (kind > 4.5 ? 0.45 : 0.75);`
       : `
-  vec3 c = kind == 3.0 ? vec3(0.255, 0.250, 0.238) : kind == 2.0 ? vec3(0.300, 0.293, 0.275) : kind == 1.0 ? vec3(0.430, 0.415, 0.375) : kind == 5.0 ? vec3(0.350, 0.330, 0.290) : kind == 0.0 ? vec3(0.500, 0.478, 0.425)
+  vec3 c = kind == 3.0 ? vec3(0.255, 0.250, 0.238) : kind == 2.0 ? vec3(0.300, 0.293, 0.275) : kind == 1.0 ? vec3(0.325, 0.320, 0.302) : kind == 5.0 ? vec3(0.262, 0.256, 0.240) : kind == 0.0 ? vec3(0.375, 0.366, 0.340)
     : kind == 6.0 ? vec3(0.47, 0.45, 0.38) : kind == 7.0 ? vec3(0.70, 0.60, 0.42) : kind == 8.0 ? vec3(0.27, 0.24, 0.20) : vec3(0.215, 0.215, 0.220);
   // from farther out cream streets and gray freeways; the wide picture's gold (uGold) is gone by zoom 32
   vec3 wide = kind == 3.0 ? mix(vec3(0.320, 0.312, 0.292), vec3(0.72, 0.45, 0.13), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.70, 0.49, 0.20), uGold) : kind == 5.0 ? mix(vec3(0.47, 0.43, 0.345), vec3(0.62, 0.52, 0.36), uGold) : mix(kind == 1.0 ? vec3(0.60, 0.545, 0.435) : vec3(0.52, 0.47, 0.375), vec3(0.74, 0.62, 0.42), uGold);
@@ -123,7 +123,7 @@ if (kind < 5.5 && uDusk > 0.0) {      // near: single lamps, as in the close-up;
   totalEmissiveRadiance += uDusk * mix(tone * (lit + 0.085) * 0.62, vec3(1.0, 0.57, 0.23) * glow, uFarLook);
 }` : '#include <emissivemap_fragment>');
   };
-  mat.customProgramCacheKey = () => `labasin3${part}${isPhone}`; return mat;
+  mat.customProgramCacheKey = () => `labasin4${part}${isPhone}`; return mat;
 }
 
 // under: height of the wide sheet. city: what buildLaCity returned. basin: the uniforms the ground sheets read (ground-socal.js)
@@ -134,65 +134,68 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
   for (let j = 0; j < d.gh; j++) for (let i = 0; i < d.gw; i++) {      // leafiness comes on squares twice as wide
     const u = clamp((i - 0.5) / 2, 0, d.lw - 1.001), v = clamp((j - 0.5) / 2, 0, d.lh - 1.001), a = u | 0, b = v | 0, s = u - a, t = v - b, q = b * d.lw + a; land[(j * d.gw + i) * 4 + 2] = 17 * ((d.leaf[q] * (1 - s) + d.leaf[q + 1] * s) * (1 - t) + (d.leaf[q + d.lw] * (1 - s) + d.leaf[q + d.lw + 1] * s) * t); }
   const cover = new T.DataTexture(land, d.gw, d.gh); cover.magFilter = cover.minFilter = T.LinearFilter; cover.needsUpdate = true;
-  const built = (x, z) => { const i = Math.floor((x - d.x0) / 0.25), j = Math.floor((z - d.z0) / 0.25); return i < 0 || j < 0 || i >= d.gw || j >= d.gh ? [0, 0] : [d.cov[j * d.gw + i] * 0.04, d.work[j * d.gw + i] / 3]; };
+  const built = (x, z) => { const i = Math.floor((x - d.x0) / 0.25), j = Math.floor((z - d.z0) / 0.25); return i < 0 || j < 0 || i >= d.gw || j >= d.gh ? 0 : d.cov[j * d.gw + i] * 0.04; };
+  const working = (x, z) => { const i = Math.floor((x - d.x0) / 0.25), j = Math.floor((z - d.z0) / 0.25); return i < 0 || j < 0 || i >= d.gw || j >= d.gh ? 0 : d.work[j * d.gw + i] / 3; };
   const rim = city.rim, floor = (x, z) => (rim(x, z) > 0 ? Math.max(under(x, z), city.ground(x, z)) : under(x, z));
 
   // ---- streets into strips; on hills they are cut short enough to lie on the land
-  const N = isPhone ? 4 : 6, tiles = Array.from({ length: N * N }, () => []), big = [], small = [];
+  const N = isPhone ? 4 : 6, tiles = Array.from({ length: N * N }, () => new Rows(10)), big = new Rows(10, 32768), small = new Rows(10, 65536), y = [];      // what each street strip holds: see strips()
   let street = 0;
   const lay = (p, kind, half, inner) => {
     street++; let along = 0, a = p[0], ya = floor(a[0], a[1]);
     for (let i = 1; i < p.length; i++) {
       const b = p[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-5) continue;
       if (inner && rim((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 0) { a = b; ya = floor(a[0], a[1]); continue; }
-      const m = Math.ceil(L / 0.13), y = [ya]; for (let q = 1; q <= m; q++) y.push(floor(a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m));
+      const m = Math.ceil(L / 0.13); y[0] = ya; for (let q = 1; q <= m; q++) y[q] = (floor(a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m));
       for (let q = 0; q < m;) {      // as far as a straight strip stays within 2 m of the ground
         let e = q + 1; for (let t = q + 2; t <= m; t++) { let ok = true; for (let c = q + 1; c < t && ok; c++) ok = Math.abs(y[q] + (y[t] - y[q]) * (c - q) / (t - q) - y[c]) < 0.002; if (!ok) break; e = t; }
-        const x0 = a[0] + (b[0] - a[0]) * q / m, z0 = a[1] + (b[1] - a[1]) * q / m, x1 = a[0] + (b[0] - a[0]) * e / m, z1 = a[1] + (b[1] - a[1]) * e / m, s = [x0, y[q], z0, x1, y[e], z1, half, kind, along + L * q / m, street];
-        if (kind === 5) tiles[clamp(Math.floor((z0 + z1 - 2 * d.z0) / 2 / (d.z1 - d.z0) * N), 0, N - 1) * N + clamp(Math.floor((x0 + x1 - 2 * d.x0) / 2 / (d.x1 - d.x0) * N), 0, N - 1)].push(...s); else big.push(s);
-        if (kind === 5 || kind < 2) small.push(s); q = e;
+        const x0 = a[0] + (b[0] - a[0]) * q / m, z0 = a[1] + (b[1] - a[1]) * q / m, x1 = a[0] + (b[0] - a[0]) * e / m, z1 = a[1] + (b[1] - a[1]) * e / m, y0 = y[q], y1 = y[e], far0 = along + L * q / m;
+        if (kind === 5) tiles[clamp(Math.floor((z0 + z1 - 2 * d.z0) / 2 / (d.z1 - d.z0) * N), 0, N - 1) * N + clamp(Math.floor((x0 + x1 - 2 * d.x0) / 2 / (d.x1 - d.x0) * N), 0, N - 1)].add(x0, y0, z0, x1, y1, z1, half, kind, far0, street); else big.add(x0, y0, z0, x1, y1, z1, half, kind, far0, street);
+        if (kind === 5 || kind < 2) small.add(x0, y0, z0, x1, y1, z1, half, kind, far0, street); q = e;
       }
       along += L; a = b; ya = y[m];
     }
   };
-  const way = await lines(d.wayN, d.wayX, d.wayZ, d, 0.005);
-  for (let i = 0; i < way.length; i++) { const k = d.wayK[i]; lay(way[i], k === 20 ? 0 : k, HALF[k]); if (due()) await rest(); }
+  await eachLine(d.wayN, d.wayX, d.wayZ, d, 0.005, (p, i) => { const k = d.wayK[i]; lay(p, k === 20 ? 0 : k, HALF[k]); });
   for (const { kind, p } of city.main) { lay(p, kind, p[0][2] * (kind < 2 ? 1.22 : 1.10), true); if (due()) await rest(); }
   await breathe();
-  for (const q of [d, more]) if (q) { const l = await lines(q.miniN, q.miniX, q.miniZ, d, 0.005); await breathe(); for (let i = 0; i < l.length; i++) { lay(l[i], 5, HALF[5]); if ((i & 15) === 0 && due()) await rest(); } }
+  for (const q of [d, more]) if (q) { await eachLine(q.miniN, q.miniX, q.miniZ, d, 0.005, (p) => lay(p, 5, HALF[5])); await breathe(); }
   for (let i = 0; i < city.mini.length; i++) { lay(city.mini[i], 5, HALF[5], true); if ((i & 15) === 0 && due()) await rest(); }
-  const rank = (k) => (k > 5 ? k - 20 : k); big.sort((a, b) => rank(a[7]) - rank(b[7])); await breathe();
+  const rank = (k) => (k > 5 ? k - 20 : k); const sorted = new Rows(10, big.n + 1), front = new Rows(10, 32768); {      // drawn in this order: water and rail under streets under freeways
+    const kinds = new Set(); for (let i = 0; i < big.n; i++) kinds.add(big.a[i * 10 + 7]);
+    for (const k of [...kinds].sort((a, b) => rank(a) - rank(b))) { for (let i = 0; i < big.n; i++) if (big.a[i * 10 + 7] === k) { sorted.a.set(big.a.subarray(i * 10, i * 10 + 10), sorted.n++ * 10); if (k < 2) front.add(...big.a.subarray(i * 10, i * 10 + 10)); } if (due()) await rest(); }
+  } await breathe();
 
   const u = { uShow: basin.show, uNear: city.near, uDusk: dusk, uPx: { value: 0.03 }, uFarLook: { value: 1 }, uGold: { value: 1 }, uFine: { value: 0 }, uSide: { value: 0 }, uRim: city.rimBox, uBox: basin.box, uSun: (sunShift.value ||= new T.Vector2(), sunShift), uCover: { value: cover } };
   const mats = { roof: look('roof', u, isPhone), side: look('side', u, isPhone), road: look('road', u, isPhone) }, fine = [], lanes = [];
   const add = (geo, part, order, into) => { const m = new T.Mesh(geo, mats[part]); m.name = `la-basin-${part}`; m.renderOrder = order; into?.push(m); group.add(m); };
-  const mainGeo = await strips(big.flat()), rows = await strips(big.filter((s) => s[7] < 2).flat()); await breathe();
-  for (const t of tiles) if (t.length) { const g = await strips(t); add(g, 'roof', 2.54, fine); add(g, 'side', 2.56, fine); add(g, 'road', 2.57, lanes); await breathe(); }
+  const mainGeo = await strips(sorted.all), rows = await strips(front.all); await breathe();
+  for (const t of tiles) if (t.n) { const g = await strips(t.all); add(g, 'roof', 2.54, fine); add(g, 'side', 2.56, fine); add(g, 'road', 2.57, lanes); await breathe(); }
   add(rows, 'roof', 2.53, fine); add(mainGeo, 'side', 2.58, fine); add(mainGeo, 'road', 2.59);
 
   // ---- the painted roofs nearest the close-up stand up, thinning outward (illustrative, see the top)
-  const kit = city.kit, homes = [], shops = [], trees = [], reach = isPhone ? 3.2 : 7.5, far = isPhone ? 5 : 10, taken = new Set(); const cell = (x, z) => Math.floor((x - d.x0) / 0.014) * 8192 + Math.floor((z - d.z0) / 0.014);
+  const kit = city.kit, homes = new Rows(7, 32768), shops = new Rows(7, 16384), trees = new Rows(3, 65536), reach = isPhone ? 4.2 : 7.5, far = isPhone ? 5 : 10, taken = new Set(); const cell = (x, z) => Math.floor((x - d.x0) / 0.014) * 8192 + Math.floor((z - d.z0) / 0.014);
   for (const h of city.homes) { if (due()) await rest(); if (rim(h[0], h[1]) < 1.9) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) taken.add(cell(h[0] + a * 0.010, h[1] + b * 0.010)); }
   await breathe(); let tick = 0;
-  for (const s of small) {
-    const [ax, , az, bx, , bz, , kind, along, seed] = s; if ((++tick & 127) === 0 && due()) await rest();
+  for (let si = 0; si < small.n; si++) {
+    const o = si * 10, S = small.a, ax = S[o], az = S[o + 2], bx = S[o + 3], bz = S[o + 5], kind = S[o + 7], along = S[o + 8], seed = S[o + 9]; if ((++tick & 127) === 0 && due()) await rest();
     const r0 = Math.max(rim(ax, az), rim(bx, bz)); if (r0 < -(kind === 5 ? reach : far) - 0.3 || Math.min(rim(ax, az), rim(bx, bz)) > 1.7) continue;
     const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, isHome = kind === 5, lot = isHome ? LOT : SHOP, turn = -Math.atan2(dz, dx);
     for (let k = Math.ceil(along / lot - 0.5); (k + 0.5) * lot < along + L; k++) for (const side of [1, -1]) {
       const u0 = (k + 0.5) * lot - along; if (u0 < 0) continue;
-      const h = lotHash(k, side, seed), a = (h & 255) / 255, b = (h >>> 8 & 255) / 255, c = (h >>> 16 & 255) / 255, e = (h >>> 24) / 255, half = isHome ? [lot * (0.29 + 0.13 * b), 0.0050 + 0.0028 * c] : [lot * (0.34 + 0.14 * b), 0.008 + 0.006 * c], v = ((isHome ? 0.0125 : 0.0135) + half[1]) * side;
-      const x = ax + dx * u0 - dz * v, z = az + dz * u0 + dx * v, [cov, works] = built(x, z), out = rim(x, z); if (a > cov * (isHome ? 1.9 : 1.55) || works > 0.5 || out > 1.7) continue;
+      const h = lotHash(k, side, seed), a = (h & 255) / 255, b = (h >>> 8 & 255) / 255, c = (h >>> 16 & 255) / 255, e = (h >>> 24) / 255, half0 = isHome ? lot * (0.29 + 0.13 * b) : lot * (0.34 + 0.14 * b), half1 = isHome ? 0.0050 + 0.0028 * c : 0.008 + 0.006 * c, v = ((isHome ? 0.0125 : 0.0135) + half1) * side;
+      const x = ax + dx * u0 - dz * v, z = az + dz * u0 + dx * v, out = rim(x, z); if (a > built(x, z) * (isHome ? 1.9 : 1.55) || working(x, z) > 0.5 || out > 1.7) continue;
       const luck = (mixUp(h) & 1023) / 1023; if (isHome ? luck < ease(reach * 0.45, reach, -out) || (isPhone && luck < 0.55 + 0.45 * ease(reach * 0.4, reach, -out)) : luck < ease(far * 0.5, far, -out)) continue;
       if (taken.has(cell(x, z))) continue; taken.add(cell(x, z));
-      (isHome ? homes : shops).push([x, z, half[0] * 2, half[1] * 2, turn, e, c]);
-      if (isHome && b > 0.42) { const t = (k + 0.15 + 0.7 * c) * lot - along, w = (0.0305 - 0.002 * e) * side; trees.push([ax + dx * t - dz * w, az + dz * t + dx * w, 0.0055 + 0.003 * e]); }
+      (isHome ? homes : shops).add(x, z, half0 * 2, half1 * 2, turn, e, c);
+      if (isHome && b > 0.42) { const t = (k + 0.15 + 0.7 * c) * lot - along, w = (0.0305 - 0.002 * e) * side; trees.add(ax + dx * t - dz * w, az + dz * t + dx * w, 0.0055 + 0.003 * e); }
     }
   }
   // ---- warehouse districts: broad flat roofs between the real streets, over every square whose mapped buildings are mostly works (illustrative too)
-  const sheds = []; {
-    const C = 0.02, gw = Math.ceil((d.x1 - d.x0) / C), gh = Math.ceil((d.z1 - d.z0) / C), road = new Uint8Array(gw * gh), works = (x, z) => { const q = built(x, z); return q[1] > 0.6 && q[0] > 0.10; };
-    for (const list of [small, big]) for (const s of list) {
-      if ((++tick & 255) === 0 && due()) await rest(); const L = Math.hypot(s[3] - s[0], s[5] - s[2]); if (!works(s[0], s[2]) && !works(s[3], s[5]) && !works((s[0] + s[3]) / 2, (s[2] + s[5]) / 2)) continue;
+  const sheds = new Rows(7); {
+    const C = 0.02, gw = Math.ceil((d.x1 - d.x0) / C), gh = Math.ceil((d.z1 - d.z0) / C), road = new Uint8Array(gw * gh), s = [0, 0, 0, 0, 0, 0], works = (x, z) => working(x, z) > 0.6 && built(x, z) > 0.10;
+    for (const list of [small, big]) for (let si = 0; si < list.n; si++) {
+      if ((++tick & 255) === 0 && due()) await rest(); const o = si * 10, S = list.a; for (let q = 0; q < 6; q++) s[q] = S[o + q]; const L = Math.hypot(s[3] - s[0], s[5] - s[2]); if (!works(s[0], s[2]) && !works(s[3], s[5]) && !works((s[0] + s[3]) / 2, (s[2] + s[5]) / 2)) continue;
       for (let k = 0, m = Math.ceil(L / 0.012); k <= m; k++) road[clamp(Math.floor((s[2] + (s[5] - s[2]) * k / m - d.z0) / C), 0, gh - 1) * gw + clamp(Math.floor((s[0] + (s[3] - s[0]) * k / m - d.x0) / C), 0, gw - 1)] = 1;
     }
     const clear = (i0, j0, i1, j1) => { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (road[j * gw + i]) return false; return true; }, most = isPhone ? 0.8 : 1.7;
@@ -200,23 +203,24 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
       if (road[j * gw + i]) continue; const x = d.x0 + i * C, z = d.z0 + j * C; if (!works(x + 0.04, z + 0.03)) continue;
       const h = mixUp(j * 8192 + i), a = (h & 255) / 255, b = (h >>> 8 & 255) / 255; let w = 3 + Math.floor(a * 4.9), e = 2 + Math.floor(b * 3.9); while (w > 2 && !clear(i, j, i + w, j + e)) { w--; if (e > 2) e--; } if (!clear(i, j, i + w, j + e)) continue;
       for (let q = j; q <= j + e; q++) for (let p = i; p <= i + w; p++) road[q * gw + p] = 1;
-      const cx = x + (w + 1) * C / 2, cz = z + (e + 1) * C / 2, out = rim(cx, cz); if (out > 0.1 || ((h >>> 5) & 255) / 255 > built(cx, cz)[0] * most || out < (isPhone ? -9 : -26)) continue;
-      sheds.push([cx, cz, (w + 0.35) * C, (e + 0.35) * C, 0, (h >>> 16 & 255) / 255, (h >>> 24) / 255]);
+      const cx = x + (w + 1) * C / 2, cz = z + (e + 1) * C / 2, out = rim(cx, cz); if (out > 0.1 || ((h >>> 5) & 255) / 255 > built(cx, cz) * most || out < (isPhone ? -9 : -26)) continue;
+      sheds.add(cx, cz, (w + 0.35) * C, (e + 0.35) * C, 0, (h >>> 16 & 255) / 255, (h >>> 24) / 255);
     } }
   }
   // ---- trees on the open hills nearby, as thick as the satellite sees them (where each one stands is made up)
   for (let j = 0; j < d.gh; j++) { if (due()) await rest(); for (let i = 0; i < d.gw; i++) {
     const x = d.x0 + i * 0.25, z = d.z0 + j * 0.25, out = rim(x + 0.12, z + 0.12); if (out > 0.4 || out < -far || d.cov[j * d.gw + i] > 3) continue;
-    const n = land[(j * d.gw + i) * 4 + 2] / 255 * (isPhone ? 9 : 42) * (1 - ease(far * 0.4, far, -out)); for (let k = 0; k < n; k++) { const h = mixUp((j * 512 + i) * 64 + k); trees.push([x + (h & 1023) / 4096, z + (h >>> 10 & 1023) / 4096, 0.007 + (h >>> 20 & 255) / 255 * 0.005]); }
+    const n = land[(j * d.gw + i) * 4 + 2] / 255 * (isPhone ? 9 : 42) * (1 - ease(far * 0.4, far, -out)); for (let k = 0; k < n; k++) { const h = mixUp((j * 512 + i) * 64 + k); trees.add(x + (h & 1023) / 4096, z + (h >>> 10 & 1023) / 4096, 0.007 + (h >>> 20 & 255) / 255 * 0.005); }
   } }
   await breathe();
-  const col = new T.Color(), TILE = new T.Color('#c0805f'), PALE = new T.Color('#cdbfa8'), GREY = new T.Color('#978d80'), FLAT = ['#e2d6be', '#cfc8bb', '#c9ab90', '#ebe4d4'], SHED = ['#dad9d4', '#c4c8c9', '#eae7df', '#aeb5b8', '#b4b1aa'], GREENS = ['#64804a', '#587443', '#778c55', '#50703f'];
+  const col = new T.Color(), TILE = new T.Color('#c0805f'), PALE = new T.Color('#d5cec0'), GREY = new T.Color('#978d80'), FLAT = ['#e2d6be', '#cfc8bb', '#c9ab90', '#ebe4d4'], SHED = ['#dad9d4', '#c4c8c9', '#eae7df', '#aeb5b8', '#b4b1aa'], GREENS = ['#4f8040', '#437237', '#64904a', '#3c6a34'];
   const quad = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), stand = [];
   const raise = async (all, geo, mat, name, place, tint, shadow) => {
-    const parts = new Map(), S = isPhone ? 6 : 5; for (const q of all) { const k = Math.floor((q[0] - d.x0) / S) * 64 + Math.floor((q[1] - d.z0) / S); parts.get(k)?.push(q) ?? parts.set(k, [q]); }      // by squares of the map, so what is off the screen costs nothing
+    const parts = new Map(), S = isPhone ? 6 : 5, W = all.wide, A = all.a, q = new Array(W).fill(0), shade = shadeTiles(shadow, 0.34, kit.shorten);
+    for (let i = 0; i < all.n; i++) { const k = Math.floor((A[i * W] - d.x0) / S) * 64 + Math.floor((A[i * W + 1] - d.z0) / S); parts.get(k)?.push(i) ?? parts.set(k, [i]); }      // by squares of the map, so what is off the screen costs nothing
     for (const list of parts.values()) {
-    const m = new T.InstancedMesh(geo, mat, list.length), sh = flatShadows(shadow, list.length, 0.30); kit.shorten(sh.material); m.name = name; sh.frustumCulled = true;
-    for (let i = 0; i < list.length; i++) { if ((i & 63) === 0 && due()) await rest(); const q = list[i], g = floor(q[0], q[1]); place(m.instanceMatrix.array, i, q, g - 0.004, 0.004); place(sh.instanceMatrix.array, i, q, g + 0.003, 0); m.setColorAt(i, tint(q)); }
+    const m = new T.InstancedMesh(geo, mat, list.length), sh = shade(list.length); m.name = name;
+    for (let i = 0; i < list.length; i++) { if ((i & 63) === 0 && due()) await rest(); for (let v = 0, at = list[i] * W; v < W; v++) q[v] = A[at + v]; const g = floor(q[0], q[1]); place(m.instanceMatrix.array, i, q, g - 0.004, 0.004); place(sh.instanceMatrix.array, i, q, g + 0.003, 0); m.setColorAt(i, tint(q)); }
     m.computeBoundingSphere(); sh.boundingSphere = m.boundingSphere; stand.push(m, sh); group.add(sh, m); if (due()) await rest(); }
   };
   await raise(homes, kit.house, kit.homeMat, 'la-rim-homes', (a, i, q, y, dig) => put(a, i, q[0], y, q[1], q[2], 0.0095 + q[6] * 0.004 + dig, q[3], q[4]), (q) => col.copy(q[5] > 0.5 ? TILE : q[5] > 0.28 ? PALE : GREY).lerp(PALE, 0.25 + 0.45 * q[6]).multiplyScalar(0.94 + 0.16 * q[6]), quad); await breathe();
@@ -224,13 +228,13 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
   await raise(sheds, kit.cube, kit.shedMat, 'la-sheds', (a, i, q, y, dig) => put(a, i, q[0], y, q[1], q[2], 0.016 + q[6] * 0.012 + dig, q[3], q[4]), (q) => col.set(SHED[Math.floor(q[5] * 4.99)]).multiplyScalar(0.92 + 0.12 * q[6]), quad); await breathe();
   await raise(trees, kit.crown, kit.treeMat, 'la-rim-trees', (a, i, q, y) => put(a, i, q[0], y + 0.003, q[1], q[2], q[2] * 1.15, q[2], i % 7), (q) => col.set(GREENS[Math.floor(q[2] * 1e5) % 4]), new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2)); await breathe();
 
-  await warm(group, [tex, cover]);
+  await warmEach(group, [tex, cover], warm);
   basin.paint.value = tex; basin.cover.value = cover;
-  const parts = [...group.children]; for (const m of parts) m.visible = false; let shown = 0, now = 0, upTo = 0, coming = false; const late = [...fine, ...stand], next = () => { upTo++; apply(); onDirty(); if (upTo < late.length) requestAnimationFrame(next); };
-  const apply = () => { const f = u.uFine.value > 0.01; if (f && !coming) { coming = true; requestAnimationFrame(next); } parts.forEach((m, i) => { m.visible = i < shown && (!late.includes(m) || late.indexOf(m) < upTo) && (!fine.includes(m) || f) && (!stand.includes(m) || kit.small.value > 0.01 || (now > 38 && /^la-(rim-shops|sheds)$/.test(m.name))) && (!lanes.includes(m) || now > 30); }); };
+  const parts = [...group.children]; for (const m of parts) m.visible = false; let shown = 0, now = 0, upTo = 0, coming = false; const late = [...fine, ...stand], turn_ = new Map(late.map((m, i) => [m, i])), inFine = new Set(fine), inStand = new Set(stand), inLanes = new Set(lanes), low = new Set(stand.filter((m, i) => /^la-(rim-shops|sheds)$/.test(m.name))), next = () => { upTo++; apply(); onDirty(); if (upTo < late.length) requestAnimationFrame(next); };
+  const apply = () => { const f = u.uFine.value > 0.01; if (f && !coming) { coming = true; requestAnimationFrame(next); } parts.forEach((m, i) => { m.visible = i < shown && (!turn_.has(m) || turn_.get(m) < upTo) && (!inFine.has(m) || f) && (!inStand.has(m) || kit.small.value > 0.01 || (now > 38 && low.has(m))) && (!inLanes.has(m) || now > 30); }); };
   const live = () => { shown++; apply(); onDirty(); if (shown < parts.length) requestAnimationFrame(live); };
   return {
-    group, counts: { strips: small.length + big.length, homes: homes.length, shops: shops.length, trees: trees.length, sheds: sheds.length }, start(done) { window.__basinIn = this.counts; requestAnimationFrame(live); done(); },
+    group, counts: { strips: small.n + big.n, homes: homes.n, shops: shops.n, trees: trees.n, sheds: sheds.n }, start(done) { window.__basinIn = this.counts; requestAnimationFrame(live); done(); },
     update(zoom, kmPerPx, real) { now = zoom; group.visible = basin.show.value > 0.002; u.uPx.value = kmPerPx; u.uGold.value = 1 - ease(20, 32, real); u.uFarLook.value = 1 - ease(50, 125, zoom); u.uFine.value = ease(28, 66, zoom); u.uSide.value = ease(75, 135, zoom); apply(); },
   };
 }

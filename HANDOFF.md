@@ -5,6 +5,15 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California round 29 (Dec 25, live as `pass29-dec25`): one lit Los Angeles, a San Diego close-up, middle-zoom names
+
+- **Los Angeles** (`ground-socal.js`, `la-basin.js`, `la-city.js`): an even night glow over the whole built basin at every zoom step, so freeways no longer stand alone over a dark plain; block texture by day; a skyline that stays solid; greener trees, darker roads and lower Hollywood Hills up close. The grain, window glow and extra homes are illustrative.
+- **River channels** had been flattened like reservoirs and cut trenches up to 112 m deep. Mended in `height*.bin.gz` with `tools/cali/socal-ground/level_channels.py`; `bake.py` has a guard, but the full bake has not been re-run.
+- **San Diego:** new `sd-city.js`; see the section below. It borrows `lines`, `pack`, `rest`, `due` from `la-city.js` and `flatShadows`, `put`, `cityLook` from `sac-city.js`: change those only together.
+- **Names** (`model.js`): Santa Monica, Pasadena, LAX, Hollywood, Burbank, Anaheim, La Jolla, Coronado and the San Diego airport at middle zooms; labels keep clear of the search card. Whole Lake Tahoe in `tahoe.js`; state heights are now `height-dec25.bin` (`height-dec22b.bin` is unused, kept for rollback).
+- **Checked:** visual check 12/12; 16 opening views (only the reframed phone Central Valley differs from round 28); Los Angeles and San Diego at both widths, noon and night; seven searches; Reset; no page errors. Longest arrival pause in six Los Angeles runs: 221 ms. In a side-by-side on a loaded PC, before the lighter-arrival work, both versions reached about 600 ms. **Not checked:** a real phone, an idle PC, dusk.
+- **Known weak:** Tijuana is a bright blur at night beside San Diego; the state's brown cut edge shows just north of Tahoe. Both are in work on `cali/round-29-cities`.
+
 ## California round 28 (Dec 25, live as `pass28-dec25`): Los Angeles after dark, city ground by day, landmark tags
 
 - **Night in Los Angeles** (`ground-socal.js`, `la-basin.js`, `la-city.js`): fixes the hard failure from the round 27 review. Small streets sink back, freeways are thin warm lines, downtown is brightest at every zoom, tower windows are cooler, ridges get faint moonlight. Warehouses, homes and hill trees continue past the mapped close-up; those are illustrative.
@@ -15,7 +24,7 @@
 - **Next (local):** `cali/round-28-la` (basin glow and texture at middle zooms, steady skyline), `cali/round-29-cities` (San Diego, pale smudges, night seam), `cali/round-29-names` (middle-zoom names, search views).
 - **Open:** Mount Shasta is unnamed on the phone state view; + on a phone zooms to the screen centre. Test browsers now start muted.
 
-## California, San Diego close-up (Dec 25, branch `cali/round-29-cities`, for round 29)
+## California, San Diego close-up (Dec 25, live since round 29)
 
 - New `cali/sd-city.js`, asked for by `ground-socal.js` past zoom 11 near San Diego and shown from zoom 13 to 20. Data: `cali/ground-socal/sd-city.bin.gz` (140 KB) and `sd-city-more.bin.gz` (74 KB, small streets, desktop only).
 - Real (OpenStreetMap): shore, bays, streets, freeways, runways, piers, parks, lakes, and the place, size, turn and use of about 9,900 larger buildings. Estimated: most building heights, and road widths. Illustrative: small roofs between streets, lit windows, shade between blocks, and heights drawn 1.8 times life (Coronado Bridge about twice).
