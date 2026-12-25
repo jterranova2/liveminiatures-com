@@ -142,7 +142,7 @@ function start() {
   /* real-looking wood, drawn once: growth rings bent by slow noise (the figure), fine fibre streaks, and open pores.
      It returns a color map, a roughness map (pores are duller than the lacquered wood) and a normal map (pores and
      late-wood bands sit a hair lower), all tiling around the turned column. */
-  function wood(W, H, o) {
+  function woodData(W, H, o) { /* pure sums, no page or three.js in here: it runs in a worker */
     let sd = o.seed; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const G = new Float32Array(4096); for (let i = 0; i < 4096; i++) G[i] = rr();
     const hs = (i, j) => G[((j & 63) * 64 + (i & 63)) & 4095];
@@ -172,12 +172,30 @@ function start() {
       const dx = (hA(x + 1, y) - hA(x - 1, y)) * 1.4, dy = (hA(x, y + 1) - hA(x, y - 1)) * 1.4, l = Math.hypot(dx, dy, 1), i = (y * W + x) * 4;
       nrm[i] = (-dx / l * .5 + .5) * 255; nrm[i + 1] = (dy / l * .5 + .5) * 255; nrm[i + 2] = (1 / l * .5 + .5) * 255; nrm[i + 3] = 255;
     }
-    const tex = (data, srgb) => {
-      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(new ImageData(data, W, H), 0, 0);
+    return [col, rgh, nrm];
+  }
+  /* about a second of sums per table, so a worker does them while the page stays responsive and the model loads. The
+     textures are handed out blank and filled when the answer comes; the stand isn't shown before that (woods). */
+  const woods = [];
+  function wood(W, H, o) {
+    const cs = [];
+    const tex = srgb => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H; cs.push(c);
       const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(o.rx, o.ry); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
     };
-    return {map: tex(col, true), roughnessMap: tex(rgh), normalMap: tex(nrm)};
+    const out = {map: tex(true), roughnessMap: tex(), normalMap: tex()};
+    woods.push(new Promise((yes, no) => {
+      const url = URL.createObjectURL(new Blob([`onmessage = e => { const r = (${woodData})(...e.data); postMessage(r, r.map(a => a.buffer)); }`], {type: 'text/javascript'}));
+      const w = new Worker(url), end = () => { w.terminate(); URL.revokeObjectURL(url); };
+      w.onmessage = e => { end(); yes(e.data); }; w.onerror = e => { end(); no(e); };
+      w.postMessage([W, H, o]);
+    }).catch(() => woodData(W, H, o)).then(d => {
+      cs.forEach((c, i) => c.getContext('2d').putImageData(new ImageData(d[i], W, H), 0, 0));
+      for (const t of Object.values(out)) t.needsUpdate = true;
+      dirty = true; wake();
+    }));
+    return out;
   }
   function pool(inner, outer) {
     const c = document.createElement('canvas'); c.width = c.height = 256;
@@ -471,18 +489,22 @@ void main() {
   const WX_FIX = {clear: {}, cloudy: {cover: 55, wind: 4, dir: 250}, overcast: {code: 3, cover: 100, wind: 5, dir: 200}, wind: {cover: 30, wind: 14, dir: 290},
     rain: {code: 63, cover: 100, wind: 6, dir: 200, rain: 3}, storm: {code: 95, cover: 100, wind: 12, dir: 240, rain: 8},
     snow: {code: 73, cover: 100, wind: 3, dir: 320, snowfall: .8, vis: 4000}, fog: {code: 45, cover: 100, wind: 1, dir: 180, vis: 300}}[new URLSearchParams(location.search).get('wx')];
-  async function weatherFor(mm) {
-    if (!mm || !mm.weather || !mm.origin) return;
+  async function askWeather(o) {
     let w = WX_FIX;
     if (!w) {
       try {
-        const o = mm.centre || mm.origin, r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + o.lat.toFixed(2) + '&longitude=' + o.lon.toFixed(2)
+        const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + o.lat.toFixed(2) + '&longitude=' + o.lon.toFixed(2)
           + '&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,visibility,rain,showers,snowfall&wind_speed_unit=ms', {credentials: 'omit'});
         const c = r.ok && (await r.json()).current; if (!c) return;
         w = {code: c.weather_code, cover: c.cloud_cover, wind: c.wind_speed_10m, dir: c.wind_direction_10m, vis: c.visibility, rain: c.rain, showers: c.showers, snowfall: c.snowfall};
       } catch (e) { return; }
     }
-    if (mm.weather(w)) { dirty = true; wake(); }
+    return w;
+  }
+  async function weatherFor(mm, asked) {
+    if (!mm || !mm.weather || !mm.origin) return;
+    const w = await (asked || askWeather(mm.centre || mm.origin));
+    if (w && mm.weather(w)) { dirty = true; wake(); }
   }
   setInterval(() => { for (const mm of minis) if (mm && mm !== 'loading') weatherFor(mm); }, 15 * 60e3);
   /* a model with recorded ships (the port) gets them when it is called to the stand, not before. With reduced motion
@@ -496,6 +518,8 @@ void main() {
     minis[i] = 'loading';
     try {
       const url = new URL(m.mini, document.baseURI), d = await soon(fetch(url).then(r => { if (!r.ok) throw Error('model ' + r.status); return r.json(); }));
+      /* the weather over the model's middle (as mini.src.js works it out), asked for while the picture downloads */
+      const [x0, y0, x1, y1] = d.box, sky = d.origin && askWeather({lat: d.origin.lat + (y0 + y1) / 2 / 110574, lon: d.origin.lon + (x0 + x1) / 2 / (111320 * Math.cos(d.origin.lat * Math.PI / 180))});
       const tex = await soon(loader.loadAsync(new URL(d.tex, url).href)); tex.anisotropy = maxAniso;
       const W = Math.min(d.aspect < .62 ? 1.86 : 1.74, 2.22 / Math.hypot(1, d.aspect)); /* the corners stay on the velvet */
       const mm = buildMini(d, tex, {W, top: .056, base: .026, clip: CLIP, live: m.live, ships: m.ships && new URL(m.ships, document.baseURI).href, lite: phoneQ.matches});
@@ -506,7 +530,7 @@ void main() {
         b.userData.lit = lits; };
       mm.group.traverse(o => { for (const q of [].concat(o.material || [])) if (q.clippingPlanes === CLIP) { q.clipShadows = true; if (q.envMapIntensity != null) q.envMapIntensity *= .45; } });
       /* wait briefly for the weather, so the model arrives with its clouds and light instead of changing a beat later */
-      await Promise.race([weatherFor(mm), new Promise(r => setTimeout(r, 1500))]);
+      await Promise.race([weatherFor(mm, sky), new Promise(r => setTimeout(r, 1500))]);
       dress(); blocks[i].userData.flat.forEach(o => { o.visible = false; });
       blocks[i].add(mm.group); minis[i] = mm; if (i === cur) shipsNow(); dirty = true; wake();
     } catch (e) { minis[i] = null; if (i === cur && tries[i]++ < 4) setTimeout(() => { if (i === cur) loadMini(i); }, 15e3); }
@@ -514,10 +538,10 @@ void main() {
   /* the model the page opens on loads first (?tt=<n> opens on another one), then the rest one by one */
   const T0 = (n => n > 0 && n < M.length ? n : 0)(+new URLSearchParams(location.search).get('tt') || 0);
   const first = loadMini(T0);
-  first.then(() => { const rest = M.map((_, i) => i).filter(i => i !== T0); (function nx() { const i = rest.shift(); if (i != null) setTimeout(() => Promise.race([loadMini(i), new Promise(r => setTimeout(r, 12e3))]).then(nx), 200); })(); });
+  first.then(() => { const rest = M.map((_, i) => i).filter(i => i !== T0); setTimeout(function nx() { const i = rest.shift(); if (i != null) setTimeout(() => Promise.race([loadMini(i), new Promise(r => setTimeout(r, 12e3))]).then(nx), 200); }, 1300); }); /* after the stand has faded in, so the fade stays smooth */
   /* the plain pictures stand in for models that are not here yet; they wait until the first model has arrived */
   setTimeout(() => flatPic(T0), 3000);
-  Promise.race([first, new Promise(r => setTimeout(r, 6000))]).then(() => M.forEach((m, i) => flatPic(i)));
+  first.then(() => M.forEach((m, i) => flatPic(i)));
   /* a soft ring of light that opens on the velvet as one model goes down and the next comes up */
   const ringC = document.createElement('canvas'); ringC.width = 256; ringC.height = 8;
   { const g = ringC.getContext('2d'), gr = g.createLinearGradient(0, 0, 256, 0);
@@ -806,7 +830,7 @@ void main() {
   addEventListener('pageshow', e => { if (e.persisted || dive) undive(); });
 
   /* draw only while the stand is on screen, the tab is showing and something is moving */
-  let inView = true, raf = 0, scrollTimer = 0, pageScrolling = false;
+  let shown = false, inView = true, raf = 0, scrollTimer = 0, pageScrolling = false;
   const canTick = () => !document.hidden && (!!dive || (inView && (!pageScrolling || sw || down?.moved)));
   // Keep the last sharp frame while the browser is scrolling vertically. Never interrupt a swipe or dive.
   addEventListener('scroll', () => {
@@ -896,15 +920,15 @@ void main() {
     /* the slow turn and the smoke alone are drawn at most 30 times a second, to spare batteries */
     idleAcc += dt;
     /* on a computer the turn itself is drawn up to about 75 times a second, whatever the screen's own rate */
-    if (dirty || (!still && idleAcc >= (turningNow ? 1 / 80 : 1 / 30))) { idleAcc = 0; placeSmoke(); renderer.render(scene, camera); dirty = false; }
+    if (dirty || (shown && !still && idleAcc >= (turningNow ? 1 / 80 : 1 / 30))) { idleAcc = 0; placeSmoke(); renderer.render(scene, camera); dirty = false; }
     if ((moving || !still) && canTick()) raf = requestAnimationFrame(tick);
   }
   /* the stand fades in once, when the first model is on it with its weather, so a visitor never sees the flat
      placeholder picture swap for the model (Justin Dec 6: another map seemed to load before Newark). If the model
      is slow, the picture shows after 6 s and the model takes its place when it comes. */
   frame();
-  Promise.race([first, new Promise(r => setTimeout(r, 6000))]).then(() => {
-    dirty = true; wake();
+  Promise.all([Promise.race([first, new Promise(r => setTimeout(r, 6000))]), ...woods]).then(() => {
+    shown = true; dirty = true; wake();
     requestAnimationFrame(() => requestAnimationFrame(() => canvas.classList.add('on')));
   });
   wake();

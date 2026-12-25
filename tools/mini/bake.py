@@ -376,6 +376,7 @@ def point_page():
         if name.count('-') != 2:                    # mini-port-ships-<hash>.json is the ships' recording, not a model
             continue
         html = re.sub(r'assets/mini-%s-[0-9a-f]{8}\.json' % key, 'assets/' + name, html)
+        html = re.sub(r'assets/mini-%s-[0-9a-f]{8}\.webp' % key, 'assets/' + name[:-4] + 'webp', html)      # the first model's preload
     open(p, 'w', encoding='utf-8', newline='').write(html)
 
 
