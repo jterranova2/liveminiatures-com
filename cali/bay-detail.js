@@ -96,6 +96,21 @@ gl_Position = projectionMatrix * mvPosition;`);
   };
   mat.customProgramCacheKey = () => `lift${deckY}${k}`;
 }
+// San Jose's real tall buildings, every one mapped at 19 m or more in and around downtown (OpenStreetMap): latitude and longitude in
+// 1/100000 degree from 37.3, -121.9, then width, depth (m), angle (degrees) and height (m). Enlarged a touch more than Oakland's towers; the
+// tallest, 91 m, still stands lower than Oakland's Ordway and at about half of Salesforce Tower.
+const SJ_TALL = [
+  [3071,841,82,70,121,91],[3829,1258,41,45,121,91],[3833,1309,41,45,31,91],[3803,1464,88,54,121,87],[3601,983,40,20,121,81],[3388,1071,49,40,121,80],[3489,779,68,58,120,73],[3476,439,64,54,121,69],
+  [3414,833,60,48,31,66],[3593,469,95,57,121,66],[3192,743,37,37,76,65],[3188,1475,84,67,31,65],[3452,908,44,37,121,65],[2886,641,46,46,120,54],[2919,534,46,50,31,54],[3508,2263,163,53,121,51],
+  [5149,-624,64,58,23,48],[3242,1147,42,90,121,44],[3708,1060,42,37,31,44],[3757,1022,44,39,121,44],[4841,-24,46,43,30,44],[3808,435,48,25,121,42],[3200,1158,47,20,121,41],[3345,473,52,27,162,41],
+  [3237,564,55,21,79,37],[3391,388,73,40,31,37],[3735,594,59,26,31,37],[3876,1433,17,32,121,37],[3905,1377,70,84,121,37],[3428,2191,60,27,121,36],[3276,682,36,76,121,34],[3441,493,45,38,121,34],
+  [3669,930,23,17,120,34],[3586,928,34,17,30,34],[3780,580,58,29,121,34],[3812,1118,21,66,31,34],[3500,2139,75,33,121,34],[4283,2228,74,30,121,34],[3768,1403,34,32,168,33],[3009,889,65,68,121,31],
+  [2877,840,67,67,31,31],[3312,903,32,32,30,31],[3548,1495,114,77,142,31],[3653,1393,111,53,121,31],[3909,621,105,66,31,31],[3958,1045,79,37,31,31],[3703,2115,32,31,31,31],[4952,-176,43,29,31,31],
+  [3285,-130,149,159,4,29],[4046,1096,57,17,121,28],[2452,26,65,49,126,27],[3285,509,77,32,121,27],[3409,954,53,43,31,27],[3302,1716,62,36,121,27],[3453,2258,45,60,31,27],[5055,-175,51,27,121,27],
+  [3402,-685,116,59,3,24],[3487,879,31,18,30,24],[3527,852,49,25,121,24],[3317,386,57,39,31,24],[3559,610,55,79,121,24],[3537,2205,62,64,31,24],[4170,2008,58,47,120,24],[3373,864,59,62,121,23],
+  [3054,-419,102,60,94,20],[2953,-426,84,33,94,20],[2954,-389,81,20,94,20],[3777,326,45,25,31,20],[2757,1627,52,42,121,20],[2848,1381,40,56,134,20],[3859,1086,36,35,121,20],[3402,1457,96,83,120,20],
+  [3908,1196,43,43,120,20],[3747,916,92,83,121,20],[5014,694,77,81,120,20],[5141,599,96,83,121,20]];
+const SJ_RISE = 0.0148;
 const ISLAND_RISE = 0.0112 * 0.56 * 0.74;      // gentler than the hills on shore: alone in the water, the full scale made a spike
 const DOWNTOWNS = [[37.7915, -122.4000, 1.5, 1.0], [37.8055, -122.2705, 1.25, 1.0], [37.3352, -121.8895, 1.25, 0.9], [37.8705, -122.2665, 0.8, 0.5]];
 function calmFromAfar(mat, downtowns, shade) {
@@ -555,7 +570,6 @@ export function createBayDetailController({
       [37.8035, -122.2712, 0.20], // Tribune Tower
       [37.8044, -122.2742, 0.26], // Oakland Federal Towers
       [37.8721, -122.2578, 0.24], // UC Berkeley Campanile
-      [37.3345, -121.8900, 0.62], // Downtown San Jose hero cluster
     ].map(([lat, lon, r]) => [...latLonToWorld(lat, lon), r]);
     const clearHero = (wx, wz) => heroKeep.every(([kx, kz, kr]) => Math.hypot(wx - kx, wz - kz) > kr);
 
@@ -821,11 +835,11 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
         for (; i < end; i++) {
         let h = dv.getUint8(n * 5 + i) / 200; const ind = dv.getUint8(n * 6 + i);
         const wx = m.x0 + dv.getUint16(i * 2, true) / 100, wz = m.z0 + dv.getUint16(n * 2 + i * 2, true) / 100;
-        // San Jose's centre rises in a few loose clusters with low blocks between, never one solid disc (heights in the towns are illustrative)
+        // around downtown San Jose only the real tall buildings stand up (SJ_TALL); everything between them stays low
         const far = Math.hypot(wx - sjX, wz - sjZ);
-        if (far < 3 && h > 0.12) {
-          const clump = 0.5 + 0.5 * Math.sin(wx * 5.1 + 1.3) * Math.sin(wz * 4.3 + 0.4), up = rOut() < 0.34 * clump + 0.26 * Math.exp(-far * far / 0.35);
-          h = up ? h * 0.9 + 0.22 * Math.exp(-far * far / 0.7) : 0.10 + 0.08 * rOut();
+        if (far < 3) {
+          if (h > 0.12) h = 0.10 + 0.05 * rOut();
+          if (sjReal.some((q) => Math.abs(q.wx - wx) < 0.13 && Math.abs(q.wz - wz) < 0.13)) continue;
         }
         if (h < 0.16 && rOut() > take) continue;
         const [bx, by] = calToBayKm(wx, wz);
@@ -844,6 +858,11 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
       };
       setTimeout(step, 60);
     };
+    const sjReal = SJ_TALL.map(([la, lo, w, d, deg, hM], i) => {
+      const [wx, wz] = latLonToWorld(37.3 + la / 1e5, -121.9 + lo / 1e5), wide = (m) => Math.max(0.11, Math.min(0.25, m * 0.0025));
+      return { wx, wz, w: wide(w), d: wide(d), h: hM * SJ_RISE, rot: deg * Math.PI / 180, tone: (hM > 38 ? TONES_HIGH : TONES_MID)[i % 5] };
+    });
+    for (const b of sjReal) { if (b.h < 0.6) allBlocks.push(b); if (b.h > 0.3) bayLightPts.push(lamp(b.wx, Math.max(0.05, sampleElev(b.wx, b.wz)) + b.h + 0.06, b.wz, blockLift(b.h))); }
     metrics.eastBayPeninsulaBlocks = allBlocks.length - startEastCount;
 
     if (allBlocks.length) {
@@ -1143,35 +1162,17 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
       addHeroBox(37.8718, -122.2676, 0.22, 0.60, 0.18, 0.20, mBronze);
     }
 
-    // -- 5d. Downtown San Jose Crisp Cluster of 10 Recognizable Mid-Rise Glass & Limestone Towers --
+    // -- 5d. Downtown San Jose: the real towers of 41 m or more in the same stone, glass and bronze as Oakland's, one mesh per material --
     {
-      const sjRot = 0.50;
-      const SJ_TOWERS = [
-        [37.3372, -121.8866, 0.22, 1.06, 0.18, mGlassBright], // Miro East Tower
-        [37.3369, -121.8879, 0.22, 1.02, 0.18, mGlassBright], // Miro West Tower
-        [37.3358, -121.8877, 0.24, 0.96, 0.20, mLimestone],   // 88 The Residences
-        [37.3338, -121.8902, 0.28, 0.94, 0.24, mGlass],       // CityView Plaza / Park Center
-        [37.3311, -121.8942, 0.28, 1.00, 0.22, mBronze],      // Adobe Founders Tower
-        [37.3324, -121.8935, 0.25, 0.88, 0.21, mSandstone],   // Adobe Almaden Tower
-        [37.3304, -121.8915, 0.26, 0.94, 0.22, mGlass],       // Riverpark Tower
-        [37.3365, -121.8926, 0.24, 0.92, 0.20, mLimestone],   // Axis Tower
-        [37.3348, -121.8919, 0.26, 0.90, 0.22, mBronze],      // One South Market / 200 Park
-      ];
-      for (const [lat, lon, w, h, d, mat] of SJ_TOWERS) {
-        const t = addHeroBox(lat, lon, w, h, d, sjRot, mat);
-        const trim = new T.Mesh(new T.BoxGeometry(w * 0.84, 0.06, d * 0.84), mat === mBronze ? mGlassBright : mLimestone);
-        trim.position.set(t.wx, t.g0 + h + 0.17, t.wz);
-        trim.rotation.y = sjRot;
-        heroGroup.add(trim);
-      }
-      // 10th San Jose landmark: San Jose City Hall (slender glass tower + iconic glass rotunda dome)
-      const sjCh = addHeroBox(37.3379, -121.8854, 0.30, 0.88, 0.14, sjRot, mGlassBright);
-      const rotunda = new T.Mesh(new T.CylinderGeometry(0.125, 0.132, 0.34, 16), mCrown);
-      rotunda.position.set(sjCh.wx - 0.17, sjCh.g0 + 0.32, sjCh.wz + 0.10);
-      heroGroup.add(rotunda);
-      const dome = new T.Mesh(new T.SphereGeometry(0.125, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mGlassBright);
-      dome.position.set(sjCh.wx - 0.17, sjCh.g0 + 0.49, sjCh.wz + 0.10);
-      heroGroup.add(dome);
+      const towers = sjReal.filter((b) => b.h >= 0.6), mats = [mGlassBright, mLimestone, mBronze], geo = new T.BoxGeometry(1, 1, 1), o = new T.Object3D();
+      mats.forEach((mat, k) => {
+        const own = towers.filter((b, i) => i % 3 === k), mesh = new T.InstancedMesh(geo, mat, own.length);
+        own.forEach((b, i) => {
+          o.position.set(b.wx, Math.max(0.05, sampleElev(b.wx, b.wz)) + b.h * 0.5 - 0.081, b.wz); o.scale.set(b.w, b.h + 0.18, b.d); o.rotation.set(0, b.rot, 0); o.updateMatrix();
+          mesh.setMatrixAt(i, o.matrix); heroBoxes.push(b);
+        });
+        heroGroup.add(mesh);
+      });
     }
 
     // -- 5e. Iconic Central Bay Islands (Yerba Buena + Treasure Island, Alcatraz, Angel Island) --
@@ -1683,6 +1684,6 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
     ensureLoaded,
     update,
     setNight: applyNight,
-    getMetrics: () => ({ ...metrics, visible: group.visible }),
+    getMetrics: () => ({ ...metrics, visible: group.visible, skyline: group.visible ? wideView.value : 0 }),
   };
 }
