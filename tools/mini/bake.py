@@ -373,6 +373,8 @@ def point_page():
     html = open(p, encoding='utf-8', newline='').read()
     for f in glob.glob(os.path.join(ROOT, 'assets', 'mini-*-*.json')):
         name = os.path.basename(f); key = name.split('-')[1]
+        if name.count('-') != 2:                    # mini-port-ships-<hash>.json is the ships' recording, not a model
+            continue
         html = re.sub(r'assets/mini-%s-[0-9a-f]{8}\.json' % key, 'assets/' + name, html)
     open(p, 'w', encoding='utf-8', newline='').write(html)
 
