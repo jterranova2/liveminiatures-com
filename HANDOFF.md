@@ -56,6 +56,8 @@
 - San Diego after dark: points of light on the ground (`LAMPS` in `sd-city.js`; drawn from how built-up the land is, not mapped lamp by lamp) keep one size on the screen and take their spacing from the zoom. The bridge has its own lamps and the runways their edge lights, both illustrative.
 - A phone gets no homes past 4.8 km. There `BLOCKS` paints made-up streets, yards and roofs on the ground, turned the way the real main streets of that 1.5 km square run. No download.
 - See-through, two-sided materials need `forceSinglePass: true`. Without it three.js draws them twice and looks their program up anew twice a frame per piece (`getParameters` and `getProgram` in a profile). Set in `sd-city.js` and `sd-near.js`; `la-basin.js`, `socal-blocks.js` and `sac-city.js` still lack it.
+- The land across the border is `sd-border.js` (was `south()` in `sd-city.js`), fetched with the San Diego close-up: real relief at California's own height scale from the line to 9 km south, sinking into `surround.js` by 28 km. `sd_border.py` paints it by running `bake.py` on that strip. `ground-socal.js` lends the height scale (`sheet.k`).
+- The Coronado Islands were drawn twice, by the SoCal sheet and by the Baja pictures, at two heights. They are out of `baja-dec25.webp` and `baja-night-dec25.webp`; the sheet draws them until the San Diego close-up is in, then `sd-border.js` does.
 - The pale patches round Los Angeles were office blocks painted near white. Southern California's `office` tone in `socal-blocks.js` is now a shade off the houses; the Bay keeps its own.
 - Highways no longer stop dead at the edge of the northern ground: they fade over about 40 km (`makeGroundClip` in `ground.js`), and CA-99 now passes the end of CA-46 (one waypoint in `model.js`).
 

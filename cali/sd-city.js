@@ -11,6 +11,7 @@ import { sunShift } from './ground.js?v=pass31-dec25';
 import { cityLook, flatShadows, put } from './sac-city.js?v=pass31-dec25';
 import { due, lines, pack, rest } from './la-city.js?v=pass31-dec25';
 import { moonlit } from './surround.js?v=pass31-dec25';
+import { buildBorder } from './sd-border.js?v=pass31-dec25';
 import { buildHills, buildNear } from './sd-near.js?v=pass31-dec25';
 import { sdBox, sdShow, sdTall } from './socal-blocks.js?v=pass31-dec25';
 
@@ -124,43 +125,13 @@ ${s.isPhone ? '  tone = blocksOf(vXz, tone, 1.0 - uCity * (1.0 - smoothstep(uRea
       // la-basin.js; streets are only the thin lines drawn over it, never a halo, and downtown is the brightest place
       .replace('#include <emissivemap_fragment>', `{ vec2 q = vXz - uCore, p = vXz + 400.0; float core = exp(-dot(q, q) / 1.5), w = max(fwidth(vXz.x), fwidth(vXz.y)), r = max(land.r, max(land.g * 0.22, 0.16 * town));
   float grain = mix(0.35 + 1.3 * bh(floor(p / vec2(0.062, 0.048))), 1.0, smoothstep(0.018, 0.045, w)) * mix(0.70 + 0.6 * bh(floor(p / vec2(0.21, 0.17)) + 7.0), 1.0, smoothstep(0.06, 0.14, w));
-  vec3 lamps = mix(vec3(1.0, 0.70, 0.40), vec3(1.0, 0.76, 0.48), uFarLook) * mix(0.024, 0.036, uFarLook) * smoothstep(0.02, 0.24, r) * (0.75 + 0.45 * r) * grain * town * (1.0 - 0.75 * park) + vec3(0.34, 0.215, 0.105) * core * (1.0 - water) * (0.55 + 0.45 * grain);
-  float some = town * (1.0 - water) * (1.0 - 0.94 * park) * (1.0 - field); if (uDusk > 0.0 && some > 0.02) lamps += lampsOf(p, some * (0.20 + 0.72 * smoothstep(0.02, 0.45, r)), uPx) * mix(0.42, 0.52, uFarLook) * (1.0 - 0.6 * core) * (1.0 - 0.45 * uCity * (1.0 - smoothstep(uReach - 1.0, uReach, distance(vXz, uCore))));
+  vec3 lamps = mix(vec3(1.0, 0.70, 0.40), vec3(1.0, 0.76, 0.48), uFarLook) * mix(0.024, 0.036, uFarLook) * smoothstep(0.02, 0.24, r) * (0.75 + 0.45 * r) * grain * town * (1.0 - 0.75 * park) + mix(vec3(0.075, 0.046, 0.022), vec3(0.24, 0.155, 0.078), uFarLook) * core * (1.0 - water) * (0.55 + 0.45 * grain);
+  float some = town * (1.0 - water) * (1.0 - 0.94 * park) * (1.0 - field); if (uDusk > 0.0 && some > 0.02) lamps += lampsOf(p, some * (0.20 + 0.72 * smoothstep(0.02, 0.45, r)), uPx) * mix(0.42, 0.52, uFarLook) * (1.0 + 0.5 * core) * (1.0 - 0.45 * uCity * (1.0 - smoothstep(uReach - 1.0, uReach, distance(vXz, uCore))));
   totalEmissiveRadiance = lamps * uDusk; }`);
     for (const [k, v] of [['LOD', s.isPhone ? '3.2' : '4.2'], ['SPACE', s.isPhone ? '4.0' : '4.6'], ['WORKS', (parseInt(FACT[6].slice(5), 16) / 255).toFixed(4)]]) q.fragmentShader = q.fragmentShader.replaceAll(k, v);
   };
-  mat.customProgramCacheKey = () => `sdground4${!!s.isPhone}`; moonlit(mat, dusk, moon);
+  mat.customProgramCacheKey = () => `sdground5${!!s.isPhone}`; moonlit(mat, dusk, moon);
   const m = new T.Mesh(geo, mat); m.name = 'sd-ground'; m.renderOrder = 2.45; return m;
-}
-
-// South of the border: calm land, one low town tone and a few real main roads, kept quieter than San Diego by day and dimmer after dark.
-// Real: relief, how built-up it is, water and roads (tools/cali/socal-ground/sd_south.py). The land lies flat, on the sheet surround.js draws.
-const SOUTH_Y = -0.742;
-async function south(u, maxAnisotropy) {
-  const [d, tex] = await Promise.all([pack('sd-south'), new T.TextureLoader().loadAsync('./ground-socal/sd-south.webp?v=pass31-dec25')]);
-  tex.flipY = false; tex.colorSpace = T.NoColorSpace; tex.anisotropy = maxAnisotropy; const W = d.x1 - d.x0, H = d.z1 - d.z0;
-  const uniforms = { ...u, uSouth: { value: tex }, uSoBox: { value: new T.Vector4(d.x0, d.z0, 1 / W, 1 / H) } };
-  const HEAD = `varying vec2 vXz; uniform float uShow, uDusk, uFarLook; uniform vec4 uLine, uSoBox; uniform sampler2D uSouth;
-float rimOf(vec2 xz) { vec2 g = (xz - uSoBox.xy) * uSoBox.zw; return uShow * smoothstep(0.0, 0.10, g.x) * smoothstep(0.0, 0.22, 1.0 - g.x) * smoothstep(0.0, 0.26, 1.0 - g.y) * (1.0 - smoothstep(1.4, 2.4, dot(xz - uLine.xy, uLine.zw))); }`;
-  const mat = new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vXz; void main() { vXz = (modelMatrix * vec4(position, 1.0)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `${HEAD}
-${NOISE}
-void main() {
-  float a = rimOf(vXz); if (a < 0.003) discard; vec3 f = texture2D(uSouth, (vXz - uSoBox.xy) * uSoBox.zw).rgb; float town = smoothstep(0.18, 0.62, f.r), plot = bn(vXz * vec2(5.3, 4.1) + 40.0) - 0.5, brush = bn(vXz * 1.9) - 0.5, wet = clamp((f.b - 0.5) / max(fwidth(f.b), 0.02) + 0.5, 0.0, 1.0);
-  float relief = 1.0 + 1.15 * (f.g - 0.5) * (1.0 - 0.55 * town);
-  vec3 c = mix(mix(vec3(0.315, 0.280, 0.150), vec3(0.235, 0.232, 0.110), 0.5 + brush), vec3(0.385, 0.328, 0.218) * (1.0 + 0.16 * plot), town * 0.88) * relief;
-  vec3 night = mix(c * vec3(0.085, 0.092, 0.100), vec3(0.036, 0.027, 0.018) * (1.0 + 0.5 * plot), town);
-  c = mix(c, night, uDusk); a *= 1.0 - wet;
-  gl_FragColor = linearToOutputTexel(vec4(c, a)); }` });
-  const plane = new T.Mesh(new T.PlaneGeometry(W, H).rotateX(-Math.PI / 2), mat); plane.position.set(d.x0 + W / 2, SOUTH_Y, d.z0 + H / 2); plane.renderOrder = 0.95; plane.name = 'sd-south';
-  const list = []; for (const [i, p] of (await lines(d.wayN, d.wayX, d.wayZ, d, 0.01)).entries()) for (let q = 1; q < p.length; q++) list.push(p[q - 1][0], SOUTH_Y, p[q - 1][1], p[q][0], SOUTH_Y, p[q][1], [0.006, 0.008, 0, 0.012][d.wayK[i]], d.wayK[i], 0, 0);
-  const road = new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, side: T.DoubleSide, vertexShader: `attribute vec3 aA, aB; attribute vec4 aI; uniform float uPx, uDusk; varying vec2 vXz; varying vec4 vS; varying float vKind;
-void main() { vec2 dir = aB.xz - aA.xz; float len = length(dir), hw = max(aI.x, uPx * (aI.y == 3.0 ? 0.72 : aI.y == 1.0 ? 0.55 : 0.42) * mix(1.0, 0.75, uDusk)), e = hw + uPx; dir /= max(len, 1e-6);
-  float along = position.x * (len + 2.0 * e) - e, x = position.z * e; vXz = aA.xz + dir * along + vec2(-dir.y, dir.x) * x; vS = vec4(along, x, len, hw); vKind = aI.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(vXz.x, aA.y + 0.002, vXz.y, 1.0); }`, fragmentShader: `${HEAD}
-varying vec4 vS; varying float vKind;
-void main() { float d = length(vec2(max(0.0, max(-vS.x, vS.x - vS.z)), vS.y)), aa = clamp((vS.w - d) / max(length(vec2(dFdx(d), dFdy(d))), 1e-6) + 0.5, 0.0, 1.0), big = step(2.5, vKind);
-  vec3 day = mix(vec3(0.520, 0.440, 0.320), vec3(0.245, 0.225, 0.195), big), night = vec3(1.0, 0.58, 0.25) * mix(0.080, 0.150, big);
-  gl_FragColor = linearToOutputTexel(vec4(mix(day, night, uDusk), aa * rimOf(vXz) * mix(0.62, 0.85, big))); }` });
-  const ways = new T.Mesh(strips(list), road); ways.renderOrder = 0.96; ways.name = 'sd-south'; ways.frustumCulled = false; return [plane, ways, tex];
 }
 
 // Every stretch of road is one flat strip, given its width by the graphics card.
@@ -306,7 +277,7 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
   const mat = cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 }), 'blocks', core, 'sd'), lift = (m, shadow) => {
     const prev = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uRise = rise; s.uniforms.uTall = sdTall; s.uniforms.uTallAt = u.uCore; s.vertexShader = shadow ? s.vertexShader.replace('uniform vec2 uSun;', 'uniform vec2 uSun; uniform float uRise;').replace('uSun * length', 'uSun * uRise * length') : s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uRise, uTall; uniform vec2 uTallAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y *= uRise * (1.0 + 1.1 * uTall * exp(-dot(instanceMatrix[3].xz - uTallAt, instanceMatrix[3].xz - uTallAt) / 1.6));');
       // street light on the walls and roofs, so an unlit block is never a black speck on the lit ground
-      if (!shadow) { s.uniforms.uSdDusk = dusk; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk;').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(0.40, 0.27, 0.15) * uSdDusk;\n#include <opaque_fragment>'); } }; m.customProgramCacheKey = () => `${key}sdrise2`; return m; };
+      if (!shadow) { s.uniforms.uSdDusk = dusk; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk;').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(0.055, 0.064, 0.086) * uSdDusk;\n#include <opaque_fragment>'); } }; m.customProgramCacheKey = () => `${key}sdrise3`; return m; };
   lift(mat, false); const parts = new Map(), stand = [], S = isPhone ? 20 : 12; let bx = 0, bz = 0;
   for (let i = 0; i < d.bW.length; i++) {
     if ((i & 127) === 0 && due()) await rest(); bx = (bx + d.bX[i]) & 65535; bz = (bz + d.bZ[i]) & 65535; const x = d.x0 + bx * 0.005, z = d.z0 + bz * 0.005, w = d.bW[i] * 0.002, e = d.bD[i] * 0.002, far = Math.hypot(x - core[0], z - core[1]);
@@ -328,9 +299,9 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
     for (const t of tiles) if (t.length) { const g = strips(t); add(g, roofs, 2.54, fine); add(g, road, 2.57, lanes); await breathe(); }
   } catch { /* the main streets stand on their own */ }
 
-  let below = null; try { const [a, b, t] = await south(u, maxAnisotropy); group.add(a, b); below = t; } catch { /* the older picture of Baja stays */ }
+  let below = []; try { const b = await buildBorder({ u, sheet, strips, isPhone, maxAnisotropy, moon, NOISE, LAMPS: LAMPS.replace('SPACE', isPhone ? '4.0' : '4.6') }); group.add(...b.meshes); below = b.maps; } catch (e) { console.warn('[sd-border] the older picture of Baja stays', e); }
 
-  await warm(group, below ? [tex, cover, below] : [tex, cover]);
+  await warm(group, [tex, cover, ...below]);
   const all = [...group.children]; let shown = 0; for (const m of all) m.visible = false;
   // ---- fetched on zooming in: sharper hills first, then the homes, trees and airfields round downtown
   let hills = null, close = null, askedHills = false, askedClose = false, came = 0;
