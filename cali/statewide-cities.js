@@ -1913,10 +1913,13 @@ export function createStatewideCitiesController({
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
     mat.onBeforeCompile = (s, r) => {
       prev.call(mat, s, r); s.uniforms.uFarOff = farOff;
-      s.fragmentShader = s.fragmentShader.replace('uniform float uWinN;', 'uniform float uWinN; uniform float uFarOff;')
-        .replace(', vWinP.y) / 0.0450;', ', vWinP.y) / mix(0.045, 0.34, uFarOff);')
-        .replace('if (abs(vWinN3.y) < 0.5) {', 'if (abs(vWinN3.y) >= 0.5) totalEmissiveRadiance += vec3(0.42, 0.24, 0.10) * uWinN * uFarOff;\nelse {')
-        .replace('mix(pane * 1.9, 0.074 * lit, far)', 'mix(pane * mix(1.9, 0.75, uFarOff), mix(0.074, 0.15, uFarOff) * (0.5 + 0.5 * lit), far)');
+      // the pattern belongs to its tower, so it stays put while the tower slides and shrinks on a zoom
+      s.vertexShader = s.vertexShader.replace('varying vec3 vWinP;', 'varying vec3 vWinP; flat varying float vWinSeed;')
+        .replace('vWinP = (wm * vec4(transformed, 1.0)).xyz;', 'vWinP = (wm * vec4(transformed, 1.0)).xyz; vWinP.xz -= wm[3].xz; vWinSeed = mod(float(gl_InstanceID) * 17.0, 997.0);');
+      s.fragmentShader = s.fragmentShader.replace('uniform float uWinN;', 'uniform float uWinN; uniform float uFarOff; flat varying float vWinSeed;')
+        .replace(', vWinP.y) / 0.0450;', ', vWinP.y) / mix(0.045, 0.34, uFarOff) + vWinSeed;')
+        .replace('if (abs(vWinN3.y) < 0.5) {', 'if (abs(vWinN3.y) >= 0.5) totalEmissiveRadiance += vec3(0.10, 0.06, 0.03) * uWinN * uFarOff;\nelse {')
+        .replace('mix(pane * 1.9, 0.074 * lit, far)', 'mix(pane * mix(1.9, 0.75, uFarOff), mix(0.074, 0.11, uFarOff) * (0.25 + 0.75 * lit), far)');
     };
     mat.customProgramCacheKey = () => `${key}glow`;
   };

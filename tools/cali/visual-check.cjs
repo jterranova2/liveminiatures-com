@@ -33,7 +33,7 @@ const date='2026-12-10T20:00:00Z';
      await p.evaluate(()=>sessionStorage.clear()).catch(()=>{});
      fixture=wx;
      await p.goto(base+'/cali/?preset='+region+'&time='+time,{waitUntil:'domcontentloaded',timeout:45000});
-     await p.waitForFunction(()=>window.__calUnified&&document.querySelector('#cal-weather-badge')?.textContent.includes('observed'),{timeout:40000});
+     await p.waitForFunction(()=>window.__calUnified&&document.querySelector('#cal-weather-badge')?.textContent.includes('Open-Meteo'),{timeout:40000});
      assert.equal(await p.evaluate(()=>document.body.dataset.sky),sky);
      assert.equal(await p.evaluate(()=>window.__calUnified.preset()),region);
      assert.equal(await p.$eval('#cal-layers [data-layer=alertCameras]',e=>e.checked),false);

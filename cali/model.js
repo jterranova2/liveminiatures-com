@@ -87,7 +87,7 @@ const DETAIL_CATALOG = [
     accentHex: '#8ff5cf',
     dashed: false,
     note: 'Nested city miniature · San Francisco peninsula',
-    aliases: ['sf', 'san francisco', 'golden gate', 'presidio', 'city'],
+    aliases: ['sf', 'san francisco', 'presidio', 'city'],
   },
   {
     id: 'sacramento',
@@ -144,8 +144,8 @@ const DETAIL_CATALOG = [
     accent: 'mint',
     accentHex: '#8ed4c0',
     dashed: true,
-    note: 'In-scene Bay Area preset (same terrain & camera, no reload)',
-    aliases: ['bay', 'bay area', 'sf bay area', 'oakland', 'berkeley', 'east bay', 'san mateo', 'silicon valley'],
+    note: 'San Francisco Bay, from the Golden Gate to San Jose',
+    aliases: ['bay', 'bay area', 'sf bay area', 'silicon valley'],
   },
 ];
 
@@ -166,7 +166,7 @@ const REGIONAL_PLACES = [
   { name: 'San Mateo', lat: 37.5630, lon: -122.3255, layer: 'cities', kind: 'city', priority: 2.4, zoom: 12.5, minZoom: 5.5, note: 'Mid-Peninsula shoreline', aliases: ['san mateo', 'peninsula'] },
   { name: 'Santa Rosa', lat: 38.4404, lon: -122.7141, layer: 'cities', kind: 'city', priority: 2.5, zoom: 7.5, note: 'Sonoma County · North Bay', aliases: ['santa rosa', 'sonoma', 'north bay'] },
   { name: 'San Luis Obispo', lat: 35.2828, lon: -120.6596, layer: 'cities', kind: 'city', priority: 2.6, zoom: 7.5, note: 'Central Coast', aliases: ['san luis obispo', 'slo'] },
-  { name: 'Riverside', lat: 33.9806, lon: -117.3755, layer: 'cities', kind: 'city', priority: 2.7, zoom: 7.5, note: 'Inland Empire', aliases: ['riverside', 'san bernardino', 'inland empire'] },
+  { name: 'Riverside', lat: 33.9806, lon: -117.3755, layer: 'cities', kind: 'city', priority: 2.7, zoom: 7.5, note: 'Inland Empire', aliases: ['riverside', 'inland empire'] },
   { name: 'Stockton', lat: 37.9577, lon: -121.2908, layer: 'cities', kind: 'city', priority: 2.7, zoom: 7.5, note: 'San Joaquin Delta gateway', aliases: ['stockton'] },
   { name: 'Chico', lat: 39.7285, lon: -121.8375, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.6, note: 'Northern Sacramento Valley', aliases: ['chico'] },
   { name: 'El Centro', lat: 32.7920, lon: -115.5631, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.7, note: 'Imperial Valley', aliases: ['el centro', 'imperial valley'] },
@@ -182,14 +182,33 @@ const REGIONAL_PLACES = [
   { name: 'American River', lat: 38.5906, lon: -121.4560, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['american river'] },
   { name: 'Yosemite', lat: 37.7456, lon: -119.5936, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.9, zoom: 3.8, note: 'Glacial valley · Central Sierra Nevada', aliases: ['yosemite', 'yosemite valley', 'half dome', 'tioga'] },
   { name: 'Big Sur', lat: 36.2704, lon: -121.8081, layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 2.1, zoom: 3.8, note: 'Santa Lucia Range meeting the Pacific along CA-1', aliases: ['big sur', 'santa lucia'] },
-  { name: 'Mojave Desert', lat: 35.01, lon: -115.95, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 2.0, zoom: 2.7, note: 'High desert basin · Southeastern California', aliases: ['mojave', 'mojave desert', 'barstow'] },
-  { name: 'Pacific Ocean', lat: 35.80, lon: -123.35, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.2, zoom: 1.8, note: 'Eastern Pacific continental shelf', aliases: ['pacific', 'pacific ocean', 'ocean'] },
-  { name: 'Channel Islands', lat: 34.01, lon: -119.77, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 3.5, note: 'Southern California Bight archipelago', aliases: ['channel islands', 'santa cruz island', 'catalina'] },
+  { name: 'Mojave Desert', lat: 35.01, lon: -115.95, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 2.0, zoom: 2.7, note: 'High desert basin · Southeastern California', aliases: ['mojave', 'mojave desert'] },
+  { name: 'Pacific Ocean', lat: 35.80, lon: -123.35, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.2, zoom: 1.8, note: 'Off the Central California coast', aliases: ['pacific', 'pacific ocean', 'ocean'] },
+  { name: 'Channel Islands', lat: 34.01, lon: -119.77, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 3.5, note: 'Southern California Bight archipelago', aliases: ['channel islands', 'santa cruz island'] },
   { name: 'Central Valley', lat: 37.05, lon: -120.42, layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 2.4, zoom: 2.35, note: 'Sacramento & San Joaquin agricultural trough', aliases: ['central valley', 'san joaquin valley', 'sacramento valley'] },
   { name: 'Salton Sea', lat: 33.32, lon: -115.84, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.5, zoom: 3.5, note: 'Rift lake below sea level · Imperial & Coachella valleys', aliases: ['salton sea', 'salton'] },
   { name: 'Lassen Peak', lat: 40.4882, lon: -121.5050, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.6, zoom: 3.8, note: '10,457 ft volcanic dome · Southern Cascades', aliases: ['lassen', 'lassen peak', 'mt lassen'] },
-  { name: 'Coast Ranges', lat: 39.35, lon: -123.15, layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 2.6, zoom: 2.6, note: 'Northern California coastal mountains', aliases: ['coast ranges', 'mendocino'] },
+  { name: 'Coast Ranges', lat: 39.35, lon: -123.15, layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 2.6, zoom: 2.6, note: 'Northern California coastal mountains', aliases: ['coast ranges'] },
   { name: 'Transverse Ranges', lat: 34.36, lon: -117.75, layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 2.7, zoom: 3.1, note: 'East–west San Gabriel & San Bernardino mountains', aliases: ['transverse ranges', 'san gabriel', 'san bernardino mountains'] },
+];
+
+// Findable, not labelled: places people search for
+const SEARCH_ONLY = [
+  { name: 'Long Beach', lat: 33.768, lon: -118.192, zoom: 14, note: 'Los Angeles County · San Pedro Bay', aliases: [] },
+  { name: 'Santa Monica', lat: 34.015, lon: -118.492, zoom: 14, note: 'Los Angeles County coast', aliases: [] },
+  { name: 'Malibu', lat: 34.030, lon: -118.779, zoom: 12, note: 'Santa Monica Mountains coast', aliases: [] },
+  { name: 'Anaheim', lat: 33.836, lon: -117.914, zoom: 12, note: 'Orange County', aliases: ['orange county', 'disneyland'] },
+  { name: 'San Bernardino', lat: 34.108, lon: -117.290, zoom: 10, note: 'Inland Empire', aliases: [] },
+  { name: 'Catalina Island', lat: 33.387, lon: -118.416, zoom: 9, note: 'Channel Islands · off Los Angeles', aliases: ['catalina', 'santa catalina', 'avalon'] },
+  { name: 'Joshua Tree', lat: 33.881, lon: -115.901, zoom: 6, note: 'National park · Mojave and Colorado deserts', aliases: ['joshua tree national park'] },
+  { name: 'Barstow', lat: 34.899, lon: -117.023, zoom: 7, note: 'Mojave Desert · I-15 and I-40', aliases: [] },
+  { name: 'Santa Cruz', lat: 36.974, lon: -122.031, zoom: 11, note: 'North end of Monterey Bay', aliases: [] },
+  { name: 'Napa', lat: 38.297, lon: -122.286, zoom: 11, note: 'Napa Valley', aliases: ['napa valley', 'wine country'] },
+  { name: 'Mendocino', lat: 39.308, lon: -123.799, zoom: 6, note: 'North Coast', aliases: [] },
+  { name: 'Golden Gate Bridge', lat: 37.820, lon: -122.478, zoom: 24, note: 'San Francisco and Marin', aliases: ['golden gate'] },
+  { name: 'Alcatraz', lat: 37.827, lon: -122.423, zoom: 26, note: 'San Francisco Bay', aliases: ['alcatraz island'] },
+  { name: 'San Francisco Airport', lat: 37.619, lon: -122.375, zoom: 18, note: 'SFO', aliases: ['sfo'] },
+  { name: 'Los Angeles Airport', lat: 33.942, lon: -118.408, zoom: 16, note: 'LAX', aliases: ['lax'] },
 ];
 
 // Searchable highway corridors (zero outbound requests)
@@ -234,33 +253,33 @@ const ROAD_TIER_1 = [
   [
     [40.17, -122.22], [39.73, -121.84], [39.36, -121.69], [39.14, -121.62], [38.75, -121.55],
     [38.57, -121.47], [38.41, -121.38], [38.13, -121.26], [37.96, -121.26], [37.64, -121.00],
-    [37.30, -120.48], [36.96, -120.06], [36.74, -119.79], [36.21, -119.34], [35.77, -119.25],
+    [37.32, -120.538], [37.30, -120.48], [36.96, -120.06], [36.74, -119.79], [36.21, -119.34], [35.77, -119.25],
     [35.37, -119.02], [35.01, -118.96],
   ],
   // I-10: Santa Monica / LA -> San Bernardino -> Banning -> Palm Springs / Indio -> Blythe / AZ
   [
     [34.01, -118.49], [34.04, -118.25], [34.07, -117.85], [34.07, -117.30], [33.93, -116.88],
-    [33.89, -116.54], [33.72, -116.21], [33.71, -115.40], [33.61, -114.60],
+    [33.89, -116.54], [33.72, -116.21], [33.683, -115.542], [33.71, -115.40], [33.61, -114.60],
   ],
   // I-15: San Diego -> Escondido -> Temecula -> Corona -> Cajon Pass -> Victorville -> Barstow -> Baker -> NV
   [
     [32.72, -117.12], [32.96, -117.11], [33.12, -117.09], [33.49, -117.15], [33.87, -117.56],
-    [34.12, -117.50], [34.31, -117.45], [34.53, -117.31], [34.90, -117.02], [35.26, -116.07],
+    [34.12, -117.50], [34.31, -117.45], [34.53, -117.31], [34.90, -117.02], [35.074, -116.408], [35.26, -116.07],
     [35.61, -115.39],
   ],
   // I-40: Barstow -> Ludlow -> Fenner -> Needles / AZ
   [
-    [34.89, -117.01], [34.72, -116.16], [34.75, -115.63], [34.82, -115.17], [34.84, -114.61],
+    [34.89, -117.01], [34.72, -116.16], [34.724, -115.652], [34.75, -115.63], [34.82, -115.17], [34.84, -114.61],
   ],
   // US-395: Alturas -> Susanville -> NV border -> Bridgeport -> Mono Lake -> Mammoth -> Bishop -> Lone Pine -> Ridgecrest -> Cajon/I-15
   [
     [41.99, -120.30], [41.49, -120.54], [40.42, -120.32], [39.77, -120.00], [38.68, -119.51],
-    [38.25, -119.23], [37.96, -119.12], [37.65, -118.88], [37.36, -118.40], [36.80, -118.20],
+    [38.25, -119.23], [37.96, -119.12], [37.65, -118.88], [37.376, -118.421], [37.36, -118.40], [36.80, -118.20],
     [36.60, -118.06], [36.02, -117.95], [35.64, -117.81], [34.99, -117.54], [34.42, -117.41],
   ],
   // I-8: San Diego -> Alpine -> Ocotillo -> El Centro -> Yuma / AZ
   [
-    [32.76, -117.21], [32.80, -116.95], [32.83, -116.77], [32.74, -116.25], [32.74, -115.99],
+    [32.76, -117.21], [32.80, -116.95], [32.83, -116.77], [32.74, -116.25], [32.729, -116.059], [32.74, -115.99],
     [32.78, -115.56], [32.73, -114.72],
   ],
 ];
@@ -333,13 +352,13 @@ const HIGHWAY_SHIELDS = [
   { label: '101', interstate: false, lat: 39.35, lon: -123.31 },
   { label: '101', interstate: false, lat: 35.75, lon: -120.72 },
   { label: '80', interstate: true, lat: 38.94, lon: -121.02 },
-  { label: '99', interstate: false, lat: 37.35, lon: -120.52 },
+  { label: '99', interstate: false, lat: 37.32, lon: -120.538 },
   { label: '99', interstate: false, lat: 35.85, lon: -119.28 },
-  { label: '10', interstate: true, lat: 33.71, lon: -115.55 },
-  { label: '15', interstate: true, lat: 35.12, lon: -116.45 },
-  { label: '40', interstate: true, lat: 34.77, lon: -115.65 },
-  { label: '395', interstate: false, lat: 37.42, lon: -118.42 },
-  { label: '8', interstate: true, lat: 32.76, lon: -116.05 },
+  { label: '10', interstate: true, lat: 33.683, lon: -115.542 },
+  { label: '15', interstate: true, lat: 35.074, lon: -116.408 },
+  { label: '40', interstate: true, lat: 34.724, lon: -115.652 },
+  { label: '395', interstate: false, lat: 37.376, lon: -118.421 },
+  { label: '8', interstate: true, lat: 32.729, lon: -116.059 },
 ];
 
 // Public Open-Meteo 24-point statewide California weather network
@@ -2265,12 +2284,12 @@ try {
     const records = list.map((entry) => {
       const cur = entry && entry.current ? entry.current : {};
       return {
-        tempF: Number(cur.temperature_2m ?? 62),
+        tempF: Number(cur.temperature_2m ?? NaN),
         cloud: Number(cur.cloud_cover ?? 0),
         precip: Number(cur.precipitation ?? 0),
         snow: Number(cur.snowfall ?? 0),
-        windMph: Number(cur.wind_speed_10m ?? 6),
-        windDir: Number(cur.wind_direction_10m ?? 300),
+        windMph: Number(cur.wind_speed_10m ?? NaN),
+        windDir: Number(cur.wind_direction_10m ?? NaN),
         time: String(cur.time || ''),
       };
     });
@@ -2286,7 +2305,7 @@ try {
     // 1. Check in-memory cache
     if (weatherState.stations && (Date.now() - weatherState.fetchedAt) < WEATHER_TTL_MS) {
       weatherGroup.visible = layerState.weather;
-      setWeatherBadge(`Live weather · Open-Meteo · observed ${weatherState.observedLabel} PT`, 'ok');
+      setWeatherBadge(`Current weather · Open-Meteo model · ${weatherState.observedLabel} PT`, 'ok');
       dirty = true;
       return;
     }
@@ -2303,7 +2322,7 @@ try {
           weatherState.error = false;
           paintSpatialWeather(parsed.records);
           weatherGroup.visible = layerState.weather;
-          setWeatherBadge(`Live weather · Open-Meteo · observed ${weatherState.observedLabel} PT`, 'ok');
+          setWeatherBadge(`Current weather · Open-Meteo model · ${weatherState.observedLabel} PT`, 'ok');
           return;
         }
       }
@@ -2314,7 +2333,7 @@ try {
     // 3. Single batched 24-point Open-Meteo request
     weatherState.loading = true;
     weatherState.error = false;
-    setWeatherBadge('Loading live weather…', 'ok');
+    setWeatherBadge('Loading weather…', 'ok');
 
     const lats = WEATHER_STATIONS.map((s) => s.lat.toFixed(2)).join(',');
     const lons = WEATHER_STATIONS.map((s) => s.lon.toFixed(2)).join(',');
@@ -2328,7 +2347,7 @@ try {
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const json = await resp.json();
       const { records, observedLabel } = parseOpenMeteoResponse(json);
-      if (!records.length) throw new Error('Empty weather response');
+      if (!records.length || records.some((q) => !Number.isFinite(q.tempF + q.windMph + q.windDir))) throw new Error('Incomplete weather response');
 
       weatherState.stations = records;
       weatherState.fetchedAt = Date.now();
@@ -2348,14 +2367,14 @@ try {
       paintSpatialWeather(records);
       if (layerState.weather) {
         weatherGroup.visible = true;
-        setWeatherBadge(`Live weather · Open-Meteo · observed ${observedLabel} PT`, 'ok');
+        setWeatherBadge(`Current weather · Open-Meteo model · ${observedLabel} PT`, 'ok');
       }
     } catch {
       clearTimeout(timer);
       weatherState.error = true;
       weatherGroup.visible = false;
       if (layerState.weather) {
-        setWeatherBadge('Live weather unavailable', 'error');
+        setWeatherBadge('Weather unavailable', 'error');
       }
     } finally {
       weatherState.loading = false;
@@ -2471,6 +2490,11 @@ try {
     });
   }
 
+  for (const spot of SEARCH_ONLY) {
+    const [wx, wz] = latLonToWorld(spot.lat, spot.lon);
+    searchCatalog.push({ ...spot, id: `find-${spot.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, shortName: spot.name, wx, wz, url: null, presetKey: null, ensureLayer: null });
+  }
+
   for (const hwy of HIGHWAY_SEARCH_ENTRIES) {
     const [wx, wz] = latLonToWorld(hwy.lat, hwy.lon);
     searchCatalog.push({
@@ -2514,7 +2538,7 @@ try {
   // --- Layer & Use Case State (live weather ON by default so California reflects real conditions!) ---
   const layerState = {
     roads: true,
-    footprints: true,
+    footprints: false,
     cities: true,
     landmarks: true,
     weather: true,
@@ -2585,7 +2609,7 @@ try {
     activeUseCase = useCaseSelect.value;
     if (activeUseCase === 'default') {
       layerState.roads = true;
-      layerState.footprints = true;
+      layerState.footprints = false;
       layerState.cities = true;
       layerState.landmarks = true;
       layerState.weather = true;
@@ -2959,7 +2983,7 @@ try {
 
   // --- Client-Side Local Search (Zero Outbound Requests) ---
   function findBestPlace(query) {
-    const q = query.trim().toLowerCase();
+    const q = query.trim().toLowerCase().replace(/^(?:highway|hwy|route|freeway)\s+(?=\d)/, '');
     if (!q) return null;
 
     let best = null;
@@ -3080,7 +3104,7 @@ try {
   const _proj = new T.Vector3();
 
   // names that would sit right on the small thing they name step aside, in screen pixels
-  const SKYLINE_KM = { 'Los Angeles': 4.6, 'San Diego': 6.2 };
+  const SKYLINE_KM = { 'Los Angeles': 3.8, 'San Diego': 2.8 };
   const LABEL_ASIDE = { 'Lake Tahoe': [-42, -15], 'Mount Shasta': [0, -12], 'Salton Sea': [-6, -20], 'Channel Islands': [52, 30] };
 
   function projectLabels() {
@@ -3222,6 +3246,7 @@ try {
   applyAstronomicalLighting();
   if (!previewTime) {
     setInterval(applyAstronomicalLighting, 60000);
+    setInterval(() => { if (layerState.weather && !document.hidden && Date.now() - weatherState.fetchedAt >= WEATHER_TTL_MS) ensureLiveWeather(); }, 60000);
   }
 
   applyVisualMode();
