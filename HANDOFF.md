@@ -5,6 +5,19 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California round 24 (Dec 25, live as `pass24-dec24`)
+
+Answers the round 23 Newark review (6/8 at both widths). Not scored again yet.
+
+- **City blocks:** San Diego, Coachella Valley and Lancaster-Palmdale join Los Angeles (`cali/socal-blocks.js`, `cali/ground-socal/{sd,cv,av}-blocks.bin.gz`). One cream family of tones, softer walls, pale airfields, no orange smear at night. Outlines and uses are mapped; most heights are estimated. Building data is kept in `review/cali-ground-cache/*-mass.npz`; Hemet and Victorville data is ready but not built.
+- **Clouds:** `cali/clouds.js` draws separate soft clouds sized by the live readings (positions illustrative). The old statewide sheet, which made a grey film and a second Nevada border, now shows only in Use: Weather. Clouds fade out in the close views; the badge then says "Cloudy now, hidden up close".
+- **Water:** by day, pale water follows real shallow floor (`near-dec25.webp`) instead of distance from shore. No halo on lakes and channels.
+- **Neighbouring land** is darker and nearly neutral, with finer relief. Statewide night lights follow density.
+- **Labels:** exhibit pills have a dot on the place and a leader line. Range names are quieter. Highway 41 reaches Yosemite Valley. Shields for 10, 15, 101 and 405.
+- **Phone:** one row on top, one bar at the bottom, always-visible linked OpenStreetMap credit. Sacramento landmark labels wait for their models.
+- **Checked:** full visual check 12/12, 21 clear and 4 cloudy views, zoom into Los Angeles, Reset. **Not checked:** a real phone, rain or snow, keyboard use, landscape phones.
+- **Next:** `cali/round-25-lazoom` (local), a real building-by-building close-up of central Los Angeles.
+
 ## California round 23 (Dec 24): Los Angeles in real city blocks, Southern California reframed, moonlit hills
 
 - **Live.** Build `pass23-dec24`, owner: the California Mini session. Full visual check passed at both widths, no errors in slow day and night zooms into Los Angeles, Reset returns to the opening. **Newark score (fresh reviewer): 6/8 desktop, 6/8 phone** (phone was 5); below the 7/8 bar. Best: Bay at night and Sacramento, 7. Weakest: SoCal by day, 5. Biggest asks, now on local `cali/round-24-*` branches: quieter Los Angeles blocks with real density, the same blocks in San Diego, no grey film or doubled border on cloudy nights, pills off the cities they name, even shoreline halo gone, lighter phone controls. After those: real detail when zoomed into Los Angeles.
