@@ -11,7 +11,8 @@
 - **Files:** `cali/ground-socal/la-basin.bin.gz` (228 KB) and `la-basin-more.bin.gz` (270 KB, desktop only), loaded only on zooming toward Los Angeles; tool `basin_bake.py`. Low homes, shops and trees outside the close-up are illustrative.
 - **`socal-blocks.js` is shared with the Bay.** Only Los Angeles passes a `basin`; others get an empty default.
 - **Checked:** full visual check 12/12; 13 views elsewhere match round 26; 84 close pictures at both widths, noon and night; Reset; no page errors. **Arrival pauses:** with this PC at 83 to 100% load, the longest were 267 to 346 ms, and 188 to 330 ms without this change; one earlier night run reached 445 ms. **Not checked:** a real phone, an idle PC.
-- **Next (local `cali/round-28-la`):** shorter arrival pauses, district variety by day, clearer downtown peak, drier rougher hills. A fresh Newark score is due.
+- **Newark score (fresh reviewer): 6/8 desktop, 6/8 phone, below the 7/8 bar.** By view (desktop, phone): statewide, NorCal and Sacramento 7, 7; Central Valley 7, 6; Bay Area 6, 6; SoCal 6, 6; Los Angeles close-up 5, 4. One hard failure: at night, from about zoom 42 to 90, cream street lines cover the basin and outshine downtown.
+- **Next (local):** `cali/round-28-la` (night roads, detail edge, arrival pauses, districts, hills), `cali/round-28-cities` (Bay and SoCal daytime cities), `cali/round-28-names` (label chips, phone framing).
 
 ## California round 26 (Dec 25, live as `pass26-dec25`): Bay Area blocks, clearer names, phone Central Valley
 
