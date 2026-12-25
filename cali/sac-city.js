@@ -19,15 +19,15 @@ export function cityLook(mat, kind, core, place = 'sac') {
     Object.assign(s.uniforms, { uWinN: windowNight, uSun: sunShift });
     const inst = kind !== 'towers';
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-${inst ? '' : 'attribute vec3 aInfo;'} varying vec3 vP; varying vec3 vWN; varying float vId; varying float vUp; varying float vCore;`)
+${inst ? '' : `attribute vec3 aInfo;${la ? ' varying float vTop;' : ''}`} varying vec3 vP; varying vec3 vWN; varying float vId; varying float vUp; varying float vCore;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
 { ${inst ? `mat4 wm = modelMatrix * instanceMatrix; vec3 c0 = wm[0].xyz, c1 = wm[1].xyz, c2 = wm[2].xyz;
   vP = (wm * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(wm) * (objectNormal / vec3(dot(c0, c0), dot(c1, c1), dot(c2, c2))));
   vId = fract(sin(dot(wm[3].xz, vec2(12.9898, 78.233))) * 43758.5453); vUp = transformed.y * length(c1);`
-    : 'vP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = objectNormal; vId = aInfo.x; vUp = vP.y - aInfo.y;'}
+    : 'vP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = objectNormal; vId = aInfo.x; vUp = vP.y - aInfo.y;' + (la ? ' vTop = aInfo.z > 0.0 ? smoothstep(0.88, 0.95, (position.y - aInfo.y) / (aInfo.z - aInfo.y)) : 0.0;' : '')}
   vec2 q = vP.xz - vec2(${core[0].toFixed(3)}, ${core[1].toFixed(3)}); vCore = exp(-dot(q, q) / ${la ? '3.2' : '1.7'}); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vP; varying vec3 vWN; varying float vId; varying float vUp; varying float vCore; uniform float uWinN; uniform vec2 uSun;
+varying vec3 vP; varying vec3 vWN; varying float vId; varying float vUp; varying float vCore; uniform float uWinN; uniform vec2 uSun;${la && kind === 'towers' ? ' varying float vTop;' : ''}
 float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 { float wall = 1.0 - smoothstep(0.35, 0.6, vWN.y), day = 1.0 - uWinN;
@@ -52,12 +52,12 @@ if (abs(vWN.y) < 0.5) {
   float busy = ${la ? 'mix(0.10, 0.60, id2 * id2) + 0.30 * vCore' : 'mix(0.05, 0.56, id2 * id2) + 0.20 * vCore'};                                 // how many people are still in
   float floorOn = step(0.90, h21(vec2(c.y, vId * 71.0))) * 0.55;                          // now and then a whole floor
   float on = max(step(1.0 - busy, h21(c + vId * 19.0)), floorOn), b = h21(c * 1.7 + 4.0);
-  vec3 tone = id3 > 0.86 ? vec3(0.80, 0.90, 1.0) : mix(vec3(1.0, 0.54, 0.22), vec3(1.0, 0.78, 0.52), fract(id3 * 7.0));
+  vec3 tone = id3 > ${la && kind === 'towers' ? '0.42' : '0.86'} ? vec3(0.80, 0.90, 1.0) : mix(vec3(1.0, 0.54, 0.22), vec3(1.0, 0.78, 0.52), fract(id3 * 7.0));
   diffuseColor.rgb *= 1.0 - (1.0 - uWinN) * 0.30 * mix(glass, 0.34, far);
   totalEmissiveRadiance += tone * uWinN * mix(glass * on * (0.20 + 1.15 * b * b), busy * 0.22, far) * (0.8 + 1.5 * vCore);
-  totalEmissiveRadiance += diffuseColor.rgb * ${la ? 'mix(vec3(0.13, 0.11, 0.10), vec3(0.33, 0.24, 0.155), vCore)' : 'vec3(0.10, 0.11, 0.15)'} * uWinN;                                 // sky glow, so no wall goes black
-  totalEmissiveRadiance += vec3(1.0, 0.60, 0.26) * uWinN * exp(-vUp / ${la ? '0.040' : '0.028'}) * (0.05 + ${la ? '0.62' : '0.42'} * vCore);        // street light on the lowest floors
-}${la ? 'else totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.07, 0.055, 0.04), vec3(0.13, 0.092, 0.058), vCore) * uWinN;' : ''}`);
+  totalEmissiveRadiance += diffuseColor.rgb * ${la ? kind === 'towers' ? 'mix(vec3(0.10, 0.10, 0.12), vec3(0.165, 0.170, 0.205), vCore)' : 'mix(vec3(0.075, 0.065, 0.065), vec3(0.120, 0.092, 0.070), vCore)' : 'vec3(0.10, 0.11, 0.15)'} * uWinN;                                 // sky glow, so no wall goes black
+  totalEmissiveRadiance += vec3(1.0, 0.60, 0.26) * uWinN * exp(-vUp / ${la ? '0.040' : '0.028'}) * (0.05 + ${la ? '0.50' : '0.42'} * vCore);        // street light on the lowest floors
+${la && kind === 'towers' ? '  totalEmissiveRadiance += vec3(0.80, 0.90, 1.05) * uWinN * vTop * (0.55 + 0.45 * step(0.35, f.x));\n' : ''}}${la ? 'else totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.038, 0.034, 0.036), vec3(0.052, 0.045, 0.045), vCore) * uWinN;' : ''}`);
   };
   mat.customProgramCacheKey = () => `${place}${kind}1`;      // the middle of town is written into the shader, so each city has its own
   return mat;
@@ -190,9 +190,9 @@ float kind = floor(vW.w + 0.5), road = step(kind, 3.5);
 if (road > 0.5 && uWinN > 0.0) {                          // street lamps: a point of light and its pool on the road, one side then the other
   float gap = kind > 2.5 ? 0.105 : kind > 1.5 ? 0.100 : kind > 0.5 ? 0.062 : 0.078, k = vW.y / gap, far = smoothstep(0.22, 0.60, fwidth(k));
   vec2 p = vec2((fract(k) - 0.5) * gap, vW.x - (mod(floor(k), 2.0) * 2.0 - 1.0) * vW.z * 0.55); float d = dot(p, p);
-  vec3 tone = kind > 1.5 ? vec3(1.0, 0.56, 0.20) : vec3(1.0, 0.68, 0.36);
+  vec3 tone = ${place === 'la' ? 'vec3(1.0, 0.64, 0.32)' : 'kind > 1.5 ? vec3(1.0, 0.56, 0.20) : vec3(1.0, 0.68, 0.36)'};
   float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far);
-  totalEmissiveRadiance += tone * (lit + 0.055) * uWinN * (0.45 + 0.75 * vMid);
+  totalEmissiveRadiance += tone * (lit + 0.055) * uWinN * (${place === 'la' ? '0.42 + 0.70 * vMid' : '0.45 + 0.75 * vMid'});
 }`);
   };
   mat.customProgramCacheKey = () => `${place}ways1`;
