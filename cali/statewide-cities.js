@@ -1895,7 +1895,7 @@ export function createStatewideCitiesController({
   // comes back to its real place and size on the way in, and every other tall building joins it.
   // centre, reach in km, fixed corner, then from far off: spread, breadth, height, lowest building in metres, least gap in km
   const HUBS = [
-    [34.0512, -118.2550, 1.6, 34.0512, -118.2550, 2.4, 2.8, 3.6, 95, 0.18],      // downtown Los Angeles
+    [34.0512, -118.2550, 1.6, 34.0512, -118.2550, 2.4, 3.3, 3.6, 95, 0.18],      // downtown Los Angeles
     [34.0575, -118.4163, 0.9, 34.0575, -118.4163, 2.1, 2.3, 3.0, 95, 0.16],      // Century City
     [33.7675, -118.1915, 0.9, 33.7650, -118.1915, 1.9, 2.6, 3.7, 70, 0.16],      // Long Beach
     [32.7135, -117.1650, 1.4, 32.7110, -117.1715, 1.75, 2.8, 4.0, 95, 0.22],      // San Diego

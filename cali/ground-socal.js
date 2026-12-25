@@ -4,7 +4,7 @@
 // or zooms into that area. Baked by tools/cali/socal-ground/ from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If a file fails to load, the statewide ground simply stays.
 import * as T from './vendor/three.module.js';
-import { loadBlocks, buildBlocks } from './socal-blocks.js?v=pass27-dec25';
+import { loadBlocks, buildBlocks, townTone } from './socal-blocks.js?v=pass27-dec25';
 import { moonRelief, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass27-dec25';
 
 const DIR = './ground-socal/';
@@ -202,6 +202,7 @@ laTown = 0.0;
   float wet = 1.0 - smoothstep(0.70, 0.95, px.a), here = smoothstep(0.25, 0.45, px.a);
   float sea = wet * (1.0 - smoothstep(0.036, 0.110, px.r));
   px.rgb = shoreWater(px.rgb, vWxz, 1.0 - uDusk);
+  px.rgb = townCream(px.rgb, vWxz);
   px.rgb = basinDay(vWxz, uCore, laUv, px.rgb, 1.0 - wet); if (uBas > 0.0) laTown = basinAt(vWxz) * basinBuilt((vWxz - uBasBox.xy) * uBasBox.zw, textureLod(uCore, laUv, ${isPhone ? '3.2' : '4.2'}).rgb);
   vec3 low = textureLod(map, vMapUv, uLod).rgb, wide = textureLod(uLand, (vWxz - uFrame.xy) * uFrame.zw, 5.5).rgb;
   vec3 k = clamp(wide / max(low, vec3(0.02)), vec3(0.6), vec3(1.8));
@@ -221,7 +222,9 @@ laTown = 0.0;
   rim *= mix(1.0, smoothstep(-14.0, -0.5, bd), wet * smoothstep(${X(-117.35).toFixed(1)}, ${X(-117.16).toFixed(1)}, vWxz.x));      // off Tijuana the sea hands over to the wide sea floor
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= rim * here * (1.0 - sea * uFar); }`);
     };
-    mat.customProgramCacheKey = () => 'groundsocal4';
+    const paint = mat.onBeforeCompile;      // the towns' cream by day (socal-blocks.js)
+    mat.onBeforeCompile = (s, r) => { paint.call(mat, s, r); Object.assign(s.uniforms, townTone.uniforms); s.fragmentShader = s.fragmentShader.replace('varying vec2 vWxz;', 'varying vec2 vWxz;' + townTone.head); };
+    mat.customProgramCacheKey = () => 'groundsocal5';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
@@ -248,6 +251,7 @@ laTown = 0.0;
   const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.86, 1.76, 1.80), tmp = new T.Color();
   function light() {
     if (!sheet) return;
+    townTone.set(seen, night);
     sheet.mat.color.copy(dayTint).lerp(tmp.copy(nightTint).lerp(wideNight, uFar.value), night);
     sheet.mat.emissiveIntensity = sheet.lit ? night * (0.95 + 1.3 * uFar.value) : 0;
     blocks?.update(seen, sheet.mat.color, sheet.mat.emissiveIntensity);
