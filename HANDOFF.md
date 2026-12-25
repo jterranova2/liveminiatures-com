@@ -5,6 +5,17 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California: PAUSED Dec 25, about 1:35 PM PT (Justin)
+
+- **Why:** Justin, passed on by another session: "focus on sacramento and new york and chill it out on the rest for now". Resume only when Justin says so.
+- **Live:** round 34 (`pass34-dec25`), complete. Live files match the repository; the live page loads at 1440 and 390 with no errors except the weather service's daily limit on this PC.
+- **Saved, not live, on local branches in this PC's repository (not pushed). None has been checked in a browser in its final state:**
+  - `cali/round-29-cities` (`99cc057`): a real Bay Area close-up (streets, shore, parks, warm downtowns) in place of oversized cubes, a Tijuana glow, and unfinished work on Bay night light, tower colours and bridges. `55e2f5f` is its last reviewed step, checked in the offline renderer only.
+  - `cali/round-29-names` (`269fcd9`): lights for the dark towns north of Bakersfield, brightness seams at Monterey and San Luis Obispo.
+  - `cali/round-28-la` (`926df6a`): Los Angeles noon colour, Vernon and Burbank, glass towers.
+- **To resume:** merge the three into a new round, bump the `?v=` tags, then run the full check. Scripts are in `review/cali-tools/dec25` on this PC (`r34.sh` is the full check; paths inside point at a scratch folder). Use `wx.mjs` so tests do not spend the weather allowance.
+- **Next, from the round 34 score:** Los Angeles noon colour; sharper hills at Lake Tahoe, Monterey, Barstow and El Centro; closer phone landmark views; less sea in phone zooms. Real 63 m heights for all but Tahoe are in `review/cali-ground-cache`. Heights for the rest of the state would be a download of about 110 MB: Justin has been asked and has not answered.
+
 ## California round 34 (Dec 25, live as `pass34-dec25`): Los Angeles light and skyline, Tijuana, Lake Tahoe
 
 - **Newark score of round 34: 6/8 desktop, 5/8 phone**, no hard failure. Desktop: opening 2, terrain 1, material and light 1, hierarchy 2. Phone: 2, 1, 1, 1. Regions, desktop and phone: statewide and NorCal 8, 7; Bay (opening only), Sacramento and Central Valley 7, 7; SoCal opening 7, 6; Los Angeles 6, 5; San Diego middle zooms 6, 5 and close-up 7, 7; the border 5, 5. Searches at 4: El Centro, Lake Tahoe, Monterey on phone. Biggest items: olive-gray noon in Los Angeles, soft hills in close views, tiny landmarks on phone.
