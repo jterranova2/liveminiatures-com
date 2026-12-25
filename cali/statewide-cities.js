@@ -1072,14 +1072,16 @@ export function createStatewideCitiesController({
   // Emerald Plaza cluster
   addHeroBox(32.7152, -117.1660, 0.28, 1.28, 0.24, 0.08, mGlassSlate, false);
 
-  // Coronado Bridge: graceful curved span [32.687, -117.163] -> [32.690, -117.143]
+  // Coronado Bridge on its real line (OpenStreetMap): out of Coronado, round the bend, then north-east to Barrio Logan
   {
     const ctrlLL = [
-      [32.6870, -117.1630, 0.08],
-      [32.6876, -117.1582, 0.17],
-      [32.6896, -117.1532, 0.28], // high graceful mid-bay navigation arch
-      [32.6908, -117.1480, 0.19],
-      [32.6900, -117.1430, 0.09],
+      [32.6886, -117.1642, 0.08],
+      [32.6867, -117.1603, 0.12],
+      [32.6867, -117.1576, 0.17],
+      [32.6882, -117.1547, 0.23],
+      [32.6925, -117.1507, 0.28],
+      [32.6958, -117.1474, 0.2],
+      [32.6983, -117.1449, 0.09],
     ];
     const ctrlPts = ctrlLL.map(([lat, lon, lift]) => {
       const [wx, wz] = latLonToWorld(lat, lon);
