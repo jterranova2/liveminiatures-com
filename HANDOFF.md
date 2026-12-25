@@ -5,6 +5,14 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California round 27 (Dec 25, live as `pass27-dec25`): crisp ground around the Los Angeles close-up
+
+- **What:** fixes the two hard failures the round 25 review found. The basin from the San Fernando Valley to Long Beach is drawn from real shapes (roads, parks, water, runways) in `cali/la-basin.js`, so the close-up no longer ends in blur, and gold freeways turn to thin gray ones by about zoom 32. Downtown keeps its height on screen on the way in. Painted roofs fill phone blocks. Downtown is the brightest spot at night.
+- **Files:** `cali/ground-socal/la-basin.bin.gz` (228 KB) and `la-basin-more.bin.gz` (270 KB, desktop only), loaded only on zooming toward Los Angeles; tool `basin_bake.py`. Low homes, shops and trees outside the close-up are illustrative.
+- **`socal-blocks.js` is shared with the Bay.** Only Los Angeles passes a `basin`; others get an empty default.
+- **Checked:** full visual check 12/12; 13 views elsewhere match round 26; 84 close pictures at both widths, noon and night; Reset; no page errors. **Arrival pauses:** with this PC at 83 to 100% load, the longest were 267 to 346 ms, and 188 to 330 ms without this change; one earlier night run reached 445 ms. **Not checked:** a real phone, an idle PC.
+- **Next (local `cali/round-28-la`):** shorter arrival pauses, district variety by day, clearer downtown peak, drier rougher hills. A fresh Newark score is due.
+
 ## California round 26 (Dec 25, live as `pass26-dec25`): Bay Area blocks, clearer names, phone Central Valley
 
 - **Names:** Los Angeles landmark names are smaller and stand above the place on a fine line; three show from zoom 40 to 90, the rest closer in. Range names sit on their ranges on phone. "San José" has its accent; search ignores accents.
