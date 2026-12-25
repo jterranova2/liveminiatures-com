@@ -14,6 +14,7 @@
 import * as T from './vendor/three.module.js';
 import { litWindows, windowNight, castShadows, loadSacCover } from './ground.js?v=pass21-dec22';
 import { buildSacCity } from './sac-city.js?v=pass21-dec22';
+import { blockTop } from './socal-blocks.js?v=pass21-dec22';
 
 const DEG = Math.PI / 180;
 
@@ -1925,14 +1926,15 @@ export function createStatewideCitiesController({
     };
     mat.customProgramCacheKey = () => `${key}glow`;
   };
-  const growing = (mat, floor) => {
+  const growing = (mat, floor, lifted = false) => {
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
     mat.onBeforeCompile = (s, r) => {
-      prev.call(mat, s, r); s.uniforms.uGrow = grow;
+      prev.call(mat, s, r); s.uniforms.uGrow = grow; s.uniforms.uLift = farOff;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uGrow;').replace('#include <begin_vertex>', `#include <begin_vertex>
-transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y + ${floor};`);
+transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y + ${floor};${lifted ? ' transformed.y += aOn * uLift / length(instanceMatrix[1].xyz);' : ''}`);
+      if (lifted) s.vertexShader = s.vertexShader.replace('uniform vec2 uGrow;', 'uniform vec2 uGrow; uniform float uLift; attribute float aOn;');
     };
-    mat.customProgramCacheKey = () => `${key}grow${floor}`;
+    mat.customProgramCacheKey = () => `${key}grow${floor}${lifted}`;
   };
   function settle(old, newElev, inside, towers) {
     const o = new T.Matrix4(), v = new T.Vector3();
@@ -1961,10 +1963,10 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
       m.position.y = ground(x, z) + (m.position.y - ground(x, z)) * K; m.scale.multiplyScalar(K); taken.push([x, z]);
       const q = hubOf(x, z);
       if (q) {
-        const s = m.scale.clone(), up = m.position.y - ground(x, z);
+        const s = m.scale.clone(), up = m.position.y - ground(x, z), on = blockTop(q.ax + (x - q.ax) * q.spread, q.az + (z - q.az) * q.spread);      // on: the raised block it stands on in the wide view
         skyline.push((g) => {
           const kw = 1 + (q.spread - 1) * g, kb = 1 + (q.broad * 0.82 - 1) * g, kh = 1 + (q.high - 1) * g, wx = q.ax + (x - q.ax) * kw, wz = q.az + (z - q.az) * kw;
-          m.scale.set(s.x * kb, s.y * kh, s.z * kb); m.position.set(wx, (g ? ground(wx, wz) : ground(x, z)) + up * kh, wz);
+          m.scale.set(s.x * kb, s.y * kh, s.z * kb); m.position.set(wx, (g ? ground(wx, wz) : ground(x, z)) + up * kh + on * g, wz);
         });
       }
     }
@@ -1992,7 +1994,7 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
     skyGround = ground;
     const o = new T.Object3D(), c = new T.Color(), sink = 0.15, r = makeRng(34118), base = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, metalness: 0.03 });
     litWindows(base, 0.045, 0.62, 2.2); towerMats.push(base);
-    glow(base); const far = base.clone(); litWindows(far, 0.045, 0.62, 2.2); growing(far, '-0.5'); towerMats.push(far);
+    glow(base); const far = base.clone(); litWindows(far, 0.045, 0.62, 2.2); growing(far, '-0.5', true); towerMats.push(far);
     // the tallest of each centre, never two closer than its gap
     const picked = new Set(), spots = taken.map(([a, b]) => [a, b]);
     for (const i of [...keep].sort((a, b) => h[b] - h[a])) {
@@ -2001,14 +2003,16 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
       picked.add(i); spots.push([x[i], z[i]]);
     }
     const box = (i, lo) => ({ wx: x[i], wz: z[i], w: Math.min(0.34, Math.max(lo, w[i] * 1.45)), d: Math.min(0.34, Math.max(lo, d[i] * 1.45)), h: h[i] * 3.4, rot: rot[i], g: ground(x[i], z[i]), hub: hubOf(x[i], z[i]), far: picked.has(i) });
+    // in the wide view a tower stands on its city block (socal-blocks.js), and both come down together on the way in
+    const standOn = (q) => { const p = q.hub; q.on = p ? blockTop(p.ax + (q.wx - p.ax) * p.spread, p.az + (q.wz - p.az) * p.spread) : blockTop(q.wx, q.wz); return q; };
     const made = [];
     for (const core of [true, false]) {
-      const list = keep.filter((i) => Boolean(hubOf(x[i], z[i])) === core).map((i) => box(i, core ? 0.10 : 0.07));
+      const list = keep.filter((i) => Boolean(hubOf(x[i], z[i])) === core).map((i) => standOn(box(i, core ? 0.10 : 0.07)));
       const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), core ? base : far, list.length), casts = list.filter((q) => q.h > 0.187), shade = castShadows(T, casts);
       const put = (m, n, q, far, isShade) => {
         const { hub } = q, kw = hub ? 1 + (hub.spread - 1) * far : 1, kb = !hub ? 1 : q.far ? 1 + (hub.broad - 1) * far : 1 - far, kh = !hub ? 1 : q.far ? 1 + (hub.high - 1) * far : 1 - far;
         const wx = far ? hub.ax + (q.wx - hub.ax) * kw : q.wx, wz = far ? hub.az + (q.wz - hub.az) * kw : q.wz;
-        const g = far ? skyGround(wx, wz) : q.g, tall = q.h * kh, side = far ? Math.max(q.w, q.d) * kb : 0;      // from far off a slab stands as a square tower
+        const g = (far ? skyGround(wx, wz) : q.g) + (isShade ? 0 : q.on * far), tall = q.h * kh, side = far ? Math.max(q.w, q.d) * kb : 0;      // from far off a slab stands as a square tower
         o.position.set(wx, isShade ? g + 0.03 : g + (tall - sink) * 0.5, wz); o.scale.set(q.w * kb * (1 - far * 0.6) + side * far * 0.6, isShade ? tall : tall + sink, q.d * kb * (1 - far * 0.6) + side * far * 0.6);
         if (hub && !q.far && far > 0.97) o.scale.setScalar(0);
         o.rotation.set(0, q.rot, 0); o.updateMatrix(); m.setMatrixAt(n, o.matrix);
@@ -2024,7 +2028,7 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
           for (const [m, n, q, isShade] of all) put(m, n, q, g, isShade);
           mesh.instanceMatrix.needsUpdate = shade.instanceMatrix.needsUpdate = true;
         });
-      } else growing(shade.material, '0.0');
+      } else { growing(shade.material, '0.0'); mesh.geometry.setAttribute('aOn', new T.InstancedBufferAttribute(Float32Array.from(list, (q) => q.on), 1)); }
       mesh.name = core ? 'socal-downtowns' : 'socal-towers'; mesh.frustumCulled = false; statewideGroup.add(shade, mesh); made.push(mesh, shade);
     }
     metrics.socalTowers = keep.length; grown = -1;

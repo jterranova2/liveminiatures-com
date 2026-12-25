@@ -4,6 +4,7 @@
 // or zooms into that area. Baked by tools/cali/socal-ground/ from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If a file fails to load, the statewide ground simply stays.
 import * as T from './vendor/three.module.js';
+import { loadBlocks, buildBlocks } from './socal-blocks.js?v=pass21-dec22';
 
 const DIR = './ground-socal/';
 const V = '?v=pass21-dec22';
@@ -27,7 +28,7 @@ const breath = () => new Promise((r) => setTimeout(r, 0));
 export function createSocalGround({ scene, baseElev, elevScale, land, frame, isPhone, maxAnisotropy, dusk, warm, onDirty, onReady }) {
   const on = { value: 0 }, near = { value: 0 }, sea = { value: 0 }, box = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
   const uFar = { value: 0 };
-  let at = null, sheet = null, asked = false, night = 0, nightAsked = false;
+  let at = null, sheet = null, blocks = null, seen = 0, asked = false, night = 0, nightAsked = false;
   const size = isPhone ? '-phone' : '';
 
   // Cuts the sheet's solid middle out of the old ground, and (onlyNear) out of the drawn highways once zoomed in.
@@ -94,7 +95,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   }
 
   async function build() {
-    const tall = towers().catch(() => null);
+    const tall = towers().catch(() => null), cut = loadBlocks().catch(() => null);
     const m = await fetch(`${DIR}meta.json${V}`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
     const [{ h, hw, hh }, map, core] = await Promise.all([heights(m), load(`wide-day${size}`), load(`day${size}`)]);
     const read = (x, z) => {
@@ -172,11 +173,17 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
     await warm?.(mesh, [map, ntex, core]);
-    const tw = await tall; await breath();
+    const tw = await tall, pieces = await cut; await breath();
     scene.add(mesh); mesh.visible = true;
     sheet = { mesh, mat, uWideN, uCoreN, lit: false }; at = read; on.value = 1;
     setNight(night);
     onReady?.(tw); onDirty?.();
+    // the Los Angeles basin's city blocks stand on the finished sheet; without their file the painted city simply stays flat
+    if (!pieces) return;
+    await breath();
+    const b = buildBlocks(pieces, (x, z) => Math.max(0.03, read(x, z)), { day: uCore, night: uCoreN, box: uCBox });
+    await warm?.(b.mesh, []); await warm?.(b.shade, []);
+    scene.add(b.mesh, b.shade); b.show(); blocks = b; light(); onDirty?.();
   }
 
   const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.86, 1.76, 1.80), tmp = new T.Color();
@@ -184,6 +191,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     if (!sheet) return;
     sheet.mat.color.copy(dayTint).lerp(tmp.copy(nightTint).lerp(wideNight, uFar.value), night);
     sheet.mat.emissiveIntensity = sheet.lit ? night * (0.95 + 1.3 * uFar.value) : 0;
+    blocks?.update(seen, sheet.mat.color, sheet.mat.emissiveIntensity);
   }
   function setNight(n) {
     night = n; light();
@@ -197,6 +205,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     asked = true; build().catch(() => {});
   }
   function update(zoom, x, z, preset) {
+    seen = zoom;
     if (!asked && (preset === 'socal' || (zoom > 3.6 && inside(x, z) > 0.02))) ask();
     if (!sheet) return;
     uFar.value = 1 - ease((zoom - 1.5) / 2.3);
