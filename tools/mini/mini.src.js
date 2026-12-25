@@ -10,7 +10,10 @@ import * as THREE from './three-0.160.0.module.min.js';
 
 const TOWN = [0xf6ecd9, 0xe3dfd7, 0xfaf4e6, 0xb7aa9c, 0x8d9aa3, 0xd98f6b, 0xe6cf9f, 0xc7cdb4, 0xc77a5c];
 const TOWN_WALL = [0xe4cda9, 0xd9d2c4, 0xe9d9bd, 0xcfc4b4, 0xdcb995];
-const KIND = { t: [0xf1eade, 0x3f8fa8], p: [0xc9c2b6, 0xd6cbb9], h: [0x8fb0c2, 0xdde3e4], s: [0xe0603f, 0xf4e6cf] };
+const KIND = {
+  /* city landmarks, named by the bake: glass towers, brick and stone towers, a white capitol */
+  G: [0xdde2e0, 0x6f909a], B: [0xe6ddd0, 0xa9785c], C: [0xffffff, 0xfaf5ea],
+  t: [0xf1eade, 0x3f8fa8], p: [0xc9c2b6, 0xd6cbb9], h: [0x8fb0c2, 0xdde3e4], s: [0xe0603f, 0xf4e6cf] };
 const BOXES = [0xb8442f, 0x2e6da4, 0x2f8f6b, 0xd9a441, 0x8e4b2f, 0x6b7a8f, 0xe6e4dc, 0x9b3d5a];
 const TAILS = [0x1d4f91, 0xc8102e, 0x0b2a5b, 0x2a7de1, 0x00539b, 0x6b2c91];
 
@@ -161,7 +164,7 @@ export function buildMini(d, tex, o) {
   for (const b of d.buildings) {
     const k = b[0];
     if (k === 't' && b.length === 5) continue;      // tanks below
-    const h = Math.min(.1, Math.max(.004, b[1] * m2u * EXAG));
+    const h = Math.min(d.cap || .1, Math.max(.004, b[1] * m2u * EXAG));
     const pts = [];
     for (let i = 2; i + 1 < b.length; i += 2) pts.push(new THREE.Vector2(b[i] * W, b[i + 1] * W));
     if (pts.length < 3) continue;

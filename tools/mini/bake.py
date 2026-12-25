@@ -459,10 +459,13 @@ def bake_sf():
     bx = np.frombuffer(bl[:2 * nb], '<i2') / 1.0; by = np.frombuffer(bl[2 * nb:4 * nb], '<i2') / 1.0
     bw = np.frombuffer(bl[4 * nb:5 * nb], np.uint8); bd = np.frombuffer(bl[5 * nb:6 * nb], np.uint8)
     ba = np.frombuffer(bl[6 * nb:7 * nb], np.uint8); bh = np.frombuffer(bl[7 * nb:9 * nb], '<u2') / 10
-    keep = (bx > x0 + 10) & (bx < x1 - 10) & (by > y0 + 10) & (by < y1 - 10) & (bh < 24)
+    keep = (bx > x0 + 10) & (bx < x1 - 10) & (by > y0 + 10) & (by < y1 - 10) & (bh < 60)
     idx = np.nonzero(keep)[0]
-    if len(idx) > 26000:
-        idx = idx[np.argsort(-(bw[idx].astype(int) * bd[idx]))[:26000]]
+    if len(idx) > 28000:
+        # the same share of every 200 m square, its largest first, so the west side fills in as well as downtown
+        cid = ((bx[idx] - x0) // 200 * 1000 + (by[idx] - y0) // 200).astype(int); area = bw[idx].astype(int) * bd[idx]
+        o = np.lexsort((-area, cid)); st = np.searchsorted(cid[o], cid[o]); _, inv, cnt = np.unique(cid[o], return_inverse=True, return_counts=True)
+        idx = idx[o[np.argsort((np.arange(len(o)) - st) / cnt[inv], kind='stable')[:28000]]]
     pk = np.zeros((len(idx), 8), np.uint8)
     xs = np.round(((bx[idx] - x0) / sw - .5) * 30000).astype('<i2'); zs = np.round(((y1 - by[idx]) / sw - .5 * sh / sw) * 30000).astype('<i2')
     pk[:, 0:2] = xs.view(np.uint8).reshape(-1, 2); pk[:, 2:4] = zs.view(np.uint8).reshape(-1, 2)
@@ -473,6 +476,13 @@ def bake_sf():
         [nx(X(-122.4783)), nz(Y(37.8077)), nx(X(-122.4796)), nz(Y(37.8355)), 0xc0362c, [.115, .72], 227],
         [nx(X(-122.3885)), nz(Y(37.7886)), nx(X(-122.3665)), nz(Y(37.8085)), 0x9aa3a8, [.2, .43, .64, .86], 160],
     ]
+    import random
+    tr = random.Random(5); T = []                  # trees in the parks and woods the map marks
+    while len(T) < 1500:
+        x, y = tr.uniform(x0 + 40, x1 - 40), tr.uniform(y0 + 40, y1 - 40); c, r = int((x - gx0) / cell), int((y - gy0) / cell)
+        if sdf[r, c] > 1 and (cover[r, c] == 2 or (cover[r, c] == 1 and tr.random() < .22)):
+            T.append([nx(x), nz(y), tr.randrange(3)])
+    out['trees'] = T; out['cap'] = .14             # the tallest tower stands above the next two
     blob = json.dumps(out, separators=(',', ':')).encode()
     buf = io.BytesIO(); tex.save(buf, 'WEBP', quality=86, method=6); tb = buf.getvalue()
     hsh = hashlib.md5(blob + tb).hexdigest()[:8]
@@ -516,12 +526,14 @@ def bake_sacramento():
         return (q(0, 0) * (1 - fx) + q(0, 1) * fx) * (1 - fy) + (q(1, 0) * (1 - fx) + q(1, 1) * fx) * fy
     sd = smooth(sdf); land = sd >= 0
     # the Sacramento map's own land types: ground, park, wood, beach, golf, works, homes, lots, yard, grass, shops, school, bare, farm
-    COV = dict(enumerate(((214, 205, 184), (156, 178, 114), (111, 144, 88), (236, 225, 198), (169, 189, 124), (205, 199, 187), (200, 200, 166),
-                          (184, 181, 174), (190, 176, 154), (180, 191, 140), (224, 209, 186), (179, 189, 138), (205, 189, 160), (185, 182, 124))))
-    rgb = np.zeros((gny, gnx, 3), np.float32)
+    COV = dict(enumerate(((206, 188, 150), (136, 164, 82), (92, 128, 66), (236, 225, 198), (145, 172, 92), (186, 180, 168), (190, 186, 138),
+                          (160, 158, 153), (176, 160, 136), (160, 176, 104), (208, 190, 160), (152, 172, 98), (190, 172, 138), (168, 168, 100),
+                          (150, 176, 96), (172, 166, 156))))       # the last two: dry grass and bare ground
+    assert int(cover.max()) < len(COV), 'the map has a new land type: give it a colour here'
+    # each spot takes the colour of its strongest type, so edges stay crisp instead of blending over a 40 m cell
+    ground = np.zeros((H, W, 3), np.float32); best = np.zeros((H, W), np.float32)
     for k, c in COV.items():
-        rgb[cover == k] = c
-    ground = np.stack([smooth(rgb[..., i]) for i in range(3)], -1)
+        w = smooth((cover == k).astype(np.float32)); hit = w > best; best[hit] = w[hit]; ground[hit] = c
     depth = np.clip(-sd / 18, 0, 1)[..., None]
     water = np.array((94, 176, 182), np.float32) * (1 - depth) + np.array((44, 128, 150), np.float32) * depth
     img = Image.fromarray(np.clip(np.where(land[..., None], ground, water), 0, 255).astype(np.uint8), 'RGB'); d = ImageDraw.Draw(img)
@@ -543,14 +555,19 @@ def bake_sacramento():
     inside = lambda xs, ys, e=12: min(xs) > x0 + e and max(xs) < x1 - e and min(ys) > y0 + e and max(ys) < y1 - e
     GW = 200; GH = round(GW * sh / sw)
     lm = Image.fromarray((land * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)).resize((GW, GH), Image.LANCZOS)
-    out = dict(key='sacramento', aspect=round(sh / sw, 5), metres=sw, origin=dict(lat=lat0, lon=lon0), box=[x0, y0, x1, y1],
+    out = dict(key='sacramento', cap=.17, aspect=round(sh / sw, 5), metres=sw, origin=dict(lat=lat0, lon=lon0), box=[x0, y0, x1, y1],
                grid=dict(w=GW, h=GH, b64=base64.b64encode(lm.tobytes()).decode()), runways=[], buildings=[], lanes={'taxi': [], 'ships': []})
+    caps = 0
     for t in meta['tall']:
         r = t['p']
         if not inside(r[0::2], r[1::2]):
             continue
         d.polygon(pairs(r), fill=C['foot'])
-        out['buildings'].append(['o', t['h']] + [v for i in range(0, len(r) - 1, 2) for v in (nx(r[i]), nz(r[i + 1]))])
+        cx, cy = sum(r[0::2]) / (len(r) // 2), sum(r[1::2]) / (len(r) // 2)
+        kind = 'C' if abs(cx + 311) < 40 and abs(cy - 181) < 40 and t['h'] == 64 else ('G' if int(abs(cx)) % 3 else 'B') if t['h'] >= 60 else 'o'
+        caps += kind == 'C'
+        out['buildings'].append([kind, t['h']] + [v for i in range(0, len(r) - 1, 2) for v in (nx(r[i]), nz(r[i + 1]))])
+    assert caps == 1, f'the Capitol should be found once, not {caps} times'
     nb = meta['meta']['blocks']; bl = open(use('blocks', 'bin'), 'rb').read(); assert len(bl) == 9 * nb
     bx = np.frombuffer(bl[:2 * nb], '<i2').astype(float); by = np.frombuffer(bl[2 * nb:4 * nb], '<i2').astype(float)
     bw, bd, ba = (np.frombuffer(bl[i * nb:(i + 1) * nb], np.uint8) for i in (4, 5, 6)); bh = np.frombuffer(bl[7 * nb:9 * nb], '<u2') / 10
