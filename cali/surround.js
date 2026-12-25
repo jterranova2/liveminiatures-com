@@ -6,10 +6,12 @@ import * as T from './vendor/three.module.js';
 const BOX = { x0: -1250, x1: 1190, z0: -1180, z1: 1010 };   // same box as the bake
 const VIEWS = new Set(['state', 'norcal', 'valley']);
 const CLOSE = new Set(['socal']);                             // closer views that keep their own light but still look out on the sea and Baja
+const OWN = new Set(['bay', 'sacramento']);                    // these never see past the border and keep their own sea
 const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
 
 // How much of the wide look is on, 0 to 1. The other regions keep their own look until someone zooms well out of them.
 export const wideLook = { value: 0 };
+const around = { value: 0 };                                   // how much of the land next door is drawn, 0 to 1
 
 // Real detail round the state in one grey picture (tools/cali/bake_near.py): how shallow the sea and bays are, and next door's fine relief.
 const NEAR = { x0: -505, x1: 545, z0: -560, z1: 590 };
@@ -121,7 +123,7 @@ if (uWideLook > 0.0) {
 // The cut face of the state along its inland border: warm earth, darker toward the foot, so it reads as the side of a model.
 export function earthFace(mat, dusk) {
   mat.onBeforeCompile = (s) => {
-    s.uniforms.uWideLook = wideLook; s.uniforms.uWideDusk = dusk;
+    s.uniforms.uWideLook = around; s.uniforms.uWideDusk = dusk;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFaceY;').replace('#include <project_vertex>', '#include <project_vertex>\nvFaceY = transformed.y;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFaceY; uniform float uWideLook, uWideDusk;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.215, 0.135) * mix(0.42, 1.0, smoothstep(-1.2, 14.0, vFaceY)), uWideLook);')
@@ -131,16 +133,16 @@ export function earthFace(mat, dusk) {
 
 export function createSurround({ scene, dusk, oceanMat, isPhone, instant, onDirty }) {
   const uMap = { value: null }, uBox = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
-  const around = { value: 0 };                                // how much of this layer is drawn, 0 to 1
+  const lift = { value: 0.62 };                                // Baja is lit like California; the land by Nevada and Oregon stays darker, only the setting
   const close = { value: 0 };                                 // 1 where only this layer is on: Baja is near there, so it is lighter
   const baja = { value: null }, bajaOn = { value: 0 }, bajaN = { value: null }, bajaNOn = { value: 0 };   // finer pictures of the corner of Baja below San Diego, by day and after dark, for the SoCal view only
   let loaded = false, last = 0, bajaAsked = false, bajaNAsked = false;
 
   const mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uMap, uBox, uOn: around, uDusk: dusk, uClose: close, uBaja: baja, uBajaOn: bajaOn, uBajaN: bajaN, uBajaNOn: bajaNOn, uCalmLod: { value: isPhone ? 4.2 : 5.0 }, uMoon: moonRelief, uNear, uNearOn, uNearBox },
+    uniforms: { uMap, uBox, uOn: around, uDusk: dusk, uClose: close, uLift: lift, uBaja: baja, uBajaOn: bajaOn, uBajaN: bajaN, uBajaNOn: bajaNOn, uCalmLod: { value: isPhone ? 4.2 : 5.0 }, uMoon: moonRelief, uNear, uNearOn, uNearBox },
     vertexShader: 'varying vec2 vXz; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXz = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform sampler2D uBaja, uBajaN; uniform float uOn, uDusk, uClose, uBajaOn, uBajaNOn, uCalmLod, uMoon; uniform sampler2D uNear; uniform float uNearOn; uniform vec4 uNearBox; varying vec2 vXz;
+    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform sampler2D uBaja, uBajaN; uniform float uOn, uDusk, uClose, uBajaOn, uBajaNOn, uCalmLod, uMoon, uLift; uniform sampler2D uNear; uniform float uNearOn; uniform vec4 uNearBox; varying vec2 vXz;
 float lineTo(vec2 a, vec2 b) { vec2 d = b - a; return distance(vXz, a + d * clamp(dot(vXz - a, d) / dot(d, d), 0.0, 1.0)); }
 void main() {
   vec2 uv = (vXz - uBox.xy) * uBox.zw;
@@ -164,7 +166,7 @@ void main() {
     px.rgb = mix(px.rgb, dot(px.rgb, vec3(0.30, 0.58, 0.12)) * vec3(1.16, 1.0, 0.78), 0.72 * dry); }
   // the picture's packing leaves colour blotches on dark land; up close the land keeps one earth colour and only its light and shade
   px.rgb = mix(px.rgb, dot(px.rgb, vec3(0.30, 0.58, 0.12)) * vec3(1.14, 1.0, 0.68), 0.6 * uClose * (1.0 - sea));
-  vec3 day = px.rgb * mix(mix(vec3(0.40), vec3(1.10), uClose), vec3(0.94), sea);
+  vec3 day = px.rgb * mix(mix(vec3(0.40), vec3(uLift), uClose), vec3(0.94), sea);
   vec2 bj = (vXz - vec2(170.0, 490.0)) / vec2(230.0, 160.0), be = smoothstep(vec2(0.0), vec2(0.09), min(bj, 1.0 - bj));
   bj = (sqrt(1.0 + 8.0 * clamp(bj, 0.0, 1.0)) - 1.0) * 0.5;      // the picture is finest along the border and the coast
   vec4 fine = texture2D(uBaja, bj);
@@ -220,13 +222,14 @@ void main() {
   function update(zoom, preset, z = 0) {
     const want = !loaded ? 0 : VIEWS.has(preset) ? 1 - ease((zoom - 2.6) / 1.4) : 1 - ease((zoom - 1.5) / 0.5);
     const now = performance.now(), step = instant() ? 1 : Math.min(1, (now - last) / 420); last = now;
-    const drawn = loaded && CLOSE.has(preset) ? 1 : want;
+    const drawn = loaded && !OWN.has(preset) ? 1 : want;      // outside the two close-ups there is always land beyond the border, never a black gap
     for (const [u, to] of [[wideLook, want], [around, drawn], [moonRelief, Math.max(want, ease((z - 110) / 80) * (1 - 0.5 * ease((zoom - 12) / 16)))]]) {
       const gap = to - u.value;
       u.value = Math.abs(gap) <= step ? to : u.value + Math.sign(gap) * step;
       if (u.value !== to) onDirty();
     }
     close.value = Math.max(0, around.value - wideLook.value);
+    const to = CLOSE.has(preset) ? 1.10 : 0.62; lift.value += Math.max(-step, Math.min(step, to - lift.value)); if (lift.value !== to) onDirty();
     if (CLOSE.has(preset) && !bajaAsked) {
       bajaAsked = true;
       fetchBaja('baja-dec24', baja, bajaOn);
