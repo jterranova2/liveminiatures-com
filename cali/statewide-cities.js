@@ -1929,7 +1929,7 @@ export function createStatewideCitiesController({
 #endif
   vYxz = (modelMatrix * yp).xz; }`).replace('vec4 mvPosition = viewMatrix * wp;', 'vYxz = wp.xz; vec4 mvPosition = viewMatrix * wp;');      // a flat shadow works out its own place
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vYxz; uniform float uYield; uniform vec4 uYBox;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-if (uYield > 0.0) { vec2 q = min(vYxz - uYBox.xy, uYBox.zw - vYxz); if (min(q.x, q.y) > 0.25 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(0.55, 1.0, uYield)) discard; }`);
+if (uYield > 0.0) { vec2 h = (uYBox.zw - uYBox.xy) * 0.5, q = abs(vYxz - uYBox.xy - h) - h + 4.0; if (4.0 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0) > 0.25 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(0.55, 1.0, uYield)) discard; }`);
     };
     mat.customProgramCacheKey = () => `${key}yield`;
   };

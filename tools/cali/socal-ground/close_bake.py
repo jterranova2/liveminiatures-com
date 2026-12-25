@@ -11,7 +11,7 @@ import sys, os, json, math, gzip, glob, pickle, heapq, collections
 import numpy as np, cv2
 from PIL import Image
 cache, out = sys.argv[1] + '/socal', sys.argv[2]; cv2.setNumThreads(1)
-S, N, W, E = 34.003, 34.142, -118.355, -118.205; KX, KY = 111.32 * math.cos(math.radians(37.2)), 110.57
+S, N, W, E = 34.003, 34.150, -118.355, -118.205; KX, KY = 111.32 * math.cos(math.radians(37.2)), 110.57
 X0, X1, Z0, Z1 = (W + 119.4) * KX, (E + 119.4) * KX, (37.2 - N) * KY, (37.2 - S) * KY; REAL = math.cos(math.radians(34.06)) / math.cos(math.radians(37.2))      # real metres east-west per drawn metre
 M = lambda p: np.c_[(p[:, 0] + 119.4) * KX - X0, (37.2 - p[:, 1]) * KY - Z0] * 1000          # metres in the page's own frame, from the box corner
 WM, HM = (X1 - X0) * 1000, (Z1 - Z0) * 1000; at = lambda la, lo: M(np.array([[lo, la]]))[0]
@@ -44,7 +44,9 @@ area = lambda p: abs(np.dot(p[:, 0], np.roll(p[:, 1], -1)) - np.dot(np.roll(p[:,
 def num(t):
     try: return float((t or '0').split()[0].replace('m', ''))
     except ValueError: return 0.0
-def inside(q, pad=0): return pad < q[0] < WM - pad and pad < q[1] < HM - pad
+def edge(q, r=4000):          # metres in from the rim, a rectangle with round corners (rimKm in la-city.js)
+    x, z = abs(q[0] - WM / 2) - WM / 2 + r, abs(q[1] - HM / 2) - HM / 2 + r; return r - math.hypot(max(x, 0), max(z, 0)) - min(max(x, z), 0)
+def inside(q, pad=0): return edge(q) > pad
 def outlines():          # every closed outline with its tags: single ways, and the outer rings of relations joined end to end
     for a, (t, shut, p) in ways.items():
         if t and shut: yield a, t, p
@@ -201,7 +203,7 @@ for p in parts:
     c = cv2.minAreaRect(p['q'].astype(np.float32))[0]
     for i in grid[int(c[0] // 200), int(c[1] // 200)]:
         if cv2.pointPolygonTest(B[i]['q'].astype(np.float32).reshape(-1, 1, 2), c, False) >= 0: B[i].setdefault('parts', []).append(p); break
-tall, small = [], []; edge = lambda m: min(m[0], WM - m[0], m[1], HM - m[1]); rng = np.random.default_rng(5)
+tall, small = [], []; rng = np.random.default_rng(5)
 for b in B:
     t, A, h = b['t'], b['A'], b['h']; k = t['building']; use = 2 if k in WORKS else 1 if k in SHOPS and not (A < 260 and h < 9 and k == 'apartments') or A >= 300 or h >= 12 else 0
     ps = [p for p in b.get('parts', []) if p['h'] > 0]
@@ -222,7 +224,7 @@ for b in B:
     if A < 78 and use == 0: continue
     # the outer blocks thin out toward the rim, so the detail does not end in a line
     e = edge(b['m'])
-    if e < 1300 and rng.random() > ((e - 250) / 1050) ** .7: continue
+    if e < 1700 and rng.random() > ((e - 250) / 1450) ** .8: continue
     (cx, cz), (w, d), r = cv2.minAreaRect(b['q'].astype(np.float32)); f = min(1, math.sqrt(A / REAL / max(1, w * d)))
     small.append((cx, cz, w * f, d * f, (-math.radians(r)) % math.pi, h, use))
 def tall_ring(q, big): r = ring_thin(q, 1.6 if not big else 3.0); return r if len(r) > 2 else q[:-1]
@@ -245,7 +247,7 @@ def homes(name, L):
         c_ = int(b[1] // C) * nw + int(b[0] // C); per[c_] += 1; v = int(b[1] % C); z.append(v - was if c_ == last else v); last, was = c_, v
     a = np.array(L, float); write(name, dict(nw=nw), dict(per=per, x=u8(np.floor(a[:, 0] % C)), z=u8(z), w=side(a[:, 2], a[:, 6]), d=side(a[:, 3], a[:, 6]), r=(np.round(a[:, 4] / math.pi * 64).astype(int) % 64).astype('u1'), h=u8(a[:, 5] * 2 // 2 * 2), use=u8(a[:, 6])))
 dist = lambda b: math.dist(b[:2], core); pick = lambda b: b[2] * b[3] > 500 or b[5] >= 11 or dist(b) < 1300; first = [b for b in small if pick(b)]; rest = [b for b in small if not pick(b)]
-rest.sort(key=dist); near = max(0, int(os.environ.get('NEAR', 18000)) - len(first)); first += rest[:near]; rest = rest[near:]; rest = rest[:int(os.environ.get('REST', 92000))]
+rest.sort(key=dist); near = max(0, int(os.environ.get('NEAR', 14500)) - len(first)); first += rest[:near]; rest = rest[near:]; rest = rest[:int(os.environ.get('REST', 95500))]
 homes('la-homes', first); homes('la-homes-more', rest); print('near', len(first), 'more', len(rest), 'main', len(main), len(a), 'mini', len(mini), sum(map(len, mini)), 'polys', len(polys), collections.Counter(k for k, _ in polys), 'trees', len(tr), 'cover', np.bincount(cover.ravel()))
 if len(sys.argv) > 3:
     k = 2400 / WM; im = np.full((round(HM * k), 2400, 3), 225, np.uint8); f = lambda p: np.round(np.asarray(p)[:, :2] * k * 8).astype(np.int32)
