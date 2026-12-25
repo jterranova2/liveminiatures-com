@@ -11,13 +11,13 @@ const ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 
 // ---- hills: light and shade finer than the wide picture has, laid over whatever is there (gray changes nothing), and small gullies running downhill
-// (real slopes, made-up gullies). geo is the land's own surface.
-const HILLS = { x0: 186, x1: 254, z0: 458, z1: 516 };
-export async function buildHills({ surface, u, isPhone }) {
-  const tex = await new T.TextureLoader().loadAsync('./ground-socal/sd-hills.webp?v=pass31-dec25'); tex.flipY = false; tex.colorSpace = T.NoColorSpace; tex.anisotropy = 4;
-  const show = { value: 0 }, b = HILLS, mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1.2, polygonOffsetUnits: -3,
+// (real slopes, made-up gullies). geo is the land's own surface. south: the same for the hills of Baja, on the land of sd-border.js
+const HILLS = { x0: 186, x1: 254, z0: 458, z1: 516 }, SOUTH = { x0: 192, x1: 268, z0: 503, z1: 560 };
+export async function buildHills({ surface, u, isPhone, south = null }) {
+  const tex = await new T.TextureLoader().loadAsync(`./ground-socal/sd-hills${south ? '-south' : ''}.webp?v=pass31-dec25`); tex.flipY = false; tex.colorSpace = T.NoColorSpace; tex.anisotropy = 4;
+  const show = { value: 0 }, b = south ? SOUTH : HILLS, mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1.2, polygonOffsetUnits: -3,
     blending: T.CustomBlending, blendSrc: T.DstColorFactor, blendDst: T.SrcColorFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { uHills: { value: tex }, uHBox: { value: new T.Vector4(b.x0, b.z0, 1 / (b.x1 - b.x0), 1 / (b.z1 - b.z0)) }, uOn: show, uDusk: u.uDusk, uLine: u.uLine, uCover: u.uCover, uSdBox: u.uSdBox },
+    uniforms: { uHills: { value: tex }, uHBox: { value: new T.Vector4(b.x0, b.z0, 1 / (b.x1 - b.x0), 1 / (b.z1 - b.z0)) }, uOn: show, uDusk: u.uDusk, uLine: u.uLine, uCover: south ? south.town : u.uCover, uSdBox: south ? south.box : u.uSdBox },
     vertexShader: 'varying vec2 vXz; void main() { vXz = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec2 vXz; uniform sampler2D uHills, uCover; uniform vec4 uHBox, uLine, uSdBox; uniform float uOn, uDusk;
 vec2 h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
@@ -29,9 +29,9 @@ void main() {
   float near = 1.0 - smoothstep(0.012, 0.030, px); d *= 1.0 - 0.45 * near;      // the mapped relief is about 64 m: closer in, finer gullies take over from it
   vec2 k = gully(vXz / 0.42, across) * (1.0 - smoothstep(0.07, 0.16, px)) * (1.0 - 0.65 * near); d += hill * (k.y * side * 0.20 + k.x * 0.10);
   ${isPhone ? '' : 'k = gully(vXz / 0.17 + 40.0, across) * (1.0 - smoothstep(0.028, 0.065, px)); d += hill * (k.y * side * 0.15 + k.x * 0.08);\n  if (near > 0.0) { k = gully(vXz / 0.075 + 9.0, across) * near; d += hill * (k.y * side * 0.17 + k.x * 0.10); }'}
-  d *= uOn * e.x * e.y * (1.0 - 0.62 * town) * (1.0 - 0.35 * uDusk) * smoothstep(0.0, 0.6, dot(vXz - uLine.xy, uLine.zw));
+  d *= uOn * e.x * e.y * (1.0 - 0.62 * town) * (1.0 - 0.35 * uDusk) * smoothstep(0.0, 0.6, ${south ? '-' : ''}dot(vXz - uLine.xy, uLine.zw));
   gl_FragColor = vec4(clamp(0.5 + d * (d > 0.0 ? vec3(0.40, 0.38, 0.32) : vec3(0.78, 0.66, 0.62)), 0.0, 1.0), 1.0); }` });
-  const m = new T.Mesh(surface(b), mat); m.name = 'sd-hills'; m.renderOrder = 2.47; m.visible = false; return { mesh: m, tex, set(v) { show.value = v; m.visible = v > 0.004; } };
+  const m = new T.Mesh(south ? south.geo : surface(b), mat); m.name = 'sd-hills'; m.renderOrder = south ? 1.62 : 2.47; m.visible = false; return { mesh: m, tex, set(v) { show.value = v; m.visible = v > 0.004; } };
 }
 
 const ROOFS = ['#b9674a', '#c58a68', '#ddd5c5', '#efeae0', '#a79f94', '#77736e', '#cdbda4'].map((c) => new T.Color(c)), GREENS = ['#4c7a3e', '#40703a', '#648a48', '#39653a', '#7b8a4c'].map((c) => new T.Color(c));
@@ -62,7 +62,9 @@ export async function buildNear({ u, floor, big, small, stand, core, isPhone }) 
   // ---- everything that stands rises together, and after dark keeps a little street light
   const rising = (m, shadow, key) => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uUp = up; s.uniforms.uSdDusk = windowNight;
     if (shadow) { s.vertexShader = s.vertexShader.replace('uniform vec2 uSun;', 'uniform vec2 uSun; uniform float uUp;').replace('uSun * length', 'uSun * uUp * length'); s.fragmentShader = s.fragmentShader.replace('uniform float uDusk;', 'uniform float uDusk, uUp;').replace('gl_FragColor.a *=', 'gl_FragColor.a *= uUp *'); }
-    else { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y *= uUp;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk;').replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * vec3(${key === 'trees' ? '0.040, 0.050, 0.046' : '0.050, 0.058, 0.078'}) * uSdDusk;\n#include <opaque_fragment>`); } }; m.customProgramCacheKey = () => `sdnear2${key}${shadow}`; return m; };
+    else { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y *= uUp;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk;')
+      // after dark a clay roof is as dark and gray as its neighbours, and the glow on the walls is paler, so homes never read as brown
+      .replace('vec3(0.26, 0.15, 0.07)', 'vec3(0.150, 0.128, 0.105)').replace('#include <lights_physical_fragment>', `${key === 'homes' ? 'diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * vec3(0.94, 1.0, 1.12), 0.75 * uSdDusk);\n' : ''}#include <lights_physical_fragment>`).replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * vec3(${key === 'trees' ? '0.040, 0.050, 0.046' : '0.050, 0.058, 0.078'}) * uSdDusk;\n#include <opaque_fragment>`); } }; m.customProgramCacheKey = () => `sdnear3${key}${shadow}`; return m; };
   const c = new T.Color(), quad = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), disc = new T.CircleGeometry(1, 6).rotateX(-Math.PI / 2);
   const homes = Array.from({ length: 9 }, () => new Rows(6, 4096)), trees = Array.from({ length: 9 }, () => new Rows(4, 4096)); let nTree = 0;
   const plant = (x, z, r) => { if (x <= d.x0 || z <= d.z0 || x >= d.x0 + size || z >= d.z0 + size || off(x, z)) return; trees[tile(x, z)].add(x, z, r, rng()); nTree++; };
