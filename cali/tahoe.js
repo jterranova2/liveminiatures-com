@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import { around, wideLook, moonRelief, moonlit, townGlow, quietLakes } from './surround.js?v=pass32-dec25';
+import { around, wideLook, moonRelief, moonlit, townGlow, quietLakes } from './surround.js?v=pass33-dec25';
 
 // The Nevada half of Lake Tahoe. The state ends mid-lake, so without this the cut edge runs through the water as a wall.
 // Real heights and a picture matched to the California side (tools/cali/bake_tahoe.py); past the ridge it sinks into the land next door.
@@ -8,7 +8,7 @@ const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t
 
 // topAt: the height of the state's own cut edge; line: the state line, in hundredths of a unit
 export async function createTahoe({ scene, topAt, line, frame, dusk, state }) {
-  const [res, map] = await Promise.all([fetch('./tahoe-dec25.bin?v=pass32-dec25'), new T.TextureLoader().loadAsync('./tahoe-dec25.webp?v=pass32-dec25')]);
+  const [res, map] = await Promise.all([fetch('./tahoe-dec25.bin?v=pass33-dec25'), new T.TextureLoader().loadAsync('./tahoe-dec25.webp?v=pass33-dec25')]);
   const raw = new Int16Array(await res.arrayBuffer()), n = GW * GH;
   if (!res.ok || raw.length !== n * 2) throw new Error('tahoe-dec25.bin');
   map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;

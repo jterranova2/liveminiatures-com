@@ -4,10 +4,10 @@
 // tools/cali/socal-ground/sd_border.py and sd_south.py. Illustrative: Tijuana's small streets, blocks and roofs (painted on the ground, turned the way the real main roads of each
 // quarter run; none of them is mapped), the finest gullies, and the lamps after dark.
 import * as T from './vendor/three.module.js';
-import { due, lines, pack, rest } from './la-city.js?v=pass32-dec25';
-import { moonlit } from './surround.js?v=pass32-dec25';
+import { due, lines, pack, rest } from './la-city.js?v=pass33-dec25';
+import { moonlit } from './surround.js?v=pass33-dec25';
 
-const DIR = './ground-socal/', V = '?v=pass32-dec25', B = { x0: 198, x1: 360, d0: -1, d1: 30, w: 649, h: 125 }, I = { x0: 183, x1: 197, z0: 522, z1: 537, w: 113, h: 121 }, FOOT = -0.742;
+const DIR = './ground-socal/', V = '?v=pass33-dec25', B = { x0: 198, x1: 360, d0: -1, d1: 30, w: 649, h: 125 }, I = { x0: 183, x1: 197, z0: 522, z1: 537, w: 113, h: 121 }, FOOT = -0.742;
 const ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, breathe = () => new Promise((r) => setTimeout(r, 0));
 const picture = async (name, aniso) => { const t = await new T.TextureLoader().loadAsync(`${DIR}${name}.webp${V}`); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; return t; };
 
