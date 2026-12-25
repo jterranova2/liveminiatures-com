@@ -8,7 +8,7 @@
 import * as T from './vendor/three.module.js';
 import { sunShift } from './ground.js?v=pass27-dec25';
 import { flatShadows, put } from './sac-city.js?v=pass27-dec25';
-import { lines, pack } from './la-city.js?v=pass27-dec25';
+import { due, lines, pack, rest } from './la-city.js?v=pass27-dec25';
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -27,17 +27,17 @@ const PAINT = { 1: '#7f9455', 2: '#86a458', 3: '#829a60', 6: '#b9b0a0', 7: '#c3b
 async function paint(d, polys, isPhone) {
   const c = document.createElement('canvas'), k = (isPhone ? 1536 : 3072) / (d.x1 - d.x0); c.width = isPhone ? 1536 : 3072; c.height = Math.round((d.z1 - d.z0) * k);
   const g = c.getContext('2d', { willReadFrequently: true });
-  for (let i = 0; i < polys.length; i++) { const p = polys[i]; if (i % 250 === 249) await breathe(); g.fillStyle = PAINT[d.polyK[i]]; g.beginPath(); p.forEach(([x, z], q) => (q ? g.lineTo((x - d.x0) * k, (z - d.z0) * k) : g.moveTo((x - d.x0) * k, (z - d.z0) * k))); g.fill(); }
+  for (let i = 0; i < polys.length; i++) { const p = polys[i]; if (due()) await rest(); g.fillStyle = PAINT[d.polyK[i]]; g.beginPath(); p.forEach(([x, z], q) => (q ? g.lineTo((x - d.x0) * k, (z - d.z0) * k) : g.moveTo((x - d.x0) * k, (z - d.z0) * k))); g.fill(); }
   // handed over as a finished bitmap, made off the page's own thread, so nothing waits on it; its colours are already multiplied by their cover
   const t = new T.Texture(await createImageBitmap(c, { premultiplyAlpha: 'premultiply' })); t.flipY = false; t.premultiplyAlpha = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; return t;
 }
 
 // Every stretch of road is one flat strip, given its width by the graphics card.
 const STRIP = (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, -1, 1, 0, -1, 0, 0, 1, 1, 0, 1], 3)); g.setIndex([0, 2, 1, 1, 2, 3]); return g; })();
-function strips(list) {      // list: [ax, ay, az, bx, by, bz, half width, kind, km along the street, street number]
+async function strips(list) {      // list: [ax, ay, az, bx, by, bz, half width, kind, km along the street, street number]
   const n = list.length / 10, g = new T.InstancedBufferGeometry(), b = new T.InstancedInterleavedBuffer(new Float32Array(list), 10); g.index = STRIP.index; g.setAttribute('position', STRIP.attributes.position); g.instanceCount = n;
   g.setAttribute('aA', new T.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aB', new T.InterleavedBufferAttribute(b, 3, 3)); g.setAttribute('aI', new T.InterleavedBufferAttribute(b, 4, 6));
-  const box = new T.Box3(), v = new T.Vector3(); for (let i = 0; i < list.length; i += 10) { box.expandByPoint(v.set(list[i], list[i + 1], list[i + 2])); box.expandByPoint(v.set(list[i + 3], list[i + 4], list[i + 5])); }
+  const box = new T.Box3(), v = new T.Vector3(); for (let i = 0; i < list.length; i += 10) { if (i % 5120 === 0 && due()) await rest(); box.expandByPoint(v.set(list[i], list[i + 1], list[i + 2])); box.expandByPoint(v.set(list[i + 3], list[i + 4], list[i + 5])); }
   g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new T.Sphere()); g.boundingSphere.radius += 0.3; return g;
 }
 const RIM = 'float rimKm(vec2 p) { vec2 h = (uRim.zw - uRim.xy) * 0.5, q = abs(p - uRim.xy - h) - h + 4.0; return 4.0 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0); }';
@@ -128,7 +128,7 @@ if (kind < 5.5 && uDusk > 0.0) {      // near: single lamps, as in the close-up;
 // under: height of the wide sheet. city: what buildLaCity returned. basin: the uniforms the ground sheets read (ground-socal.js)
 export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAnisotropy, warm, onDirty }) {
   const [d, more] = await Promise.all([pack('la-basin'), isPhone ? null : pack('la-basin-more').catch(() => null)]), group = new T.Group(); group.name = 'la-basin'; group.visible = false;
-  const polys = lines(d.polyN, d.polyX, d.polyZ, d, 0.005), tex = await paint(d, polys, isPhone); tex.anisotropy = maxAnisotropy; await breathe();
+  const polys = await lines(d.polyN, d.polyX, d.polyZ, d, 0.005), tex = await paint(d, polys, isPhone); tex.anisotropy = maxAnisotropy; await breathe();
   const land = new Uint8Array(d.gw * d.gh * 4); for (let i = 0; i < d.cov.length; i++) { land[i * 4] = d.cov[i] * 0.04 * 255; land[i * 4 + 1] = d.work[i] * 85; land[i * 4 + 3] = 255; }
   const cover = new T.DataTexture(land, d.gw, d.gh); cover.magFilter = cover.minFilter = T.LinearFilter; cover.needsUpdate = true;
   const built = (x, z) => { const i = Math.floor((x - d.x0) / 0.25), j = Math.floor((z - d.z0) / 0.25); return i < 0 || j < 0 || i >= d.gw || j >= d.gh ? [0, 0] : [d.cov[j * d.gw + i] * 0.04, d.work[j * d.gw + i] / 3]; };
@@ -152,27 +152,27 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
       along += L; a = b; ya = y[m];
     }
   };
-  const way = lines(d.wayN, d.wayX, d.wayZ, d, 0.005);
-  for (let i = 0; i < way.length; i++) { const k = d.wayK[i]; lay(way[i], k === 20 ? 0 : k, HALF[k]); if (i % 1500 === 1499) await breathe(); }
-  for (const { kind, p } of city.main) lay(p, kind, p[0][2] * (kind < 2 ? 1.22 : 1.10), true);
+  const way = await lines(d.wayN, d.wayX, d.wayZ, d, 0.005);
+  for (let i = 0; i < way.length; i++) { const k = d.wayK[i]; lay(way[i], k === 20 ? 0 : k, HALF[k]); if (due()) await rest(); }
+  for (const { kind, p } of city.main) { lay(p, kind, p[0][2] * (kind < 2 ? 1.22 : 1.10), true); if (due()) await rest(); }
   await breathe();
-  for (const q of [d, more]) if (q) { const l = lines(q.miniN, q.miniX, q.miniZ, d, 0.005); await breathe(); for (let i = 0; i < l.length; i++) { lay(l[i], 5, HALF[5]); if (i % 4000 === 3999) await breathe(); } }
-  for (let i = 0; i < city.mini.length; i++) { lay(city.mini[i], 5, HALF[5], true); if (i % 4000 === 3999) await breathe(); }
+  for (const q of [d, more]) if (q) { const l = await lines(q.miniN, q.miniX, q.miniZ, d, 0.005); await breathe(); for (let i = 0; i < l.length; i++) { lay(l[i], 5, HALF[5]); if ((i & 15) === 0 && due()) await rest(); } }
+  for (let i = 0; i < city.mini.length; i++) { lay(city.mini[i], 5, HALF[5], true); if ((i & 15) === 0 && due()) await rest(); }
   const rank = (k) => (k > 5 ? k - 20 : k); big.sort((a, b) => rank(a[7]) - rank(b[7])); await breathe();
 
   const u = { uShow: basin.show, uNear: city.near, uDusk: dusk, uPx: { value: 0.03 }, uFarLook: { value: 1 }, uGold: { value: 1 }, uFine: { value: 0 }, uSide: { value: 0 }, uRim: city.rimBox, uBox: basin.box, uSun: (sunShift.value ||= new T.Vector2(), sunShift), uCover: { value: cover } };
   const mats = { roof: look('roof', u, isPhone), side: look('side', u, isPhone), road: look('road', u, isPhone) }, fine = [], lanes = [];
   const add = (geo, part, order, into) => { const m = new T.Mesh(geo, mats[part]); m.name = `la-basin-${part}`; m.renderOrder = order; into?.push(m); group.add(m); };
-  const mainGeo = strips(big.flat()), rows = strips(big.filter((s) => s[7] < 2).flat()); await breathe();
-  for (const t of tiles) if (t.length) { const g = strips(t); add(g, 'roof', 2.54, fine); add(g, 'side', 2.56, fine); add(g, 'road', 2.57, lanes); await breathe(); }
+  const mainGeo = await strips(big.flat()), rows = await strips(big.filter((s) => s[7] < 2).flat()); await breathe();
+  for (const t of tiles) if (t.length) { const g = await strips(t); add(g, 'roof', 2.54, fine); add(g, 'side', 2.56, fine); add(g, 'road', 2.57, lanes); await breathe(); }
   add(rows, 'roof', 2.53, fine); add(mainGeo, 'side', 2.58, fine); add(mainGeo, 'road', 2.59);
 
   // ---- the painted roofs nearest the close-up stand up, thinning outward (illustrative, see the top)
   const kit = city.kit, homes = [], shops = [], trees = [], reach = isPhone ? 1.1 : 3.2, taken = new Set(); const cell = (x, z) => Math.floor((x - d.x0) / 0.014) * 8192 + Math.floor((z - d.z0) / 0.014);
-  for (const h of city.homes) if (rim(h[0], h[1]) < 1.9) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) taken.add(cell(h[0] + a * 0.010, h[1] + b * 0.010));
+  for (const h of city.homes) { if (due()) await rest(); if (rim(h[0], h[1]) < 1.9) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) taken.add(cell(h[0] + a * 0.010, h[1] + b * 0.010)); }
   await breathe(); let tick = 0;
   for (const s of small) {
-    const [ax, , az, bx, , bz, , kind, along, seed] = s; if (++tick % 20000 === 0) await breathe();
+    const [ax, , az, bx, , bz, , kind, along, seed] = s; if ((++tick & 127) === 0 && due()) await rest();
     const r0 = Math.max(rim(ax, az), rim(bx, bz)); if (r0 < -reach - 0.3 || Math.min(rim(ax, az), rim(bx, bz)) > 1.7) continue;
     const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, isHome = kind === 5, lot = isHome ? LOT : SHOP, turn = -Math.atan2(dz, dx);
     for (let k = Math.ceil(along / lot - 0.5); (k + 0.5) * lot < along + L; k++) for (const side of [1, -1]) {
@@ -188,14 +188,14 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
   await breathe();
   const col = new T.Color(), TILE = new T.Color('#c0805f'), PALE = new T.Color('#cdbfa8'), GREY = new T.Color('#978d80'), FLAT = ['#e2d6be', '#cfc8bb', '#c9ab90', '#ebe4d4'], GREENS = ['#64804a', '#587443', '#778c55', '#50703f'];
   const quad = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), stand = [];
-  const raise = (list, geo, mat, name, place, tint, shadow) => {
+  const raise = async (list, geo, mat, name, place, tint, shadow) => {
     if (!list.length) return; const m = new T.InstancedMesh(geo, mat, list.length), sh = flatShadows(shadow, list.length, 0.30); kit.shorten(sh.material); m.name = name; m.frustumCulled = sh.frustumCulled = false;
-    list.forEach((q, i) => { const g = floor(q[0], q[1]); place(m.instanceMatrix.array, i, q, g - 0.004, 0.004); place(sh.instanceMatrix.array, i, q, g + 0.003, 0); m.setColorAt(i, tint(q)); });
+    for (let i = 0; i < list.length; i++) { if ((i & 63) === 0 && due()) await rest(); const q = list[i], g = floor(q[0], q[1]); place(m.instanceMatrix.array, i, q, g - 0.004, 0.004); place(sh.instanceMatrix.array, i, q, g + 0.003, 0); m.setColorAt(i, tint(q)); }
     stand.push(m, sh); group.add(sh, m);
   };
-  raise(homes, kit.house, kit.homeMat, 'la-rim-homes', (a, i, q, y, dig) => put(a, i, q[0], y, q[1], q[2], 0.0095 + q[6] * 0.004 + dig, q[3], q[4]), (q) => col.copy(q[5] > 0.5 ? TILE : q[5] > 0.28 ? PALE : GREY).lerp(PALE, 0.25 + 0.45 * q[6]).multiplyScalar(0.94 + 0.16 * q[6]), quad); await breathe();
-  raise(shops, kit.cube, kit.flatMat, 'la-rim-shops', (a, i, q, y, dig) => put(a, i, q[0], y, q[1], q[2], 0.010 + q[6] * 0.009 + dig, q[3], q[4]), (q) => col.set(FLAT[Math.floor(q[5] * 3.99)]).multiplyScalar(0.92 + 0.12 * q[6]), quad); await breathe();
-  raise(trees, kit.crown, kit.treeMat, 'la-rim-trees', (a, i, q, y) => put(a, i, q[0], y + 0.003, q[1], q[2], q[2] * 1.15, q[2], i % 7), (q) => col.set(GREENS[Math.floor(q[2] * 1e5) % 4]), new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2)); await breathe();
+  await raise(homes, kit.house, kit.homeMat, 'la-rim-homes', (a, i, q, y, dig) => put(a, i, q[0], y, q[1], q[2], 0.0095 + q[6] * 0.004 + dig, q[3], q[4]), (q) => col.copy(q[5] > 0.5 ? TILE : q[5] > 0.28 ? PALE : GREY).lerp(PALE, 0.25 + 0.45 * q[6]).multiplyScalar(0.94 + 0.16 * q[6]), quad); await breathe();
+  await raise(shops, kit.cube, kit.flatMat, 'la-rim-shops', (a, i, q, y, dig) => put(a, i, q[0], y, q[1], q[2], 0.010 + q[6] * 0.009 + dig, q[3], q[4]), (q) => col.set(FLAT[Math.floor(q[5] * 3.99)]).multiplyScalar(0.92 + 0.12 * q[6]), quad); await breathe();
+  await raise(trees, kit.crown, kit.treeMat, 'la-rim-trees', (a, i, q, y) => put(a, i, q[0], y + 0.003, q[1], q[2], q[2] * 1.15, q[2], i % 7), (q) => col.set(GREENS[Math.floor(q[2] * 1e5) % 4]), new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2)); await breathe();
 
   await warm(group, [tex, cover]);
   basin.paint.value = tex; basin.cover.value = cover;
