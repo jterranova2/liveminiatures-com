@@ -180,10 +180,10 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     sheet = { mesh, mat, uWideN, uCoreN, lit: false }; at = read; on.value = 1;
     setNight(night);
     onReady?.(tw); onDirty?.();
-    // the Los Angeles basin's city blocks stand on the finished sheet; without their file the painted city simply stays flat
+    // the cities' blocks stand on the finished sheet; without their file the painted city simply stays flat
     if (!pieces) return;
     await breath();
-    const b = buildBlocks(pieces, (x, z) => Math.max(0.03, read(x, z)), { day: uCore, night: uCoreN, box: uCBox });
+    const b = buildBlocks(pieces, (x, z) => Math.max(0.03, read(x, z)), { day: uCore, night: uCoreN, box: uCBox, wide: { value: map }, wideNight: uWideN, wideBox: box });
     await warm?.(b.mesh, []); await warm?.(b.shade, []);
     scene.add(b.mesh, b.shade); b.show(); blocks = b; light(); onDirty?.();
   }

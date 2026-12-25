@@ -14,7 +14,7 @@
 import * as T from './vendor/three.module.js';
 import { litWindows, windowNight, castShadows, loadSacCover } from './ground.js?v=pass23-dec24';
 import { buildSacCity } from './sac-city.js?v=pass23-dec24';
-import { blockTop } from './socal-blocks.js?v=pass23-dec24';
+import { blockTop, towerFoot } from './socal-blocks.js?v=pass23-dec24';
 
 const DEG = Math.PI / 180;
 
@@ -1963,7 +1963,7 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
       m.position.y = ground(x, z) + (m.position.y - ground(x, z)) * K; m.scale.multiplyScalar(K); taken.push([x, z]);
       const q = hubOf(x, z);
       if (q) {
-        const s = m.scale.clone(), up = m.position.y - ground(x, z), on = blockTop(q.ax + (x - q.ax) * q.spread, q.az + (z - q.az) * q.spread);      // on: the raised block it stands on in the wide view
+        const s = m.scale.clone(), up = m.position.y - ground(x, z), on = towerFoot(q.ax + (x - q.ax) * q.spread, q.az + (z - q.az) * q.spread);      // on: the raised block it stands on in the wide view
         skyline.push((g) => {
           const kw = 1 + (q.spread - 1) * g, kb = 1 + (q.broad * 0.82 - 1) * g, kh = 1 + (q.high - 1) * g, wx = q.ax + (x - q.ax) * kw, wz = q.az + (z - q.az) * kw;
           m.scale.set(s.x * kb, s.y * kh, s.z * kb); m.position.set(wx, (g ? ground(wx, wz) : ground(x, z)) + up * kh + on * g, wz);
@@ -2004,7 +2004,7 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
     }
     const box = (i, lo) => ({ wx: x[i], wz: z[i], w: Math.min(0.34, Math.max(lo, w[i] * 1.45)), d: Math.min(0.34, Math.max(lo, d[i] * 1.45)), h: h[i] * 3.4, rot: rot[i], g: ground(x[i], z[i]), hub: hubOf(x[i], z[i]), far: picked.has(i) });
     // in the wide view a tower stands on its city block (socal-blocks.js), and both come down together on the way in
-    const standOn = (q) => { const p = q.hub; q.on = p ? blockTop(p.ax + (q.wx - p.ax) * p.spread, p.az + (q.wz - p.az) * p.spread) : blockTop(q.wx, q.wz); return q; };
+    const standOn = (q) => { const p = q.hub; q.on = p ? towerFoot(p.ax + (q.wx - p.ax) * p.spread, p.az + (q.wz - p.az) * p.spread) : blockTop(q.wx, q.wz); return q; };
     const made = [];
     for (const core of [true, false]) {
       const list = keep.filter((i) => Boolean(hubOf(x[i], z[i])) === core).map((i) => standOn(box(i, core ? 0.10 : 0.07)));
