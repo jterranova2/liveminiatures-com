@@ -71,12 +71,12 @@ export async function loadPieces(url, tall = stand) {
 
 // The colour of each block's surroundings: every block is laid on a coarse grid by its size and spread softly over some 6 km, so one
 // district runs into the next and a single odd block does not stand out.
-function districts(list, [OX, OZ] = [X0 - 20, Z0 - 60]) {
+function districts(list, [OX, OZ] = [X0 - 20, Z0 - 60], tones = TONES) {
   const G = 2, NX = 160, NZ = 140, c = new T.Color(); let g = new Float32Array(NX * NZ * 4);
   for (const p of list) if (built(p.kind)) {
     const i = ((p.x0 + p.x1) / 2 - OX) / G | 0, j = ((p.z0 + p.z1) / 2 - OZ) / G | 0, w = Math.min(4, (p.x1 - p.x0) * (p.z1 - p.z0)), k = (j * NX + i) * 4;
     if (i < 0 || j < 0 || i >= NX || j >= NZ) continue;
-    c.set(TONES[p.kind]); g[k] += c.r * w; g[k + 1] += c.g * w; g[k + 2] += c.b * w; g[k + 3] += w;
+    c.set(tones[p.kind]); g[k] += c.r * w; g[k + 1] += c.g * w; g[k + 2] += c.b * w; g[k + 3] += w;
   }
   for (const step of [4, NX * 4]) { const o = new Float32Array(g.length); for (let k = step; k < g.length - step; k++) o[k] = g[k - step] + 2 * g[k] + g[k + step]; g = o; }
   return (x, z, out) => {
@@ -90,11 +90,12 @@ function districts(list, [OX, OZ] = [X0 - 20, Z0 - 60]) {
 
 // look.corner: the north-west corner of the area. look.edge: roofs and walls longer than this follow the ground between their corners, for a
 // city on hills. look.lean: how far the roofs lean with the hill for the light. look.pale: how much paler a tall, dense block is.
+// look.grain: how far neighbours differ. look.tones, look.vary: colours of its own, and a slow drift from district to district.
 function shape(list, ground, look) {
-  const pos = [], up = [], side = [], col = [], idx = [], c = new T.Color(), near = new T.Color(), around = districts(list, look.corner);
+  const pos = [], up = [], side = [], col = [], idx = [], c = new T.Color(), near = new T.Color(), tones = look.tones || TONES, around = districts(list, look.corner, tones);
   for (const { kind, tone, top, base, rings, x0, x1, z0, z1 } of list) {
-    c.set(TONES[kind]);
-    if (built(kind)) { if (around((x0 + x1) / 2, (z0 + z1) / 2, near)) c.lerp(near, 0.5); c.multiplyScalar(tone * 0.07 + look.pale(top, kind)); }
+    c.set(tones[kind]);
+    if (built(kind)) { if (around((x0 + x1) / 2, (z0 + z1) / 2, near)) c.lerp(near, 0.5); c.multiplyScalar(tone * look.grain + look.pale(top, kind)); look.vary?.(c, (x0 + x1) / 2, (z0 + z1) / 2); }
     const dense = built(kind) ? 255 * (kind === 3 ? 0.4 : 1) * (0.12 + 0.88 * ease(0.15, 1.2, top)) : 0;      // how brightly its windows show after dark; works are mostly dark
     const add = (x, z, h, sx, sz, foot) => { pos.push(x, ground(x, z) - foot, z); up.push(h); side.push(sx * 127, sz * 127); col.push(Math.min(255, c.r * 255), Math.min(255, c.g * 255), Math.min(255, c.b * 255), dense); return up.length - 1; };
     const halve = (r) => r.flatMap((v, i) => { const w = r[(i + 1) % r.length], n = 2 ** Math.max(0, Math.ceil(Math.log2(v.distanceTo(w) / look.edge))); return Array.from({ length: n }, (_, k) => v.clone().lerp(w, k / n)); });
@@ -133,7 +134,7 @@ function shape(list, ground, look) {
 // the cities (day, night, box) and, past its edge in the desert, the wide one (wide, wideNight, wideBox).
 // look: how the blocks come and go with the zoom, and what the sheet itself does to its own colours (paint: code and uniforms).
 const SOCAL = {
-  name: 'la-blocks', key: 'lablocks', pale: (top) => 1 + 0.30 * ease(0.2, 1.0, top), paint: { head: '', body: '', uniforms: {} },
+  name: 'la-blocks', key: 'lablocks', grain: 0.07, pale: (top) => 1 + 0.30 * ease(0.2, 1.0, top), paint: { head: '', body: '', uniforms: {} },
   // they come up as the view nears Southern California, and go down with the enlarged towers (8.5 to 24, statewide-cities.js)
   rise: (zoom) => ease(3.8, 5.6, zoom) * (1 - ease(8.5, 24, zoom)), melt: (zoom) => Math.max(0.14, ease(9, 15, zoom), 1 - ease(3.8, 5.2, zoom)),
 };

@@ -47,10 +47,10 @@ elif not LA:          # elsewhere few buildings have a height, so the rest take 
     mass = M['vol'] / A + (M['area'] - M['known']) / A * np.maximum(by, 6.2 + 3.8 * blur(M['work'], .2) / np.maximum(blur(M['area'], .2), 1e-9) + 8 * np.clip((wall - .3) / .15, 0, 1)); del wall, got, by
 works = M['work'] / A
 # some inland towns have few buildings mapped: there the satellite's built-up cover (ESA WorldCover) stands in, as a loose suburb
-sat = np.zeros(SH, f32); sea = np.zeros(SH, f32); lat = 37.2 - (Z0 + (np.arange(GH) + .5) * C) / KY; lon = (X0 + (np.arange(GW) + .5) * C) / KX - 119.4
+sat = np.zeros(SH, f32); sea = np.zeros(SH, f32); tree = np.zeros(SH, f32); lat = 37.2 - (Z0 + (np.arange(GH) + .5) * C) / KY; lon = (X0 + (np.arange(GW) + .5) * C) / KX - 119.4
 for o_, n_ in [(123, 36)] if BAY else ((o, n) for n in (33, 30) for o in (120, 117)):
     a = np.load(f'{cache}/{"" if BAY else "socal/"}cover-{"wide-" if area == "cv" else ""}N{n_}W{o_}.npy', mmap_mode='r'); ix = ((lon + o_) / 3 * a.shape[1]).astype(int); iy = np.clip(((n_ + 3 - lat) / 3 * a.shape[0]).astype(int), 0, a.shape[0] - 1); X = (ix >= 0) & (ix < a.shape[1]); Y = (lat > n_) & (lat <= n_ + 3)
-    if X.any() and Y.any(): v = np.asarray(a[iy[Y].min():iy[Y].max() + 1])[iy[Y] - iy[Y].min()][:, ix[X]]; sat[np.ix_(Y, X)] = v == 50; sea[np.ix_(Y, X)] = v == 80
+    if X.any() and Y.any(): v = np.asarray(a[iy[Y].min():iy[Y].max() + 1])[iy[Y] - iy[Y].min()][:, ix[X]]; sat[np.ix_(Y, X)] = v == 50; sea[np.ix_(Y, X)] = v == 80; tree[np.ix_(Y, X)] = v == 10
 bare = blur(sat, .3) > (.30 if area in ('cv', 'av') else 9 if BAY else .55); bare &= blur(cover, .4) < .10;      # the desert towns are the least mapped
 mass = np.where(bare, np.maximum(mass, 1.0), mass); cover = np.where(bare, np.maximum(cover, .16), cover)
 wet = fill(['water'], .05); land = np.ones(SH, bool)
@@ -60,6 +60,15 @@ if not LA:          # San Diego is cut by canyons and bays: where neither buildi
     city &= ((blur(cover, .12) > .05) | (blur(sat, .12) > .45)) & (blur(sea, .06) < .3); wet |= sea > 0
 if not LA and not BAY:
     la_, lo_ = np.meshgrid(lat, lon, indexing='ij'); city &= la_ > 32.5343 + (lo_ + 117.1236) * (32.7187 - 32.5343) / (117.1236 - 114.7196) + .004; del la_, lo_
+if BAY:          # the town centres stand clear of their suburbs, each at its real place. Drawn for the view: how high; the order among them follows the volume of the mapped buildings of 20 m and more within 0.9 km
+    CENTRES = {'San Francisco': (37.7925, -122.3995), 'Oakland': (37.8050, -122.2705), 'San Jose': (37.3350, -121.8895), 'Berkeley': (37.8703, -122.2680), 'Emeryville': (37.8385, -122.2925), 'Walnut Creek': (37.9030, -122.0635), 'Concord': (37.9765, -122.0335), 'San Mateo': (37.5655, -122.3235), 'Palo Alto': (37.4445, -122.1610),
+        'Hayward': (37.6725, -122.0855), 'Fremont': (37.5500, -121.9800), 'Redwood City': (37.4860, -122.2290), 'Mountain View': (37.3935, -122.0790), 'Sunnyvale': (37.3765, -122.0305), 'San Rafael': (37.9735, -122.5300), 'Richmond': (37.9360, -122.3480), 'San Leandro': (37.7250, -122.1560),
+        'Santa Clara': (37.3520, -121.9500), 'Pleasanton': (37.6620, -121.8750), 'Livermore': (37.6820, -121.7680), 'Vallejo': (38.1015, -122.2575), 'Napa': (38.2975, -122.2865), 'Stockton': (37.9545, -121.2900)}
+    zz, xx = np.mgrid[0:GH, 0:GW].astype(f32) * C; found = []; centre = np.zeros(SH, f32)
+    for name, (la, lo) in CENTRES.items():
+        d2 = (xx - ((lo + 119.4) * KX - X0)) ** 2 + (zz - ((37.2 - la) * KY - Z0)) ** 2; v = float(M['vol'][d2 < .81].sum()) * 1000; v = 44189 if name == 'San Francisco' else v; q = (v / 44189) ** .5      # thousand cubic metres; San Francisco's from the same list of tall buildings (tall.json), as its own building boxes here are measured another way
+        peak, r = 5.8 + 13.2 * q, .75 + .35 * q; found.append((round(v), name, round(peak, 1))); centre = np.maximum(centre, peak * np.exp(-(d2 / r ** 2) ** 1.4))
+    print('centres', sorted(found, reverse=True)); west = xx < (-122.355 + 119.4) * KX - X0; mass = np.maximum(np.where(west, mass, np.minimum(mass, 13)), centre); del zz, xx, d2
 heart = blur(mass, .55) > (8 if LA else 4.8 if BAY else 4.2); core = blur(mass, .5) > 2.7; tight = blur(mass, .5) > 2.4      # downtown the streets are closer, so the cuts are finer
 big = lines(['motorway', 'trunk'], .20 if BAY else .30); prim = lines(['primary'], .15 if BAY else .22) & ~core | lines(['primary'], .10) & core; sec = lines(['secondary'], .10 if BAY else .20) & ~core | lines(['secondary'], .05 if BAY else .10) & core
 prim = prim & ~heart | (lines(['primary'], .05) & heart if BAY else False); sec &= ~heart                        # every downtown street is a main one: there the freeways alone cut, and the steps show the mass
@@ -68,6 +77,9 @@ def pieces(m): n, l, s, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8),
 first = city & ~big & ~prim; n, l, ar = pieces(first); split = ((ar > (2.6 if LA else .6 if BAY else 1.0))[l] | core) & first      # only the largest pieces are cut again, along the secondary streets
 city = first & ~(split & sec)
 if BAY: n, l, ar = pieces(city); city &= ~((ar > 1.3)[l] & lines(['tertiary'], .05) & ~heart)      # and what is still large along the smaller ones
+if BAY:          # leafy hills keep their green and the last blocks before open hills break up: both are cut along every street, and the denser the trees or the nearer the edge, the more pieces are left out
+    leafy = np.clip((blur(tree, .14) - .20) / .32, 0, 1) * np.clip((steep - .022) / .045, 0, 1); inside = blur(city, .22) / np.maximum(blur(~wet, .22), .05); hills = np.clip(blur(steep > .06, .4) * 4, 0, 1)
+    thin = np.maximum(leafy * 1.15, np.clip((.72 - inside) / .45, 0, 1) * hills * .8) * ~core; thin = np.where((centre > 2) | (known > .9), 0, thin); city &= ~((thin > .30) & lines(['minor', 'tertiary'], .05))
 city = city.astype(np.uint8); wide = cv2.morphologyEx(city, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); city = np.where(tight | BAY, cv2.morphologyEx(city, cv2.MORPH_OPEN, n3), wide) > 0
 recs = []; ind = fill(['ind']); com = fill(['com'])
 def rings(m, eps, least):
@@ -85,11 +97,12 @@ n, l, ar = pieces(city); near = blur(mass, .20)
 sums = lambda v: np.bincount(l.ravel(), v.ravel().astype('f8'), n); px = np.maximum(sums(np.ones(SH)), 1)
 mm, ww, cc, ii = sums(mass) / px, sums(works) / px, sums(cover) / px, sums(ind) / px
 if not LA: ar_ = np.clip(ar / 1.0, .15, 1); mm = ar_ * mm + (1 - ar_) * np.minimum(mm, sums(blur(mass, .9)) / px)      # one big hospital or mall on a scrap of land does not stand up like a downtown
+if BAY: mm = np.maximum(mm, sums(centre) / px)
 _, _, st, _ = cv2.connectedComponentsWithStats(city.astype(np.uint8), connectivity=4); rise = lambda m: min(TOP, RISE * m ** BEND)
 print('blocks', n, 'mass pct', np.percentile(mm[1:][ar[1:] > .1], [5, 25, 50, 75, 90, 97, 100]).round(1), 'height known', (M['known'].sum() / M['area'].sum()).round(2))
-KINDS = np.zeros(9, int); lone = sums(blur(cover, 1.2)) / px < .085; lanes = sums(lines(['minor', 'tertiary'], .05)) / px      # a scrap of houses alone in the hills stays painted
+KINDS = np.zeros(9, int); sums_thin = sums(thin) / px if BAY else np.zeros(n); gone = (rng.random(n) < sums_thin) if BAY else np.zeros(n, bool); lone = sums(blur(cover, 1.2)) / px < .085; lanes = sums(lines(['minor', 'tertiary'], .05)) / px      # a scrap of houses alone in the hills stays painted
 for i in range(1, n):
-    if ar[i] < (.018 if BAY and mm[i] > 4 else .035 if mm[i] > 4 or BAY else .07) or (lone[i] and mm[i] < 3): continue
+    if ar[i] < (.018 if BAY and (mm[i] > 4 or sums_thin[i] > .2) else .035 if mm[i] > 4 or BAY else .07) or (lone[i] and mm[i] < 3) or gone[i]: continue
     x, y, w, h_, _ = st[i]; box = (slice(max(0, y - 1), y + h_ + 1), slice(max(0, x - 1), x + w + 1)); me = l[box] == i; nr = near[box]
     kind = 2 if mm[i] > 6.5 else 3 if ii[i] > .42 or (ww[i] > .6 * cc[i] and cc[i] > .22 and mm[i] < 6 and lanes[i] < .36) else 1 if mm[i] > 2.15 else 0 if mm[i] > 1.3 else 7
     up = me & (nr > max((1.6 if mm[i] < 6.5 else 1.15) * mm[i], 2.6)); up = cv2.morphologyEx(up.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) > 0 if kind != 3 else up & False
@@ -105,7 +118,12 @@ for i in range(1, n):
 flat = steep < .05
 lawn = cv2.morphologyEx((fill(['park', 'golf', 'cem'], .22) & flat & ~wet & ~big).astype(np.uint8), cv2.MORPH_OPEN, n3) > 0; put(4, 128, .10, lawn, .06, .20)
 field = air & flat & ~wet; put(5, 128, .09, field, .06, .6)
-strip = lines(['runway'], .16) & cv2.dilate(field.astype(np.uint8), n3).astype(bool); put(6, 128, .13, strip, .03, .10)
+if BAY:          # every runway at its own line and about its own width
+    for a in get('runway'):
+        p, e = a[0], a[np.argmax(((a - a[0]) ** 2).sum(1))]; u = e - p; long = np.hypot(*u); mid = ((p + e) / 2).astype(int)
+        if long * C < .7 or not (0 <= mid[0] < GW and 0 <= mid[1] < GH) or not field[mid[1], mid[0]] or np.hypot(*(a[0] - a[-1])) < .5 * long: continue
+        o = np.round(np.array([-u[1], u[0]]) / long * 1.4).astype(int); p, e = np.round(p - o / 2).astype(int), np.round(e - o / 2).astype(int); recs.append((6, 128, .13, 0, [np.array([p, e, e + o, p + o]) + SHIFT]))
+strip = np.zeros(SH, bool) if BAY else lines(['runway'], .16) & cv2.dilate(field.astype(np.uint8), n3).astype(bool); put(6, 128, .13, strip, .03, .10)
 o = [len(recs).to_bytes(2, 'little')]; o.append(bytes(r[0] for r in recs)); o.append(bytes(r[1] for r in recs))
 for f in (2, 3): o.append(np.clip(np.round([r[f] * 80 for r in recs]), 0, 255).astype('u1').tobytes())
 o.append(bytes(len(r[4]) for r in recs)); R = [p for r in recs for p in r[4]]; o.append(np.array([len(p) for p in R], '<u2').tobytes()); P = np.concatenate(R).astype('<i4')

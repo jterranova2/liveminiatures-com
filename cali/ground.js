@@ -27,7 +27,7 @@ uniform float uBayCream;
 vec3 bayCream(vec3 c, vec2 at) {
   float here = max(1.0 - smoothstep(${((-121.75 + 119.4) * 88.67).toFixed(1)}, ${((-121.55 + 119.4) * 88.67).toFixed(1)}, at.x), smoothstep(${((37.2 - 38.34) * 110.57).toFixed(1)}, ${((37.2 - 38.24) * 110.57).toFixed(1)}, at.y));
   float clay = smoothstep(1.17, 1.38, c.r / max(c.g, 0.001)) * (1.0 - smoothstep(0.72, 0.92, c.r)) * smoothstep(0.02, 0.08, c.r) * smoothstep(0.165, 0.215, c.b / max(c.r, 0.001));
-  return mix(c, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(1.34, 1.04, 0.62), 0.88 * clay * here * uBayCream);
+  return mix(c, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(1.25, 1.05, 0.72), 0.88 * clay * here * uBayCream);
 }`,
 };
 
