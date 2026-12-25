@@ -201,8 +201,8 @@ const REGIONAL_PLACES = [
   { name: 'Mount Shasta', lat: 41.4092, lon: -122.1949, side: 1, mark: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 10, view: viewFor({ zoom: 11, at: [41.452, -122.189], polar: 0.6, azimuth: -0.1 }, { zoom: 10, at: [41.522, -122.181], polar: 0.6, azimuth: -0.1 }), note: '14,179 ft volcano · Cascade Range', aliases: ['mt shasta', 'mount shasta', 'shasta'] },
   { name: 'Mount Whitney', lat: 36.5786, lon: -118.2920, side: 1, mark: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 8.5, view: viewFor({ zoom: 8, at: [36.687, -118.543], polar: 0.6, azimuth: 0.8 }, { zoom: 8.5, at: [36.766, -118.212], polar: 0.6, azimuth: -0.8 }), note: '14,505 ft · Highest summit in the contiguous U.S.', aliases: ['mt whitney', 'mount whitney', 'whitney'] },
   { name: 'Death Valley', lat: 36.2419, lon: -116.8258, text: 'Death\nValley', at: [36.46, -117.02], atPhone: [36.38, -117.42], layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 1.8, zoom: 8, view: viewFor({ zoom: 8, at: [36.189, -117.206], polar: 0.6, azimuth: 0.8 }, { zoom: 8, at: [35.843, -117.475], polar: 0.6, azimuth: 0.8 }), note: 'Badwater Basin (-282 ft) · Eastern Mojave', aliases: ['death valley', 'badwater'] },
-  { name: 'State Capitol', lat: 38.5766, lon: -121.4936, lift: 0.29, needsSac: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 430, view: viewFor({ zoom: 430, at: [38.5804, -121.4886], polar: 0.93, azimuth: -0.82 }, { zoom: 430, at: [38.5791, -121.4908], polar: 0.93, azimuth: -0.82 }), minZoom: 20, note: 'Sacramento', aliases: ['capitol', 'state capitol'] },
-  { name: 'Tower Bridge', lat: 38.5806, lon: -121.5085, lift: 0.31, needsSac: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 430, view: viewFor({ zoom: 430, at: [38.5844, -121.5035], polar: 0.93, azimuth: -0.82 }, { zoom: 430, at: [38.5831, -121.5057], polar: 0.93, azimuth: -0.82 }), minZoom: 20, note: 'Downtown Sacramento', aliases: ['tower bridge'] },
+  { name: 'State Capitol', lat: 38.5766, lon: -121.4936, lift: 0.29, needsSac: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 360, view: viewFor({ zoom: 360, at: [38.5804, -121.4886], polar: 0.93, azimuth: -0.82 }, { zoom: 360, at: [38.5791, -121.4908], polar: 0.93, azimuth: -0.82 }), minZoom: 20, note: 'Sacramento', aliases: ['capitol', 'state capitol'] },
+  { name: 'Tower Bridge', lat: 38.5806, lon: -121.5085, lift: 0.31, needsSac: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 360, view: viewFor({ zoom: 360, at: [38.5844, -121.5035], polar: 0.93, azimuth: -0.82 }, { zoom: 360, at: [38.5831, -121.5057], polar: 0.93, azimuth: -0.82 }), minZoom: 20, note: 'Downtown Sacramento', aliases: ['tower bridge'] },
   { name: 'City Hall', lat: 34.0537, lon: -118.243, lift: 0.33, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 100, note: 'Los Angeles · 1928', aliases: ['la city hall', 'los angeles city hall'] },
   { name: 'U.S. Bank Tower', lat: 34.05106, lon: -118.25444, lift: 0.72, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.18, zoom: 150, minZoom: 90, note: 'Downtown Los Angeles', aliases: ['us bank tower', 'library tower'] },
   { name: 'Wilshire Grand', lat: 34.05015, lon: -118.25955, lift: 0.78, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.3, zoom: 150, minZoom: 130, note: 'Tallest tower in California', aliases: ['wilshire grand center'] },
@@ -3321,23 +3321,81 @@ try {
 
   const EXHIBIT_ASIDE_VALLEY = { sjc: [[30, 28], [30, -30]] };      // below the bay on a phone, which leaves Stockton its name
 
-  function projectLabels() {
-    if (layerState.weather && weatherState.stations && !weatherState.loading && !weatherState.error) { const words = weatherWords(); if (weatherBadge.textContent !== words) setWeatherBadge(words, 'ok'); }
-    const w = stage.clientWidth;
-    const h = stage.clientHeight;
+  // A label's looks are decided on paper first and written to the page afterwards, only where something changed. Its size is
+  // read once for each wording and kept until the window, the fonts or the use case change.
+  const labelFaces = new Map();
+  class LabelFace {
+    constructor(el) { this.el = el; this.hidden = el.hidden; this.text = null; this.marks = {}; this.move = this.wide = this.dot = this.key = ''; this.size = null; this.sizes = new Map(); this.done = { text: null, move: '', wide: '', dot: '', marks: {} }; }
+    mark(name, on) { this.marks[name] = Boolean(on); }
+    get words() { return this.text ?? (this.text = this.done.text = this.el.textContent); }
+    set words(value) { this.text = value; }
+    dress() {
+      if (this.text !== this.done.text) this.el.textContent = this.done.text = this.text;
+      for (const name in this.marks) if (this.marks[name] !== this.done.marks[name]) this.el.classList.toggle(name, this.done.marks[name] = this.marks[name]);
+    }
+    measure() {
+      const key = `${this.text ?? this.el.textContent}|${this.marks['cal-pin--quiet'] ? 1 : 0}${this.marks['cal-pin--two'] ? 1 : 0}`;
+      const known = this.sizes.get(key); if (known) return known;
+      const was = this.el.hidden; this.dress(); this.el.hidden = false;
+      const size = [this.el.offsetWidth, this.el.offsetHeight]; this.el.hidden = was;
+      if (size[0]) this.sizes.set(key, size);
+      return size;
+    }
+    get width() { return this.hidden ? 0 : this.measure()[0]; }
+    get height() { return this.hidden ? 0 : this.measure()[1]; }
+    write() {
+      const { el, done } = this;
+      if (!this.hidden) {
+        this.dress();
+        if (this.dot !== done.dot) el.style.setProperty('--dot-back', done.dot = this.dot);
+        if (this.wide !== done.wide) el.style.width = done.wide = this.wide;
+        if (this.move !== done.move) el.style.transform = done.move = this.move;
+      }
+      if (el.hidden !== this.hidden) el.hidden = this.hidden;
+    }
+  }
+  const face = (el) => { let f = labelFaces.get(el); if (!f) labelFaces.set(el, f = new LabelFace(el)); return f; };
+  let labelsStale = true, labelsAt = 0, labelsDue = false, labelFrame = null;
+  const labelPose = new Float64Array(6);
+  const chooseLabels = () => { labelsStale = true; dirty = true; };
+  const forgetSizes = () => { for (const f of labelFaces.values()) f.sizes.clear(); chooseLabels(); };
+  document.fonts?.addEventListener?.('loadingdone', forgetSizes);
+  // where the page's own bars and cards stand, read together before anything is written
+  const readFrame = () => {
+    const w = stage.clientWidth, h = stage.clientHeight, origin = stage.getBoundingClientRect(), cards = [];
     const topSafe = (headerEl ? headerEl.getBoundingClientRect().bottom : 68) + (w < 760 ? 30 : 14);
-    const bottomSafe = w < 760 ? 92 : 74;
-    const sideSafe = 44;
-
-    const placed = [];
     // the search card, the weather line and an open panel are part of the page, not the map: names, lines and shields keep clear of them
-    const cards = [], origin = stage.getBoundingClientRect();
     for (const [el, room] of [[searchFeedback, 2], [weatherBadge, w < 760 ? 2 : 8], ...openPanels().map((el) => [el, 0])]) {
       if (el.hidden) continue;
       const c = el.getBoundingClientRect();
       cards.push({ x: (c.left + c.right) / 2 - origin.left, y: (c.top + c.bottom) / 2 - origin.top, halfW: c.width / 2 + room, halfH: c.height / 2 + room });
     }
-    placed.push(...cards);
+    return { w, h, topSafe, cards };
+  };
+
+  // While the map moves, the names already chosen follow the ground every frame; all of them are weighed again a few times a second and when it rests
+  function projectLabels() {
+    const now = performance.now(), p = labelPose;
+    const pose = [camera.position.x, camera.position.y, camera.position.z, camera.quaternion.y, camera.quaternion.w, camera.zoom];
+    const moving = pose.some((v, i) => Math.abs(v - p[i]) > 1e-9), leap = Math.abs(Math.log(pose[5] / (p[5] || 1))) > 0.25;
+    p.set(pose);
+    const all = labelsStale || !moving || leap || !labelFrame || now - labelsAt >= 200;
+    if (all) { labelsStale = false; labelsAt = now; labelFrame = readFrame(); if (sizedCase !== activeUseCase) { sizedCase = activeUseCase; for (const f of labelFaces.values()) f.sizes.clear(); } }
+    labelsDue = moving;
+    placeLabels(all, labelFrame);
+    if (all) placeLabels(all, labelFrame);      // a name just let in is checked once more at its true size
+    for (const f of labelFaces.values()) f.write();
+    alertCameras.draw();
+  }
+  let sizedCase = null, labelOrder = [];
+  const restLabels = () => { if (labelsDue) { labelsDue = false; labelsStale = true; projectLabels(); } };
+
+  function placeLabels(all, { w, h, topSafe, cards }) {
+    if (all && layerState.weather && weatherState.stations && !weatherState.loading && !weatherState.error) { const words = weatherWords(); if (weatherBadge.textContent !== words) setWeatherBadge(words, 'ok'); }
+    const bottomSafe = w < 760 ? 92 : 74;
+    const sideSafe = 44;
+
+    const placed = [...cards];
     const underCard = (x, y) => cards.some((c) => Math.abs(c.x - x) < c.halfW + 4 && Math.abs(c.y - y) < c.halfH + 4);
 
     const tryPlace = (pos, el, estW, estH, padX = 8, padY = 5, clampEdgeX = false, nudgeX = 0, nudgeY = 0) => {
@@ -3357,7 +3415,7 @@ try {
         return false;
       }
 
-      const measuredHalfW = (el.offsetWidth || estW) * 0.5;
+      const measuredHalfW = (el.width || estW) * 0.5;
       if (clampEdgeX) {
         // Strictly clamp weather pill center inside [56px, width - 56px] and keep full pill clear of viewport edges
         const minCx = Math.max(56, measuredHalfW + 8);
@@ -3373,7 +3431,7 @@ try {
       }
 
       const halfW = measuredHalfW + padX;
-      const halfH = (el.offsetHeight || estH) * 0.5 + padY;
+      const halfH = (el.height || estH) * 0.5 + padY;
       const collides = placed.some((o) => (
         Math.abs(o.x - x) < (o.halfW + halfW) && Math.abs(o.y - y) < (o.halfH + halfH)
       ));
@@ -3385,15 +3443,15 @@ try {
 
       placed.push({ x, y, halfW, halfH });
       el.hidden = false;
-      el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
+      el.move = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
       return true;
     };
 
     const placeExhibit = (pin, options) => {
       _proj.copy(pin.pos).project(camera);
       const sx = (_proj.x + 1) * w * 0.5, sy = (1 - _proj.y) * h * 0.5;
-      pin.el.hidden = false;
-      const halfW = (pin.el.offsetWidth || pin.estW) * 0.5, halfH = (pin.el.offsetHeight || pin.estH) * 0.5;
+      pin.face.hidden = false;
+      const halfW = (pin.face.width || pin.estW) * 0.5, halfH = (pin.face.height || pin.estH) * 0.5;
       const hit = (x, y, hw, hh) => placed.some((o) => Math.abs(o.x - x) < o.halfW + hw && Math.abs(o.y - y) < o.halfH + hh);
       if (Math.abs(_proj.z) < 1 && sx > 10 && sx < w - 10 && sy > topSafe - 6 && sy < h - bottomSafe + 10 && !underCard(sx, sy)) {
         for (const [dx, dy] of options) {
@@ -3405,22 +3463,22 @@ try {
           if (cards.length && [0.25, 0.5, 0.75].some((t) => underCard(sx + (ex - sx) * t, sy + (y - sy) * t))) continue;      // nor may its line run under a card
           placed.push({ x, y, halfW: halfW + 5, halfH: halfH + 5 }, { x: sx, y: sy, halfW: 5, halfH: 5 },
             { x: (sx + ex) / 2, y: (sy + y) / 2, halfW: Math.abs(ex - sx) * 0.25, halfH: Math.abs(y - sy) * 0.25 });
-          pin.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
-          pin.lead.style.width = `${Math.hypot(ex - sx, y - sy).toFixed(1)}px`;
-          pin.lead.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) rotate(${Math.atan2(y - sy, ex - sx).toFixed(4)}rad)`;
-          pin.lead.hidden = false;
+          pin.face.move = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
+          pin.line.wide = `${Math.hypot(ex - sx, y - sy).toFixed(1)}px`;
+          pin.line.move = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) rotate(${Math.atan2(y - sy, ex - sx).toFixed(4)}rad)`;
+          pin.line.hidden = false;
           return;
         }
       }
-      pin.el.hidden = pin.lead.hidden = true;
+      pin.face.hidden = pin.line.hidden = true;
     };
 
     // straight up from the landmark's top to its name; where names would meet, one shifts to the side or stands higher
     const placeSight = (pin) => {
       _proj.copy(pin.pos).project(camera);
       const sx = (_proj.x + 1) * w * 0.5, sy = (1 - _proj.y) * h * 0.5;
-      pin.el.hidden = false;
-      const halfW = (pin.el.offsetWidth || pin.estW) * 0.5, halfH = (pin.el.offsetHeight || pin.estH) * 0.5;
+      pin.face.hidden = false;
+      const halfW = (pin.face.width || pin.estW) * 0.5, halfH = (pin.face.height || pin.estH) * 0.5;
       const hit = (x, y, hw, hh) => placed.some((o) => Math.abs(o.x - x) < o.halfW + hw && Math.abs(o.y - y) < o.halfH + hh);
       if (Math.abs(_proj.z) < 1 && sx > 10 && sx < w - 10 && sy < h - bottomSafe) {
         for (const rise of w < 760 ? [22, 43] : [26, 48, 70]) {
@@ -3429,32 +3487,33 @@ try {
             if (x - halfW < 6 || x + halfW > w - 6 || y - halfH < topSafe) continue;
             if (hit(x, y, halfW + 5, halfH + 3) || hit(sx, mid, 2, (sy - foot) / 2)) continue;
             placed.push({ x, y, halfW: halfW + 5, halfH: halfH + 3 }, { x: sx, y: mid, halfW: 3, halfH: (sy - foot) / 2 });
-            pin.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
-            pin.lead.style.width = `${(sy - foot).toFixed(1)}px`;
-            pin.lead.style.transform = `translate(${Math.round(sx) + 0.5}px, ${sy.toFixed(1)}px) rotate(-90deg)`;
-            pin.lead.hidden = false;
+            pin.face.move = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
+            pin.line.wide = `${(sy - foot).toFixed(1)}px`;
+            pin.line.move = `translate(${Math.round(sx) + 0.5}px, ${sy.toFixed(1)}px) rotate(-90deg)`;
+            pin.line.hidden = false;
             return;
           }
         }
       }
-      pin.el.hidden = true;
+      pin.face.hidden = true;
     };
 
     // 1. Live weather microclimate pills show in Use: Weather mode (Default keeps live clouds/wind uncluttered!)
     const showWxPins = layerState.weather && activeUseCase === 'weather' && Boolean(weatherState.stations) && !weatherState.error;
     for (const st of weatherStationMeta) {
-      if (!st.el) continue;
+      if (!st.el || (!all && face(st.el).hidden)) continue;
       if (!showWxPins) {
-        st.el.hidden = true;
+        face(st.el).hidden = true;
         continue;
       }
-      tryPlace(st.pos, st.el, st.estW, st.estH, 7, 5, true);
+      tryPlace(st.pos, face(st.el), st.estW, st.estH, 7, 5, true);
     }
 
     // 2. Exhibit, city, and natural landmark pins
     let visibleCameras=0;
     const cameraCap=camera.zoom<1.45?(w<760?9:17):camera.zoom<2.75?(w<760?15:27):80;
-    const ordered = [...pinItems].sort((a, b) => {
+    if (all) for (const pin of pinItems) if (!pin.face) { pin.face = face(pin.el); if (pin.lead) pin.line = face(pin.lead); }
+    const ordered = !all ? labelOrder : labelOrder = [...pinItems].sort((a, b) => {
       const fa = a.id === featuredPinId ? -10 : 0;
       const fb = b.id === featuredPinId ? -10 : 0;
       const pa = a.priority + fa + (activeUseCase === 'topography' && a.kind === 'landmark' ? -1.2 : 0);
@@ -3466,35 +3525,40 @@ try {
     const tight = w < 760 && camera.zoom < 2.6;     // phone, whole state or NorCal: room for two pills across, no more
     const cityShown = statewideCities?.getMetrics();
     for (const pin of ordered) {
-      if (pin.lead) pin.lead.hidden = true;
+      if (!all && !pin.chosen) continue;
+      if (pin.line) pin.line.hidden = true;
+      if (all && (pin.kind !== 'landmark' || pin.needsLa || pin.needsSac)) {      // well off the screen no name can reach back into view
+        _proj.copy(pin.pos).project(camera);
+        if (Math.abs(_proj.x) * w > w + 900 || Math.abs(_proj.y) * h > h + 700) { pin.face.hidden = true; continue; }
+      }
       // a landmark is named once its model stands, not before
-      if (pin.needsSac && !(cityShown?.sacVisible && cityShown.sacLandmarks)) { pin.el.hidden = true; continue; }
-      if (pin.needsLa && !laStands) { pin.el.hidden = true; continue; }
+      if (pin.needsSac && !(cityShown?.sacVisible && cityShown.sacLandmarks)) { pin.face.hidden = true; continue; }
+      if (pin.needsLa && !laStands) { pin.face.hidden = true; continue; }
       // a phone shows the same ground in half the pixels, so all but the first Los Angeles names wait a little longer there
       const from = pin.needsLa && pin.id === featuredPinId ? 40 : pin.needsLa && w < 760 && pin.minZoom > 40 ? pin.minZoom * 1.4 : pin.minor && w < 760 ? pin.minZoom * 1.05 : pin.minZoom || 0;
       if (!layerState[pin.layer] || camera.zoom < from || (camera.zoom > pin.maxZoom && pin.id !== featuredPinId)) {
-        pin.el.hidden = true;
+        pin.face.hidden = true;
         continue;
       }
       // the whole-state view names the cities; the airport model gets its pill from the next view in
-      if (pin.id === 'sjc' && (tight || camera.zoom < 1.7) && pin.id !== featuredPinId) { pin.el.hidden = true; continue; }
+      if (pin.id === 'sjc' && (tight || camera.zoom < 1.7) && pin.id !== featuredPinId) { pin.face.hidden = true; continue; }
       // every town is a plain name; only the places you can step into get a pill. The whole state names the main ones, the rest wait for a closer view
       const wide = camera.zoom < 1.7 && pin.id !== featuredPinId && !(activeUseCase === 'topography' && pin.kind === 'landmark');
       const nature = pin.kind === 'landmark';
-      if (wide && (nature ? !(w < 760 ? PHONE_WIDE_NATURE : DESK_WIDE_NATURE).has(pin.name) : (w < 760 ? PHONE_WIDE_HIDE : DESK_WIDE_HIDE).has(pin.name))) { pin.el.hidden = true; continue; }
-      if (nature && camera.zoom < 2.1 && activeUseCase !== 'topography' && pin.id !== featuredPinId && CLOSER_NATURE.has(pin.name)) { pin.el.hidden = true; continue; }
-      pin.el.classList.toggle('cal-pin--quiet', pin.kind === 'city' || (tight && pin.kind === 'exhibit'));
+      if (wide && (nature ? !(w < 760 ? PHONE_WIDE_NATURE : DESK_WIDE_NATURE).has(pin.name) : (w < 760 ? PHONE_WIDE_HIDE : DESK_WIDE_HIDE).has(pin.name))) { pin.face.hidden = true; continue; }
+      if (nature && camera.zoom < 2.1 && activeUseCase !== 'topography' && pin.id !== featuredPinId && CLOSER_NATURE.has(pin.name)) { pin.face.hidden = true; continue; }
+      pin.face.mark('cal-pin--quiet', pin.kind === 'city' || (tight && pin.kind === 'exhibit'));
       if (pin.id === 'sacramento' && activePreset === 'sacramento' && camera.zoom >= 16) {
-        pin.el.hidden = true;
+        pin.face.hidden = true;
         continue;
       }
       // among the towers the landmarks speak for the city
-      if (pin.id === 'los-angeles' && laStands && camera.zoom >= (w < 760 ? 150 : 110)) { pin.el.hidden = true; continue; }
+      if (pin.id === 'los-angeles' && laStands && camera.zoom >= (w < 760 ? 150 : 110)) { pin.face.hidden = true; continue; }
       if (focusBox && pin.id !== featuredPinId && (pin.lat < focusBox.minLat || pin.lat > focusBox.maxLat || pin.lon < focusBox.minLon || pin.lon > focusBox.maxLon)) {
-        pin.el.hidden = true;
+        pin.face.hidden = true;
         continue;
       }
-      if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.el.hidden=true;continue;}
+      if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.face.hidden=true;continue;}
       if (pin.kind === 'exhibit') { placeExhibit(pin, w < 760 && activePreset === 'valley' && camera.zoom < 6 && EXHIBIT_ASIDE_VALLEY[pin.id] ? EXHIBIT_ASIDE_VALLEY[pin.id] : camera.zoom > 6 ? (w < 760 ? EXHIBIT_ASIDE_PHONE : EXHIBIT_ASIDE_BAY)[pin.id] || EXHIBIT_ASIDE[pin.id] : EXHIBIT_ASIDE[pin.id]); continue; }
       if (pin.needsLa || pin.needsSac) { placeSight(pin); continue; }
       // a plain name has a bare dot, so the dot sits exactly on the town and the name runs beside it
@@ -3502,64 +3566,65 @@ try {
       if (pin.ashore) {
         _proj.copy(pin.ashore).project(camera);
         const y = (1 - _proj.y) * h * 0.5;
-        if (Math.abs(_proj.x) > 0.96 || y < topSafe || y > h - bottomSafe) { pin.el.hidden = true; continue; }
+        if (Math.abs(_proj.x) > 0.96 || y < topSafe || y > h - bottomSafe) { pin.face.hidden = true; continue; }
       }
-      if (pin.short && pin.el.textContent !== pin.full) pin.el.textContent = pin.full;
+      if (pin.short && pin.face.words !== pin.full) pin.face.words = pin.full;
       // where a downtown stands enlarged, the name steps clear to its right and the dot stays on the spot
       const past = camera.zoom < 4 ? 0 : SKYLINE_KM[pin.name] * ((pin.name === 'San José' ? bayDetail?.getMetrics().skyline : statewideCities?.getMetrics().skyline) || 0) || 0;
       const aside = past ? [Math.max(0, past * camera.zoom * h / (camera.top - camera.bottom) - 9), 0] : LABEL_ASIDE[pin.name];
-      if (plain) pin.el.style.setProperty('--dot-back', `${past ? -Math.round(aside[0]) : 0}px`);
-      if (plain) { pin.el.hidden = false; pin.ground ||= new T.Vector3(pin.pos.x, sampleElev(pin.pos.x, pin.pos.z), pin.pos.z); }
+      if (plain) pin.face.dot = `${past ? -Math.round(aside[0]) : 0}px`;
+      if (plain) { pin.face.hidden = false; pin.ground ||= new T.Vector3(pin.pos.x, sampleElev(pin.pos.x, pin.pos.z), pin.pos.z); }
       // a peak's name runs beside its marker, which sits on the summit
       let nudgeX = aside ? aside[0] : 0;
-      if (plain) nudgeX += pin.el.offsetWidth * 0.5 - 7;
+      if (plain) nudgeX += pin.face.width * 0.5 - 7;
       const beside = pin.wide && camera.zoom < pin.wide.below ? pin.wide : pin;
-      if (!plain && beside.side) { pin.el.hidden = false; nudgeX = beside.side * (pin.el.offsetWidth * 0.5 - (pin.mark ? 8 : 0) + beside.gap); }
+      if (!plain && beside.side) { pin.face.hidden = false; nudgeX = beside.side * (pin.face.width * 0.5 - (pin.mark ? 8 : 0) + beside.gap); }
       const snug = Boolean(pin.phonePos) && w < 760 && (tight || (activePreset === 'valley' && Boolean(pin.valleyPos) && camera.zoom < 5));      // the small phone map keeps the name on its own ground
-      if (pin.texts && pin.el.textContent !== pin.texts[snug ? 1 : 0]) { pin.el.textContent = pin.texts[snug ? 1 : 0]; pin.el.classList.toggle('cal-pin--two', snug); }
+      if (pin.texts && pin.face.words !== pin.texts[snug ? 1 : 0]) { pin.face.words = pin.texts[snug ? 1 : 0]; pin.face.mark('cal-pin--two', snug); }
       if (plain) {      // close in, a town by the right edge has its name on the left
         _proj.copy(pin.ground).project(camera);
-        const flip = pin.left || (pin.leftWide && wide) || camera.zoom >= 5 && (_proj.x + 1) * w * 0.5 + nudgeX + pin.el.offsetWidth * 0.5 > w - 6;
-        if (flip) { nudgeX = -nudgeX; pin.el.style.setProperty('--dot-back', `${past ? Math.round(aside[0]) : 0}px`); }
-        pin.el.classList.toggle('cal-pin--flip', flip);
+        const flip = pin.left || (pin.leftWide && wide) || camera.zoom >= 5 && (_proj.x + 1) * w * 0.5 + nudgeX + pin.face.width * 0.5 > w - 6;
+        if (flip) { nudgeX = -nudgeX; pin.face.dot = `${past ? Math.round(aside[0]) : 0}px`; }
+        pin.face.mark('cal-pin--flip', flip);
       }
       const at = plain ? pin.ground : snug ? pin.phonePos : activePreset === 'valley' && pin.valleyPos ? pin.valleyPos : beside.pos;
       const padX = pin.minor ? 16 : 8, padY = pin.minor ? 11 : 5;
-      let stood = tryPlace(at, pin.el, pin.estW, pin.estH, padX, padY, false, nudgeX, aside ? aside[1] * (past ? 1 : Math.min(2, Math.max(1, camera.zoom / 3.5))) : pin.peak ? -6 : 0);      // a peak's marker stands on its summit and leaves the snow in sight
+      let stood = tryPlace(at, pin.face, pin.estW, pin.estH, padX, padY, false, nudgeX, aside ? aside[1] * (past ? 1 : Math.min(2, Math.max(1, camera.zoom / 3.5))) : pin.peak ? -6 : 0);      // a peak's marker stands on its summit and leaves the snow in sight
       if (!stood && pin.minor) {      // a smaller place may have its name on the other side, or a shorter one
-        const flip = pin.el.classList.contains('cal-pin--flip');
+        const flip = pin.face.marks['cal-pin--flip'];
         for (const [text, left] of [[pin.full, !flip], ...(pin.short ? [[pin.short, false], [pin.short, true]] : [])]) {
-          pin.el.hidden = false; pin.el.textContent = text; pin.el.classList.toggle('cal-pin--flip', left);
-          stood = tryPlace(at, pin.el, pin.estW, pin.estH, padX, padY, false, (left ? -1 : 1) * (pin.el.offsetWidth * 0.5 - 7), 0);
+          pin.face.hidden = false; pin.face.words = text; pin.face.mark('cal-pin--flip', left);
+          stood = tryPlace(at, pin.face, pin.estW, pin.estH, padX, padY, false, (left ? -1 : 1) * (pin.face.width * 0.5 - 7), 0);
           if (stood) break;
         }
       }
-      if (!stood && pin.underPos) stood = tryPlace(pin.underPos, pin.el, pin.estW, pin.estH);
+      if (!stood && pin.underPos) stood = tryPlace(pin.underPos, pin.face, pin.estW, pin.estH);
       if (stood && pin.kind === 'camera') visibleCameras++;
     }
-
-    alertCameras.draw();
 
     // 3. Highway shields appear in clean open gaps along major corridors when Roads layer is ON (hidden when close city detail hands off)
     const sacActive = Boolean(statewideCities && statewideCities.getMetrics().sacVisible && camera.zoom >= 6.0);
     const hideStateShields = camera.zoom < 1.65 || activePreset === 'bay' || activePreset === 'sacramento' || sacActive || (bayDetail && bayDetail.group.visible && camera.zoom >= 6.5);
     for (const sh of shieldItems) {
+      sh.face ||= face(sh.el);
+      if (!all && !sh.chosen) continue;
       if (!layerState.roads || hideStateShields || camera.zoom < sh.minZoom) {
-        sh.el.hidden = true;
+        sh.face.hidden = true;
         continue;
       }
-      tryPlace(sh.pos, sh.el, sh.estW, sh.estH, 6, 4, false);
+      tryPlace(sh.pos, sh.face, sh.estW, sh.estH, 6, 4, false);
     }
+    if (all) { for (const pin of pinItems) pin.chosen = !pin.face.hidden; for (const sh of shieldItems) sh.chosen = !sh.face.hidden; }
   }
 
   controls.addEventListener('change', () => { dirty = true; });
-  new MutationObserver(() => { dirty = true; }).observe(searchFeedback, { attributes: true, childList: true });      // names step aside for the search card, and come back after it
-  new MutationObserver(() => { dirty = true; }).observe(weatherBadge, { attributes: true, childList: true });
-  new MutationObserver(() => { dirty = true; }).observe(movePanel, { attributes: true });
-  layersDetails.addEventListener('toggle', () => { dirty = true; });
+  new MutationObserver(chooseLabels).observe(searchFeedback, { attributes: true, childList: true });      // names step aside for the search card, and come back after it
+  new MutationObserver(chooseLabels).observe(weatherBadge, { attributes: true, childList: true });
+  new MutationObserver(chooseLabels).observe(movePanel, { attributes: true });
+  layersDetails.addEventListener('toggle', chooseLabels);
   new ResizeObserver(() => {
     fitViewport();
-    dirty = true;
+    forgetSizes();
   }).observe(stage);
 
   applyAstronomicalLighting();
@@ -3631,7 +3696,7 @@ try {
       dirty = true;
     }
 
-    if (!dirty && !moved) return;
+    if (!dirty && !moved) { restLabels(); return; }
     dirty = false;
     if (!activeFlight) { setReach(controls.target.x, controls.target.z); followRegion(); }
 
