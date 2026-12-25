@@ -84,13 +84,14 @@
              cc: cc && /^[A-Z]{2}$/.test(cc) ? cc : null, org: str(j.organization_name, 100),
              asn: /^\d{1,10}$/.test(String(j.asn)) ? +j.asn : null, lat: deg(j.latitude, 90), lon: deg(j.longitude, 180) };
   }
+  function forget() { try { sessionStorage.removeItem('lm-geo'); } catch (e) {} return Promise.resolve(null); }
   function lookup() {
+    if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || !window.fetch) return forget();
+    // No place lookup for browsers set to a European time zone (EU and UK rules ask for consent first); still counted.
+    try { if (/^(Europe\/|Arctic\/Longyearbyen|Atlantic\/(Azores|Canary|Madeira|Reykjavik|Faroe|Faeroe|Jan_Mayen)|Africa\/Ceuta|Asia\/(Nicosia|Famagusta)|Iceland$|Portugal$|Poland$|Eire$|GB|WET$|CET$|MET$|EET$)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) return forget(); } catch (e) {}
     var cached = null;
     try { cached = JSON.parse(get('lm-geo', sessionStorage) || 'null'); } catch (e) {}
     if (cached) return Promise.resolve(cached);
-    if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || !window.fetch) return Promise.resolve(null);
-    // No place lookup for browsers set to a European time zone (EU and UK rules ask for consent first); still counted.
-    try { if (/^(Europe\/|Arctic\/Longyearbyen|Atlantic\/(Azores|Canary|Madeira|Reykjavik|Faroe|Faeroe|Jan_Mayen)|Africa\/Ceuta|Asia\/(Nicosia|Famagusta)|Iceland$|Portugal$|Poland$|Eire$|GB|WET$|CET$|MET$|EET$)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) return Promise.resolve(null); } catch (e) {}
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 2500);
     return fetch(GEO, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
@@ -117,4 +118,10 @@
     else if (!shown && !sent) shown = Date.now();
   });
   addEventListener('pagehide', flush);
+  // Back to a page the browser kept whole: that is a new view.
+  addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    viewSent = sent = false; total = 0; shown = document.visibilityState === 'visible' ? Date.now() : 0;
+    lookup().then(sendView);
+  });
 })();

@@ -715,7 +715,7 @@ void main() {
   const recorded = () => asked || (asked = Promise.all([import('./__SHIPS__'), fetch(o.ships).then(r => { if (!r.ok) throw 0; return r.json(); })]).then(([k, rec]) => {
     const f = k.recordedShips({ rec, box: d.box, metres: d.metres, W, D, y: WL, mat: shipMat, lampMat: lights.material });
     f.step(shipClock(), lampsOn); g.add(f.group); fleetR = f;
-  }).catch(() => {}));
+  }).catch(() => { setTimeout(() => { asked = null; }, 15e3); })); /* asked again a little later */
   /* ?at=HH:MM (New York time today) or a full date and time starts the ships at another moment, for checking against the map's own ?at= */
   const shipClock = () => {
     if (atSkew == null) {

@@ -29,7 +29,7 @@ function start() {
     return {
       name: t.dataset.name, short: t.dataset.short || t.dataset.name, kind: t.dataset.kind, tz: t.dataset.tz || null,
       badge: badge ? badge.textContent.trim() : '', sim: badge ? badge.classList.contains('sim') : false,
-      img: img.getAttribute('src'), thumb: img.currentSrc || img.getAttribute('src'),
+      img: img.getAttribute('src'), sun: ['sun', 'day', 'dusk', 'night'].map(k => img.dataset[k] ? ` data-${k}="${img.dataset[k]}"` : '').join(''), thumb: img.currentSrc || img.getAttribute('src'),
       w: +img.getAttribute('width') || 4, h: +img.getAttribute('height') || 3,
       desc: p ? p.textContent.trim() : '', href: t.href, go: go ? go.textContent.trim() : 'Open',
       mini: t.dataset.mini || null, live: t.dataset.live || null, ships: t.dataset.ships || null
@@ -47,7 +47,7 @@ function start() {
   let cur = 0;
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  $('tt-rail').innerHTML = M.map((m, i) => `<a href="${esc(m.href)}" class="tt-thumb" data-tt-map="${i}" aria-current="${i === 0}"><img src="${esc(m.thumb)}" alt="" width="168" height="105" decoding="async" loading="lazy"><span class="tt-n">${String(i + 1).padStart(2, '0')}</span><span>${esc(m.short)}</span></a>`).join('');
+  $('tt-rail').innerHTML = M.map((m, i) => `<a href="${esc(m.href)}" class="tt-thumb" data-tt-map="${i}" aria-current="${i === 0}"><img src="${esc(m.thumb)}"${m.sun} alt="" width="168" height="105" decoding="async" loading="lazy"><span class="tt-n">${String(i + 1).padStart(2, '0')}</span><span>${esc(m.short)}</span></a>`).join('');
   $('tt-dots').innerHTML = `<button type="button" class="tt-pn" data-tt-step="-1" tabindex="-1" aria-hidden="true">‹</button>` +
     M.map((m, i) => `<button type="button" class="tt-d" data-tt-i="${i}" aria-label="Show ${esc(m.name)}" aria-current="${i === 0}"></button>`).join('') +
     `<button type="button" class="tt-pn" data-tt-step="1" tabindex="-1" aria-hidden="true">›</button>`;
@@ -433,23 +433,24 @@ void main() {
     const gap = new THREE.Mesh(new THREE.BoxGeometry(W - .02, .012, D - .02), reveal);
     gap.position.y = .13; gap.castShadow = gap.receiveShadow = true; g.add(gap);
     const topMat = new THREE.MeshBasicMaterial({color: 0xffffff, toneMapped: false, clippingPlanes: CLIP});
-    const top = new THREE.Mesh(new THREE.BoxGeometry(W, .016, D), [stone, stone, topMat, stone, stone, stone]);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(W, .016, D), [stone, stone, stoneTop, stone, stone, stone]); /* plain stone until its picture is here */
     top.position.y = .144; top.castShadow = top.receiveShadow = true; g.add(top);
     g.position.y = BASE_Y; g.visible = false; holder.add(g);
     g.userData.flat = [base, gap, top];
     g.userData.aura = auraFor(W + .07, D + .07); g.add(g.userData.aura);
-    g.userData.lit = [[topMat, 'color', 1]]; g.userData.pic = topMat;
+    g.userData.lit = [[topMat, 'color', 1]]; g.userData.pic = topMat; g.userData.top = top;
     return g;
   });
   blocks[0].visible = true;
   function flatPic(i) {
     const b = blocks[i], mat = b.userData.pic; if (b.userData.asked || (minis[i] && minis[i] !== 'loading')) return;
     b.userData.asked = true;
-    loader.load(M[i].img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; mat.map = t; mat.needsUpdate = true; dirty = true; wake(); });
+    loader.load(M[i].img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; mat.map = t; mat.needsUpdate = true; b.userData.top.material[2] = mat; dirty = true; wake(); }, undefined, () => { b.userData.asked = false; });
   }
   /* the 3D models: where a tile names a baked model (data-mini), the flat picture is swapped for a small 3D
      version of the map on a thin board, with its ground, water, buildings and moving pieces. The one on the stand loads first. */
-  const minis = M.map(() => null);
+  const minis = M.map(() => null), tries = M.map(() => 0);
+  addEventListener('online', () => { flatPic(cur); loadMini(cur); });
   /* each model is lit by the sun at its own place, now: day, dusk or night (Justin, Dec 6: "just be real").
      ?sun=<degrees> holds every model at that sun height, for checking. */
   const SUN_FIX = (() => { const v = new URLSearchParams(location.search).get('sun'); return v != null && isFinite(+v) ? +v : null; })();
@@ -506,7 +507,7 @@ void main() {
       await Promise.race([weatherFor(mm), new Promise(r => setTimeout(r, 1500))]);
       dress(); blocks[i].userData.flat.forEach(o => { o.visible = false; });
       blocks[i].add(mm.group); minis[i] = mm; if (i === cur) shipsNow(); dirty = true; wake();
-    } catch (e) { minis[i] = null; }
+    } catch (e) { minis[i] = null; if (i === cur && tries[i]++ < 4) setTimeout(() => { if (i === cur) loadMini(i); }, 15e3); }
   }
   /* the model the page opens on loads first (?tt=<n> opens on another one), then the rest one by one */
   const T0 = (n => n > 0 && n < M.length ? n : 0)(+new URLSearchParams(location.search).get('tt') || 0);
@@ -551,6 +552,7 @@ void main() {
     c.remove(); d.style.minHeight = h + 'px';
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { descW = -1; sizeStage(); });
+  let placed = false; /* the arrows have a place to follow */
   function sizeStage() {
     descRoom();
     if (!phoneQ.matches) { hall.style.removeProperty('--tt-chrome'); return; }
@@ -558,7 +560,7 @@ void main() {
     const chrome = Math.round(he.bottom - h.top + inf.height + 12);
     if (Math.abs(chrome - (parseFloat(hall.style.getPropertyValue('--tt-chrome')) || 0)) > 1) hall.style.setProperty('--tt-chrome', chrome + 'px');
   }
-  const sizer = new ResizeObserver(sizeStage); sizer.observe(hero); sizer.observe(info);
+  const sizer = new ResizeObserver(() => { sizeStage(); if (phone && placed) placeArrows(); }); sizer.observe(hero); sizer.observe(info);
   sizeStage();
 
   /* framing: a phone looks down at the stand and fits it to the stage both ways; a computer centres it right of the words */
@@ -626,6 +628,7 @@ void main() {
     return {l: Math.min(a, c), r: Math.max(b, d), y};
   }
   function placeArrows() {
+    placed = true;
     const e = extent();
     if (phone) {
       /* on a phone the arrows sit in the room left and right of the stand */
@@ -659,7 +662,7 @@ void main() {
   function go(i, dir) {
     const n = M.length;
     i = (i + n) % n;
-    if (i === cur) return; /* it is on the stand, or already on its way */
+    if (dive || i === cur) return; /* it is on the stand, or already on its way */
     flatPic(i); loadMini(i); /* called early, or its first try failed: fetch it now */
     if (!dir) dir = (i - cur + n) % n <= n / 2 ? 1 : -1;
     /* asked again mid-change: carry on from where the cut is, with no jump */
@@ -669,6 +672,7 @@ void main() {
         sw.from = sw.to; sw.to = i; sw.tops = [a, topOf(i)]; sw.t = .47 * Math.min(1, Math.max(0, (a - c) / (a - TOP_Y))); }
       cur = i; fill(i); say(i); shipsNow(); wake(); return;
     }
+    CLIP[1].constant = OPEN;
     sw = {from: cur, to: i, t: still ? .999 : 0, dir, slide: phone, x0: blocks[cur].userData.x || 0};
     cur = i; fill(i); say(i); drag = dragTo = 0; shipsNow(); wake();
   }
@@ -723,6 +727,7 @@ void main() {
      turn this visit (Justin, Dec 6), so a click then swoops in from the angle he chose */
   let held = null, parked = false;
   stage.addEventListener('pointermove', e => {
+    if (down && e.pointerType === 'mouse' && !(e.buttons & 1)) { down = held = null; dragTo = 0; } /* let go outside the window */
     if (held) {
       const dx = e.clientX - held.x; held.x = e.clientX;
       if (Math.abs(e.clientX - down.x) > 6) held.moved = true;
@@ -773,6 +778,8 @@ void main() {
     }
     if (Math.hypot(dx, dy) < 10 && dt < 700 && !sw && hit(e)) enter();
   });
+  /* let go anywhere else on the page: the press is over (the stage's own handler has already run) */
+  addEventListener('pointerup', () => { if (down) { down = null; held = null; dragTo = 0; wake(); } });
   /* the Open button swoops too (a plain click; ctrl, cmd, shift or a middle click open the map as usual) */
   $('tt-go').addEventListener('click', e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || sw) return; e.preventDefault(); enter(); });
 
@@ -788,16 +795,17 @@ void main() {
     const off = camera.position.clone().sub(tgt), pol = Math.acos(off.y / off.length());
     const th = -holder.rotation.y, az = Math.atan2(Math.sin(th), Math.cos(th));
     const url = href + '#tt=' + az.toFixed(3) + ',' + pol.toFixed(3);
-    if (still) { location.assign(url); return; }
+    if (still || !inView) { location.assign(url); return; } /* no swoop when the stand is scrolled away */
     tipOff(); hover = false; $('tt-go').classList.add('hot');
     dive = {t: 0, url, p0: camera.position.clone(), tgt, look0: new THREE.Vector3(0, .7, 0), view: camera.view && camera.view.enabled ? {...camera.view} : null, gone: false};
     wake();
   }
-  addEventListener('pageshow', e => { if (e.persisted || dive) { dive = null; veil.style.opacity = '0'; veil.style.visibility = 'hidden'; $('tt-go').classList.remove('hot'); frame(); } });
+  function undive() { dive = null; veil.style.opacity = '0'; veil.style.visibility = 'hidden'; $('tt-go').classList.remove('hot'); frame(); dirty = true; wake(); }
+  addEventListener('pageshow', e => { if (e.persisted || dive) undive(); });
 
   /* draw only while the stand is on screen, the tab is showing and something is moving */
   let inView = true, raf = 0, scrollTimer = 0, pageScrolling = false;
-  const canTick = () => inView && !document.hidden && (!pageScrolling || sw || dive || down?.moved);
+  const canTick = () => !document.hidden && (!!dive || (inView && (!pageScrolling || sw || down?.moved)));
   // Keep the last sharp frame while the browser is scrolling vertically. Never interrupt a swipe or dive.
   addEventListener('scroll', () => {
     if (!phone || !coarse) return;
@@ -879,7 +887,7 @@ void main() {
       if (dive.view) { const v = dive.view; camera.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX * (1 - q), v.offsetY * (1 - q), v.width, v.height); }
       camera.updateProjectionMatrix();
       const f = Math.min(1, Math.max(0, (t - .5) / .45)); veil.style.visibility = 'visible'; veil.style.opacity = String(f * f);
-      if (t >= 1 && !dive.gone) { dive.gone = true; location.assign(dive.url); }
+      if (t >= 1 && !dive.gone) { dive.gone = true; location.assign(dive.url); const d = dive; setTimeout(() => { if (dive === d) undive(); }, 1e4); } /* still here: the load was stopped, so light the room again */
       moving = true;
     }
     if (moving) dirty = true;

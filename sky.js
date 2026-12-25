@@ -33,4 +33,6 @@
   window.lmSunHeight = sunHeight;
   paint();
   setInterval(paint, 5 * 60 * 1000);
+  addEventListener('pageshow', paint);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) paint(); });
 })();

@@ -15,5 +15,7 @@ tt = put('turntable', rd('turntable.src.js').replace('__MINI__', mini))
 html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8', newline='').read()
 html, n = re.subn(r'(?<=assets/)turntable-[-0-9a-z]+\.js', tt, html)
 assert n == 2, f'expected the turntable twice in index.html, found {n}'
+html, n = re.subn(r'(?<=assets/)mini-[0-9a-f]{8}\.js', mini, html)      # its preload
+assert n == 1, f'expected the mini script once in index.html, found {n}'
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8', newline='').write(html)
 print(ships, mini, tt)

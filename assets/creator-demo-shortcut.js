@@ -12,9 +12,11 @@
     });
   }
 
-  let loading;
+  let loading, run = 0;
   async function showShortcut() {
+    const my = ++run;
     slot.hidden = true;
+    slot.replaceChildren();
     if (!localStorage.getItem('lm-admin-auth')) return;
     loading ??= (async () => {
       if (!window.supabase) await loadScript('/admin/supabase-2.118.0.js');
@@ -22,6 +24,7 @@
     })();
     await loading;
     const drafts = await window.LMDrafts.menuList();
+    if (my !== run || !localStorage.getItem('lm-admin-auth')) return; // signed out, or asked again, meanwhile
     const draft = drafts?.find(({title}) => /^northern california(?: miniature)?$/i.test(title.trim()));
     if (!draft) return;
     const link = document.createElement('a');
