@@ -1,12 +1,12 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass26-dec25';
-import { createClouds } from './clouds.js?v=pass26-dec25';
-import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace, quietLakes } from './surround.js?v=pass26-dec25';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass26-dec25';
-import { createSocalGround } from './ground-socal.js?v=pass26-dec25';
+import { createBayDetailController } from './bay-detail.js?v=pass27-dec25';
+import { createClouds } from './clouds.js?v=pass27-dec25';
+import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace, quietLakes } from './surround.js?v=pass27-dec25';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass27-dec25';
+import { createSocalGround } from './ground-socal.js?v=pass27-dec25';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass26-dec25';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass27-dec25';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -61,7 +61,7 @@ const weatherBadge = document.querySelector('#cal-weather-badge');
 
 // Opening straight onto Sacramento: its files start downloading with the terrain instead of after it
 if (/^(sac|sacramento)$/i.test(new URLSearchParams(location.search).get('preset') || '')) {
-  for (const f of ['sac-public-data/map.json', 'sac-public-data/blocks.bin', 'ground/sac-lots.bin.gz?v=pass26-dec25', 'ground/sac-ways.bin.gz?v=pass26-dec25', 'ground/sac-cover.bin.gz?v=pass26-dec25']) {
+  for (const f of ['sac-public-data/map.json', 'sac-public-data/blocks.bin', 'ground/sac-lots.bin.gz?v=pass27-dec25', 'ground/sac-ways.bin.gz?v=pass27-dec25', 'ground/sac-cover.bin.gz?v=pass27-dec25']) {
     const l = document.createElement('link');
     l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = new URL(f, import.meta.url).href;
     document.head.append(l);
@@ -731,11 +731,11 @@ try {
   controls.listenToKeyEvents(canvas);
 
   const [res, land, ground, stateLine] = await Promise.all([
-    fetch('./height-dec22b.bin?v=pass26-dec25'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass26-dec25'),
+    fetch('./height-dec22b.bin?v=pass27-dec25'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass27-dec25'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
-    fetch('./state-line.json?v=pass26-dec25').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('./state-line.json?v=pass27-dec25').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -1191,7 +1191,7 @@ try {
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
     loadTowns(() => { dirty = true; });
-    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass26-dec25').then((t) => {
+    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass27-dec25').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();

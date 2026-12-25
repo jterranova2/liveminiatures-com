@@ -8,10 +8,10 @@
 // Everything is one mesh and one shadow. On the way in the blocks settle into the painted streets and are gone by zoom 24.
 // The Bay Area's blocks use the same code with a look of their own (bay-blocks.js).
 import * as T from './vendor/three.module.js';
-import { sunShift, windowNight } from './ground.js?v=pass26-dec25';
+import { sunShift, windowNight } from './ground.js?v=pass27-dec25';
 
 // the Los Angeles basin with Riverside and Temecula, San Diego County, the Coachella Valley, Lancaster and Palmdale
-const AREAS = ['la', 'sd', 'cv', 'av'], URL_ = (area) => `./ground-socal/${area}-blocks.bin.gz?v=pass26-dec25`;
+const AREAS = ['la', 'sd', 'cv', 'av'], URL_ = (area) => `./ground-socal/${area}-blocks.bin.gz?v=pass27-dec25`;
 const KX = 111.32 * Math.cos(37.2 * Math.PI / 180), X0 = 0.4 * KX, Z0 = (37.2 - 34.42) * 110.57, CELL = 0.05, STEP = 1 / 80;
 // homes, denser streets, offices, works, park, airfield, runway, loose leafy suburb
 const TONES = ['#d8bd90', '#f8d2a2', '#fff6e4', '#c9bda6', '#7f9f58', '#b2b18f', '#d6d1bd', '#cdbd92'];
@@ -141,12 +141,13 @@ const SOCAL = {
 export function buildBlocks(list, ground, sheet, look = SOCAL) {
   sunShift.value ||= new T.Vector2();
   const geo = shape(list, ground, look), uRise = { value: 0 }, uMelt = { value: 0 };
+  const basin = sheet.basin || { show: { value: 0 }, box: { value: new T.Vector4(0, 0, 1, 1) } };      // only Los Angeles has a drawn basin that takes over
   const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, emissive: new T.Color('#ffffff'), emissiveIntensity: 0, side: T.DoubleSide, transparent: true });
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uRise, uMelt, uSun: sunShift, uDusk: windowNight, uCore: sheet.day, uCoreN: sheet.night, uCBox: sheet.box, uWide: sheet.wide, uWideN: sheet.wideNight, uWBox: sheet.wideBox }, look.paint.uniforms);
+    Object.assign(s.uniforms, { uRise, uMelt, uSun: sunShift, uDusk: windowNight, uCore: sheet.day, uCoreN: sheet.night, uCBox: sheet.box, uWide: sheet.wide, uWideN: sheet.wideNight, uWBox: sheet.wideBox, uBas: basin.show, uBasBox: basin.box }, look.paint.uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aUp; attribute vec2 aSide; attribute vec4 aTone; uniform float uRise; varying vec2 vXz, vSide; varying vec4 vTone;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += aUp * uRise; vXz = position.xz; vSide = aSide; vTone = aTone;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vXz, vSide; varying vec4 vTone; uniform float uMelt, uDusk; uniform vec2 uSun; uniform vec4 uCBox, uWBox; uniform sampler2D uCore, uCoreN, uWide, uWideN; float wall, sharp;' + look.paint.head)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vXz, vSide; varying vec4 vTone; uniform float uMelt, uDusk, uBas; uniform vec4 uBasBox; uniform vec2 uSun; uniform vec4 uCBox, uWBox; uniform sampler2D uCore, uCoreN, uWide, uWideN; float wall, sharp;' + look.paint.head)
       // both sides are drawn, but the light is always the level ground's
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
       .replace('#include <map_fragment>', `
@@ -154,6 +155,7 @@ export function buildBlocks(list, ground, sheet, look = SOCAL) {
   vec3 px = mix(texture2D(uWide, (vXz - uWBox.xy) * uWBox.zw).rgb, texture2D(uCore, uv).rgb, sharp);${look.paint.body}
   float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b);
   px *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk);
+  if (uBas > 0.0) { vec2 g = (vXz - uBasBox.xy) * uBasBox.zw, e = smoothstep(0.0, 0.045, min(g, 1.0 - g)); diffuseColor.a *= 1.0 - smoothstep(0.0, 0.35, uBas) * e.x * e.y; }      // the drawn streets of la-basin.js take over
   wall = step(0.5, length(vSide));
   float lit = 0.5 - 0.5 * dot(vSide, uSun / max(1e-4, length(uSun)));      // walls toward the sun are lit, the others stand in shade
   vec3 c = vTone.rgb * mix(vec3(1.0), vec3(0.40, 0.34, 0.31), uDusk);
@@ -166,7 +168,7 @@ export function buildBlocks(list, ground, sheet, look = SOCAL) {
   lamps = mix(lamps, l * vec3(1.20, 0.97, 0.64), 0.70);
   totalEmissiveRadiance *= lamps * (1.0 - 0.45 * wall) + windows * vec3(0.064, 0.042, 0.022) * (1.0 + 0.5 * wall); }`);
   };
-  mat.customProgramCacheKey = () => `${look.key}2`;
+  mat.customProgramCacheKey = () => `${look.key}3`;
   const mesh = new T.Mesh(geo, mat); mesh.name = look.name; mesh.renderOrder = 2.8; mesh.frustumCulled = false; mesh.visible = false;
   // one flat shadow for all of them, laid on the ground; the stencil keeps overlaps from doubling up (as castShadows in ground.js)
   const dark = new T.MeshBasicMaterial({ color: '#2b2018', transparent: true, opacity: 0.28, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -8,

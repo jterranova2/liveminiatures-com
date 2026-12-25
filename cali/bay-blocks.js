@@ -6,8 +6,8 @@
 // buildings; on leafy hills (satellite tree cover) and at the edge of open hills pieces are left out, which ones by chance. Drawn for the view: the heights themselves, far taller than life.
 // The Bay's houses, towers and lamps (bay-detail.js) work with them: by day in the wide view the small houses lie down, and the towers stand
 // on their block. After dark, and on the way in, the blocks settle into the painted streets and the houses and lamps take over.
-import { loadPieces, buildBlocks, blockTop } from './socal-blocks.js?v=pass26-dec25';
-import { windowNight, bayTone } from './ground.js?v=pass26-dec25';
+import { loadPieces, buildBlocks, blockTop } from './socal-blocks.js?v=pass27-dec25';
+import { windowNight, bayTone } from './ground.js?v=pass27-dec25';
 
 const ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Seen from twice as close as Los Angeles and with its towers standing free, so the blocks themselves stay lower.
@@ -24,7 +24,7 @@ export const bayRise = { value: 0 };                  // 0 lying flat, 1 standin
 let bins = null;
 
 export async function loadBayBlocks() {
-  const got = await loadPieces('./ground/bay-land-blocks.bin.gz?v=pass26-dec25', stand).catch(() => null);
+  const got = await loadPieces('./ground/bay-land-blocks.bin.gz?v=pass27-dec25', stand).catch(() => null);
   const list = got?.filter((p) => { const x = (p.x0 + p.x1) / 2, z = (p.z0 + p.z1) / 2; return !(x > PORT[0] && x < PORT[1] && z > PORT[2] && z < PORT[3]); });
   bins = new Map();
   for (const p of list || []) for (let i = Math.floor(p.x0); i <= p.x1; i++) for (let j = Math.floor(p.z0); j <= p.z1; j++) { const k = i * 4096 + j; if (bins.has(k)) bins.get(k).push(p); else bins.set(k, [p]); }

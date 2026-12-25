@@ -4,11 +4,11 @@
 // or zooms into that area. Baked by tools/cali/socal-ground/ from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If a file fails to load, the statewide ground simply stays.
 import * as T from './vendor/three.module.js';
-import { loadBlocks, buildBlocks } from './socal-blocks.js?v=pass26-dec25';
-import { moonRelief, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass26-dec25';
+import { loadBlocks, buildBlocks } from './socal-blocks.js?v=pass27-dec25';
+import { moonRelief, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass27-dec25';
 
 const DIR = './ground-socal/';
-const V = '?v=pass26-dec25';
+const V = '?v=pass27-dec25';
 const X = (lon) => (lon + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), Z = (lat) => (37.2 - lat) * 110.57;
 const BOX = { x0: X(-120.15), x1: X(-115.25), z0: Z(35.65), z1: Z(32.33) }, CORE = { x0: X(-119.35), x1: X(-116.55), z0: Z(34.70), z1: Z(32.33) };
 // the Mexican border: a point on it and its northward direction, set a hair inside the line so the cut is always on painted ground
@@ -24,13 +24,55 @@ const inside = (x, z) => {
 const settled = (c, f) => c * (1 + (RELIEF - 1) * f);
 const drop = (c, f) => f * Math.min(3, 0.15 + 0.6 * Math.max(0, c));
 // The Los Angeles close-up (la-city.js, loaded only when someone zooms in there): how far it has taken over, 0 to 1, and where it lies.
-export const closeShow = { value: 0 }, closeBox = { value: new T.Vector4(X(-118.355), Z(34.150), X(-118.205), Z(34.003)) };
+// tallShow: the same for its towers, which take over later, once the wide view's enlarged ones are down to their size
+export const closeShow = { value: 0 }, tallShow = { value: 0 }, closeBox = { value: new T.Vector4(X(-118.355), Z(34.150), X(-118.205), Z(34.003)) };
+// The basin around the close-up (la-basin.js): how far it has taken over, where it lies, its painted parks and water, and how built-up the land is.
+// Until its files are here show stays 0 and every picture is the sheet's own.
+const blank = () => { const t = new T.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; };
+export const basin = { show: { value: 0 }, set: { value: 0 }, mend: { value: 0 }, wide: { value: 1 }, box: { value: new T.Vector4(X(-118.68), Z(34.32), 1 / (X(-117.90) - X(-118.68)), 1 / (Z(33.70) - Z(34.32))) }, paint: { value: blank() }, cover: { value: blank() } };
+const BASIN = {
+  uniforms: { uBas: basin.show, uBasMend: basin.mend, uBasWide: basin.wide, uBasBox: basin.box, uBasPaint: basin.paint, uBasCover: basin.cover, uBasMid: closeBox },
+  glsl: `uniform float uBas, uBasMend, uBasWide; uniform vec4 uBasBox, uBasMid; uniform sampler2D uBasPaint, uBasCover;
+float bh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float bn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bh(i), bh(i + vec2(1.0, 0.0)), f.x), mix(bh(i + vec2(0.0, 1.0)), bh(i + 1.0), f.x), f.y); }
+float brushOf(vec2 p) { vec2 q = p + 400.0; float w = fwidth(p.x) + fwidth(p.y), n = 0.45 * bn(q * 4.3) + 0.33 * bn(q.yx * 13.0 + 7.0) + 0.22 * mix(bn(q * 41.0), 0.5, smoothstep(0.010, 0.030, w)); return smoothstep(0.34, 0.66, n); }
+float basinAt(vec2 xz) { vec2 g = (xz - uBasBox.xy) * uBasBox.zw, e = smoothstep(0.0, 0.045, min(g, 1.0 - g)); return uBas * e.x * e.y; }
+float basinBuilt(vec2 g, vec3 low) { return max(smoothstep(0.05, 0.26, texture2D(uBasCover, g).r), smoothstep(0.98, 1.10, low.r / max(low.g, 0.01))); }
+// old: the sheet's own picture, whose soft wide streets are smoothed away; the hills keep their relief and colour
+vec3 basinDay(vec2 xz, sampler2D old, vec2 uv, vec3 own, float dry) {
+  float k = basinAt(xz) * dry; if (k <= 0.0) return own;
+  vec2 g = (xz - uBasBox.xy) * uBasBox.zw; vec3 low = textureLod(old, uv, LOD).rgb, tone = mix(vec3(0.468, 0.408, 0.306), vec3(0.560, 0.425, 0.278), uBasWide);      // cool paving up close, the wide picture's warm town from farther out
+  // flat land is town even where no roof is mapped (yards, airfields, wide roads); only green slopes count as open country
+  vec2 land = texture2D(uBasCover, g).rg; float built = basinBuilt(g, low);
+  float patch_ = bn(xz * 1.7 + 90.0) - 0.5, plot = bn(xz * 5.3 + 40.0) - 0.5;      // illustrative: districts and blocks are never quite one colour
+  tone *= mix(1.10, 0.84, smoothstep(0.12, 0.46, land.r)) * (1.0 + 0.16 * plot); tone *= 1.0 + patch_ * vec3(0.10, 0.02, -0.10);
+#if PHONE
+  // a phone is not sent the small streets farther out: there a faint, made-up weave of blocks stands in for them
+  { vec2 h = (uBasMid.zw - uBasMid.xy) * 0.5, q = max(abs(xz - uBasMid.xy - h) - h, 0.0), b = xz / vec2(0.105, 0.190), f = abs(fract(b) - 0.5) * vec2(0.105, 0.190), w = fwidth(xz) + 1e-5, lane = clamp((f - vec2(0.0525, 0.095) + 0.006) / w + 0.5, 0.0, 1.0);
+    float out_ = smoothstep(1.8, 3.0, length(q)) * smoothstep(0.08, 0.30, land.r) * (1.0 - smoothstep(0.012, 0.035, max(w.x, w.y)));
+    tone *= 1.0 + out_ * mix(0.13 * (bh(floor(b)) - 0.75), 0.11, max(lane.x, lane.y)); }
+#endif
+  tone = mix(tone, vec3(0.440, 0.412, 0.352), land.g * 0.7);
+  vec3 town = mix(mix(low, tone, smoothstep(-0.03, 0.06, low.b - low.r * 0.72)), tone, 0.76);
+  vec3 c = mix(min(own, low * 1.12 + 0.01) * mix(vec3(0.74, 0.78, 0.74), vec3(1.20, 1.14, 1.04), brushOf(xz)), town, built);
+  vec4 t = texture2D(uBasPaint, g); float a = mix(t.a, clamp((t.a - 0.5) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0), 0.8);
+  vec3 p = pow(t.rgb / max(t.a, 0.02), vec3(2.2)); a *= mix(p.g > p.r * 1.08 ? 0.80 : 0.55, 1.0, step(p.r * 1.3, p.b));
+  return mix(own, mix(c, p, a), k);
+}
+vec3 basinNight(vec2 xz, sampler2D old, vec2 uv) {
+  float k = basinAt(xz); vec3 own = texture2D(old, uv).rgb;
+  if (uBasMend > 0.0) {      // the painted lamps have a deep orange pool from Westwood to Hollywood: up close it is drawn back to the lamplight of the rest
+    vec2 g = (xz - uBasBox.xy) * uBasBox.zw, e = smoothstep(0.0, 0.045, min(g, 1.0 - g)); own = mix(own, dot(own, vec3(0.30, 0.59, 0.11)) * vec3(1.20, 0.97, 0.64), 0.85 * uBasMend * e.x * e.y); }
+  return k <= 0.0 ? own : mix(own, dot(textureLod(old, uv, LOD + 0.5).rgb, vec3(0.30, 0.59, 0.11)) * vec3(0.36, 0.29, 0.19) + vec3(0.048, 0.029, 0.013) * smoothstep(0.03, 0.30, texture2D(uBasCover, (xz - uBasBox.xy) * uBasBox.zw).r), k); }`,
+};
 const breath = () => new Promise((r) => setTimeout(r, 0));
 
 // baseElev: the page's heights without this sheet. dusk: the shared night value. onReady runs once the sheet is showing.
 export function createSocalGround({ scene, baseElev, elevScale, land, frame, isPhone, maxAnisotropy, dusk, warm, latLonToWorld, onDirty, onReady, onClose }) {
   const on = { value: 0 }, near = { value: 0 }, sea = { value: 0 }, box = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
   const uFar = { value: 0 };
+  BASIN.glsl = BASIN.glsl.replaceAll('LOD', isPhone ? '3.2' : '4.2').replaceAll('#if PHONE', isPhone ? '#if 1' : '#if 0');
+  let near2 = null, nearSince = 0;
   let city = null, cityAsked = false, citySince = 0, build2 = null, at = null, sheet = null, blocks = null, seen = 0, asked = false, night = 0, nightAsked = false;
   const size = isPhone ? '-phone' : '';
 
@@ -143,20 +185,24 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     const uCore = { value: core }, uWideN = { value: none }, uCoreN = { value: none }, uLine = { value: LINE };
     const uCBox = { value: new T.Vector4(CORE.x0, CORE.z0, 1 / (CORE.x1 - CORE.x0), 1 / (CORE.z1 - CORE.z0)) };
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uHole: closeShow, uHBox: closeBox, uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine }, shoreUniforms);
+      Object.assign(s.uniforms, { uHole: closeShow, uHBox: closeBox, uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine }, shoreUniforms, BASIN.uniforms);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;').replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // alpha is a key: land 1, open sea two thirds, across the border 0. How far out the sea is shows in its own blue.
       // In the wide views the sheet takes the statewide picture's broad colour, so it never reads as a pasted square.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uHole; uniform vec4 uHBox; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW; vec2 laUv;\n' + SHORE)
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(texture2D(uWideN, vMapUv).rgb, texture2D(uCoreN, laUv).rgb, laW);')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uHole; uniform vec4 uHBox; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW, laTown; vec2 laUv;\n' + SHORE + BASIN.glsl)
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(texture2D(uWideN, vMapUv).rgb, basinNight(vWxz, uCoreN, laUv), laW);')
+        // streets run level: in town the coarse relief, with its ditches and bumps, is mostly smoothed away
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.6 * laTown));')
         .replace('#include <map_fragment>', `
 if (uHole >= 1.0) { vec2 h = (uHBox.zw - uHBox.xy) * 0.5, q = abs(vWxz - uHBox.xy - h) - h + 4.0; if (4.0 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0) > 0.22) discard; }      // under the solid middle of the Los Angeles close-up
+laTown = 0.0;
 { laUv = (vWxz - uCBox.xy) * uCBox.zw; vec2 ce = smoothstep(0.0, 0.07, vec2(min(laUv.x, 1.0 - laUv.x), laUv.y)); laW = ce.x * ce.y;
   vec4 px = mix(texture2D(map, vMapUv), texture2D(uCore, laUv), laW);
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
   float wet = 1.0 - smoothstep(0.70, 0.95, px.a), here = smoothstep(0.25, 0.45, px.a);
   float sea = wet * (1.0 - smoothstep(0.036, 0.110, px.r));
   px.rgb = shoreWater(px.rgb, vWxz, 1.0 - uDusk);
+  px.rgb = basinDay(vWxz, uCore, laUv, px.rgb, 1.0 - wet); if (uBas > 0.0) laTown = basinAt(vWxz) * basinBuilt((vWxz - uBasBox.xy) * uBasBox.zw, textureLod(uCore, laUv, ${isPhone ? '3.2' : '4.2'}).rgb);
   vec3 low = textureLod(map, vMapUv, uLod).rgb, wide = textureLod(uLand, (vWxz - uFrame.xy) * uFrame.zw, 5.5).rgb;
   vec3 k = clamp(wide / max(low, vec3(0.02)), vec3(0.6), vec3(1.8));
   float dry = smoothstep(-0.02, 0.05, max(px.r, px.g) - px.b);
@@ -166,6 +212,7 @@ if (uHole >= 1.0) { vec2 h = (uHBox.zw - uHBox.xy) * 0.5, q = abs(vWxz - uHBox.x
   px.rgb *= mix(vec3(1.0), k, blend * dry);
   float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b) * (1.0 - 0.5 * smoothstep(0.55, 0.66, px.b));      // the white dry lakes keep some moonlight
   px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk * (1.0 - uFar));
+  px.rgb *= mix(vec3(1.0), vec3(0.62, 0.50, 0.40), uDusk * laTown * (1.0 - pale));
   float rim = e.x * e.y; rim = mix(rim, smoothstep(0.0, 0.05, vMapUv.x) * smoothstep(0.0, 0.085, 1.0 - vMapUv.y), wet);
   // one clean cut along the border, with the last few kilometres of land going very slightly darker toward it
   float bd = dot(vWxz - uLine.xy, uLine.zw), land = max(1.0 - wet, step(${X(-117.115).toFixed(2)}, vWxz.x));
@@ -174,7 +221,7 @@ if (uHole >= 1.0) { vec2 h = (uHBox.zw - uHBox.xy) * 0.5, q = abs(vWxz - uHBox.x
   rim *= mix(1.0, smoothstep(-14.0, -0.5, bd), wet * smoothstep(${X(-117.35).toFixed(1)}, ${X(-117.16).toFixed(1)}, vWxz.x));      // off Tijuana the sea hands over to the wide sea floor
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= rim * here * (1.0 - sea * uFar); }`);
     };
-    mat.customProgramCacheKey = () => 'groundsocal3';
+    mat.customProgramCacheKey = () => 'groundsocal4';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
@@ -183,7 +230,7 @@ if (uHole >= 1.0) { vec2 h = (uHBox.zw - uHBox.xy) * 0.5, q = abs(vWxz - uHBox.x
     scene.add(mesh); mesh.visible = true;
     // the close-up stands on this mesh's own surface (its triangles, not the finer grid they were read from)
     const sx = (BOX.x1 - BOX.x0) / nx, sz = (BOX.z1 - BOX.z0) / nz, Y = (i, j) => pos[(j * (nx + 1) + i) * 3 + 1];
-    build2 = { old: { day: core, night: null, nightNow: uCoreN, box: uCBox.value }, under: (x, z) => {
+    build2 = { old: { basin: BASIN, day: core, night: null, nightNow: uCoreN, box: uCBox.value }, under: (x, z) => {
       const u = (x - BOX.x0) / sx, v = (z - BOX.z0) / sz, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, b = Y(i + 1, j), c = Y(i, j + 1);
       return s + t <= 1 ? Y(i, j) + (b - Y(i, j)) * s + (c - Y(i, j)) * t : Y(i + 1, j + 1) + (c - Y(i + 1, j + 1)) * (1 - s) + (b - Y(i + 1, j + 1)) * (1 - t);
     } };
@@ -193,7 +240,7 @@ if (uHole >= 1.0) { vec2 h = (uHBox.zw - uHBox.xy) * 0.5, q = abs(vWxz - uHBox.x
     // the cities' blocks stand on the finished sheet; without their file the painted city simply stays flat
     if (!pieces) return;
     await breath();
-    const b = buildBlocks(pieces, (x, z) => Math.max(0.03, read(x, z)), { day: uCore, night: uCoreN, box: uCBox, wide: { value: map }, wideNight: uWideN, wideBox: box });
+    const b = buildBlocks(pieces, (x, z) => Math.max(0.03, read(x, z)), { day: uCore, night: uCoreN, box: uCBox, wide: { value: map }, wideNight: uWideN, wideBox: box, basin });
     await warm?.(b.mesh, []); await warm?.(b.shade, []);
     scene.add(b.mesh, b.shade); b.show(); blocks = b; light(); onDirty?.();
   }
@@ -220,11 +267,19 @@ if (uHole >= 1.0) { vec2 h = (uHBox.zw - uHBox.xy) * 0.5, q = abs(vWxz - uHBox.x
   async function askCity() {
     cityAsked = true;
     try {
-      const { buildLaCity } = await import('./la-city.js?v=pass26-dec25');
+      const { buildLaCity } = await import('./la-city.js?v=pass27-dec25');
       build2.old.night = sheet.uCoreN.value;      // the old lamp picture, if it is already here
-      const c = await buildLaCity({ ...build2, k0: elevScale * RELIEF, show: closeShow, dusk, latLonToWorld, isPhone, maxAnisotropy, warm, onDirty });
+      const c = await buildLaCity({ ...build2, k0: elevScale * RELIEF, show: closeShow, tall: tallShow, dusk, latLonToWorld, isPhone, maxAnisotropy, warm, onDirty });
       scene.add(c.group); city = c; citySince = performance.now(); c.start(); onClose?.(c); onDirty?.();
+      void askBasin();
     } catch (e) { console.warn('[la-city] the close-up did not load; the painted city stays', e); }
+  }
+  async function askBasin() {      // the surroundings come after the close-up, so the two never arrive in the same moment
+    try {
+      const { buildLaBasin } = await import('./la-basin.js?v=pass27-dec25');
+      const b = await buildLaBasin({ under: build2.under, city, basin, dusk, isPhone, maxAnisotropy, warm, onDirty });
+      scene.add(b.group); near2 = b; b.start(() => { nearSince = performance.now() + 600; }); onDirty?.();
+    } catch (e) { console.warn('[la-basin] the surroundings did not load; the painted ones stay', e); }
   }
   function update(zoom, x, z, preset) {
     seen = zoom;
@@ -235,8 +290,14 @@ if (uHole >= 1.0) { vec2 h = (uHBox.zw - uHBox.xy) * 0.5, q = abs(vWxz - uHBox.x
     if (!cityAsked && zoom > 15 && Math.hypot(Math.max(hx0 - x, 0, x - hx1), Math.max(hz0 - z, 0, z - hz1)) < 700 / zoom) void askCity();
     if (city) {
       const t = Math.min(1, (performance.now() - citySince) / 700), was = closeShow.value;
-      closeShow.value = ease((zoom - 18) / 7) * ease(t);
+      closeShow.value = ease((zoom - 18) / 7) * ease(t); tallShow.value = ease((zoom - 44) / 18) * ease(t);
       if (t < 1 || was !== closeShow.value) onDirty?.();
+    }
+    basin.mend.value = ease((zoom - 13) / 7);
+    if (near2) {      // a phone's picture is about twice as coarse at the same zoom, less its finer screen
+      const kmPerPx = Math.max(1260, 1080 * innerHeight / innerWidth) / innerHeight / zoom, t = ease((performance.now() - nearSince) / 900), was = basin.show.value;
+      const z2 = 1.4 / kmPerPx * (isPhone ? 1.5 : 1); basin.show.value = ease((zoom - 19) / 9) * t; basin.set.value = basin.show.value * ease((z2 - 50) / 70);
+      basin.wide.value = 1 - ease((z2 - 45) / 75); near2.update(z2, kmPerPx * (isPhone ? 0.7 : 1), zoom); if (t < 1 || was !== basin.show.value) onDirty?.();
     }
     uFar.value = 1 - ease((zoom - 1.5) / 2.3);
     near.value = zoom > 2.8 ? 1 : 0; sea.value = uFar.value < 0.01 ? 1 : 0;

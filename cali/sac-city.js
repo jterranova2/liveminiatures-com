@@ -4,7 +4,7 @@
 // Freeways, ramps and main streets are laid as crisp lines at their mapped width (lanes) with decks where OpenStreetMap
 // has a bridge, and the rivers get a stone bank; nothing grows or stands on a road, a deck or the water.
 import * as T from './vendor/three.module.js';
-import { windowNight, sunShift, castShadows } from './ground.js?v=pass26-dec25';
+import { windowNight, sunShift, castShadows } from './ground.js?v=pass27-dec25';
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));      // lets a frame through between the heavy steps
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -14,7 +14,7 @@ const CORE = [38.5790, -121.4945];
 // Shared surface: the sunny side of every wall is warm, the other cool and darker; after dark each building keeps
 // its own hours, so some stand nearly empty and some glow, with street light washing the lowest floors.
 export function cityLook(mat, kind, core, place = 'sac') {
-  const homes = kind === 'homes', trees = kind === 'trees';
+  const homes = kind === 'homes', trees = kind === 'trees', la = place === 'la';      // Los Angeles: a wider, busier middle of town after dark, with warm faces and roofs
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uWinN: windowNight, uSun: sunShift });
     const inst = kind !== 'towers';
@@ -25,7 +25,7 @@ ${inst ? '' : 'attribute vec3 aInfo;'} varying vec3 vP; varying vec3 vWN; varyin
   vP = (wm * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(wm) * (objectNormal / vec3(dot(c0, c0), dot(c1, c1), dot(c2, c2))));
   vId = fract(sin(dot(wm[3].xz, vec2(12.9898, 78.233))) * 43758.5453); vUp = transformed.y * length(c1);`
     : 'vP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = objectNormal; vId = aInfo.x; vUp = vP.y - aInfo.y;'}
-  vec2 q = vP.xz - vec2(${core[0].toFixed(3)}, ${core[1].toFixed(3)}); vCore = exp(-dot(q, q) / 1.7); }`);
+  vec2 q = vP.xz - vec2(${core[0].toFixed(3)}, ${core[1].toFixed(3)}); vCore = exp(-dot(q, q) / ${la ? '3.2' : '1.7'}); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vP; varying vec3 vWN; varying float vId; varying float vUp; varying float vCore; uniform float uWinN; uniform vec2 uSun;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`)
@@ -49,15 +49,15 @@ if (abs(vWN.y) < 0.5) {
   vec2 q = vec2(dot(vP.xz, vec2(-vWN.z, vWN.x)) / 0.0205, vUp / 0.0165), c = floor(q), f = fract(q), w2 = fwidth(q);
   float far = smoothstep(0.35, 1.1, max(w2.x, w2.y));
   float glass = step(0.2, f.x) * step(f.x, 0.8) * step(0.26, f.y) * step(f.y, 0.78), id2 = fract(vId * 37.0), id3 = fract(vId * 83.0);
-  float busy = mix(0.05, 0.56, id2 * id2) + 0.20 * vCore;                                 // how many people are still in
+  float busy = ${la ? 'mix(0.10, 0.60, id2 * id2) + 0.30 * vCore' : 'mix(0.05, 0.56, id2 * id2) + 0.20 * vCore'};                                 // how many people are still in
   float floorOn = step(0.90, h21(vec2(c.y, vId * 71.0))) * 0.55;                          // now and then a whole floor
   float on = max(step(1.0 - busy, h21(c + vId * 19.0)), floorOn), b = h21(c * 1.7 + 4.0);
   vec3 tone = id3 > 0.86 ? vec3(0.80, 0.90, 1.0) : mix(vec3(1.0, 0.54, 0.22), vec3(1.0, 0.78, 0.52), fract(id3 * 7.0));
   diffuseColor.rgb *= 1.0 - (1.0 - uWinN) * 0.30 * mix(glass, 0.34, far);
   totalEmissiveRadiance += tone * uWinN * mix(glass * on * (0.20 + 1.15 * b * b), busy * 0.22, far) * (0.8 + 1.5 * vCore);
-  totalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.11, 0.15) * uWinN;                                 // sky glow, so no wall goes black
-  totalEmissiveRadiance += vec3(1.0, 0.60, 0.26) * uWinN * exp(-vUp / 0.028) * (0.05 + 0.42 * vCore);        // street light on the lowest floors
-}`);
+  totalEmissiveRadiance += diffuseColor.rgb * ${la ? 'mix(vec3(0.13, 0.11, 0.10), vec3(0.33, 0.24, 0.155), vCore)' : 'vec3(0.10, 0.11, 0.15)'} * uWinN;                                 // sky glow, so no wall goes black
+  totalEmissiveRadiance += vec3(1.0, 0.60, 0.26) * uWinN * exp(-vUp / ${la ? '0.040' : '0.028'}) * (0.05 + ${la ? '0.62' : '0.42'} * vCore);        // street light on the lowest floors
+}${la ? 'else totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.07, 0.055, 0.04), vec3(0.13, 0.092, 0.058), vCore) * uWinN;' : ''}`);
   };
   mat.customProgramCacheKey = () => `${place}${kind}1`;      // the middle of town is written into the shader, so each city has its own
   return mat;
@@ -98,7 +98,7 @@ export const put = (a, i, x, y, z, w, h, d, r) => { const c = Math.cos(r), s = M
 async function loadWays(core) {
   try {
     if (typeof DecompressionStream === 'undefined') return null;
-    const q = await fetch('./ground/sac-ways.bin.gz?v=pass26-dec25'); if (!q.ok) return null;
+    const q = await fetch('./ground/sac-ways.bin.gz?v=pass27-dec25'); if (!q.ok) return null;
     const v = new DataView(await new Response(q.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const n = v.getUint16(0, true), cAt = 4 + n + n % 2, out = []; let total = 0, k = 0;
     for (let i = 0; i < n; i++) total += v.getUint16(cAt + i * 2, true);
