@@ -1,8 +1,15 @@
-## California: PAUSED (Dec 22, Justin: "That's enough with the California stuff for now")
+## California round 21 (Dec 24): Southern California fourth pass, real Baja, correct search
 
-- Everything finished is live (round 20). Don't start more California work until Justin asks.
-- **Unfinished, on the PC only:** SoCal fourth pass, local branch `cali/round-19-socal` (`df7a1f1`, untested, built on round 18, so merge round 20 into it first). It aims at crisper noon cities, San Diego's towers on the real downtown, Los Angeles as the brightest night core, softer dry lakes and red-brown desert rock.
-- **To resume:** score round 20 against Newark first (fresh reviewer), then finish that branch, then the "still weak" lines below.
+- **Active again** (Justin, Dec 24: "Just wake them all up. Let's go."). Build `pass21-dec22`, owner: the California Mini session.
+- **Score against Newark:** 6/8 desktop, 5/8 phone, from a fresh reviewer on an earlier build of this round. Below the 7/8 bar. It went out as an improvement on the live map. The items below marked (after) came later and are not scored.
+- **SoCal ground:** crisper noon cities, softer dry lakes, red-brown desert rock, Los Angeles as the brightest night core. San Diego's towers stand on the real downtown.
+- **Baja (after):** Tijuana, Tecate and Rosarito have their real footprints and main roads, by day and night, in SoCal's own colours (`tools/cali/bake_baja.py`; `baja-dec24.webp`, `baja-night-dec24.webp`). It is a flat picture lit for noon.
+- **Night towers (after):** window lights are fixed to each tower, so they no longer crawl while zooming.
+- **Facts (after):** Coronado Bridge follows its real curve; six highway shields moved onto their real roads; searching Oakland, Berkeley or San Mateo no longer lands on another Bay place; 15 more places can be searched. The weather badge says "Current weather · Open-Meteo model", and incomplete weather shows "Weather unavailable" instead of made-up values.
+- **Outlines (after):** the building-outline layer is off at first; it drew stray boxes on phones.
+- **Credit (after):** linked "© OpenStreetMap contributors" in the footer (desktop) and the details panel (both).
+- **Still weak, biggest first:** Los Angeles at noon is one brown texture and needs building mass; Palm Springs' lights are too faint (the outer picture is still baking; the inner one, with streets visible in the downtown glow, is in); mountains too black at night; land outside the state too busy; Sacramento's freeways wide and soft; SoCal's opening is about 40% ocean.
+- **Next:** round 22, on local branches `cali/round-22-sac` (Sacramento close-up) and `cali/round-22-bay` (Bay town blocks, real San Jose towers), plus the new SoCal night pictures. Then score against Newark again.
 
 ## Homepage and shared pages, Dec 24, 2026
 
@@ -12,7 +19,7 @@
 - **About and 404 match the homepage** (warm black, brass, Cormorant). About lists all seven maps and credits the data behind each. Wording passed a risk review; its fixes are in.
 - **Counter (`t.js`):** a map opened inside our own page is not counted twice, only plain campaign labels are kept, and more European time zones skip the place lookup.
 - **For Justin:** (1) `https://www.liveminiatures.com` shows a certificate error: in GitHub, Settings > Pages, remove and re-add the custom domain. (2) The homepage's live Newark planes are refused by the relay: add `https://liveminiatures.com` and `https://www.liveminiatures.com` to the relay's `ALLOW_ORIGIN` and redeploy. (3) `justinterranova.com/ewr/` competes with `/ewr/` in search: point its canonical at `https://liveminiatures.com/ewr/`. (4) Decide on a visible Pause button for the turning table (accessibility rule WCAG 2.2.2).
-- **For the map sessions:** SF's text "built for construction and field operations teams" reads as services wording, and `/sf/permitting/` duplicates `/sf/`. Sacramento and Charleston hide "Created by Justin Terranova" on opening. Sacramento's "Live" pill overclaims, and its Tower Bridge label is about 200 m south of the bridge. California needs a linked "© OpenStreetMap contributors". Port titles should say New York Harbor.
+- **For the map sessions:** SF's text "built for construction and field operations teams" reads as services wording, and `/sf/permitting/` duplicates `/sf/`. Sacramento and Charleston hide "Created by Justin Terranova" on opening. Sacramento's "Live" pill overclaims, and its Tower Bridge label is about 200 m south of the bridge. Port titles should say New York Harbor.
 
 ## California round 20 (Dec 22): Bay Area town paint with form, real islands, crisp night towns
 
