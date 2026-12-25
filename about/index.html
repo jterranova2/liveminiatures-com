@@ -91,7 +91,7 @@ section{margin-top:clamp(44px,6vw,72px)}
 .shot{position:relative;aspect-ratio:16/10;overflow:hidden;background:#120b08;border-bottom:1px solid var(--edge)}
 .shot img{display:block;width:100%;height:100%;object-fit:cover}
 .cap{flex:1;padding:16px 18px 18px}
-.meta{display:flex;justify-content:space-between;gap:12px;font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.meta{white-space:nowrap;display:flex;justify-content:space-between;gap:12px;font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .live{display:inline-flex;align-items:center;gap:7px;color:var(--live)}
 .live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 .live.sim{color:#d9a441}.live.sim::before{box-shadow:none}
@@ -217,13 +217,13 @@ figcaption b{color:var(--ink);font-weight:500}
       <li>
         <a class="tile" href="../sacramento/">
           <div class="shot"><img src="../media/sacramento-day-dec9.webp" width="960" height="600" alt="Downtown Sacramento in miniature, with the State Capitol, skyline and river" loading="lazy"></div>
-          <div class="cap"><div class="meta"><span>City · Sacramento</span><span class="live sim">City model</span></div><h3>Sacramento</h3><p>Downtown, the Capitol and the river, with a Construction view of scheduled highway closures and city excavation restrictions.</p></div>
+          <div class="cap"><div class="meta"><span>City</span><span class="live sim">City model</span></div><h3>Sacramento</h3><p>Downtown, the Capitol and the river, with a Construction view of scheduled highway closures and city excavation restrictions.</p></div>
         </a>
       </li>
       <li>
         <a class="tile" href="../cali/">
           <div class="shot"><img src="../media/cali.webp" width="960" height="600" alt="California’s coastline and mountains as a 3D terrain miniature" loading="lazy"></div>
-          <div class="cap"><div class="meta"><span>State · California</span><span class="live sim">Public preview</span></div><h3>California</h3><p>The whole state as a terrain miniature, with closer views of the Bay Area, Sacramento and Southern California.</p></div>
+          <div class="cap"><div class="meta"><span>State</span><span class="live sim">Preview</span></div><h3>California</h3><p>The whole state as a terrain miniature, with closer views of the Bay Area, Sacramento and Southern California.</p></div>
         </a>
       </li>
     </ul>
@@ -296,8 +296,6 @@ figcaption b{color:var(--ink);font-weight:500}
           <div><dt>Weather</dt><dd><a href="https://www.weather.gov">National Weather Service</a></dd></div>
           <div><dt>Delays</dt><dd><a href="https://nasstatus.faa.gov">FAA NAS Status</a></dd></div>
         </dl>
-      </div>
-      <div>
         <h3>Newark only</h3>
         <dl class="credits">
           <div><dt>AirTrain shuttles</dt><dd><a href="https://passio3.com/ewrpanynj">Port Authority via Passio</a>, live</dd></div>
@@ -311,6 +309,8 @@ figcaption b{color:var(--ink);font-weight:500}
           <div><dt>Terrain</dt><dd>Public elevation data</dd></div>
           <div><dt>Weather</dt><dd><a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd></div>
         </dl>
+      </div>
+      <div>
         <h3>New York Harbor</h3>
         <dl class="credits">
           <div><dt>Map</dt><dd>OpenStreetMap, as above</dd></div>

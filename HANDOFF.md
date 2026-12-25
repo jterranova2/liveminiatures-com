@@ -4,6 +4,16 @@
 - **Unfinished, on the PC only:** SoCal fourth pass, local branch `cali/round-19-socal` (`df7a1f1`, untested, built on round 18, so merge round 20 into it first). It aims at crisper noon cities, San Diego's towers on the real downtown, Los Angeles as the brightest night core, softer dry lakes and red-brown desert rock.
 - **To resume:** score round 20 against Newark first (fresh reviewer), then finish that branch, then the "still weak" lines below.
 
+## Homepage and shared pages, Dec 24, 2026
+
+- **Sacramento has a real table model.** `python -I tools/mini/bake.py sacramento` bakes it from the Sacramento map's own files (it reads the page's script for the names in use, so rerun it after a new Sacramento build). All seven models are now 3D.
+- **Homepage script** `assets/turntable-9d70ab5c.js` (source `tools/mini/turntable.src.js`, mini script unchanged): right and middle clicks do nothing; quick presses of the arrows keep up; a slow or failed model falls back after a time limit; the scene comes back after the browser drops graphics; pointing no longer tests every building; idle turn about 75 fps at most. On phones the hint sits on the table's front, and every model's words get the same height so the stand doesn't move between models.
+- **`tools/mini/build.py` rewrites `mini-*.js` with LF line endings only;** `git checkout` those two if nothing else in them changed.
+- **About and 404 match the homepage** (warm black, brass, Cormorant). About lists all seven maps and credits the data behind each. Wording passed a risk review; its fixes are in.
+- **Counter (`t.js`):** a map opened inside our own page is not counted twice, only plain campaign labels are kept, and more European time zones skip the place lookup.
+- **For Justin:** (1) `https://www.liveminiatures.com` shows a certificate error: in GitHub, Settings > Pages, remove and re-add the custom domain. (2) The homepage's live Newark planes are refused by the relay: add `https://liveminiatures.com` and `https://www.liveminiatures.com` to the relay's `ALLOW_ORIGIN` and redeploy. (3) `justinterranova.com/ewr/` competes with `/ewr/` in search: point its canonical at `https://liveminiatures.com/ewr/`. (4) Decide on a visible Pause button for the turning table (accessibility rule WCAG 2.2.2).
+- **For the map sessions:** SF's text "built for construction and field operations teams" reads as services wording, and `/sf/permitting/` duplicates `/sf/`. Sacramento and Charleston hide "Created by Justin Terranova" on opening. Sacramento's "Live" pill overclaims, and its Tower Bridge label is about 200 m south of the bridge. California needs a linked "© OpenStreetMap contributors". Port titles should say New York Harbor.
+
 ## California round 20 (Dec 22): Bay Area town paint with form, real islands, crisp night towns
 
 - **Live.** Build `pass20-dec22`, owner: the California Mini session. Includes round 19. Full visual check passed; not scored against Newark.
