@@ -41,6 +41,22 @@ vec3 townCream(vec3 c, vec2 at) {
 }`,
 };
 
+// The San Diego close-up (sd-city.js, loaded only when someone zooms in there): how far it has taken over, 0 to 1, and where it lies.
+export const sdShow = { value: 0 }, sdBox = { value: new T.Vector4((-117.300 + 119.4) * KX, (37.2 - 32.915) * 110.57, 1 / (0.395 * KX), 1 / (0.380 * 110.57)) };
+const SD_AT = 'float sdAt(vec2 xz) { vec2 g = (xz - uSdBox.xy) * uSdBox.zw, e = smoothstep(0.0, 0.05, min(g, 1.0 - g)); return uSd * e.x * e.y; }';
+// inside it the enlarged towers of the wide view come down to nearly their mapped breadth and the close-up's own scale; foot: where a box stands
+export function sdSettle(mat, foot) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (s, r) => {
+    prev.call(mat, s, r); s.uniforms.uSd = sdShow; s.uniforms.uSdBox = sdBox;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uSd; uniform vec4 uSdBox; ${SD_AT}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+{ float k = sdAt(instanceMatrix[3].xz); transformed.xz *= 1.0 - 0.24 * k; transformed.y = (transformed.y - (${foot})) * (1.0 - 0.30 * k) + (${foot}); }
+#endif`);
+  };
+  mat.customProgramCacheKey = () => `${key}sd1${foot}`;
+}
+
 const holds = ([xs, zs], x, z) => {
   let odd = false;
   for (let i = 0, j = xs.length - 1; i < xs.length; j = i++) if ((zs[i] > z) !== (zs[j] > z) && x < (xs[j] - xs[i]) * (z - zs[i]) / (zs[j] - zs[i]) + xs[i]) odd = !odd;
@@ -95,12 +111,12 @@ const vary = (c, x, z) => {
 };
 // The colour of each block's surroundings: every block is laid on a coarse grid by its size and spread softly over some 6 km, so one
 // district runs into the next and a single odd block does not stand out.
-function districts(list, [OX, OZ] = [X0 - 20, Z0 - 60]) {
+function districts(list, [OX, OZ] = [X0 - 20, Z0 - 60], office = TONES[2]) {
   const G = 2, NX = 160, NZ = 140, c = new T.Color(); let g = new Float32Array(NX * NZ * 4);
   for (const p of list) if (built(p.kind)) {
     const i = ((p.x0 + p.x1) / 2 - OX) / G | 0, j = ((p.z0 + p.z1) / 2 - OZ) / G | 0, w = Math.min(4, (p.x1 - p.x0) * (p.z1 - p.z0)), k = (j * NX + i) * 4;
     if (i < 0 || j < 0 || i >= NX || j >= NZ) continue;
-    c.set(TONES[p.kind]); g[k] += c.r * w; g[k + 1] += c.g * w; g[k + 2] += c.b * w; g[k + 3] += w;
+    c.set(p.kind === 2 ? office : TONES[p.kind]); g[k] += c.r * w; g[k + 1] += c.g * w; g[k + 2] += c.b * w; g[k + 3] += w;
   }
   for (const step of [4, NX * 4]) { const o = new Float32Array(g.length); for (let k = step; k < g.length - step; k++) o[k] = g[k - step] + 2 * g[k] + g[k + step]; g = o; }
   return (x, z, out) => {
@@ -116,10 +132,10 @@ function districts(list, [OX, OZ] = [X0 - 20, Z0 - 60]) {
 // city on hills. look.lean: how far the roofs lean with the hill for the light. look.pale: how much paler a tall, dense block is.
 // look.grain: how far neighbours differ. look.shade: how dark the shared shadow is. look.leaf: how green a wooded suburb gets.
 function shape(list, ground, look) {
-  const pos = [], up = [], side = [], col = [], idx = [], c = new T.Color(), near = new T.Color(), green = new T.Color(LEAVES), around = districts(list, look.corner);
+  const pos = [], up = [], side = [], col = [], idx = [], c = new T.Color(), near = new T.Color(), green = new T.Color(LEAVES), around = districts(list, look.corner, look.office);
   let nth = 0;
   for (const { kind, leaf, top, base, rings, x0, x1, z0, z1 } of list) {
-    c.set(TONES[kind]);
+    c.set(kind === 2 && look.office || TONES[kind]);
     if (built(kind)) { if (around((x0 + x1) / 2, (z0 + z1) / 2, near)) c.lerp(near, kind === 3 ? 0.15 : 0.35); if (kind !== 3) c.lerp(green, look.leaf * leaf * (1 - ease(0.3, 0.8, top))); c.multiplyScalar(((++nth * 0.618) % 1 - 0.5) * look.grain + look.pale(top, kind)); vary(c, (x0 + x1) / 2, (z0 + z1) / 2); }
     const dense = built(kind) ? 255 * (kind === 3 ? 0.4 : 1) * (0.12 + 0.88 * ease(0.15, 1.2, top)) : 0;      // how brightly its windows show after dark; works are mostly dark
     const add = (x, z, h, sx, sz, foot) => { pos.push(x, ground(x, z) - foot, z); up.push(h); side.push(sx * 127, sz * 127); col.push(Math.min(255, c.r * 255), Math.min(255, c.g * 255), Math.min(255, c.b * 255), dense); return up.length - 1; };
@@ -159,7 +175,8 @@ function shape(list, ground, look) {
 // the cities (day, night, box) and, past its edge in the desert, the wide one (wide, wideNight, wideBox).
 // look: how the blocks come and go with the zoom, and what the sheet itself does to its own colours (paint: code and uniforms).
 const SOCAL = {
-  name: 'la-blocks', key: 'lablocks', grain: 0.10, shade: 0.20, leaf: 0.45, pale: (top, kind) => (kind === 3 ? 0.94 : 1.0 + 0.36 * ease(0.16, 0.9, top)), paint: { head: townTone.head, body: '\n  px = townCream(px, vXz);', uniforms: townTone.uniforms },
+  name: 'la-blocks', key: 'lablocks', office: '#ead6b4', grain: 0.10,      // offices a shade off the houses, never white: from the opening whole districts of white read as frost
+  shade: 0.20, leaf: 0.45, pale: (top, kind) => (kind === 3 ? 0.94 : 1.0 + 0.07 * ease(0.16, 0.9, top)), paint: { head: townTone.head, body: '\n  px = townCream(px, vXz);', uniforms: townTone.uniforms },
   // they come up as the view nears Southern California, and go down with the enlarged towers (8.5 to 24, statewide-cities.js)
   rise: (zoom) => ease(3.8, 5.6, zoom) * (1 - ease(8.5, 24, zoom)),
   thin: (rise) => ease(0.12, 0.6, rise),      // their shadow goes with them, before the see-through blocks can show it as a dark patch
@@ -172,10 +189,10 @@ export function buildBlocks(list, ground, sheet, look = SOCAL) {
   const basin = sheet.basin || { show: { value: 0 }, box: { value: new T.Vector4(0, 0, 1, 1) } };      // only Los Angeles has a drawn basin that takes over
   const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, emissive: new T.Color('#ffffff'), emissiveIntensity: 0, side: T.DoubleSide, transparent: true });
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uRise, uMelt, uSun: sunShift, uDusk: windowNight, uCore: sheet.day, uCoreN: sheet.night, uCBox: sheet.box, uWide: sheet.wide, uWideN: sheet.wideNight, uWBox: sheet.wideBox, uBas: basin.show, uBasBox: basin.box }, look.paint.uniforms);
+    Object.assign(s.uniforms, { uRise, uMelt, uSun: sunShift, uDusk: windowNight, uCore: sheet.day, uCoreN: sheet.night, uCBox: sheet.box, uWide: sheet.wide, uWideN: sheet.wideNight, uWBox: sheet.wideBox, uBas: basin.show, uBasBox: basin.box, uSd: sdShow, uSdBox: sdBox }, look.paint.uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aUp; attribute vec2 aSide; attribute vec4 aTone; uniform float uRise; varying vec2 vXz, vSide; varying vec4 vTone;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += aUp * uRise; vXz = position.xz; vSide = aSide; vTone = aTone;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vXz, vSide; varying vec4 vTone; uniform float uMelt, uDusk, uBas; uniform vec4 uBasBox; uniform vec2 uSun; uniform vec4 uCBox, uWBox; uniform sampler2D uCore, uCoreN, uWide, uWideN; float wall, sharp;' + look.paint.head)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vXz, vSide; varying vec4 vTone; uniform float uMelt, uDusk, uBas; uniform vec4 uBasBox; uniform vec2 uSun; uniform vec4 uCBox, uWBox; uniform sampler2D uCore, uCoreN, uWide, uWideN; float wall, sharp; uniform float uSd; uniform vec4 uSdBox;' + SD_AT + look.paint.head)
       // both sides are drawn, but the light is always the level ground's
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
       .replace('#include <map_fragment>', `
@@ -184,6 +201,7 @@ export function buildBlocks(list, ground, sheet, look = SOCAL) {
   float pale = smoothstep(0.32, 0.62, px.b) * smoothstep(-0.02, 0.03, px.r - px.b);
   px *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk);
   if (uBas > 0.0) { vec2 g = (vXz - uBasBox.xy) * uBasBox.zw, e = smoothstep(0.0, 0.045, min(g, 1.0 - g)); diffuseColor.a *= 1.0 - smoothstep(0.0, 0.35, uBas) * e.x * e.y; }      // the drawn streets of la-basin.js take over
+  diffuseColor.a *= 1.0 - smoothstep(0.05, 0.75, sdAt(vXz));
   wall = step(0.5, length(vSide));
   float lit = 0.5 - 0.5 * dot(vSide, uSun / max(1e-4, length(uSun)));      // walls toward the sun are lit, the others stand in shade
   vec3 c = vTone.rgb * mix(vec3(1.0), vec3(0.40, 0.34, 0.31), uDusk);
@@ -196,18 +214,18 @@ export function buildBlocks(list, ground, sheet, look = SOCAL) {
   lamps = mix(lamps, l * vec3(1.20, 0.97, 0.64), 0.70);
   totalEmissiveRadiance *= lamps * (1.0 - 0.45 * wall) + windows * vec3(0.064, 0.042, 0.022) * (1.0 + 0.5 * wall); }`);
   };
-  mat.customProgramCacheKey = () => `${look.key}5`;
+  mat.customProgramCacheKey = () => `${look.key}6`;
   const mesh = new T.Mesh(geo, mat); mesh.name = look.name; mesh.renderOrder = 2.8; mesh.frustumCulled = false; mesh.visible = false;
   // one flat shadow for all of them, laid on the ground; the stencil keeps overlaps from doubling up (as castShadows in ground.js)
   const dark = new T.MeshBasicMaterial({ color: '#2b2018', transparent: true, opacity: look.shade, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -8,
     stencilWrite: true, stencilRef: 0, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp });
   dark.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uRise, uSun: sunShift, uDusk: windowNight });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aUp; uniform float uRise; uniform vec2 uSun;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz += uSun * aUp * uRise; transformed.y += 0.04;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDusk;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= 1.0 - uDusk;');
+    Object.assign(s.uniforms, { uRise, uSun: sunShift, uDusk: windowNight, uSd: sdShow, uSdBox: sdBox });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aUp; uniform float uRise; uniform vec2 uSun; varying vec2 vDxz;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz += uSun * aUp * uRise; transformed.y += 0.04; vDxz = position.xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uDusk, uSd; uniform vec4 uSdBox; varying vec2 vDxz; ${SD_AT}`).replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= (1.0 - uDusk) * (1.0 - smoothstep(0.0, 0.5, sdAt(vDxz)));');
   };
-  dark.customProgramCacheKey = () => 'lablocksshade1';
+  dark.customProgramCacheKey = () => 'lablocksshade2';
   const shade = new T.Mesh(geo, dark); shade.name = `${look.name}-shade`; shade.renderOrder = 2.7; shade.frustumCulled = false; shade.visible = false;
   let ready = false;
   return {

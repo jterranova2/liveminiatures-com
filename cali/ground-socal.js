@@ -4,7 +4,7 @@
 // or zooms into that area. Baked by tools/cali/socal-ground/ from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If a file fails to load, the statewide ground simply stays.
 import * as T from './vendor/three.module.js';
-import { loadBlocks, buildBlocks, townTone } from './socal-blocks.js?v=pass28-dec25';
+import { loadBlocks, buildBlocks, sdBox, sdShow, townTone } from './socal-blocks.js?v=pass28-dec25';
 import { moonRelief, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass28-dec25';
 
 const DIR = './ground-socal/';
@@ -91,6 +91,7 @@ export function createSocalGround({ scene, baseElev, elevScale, land, frame, isP
   const uFar = { value: 0 };
   BASIN.glsl = BASIN.glsl.replaceAll('LOD', isPhone ? '3.2' : '4.2').replaceAll('OCT', isPhone ? '2' : '3').replace('CORE_X', X(-118.2555).toFixed(3)).replace('CORE_Z', Z(34.0500).toFixed(3)).replaceAll('#if PHONE', isPhone ? '#if 1' : '#if 0');
   let near2 = null, nearSince = 0;
+  let sd = null, sdAsked = false, sdSince = 0;      // San Diego's close-up (sd-city.js)
   let city = null, cityAsked = false, citySince = 0, build2 = null, at = null, sheet = null, blocks = null, seen = 0, asked = false, night = 0, nightAsked = false;
   const size = isPhone ? '-phone' : '';
 
@@ -255,6 +256,7 @@ laTown = 0.0;
       const u = (x - BOX.x0) / sx, v = (z - BOX.z0) / sz, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, b = Y(i + 1, j), c = Y(i, j + 1);
       return s + t <= 1 ? Y(i, j) + (b - Y(i, j)) * s + (c - Y(i, j)) * t : Y(i + 1, j + 1) + (c - Y(i + 1, j + 1)) * (1 - s) + (b - Y(i + 1, j + 1)) * (1 - t);
     } };
+    build2.sd = { under: build2.under, day: core, night: uCoreN, box: uCBox.value, wide: map, bump: ntex, line: LINE, grid: { x0: BOX.x0, z0: BOX.z0, sx, sz, nx, nz } };
     sheet = { mesh, mat, uWideN, uCoreN, lit: false }; at = read; on.value = 1;
     setNight(night);
     onReady?.(tw); onDirty?.();
@@ -296,6 +298,14 @@ laTown = 0.0;
       void askBasin();
     } catch (e) { console.warn('[la-city] the close-up did not load; the painted city stays', e); }
   }
+  async function askSd() {
+    sdAsked = true;
+    try {
+      const { buildSdCity } = await import('./sd-city.js?v=pass28-dec25');
+      const c = await buildSdCity({ sheet: build2.sd, dusk, moon: moonRelief, latLonToWorld, isPhone, maxAnisotropy, warm, onDirty });
+      scene.add(c.group); sd = c; c.start(() => { sdSince = performance.now(); window.__sdIn = c.counts; onDirty?.(); });
+    } catch (e) { console.warn('[sd-city] the close-up did not load; the painted city stays', e); }
+  }
   async function askBasin() {      // the surroundings come after the close-up, so the two never arrive in the same moment
     try {
       const { buildLaBasin } = await import('./la-basin.js?v=pass28-dec25');
@@ -320,6 +330,14 @@ laTown = 0.0;
       const kmPerPx = Math.max(1260, 1080 * innerHeight / innerWidth) / innerHeight / zoom, t = ease((performance.now() - nearSince) / 900), was = basin.show.value;
       const z2 = 1.4 / kmPerPx * (isPhone ? 1.5 : 1); basin.show.value = ease((zoom - 19) / 9) * t; basin.set.value = basin.show.value * ease((z2 - 50) / 70);
       basin.wide.value = 1 - ease((z2 - 45) / 75); near2.update(z2, kmPerPx * (isPhone ? 0.7 : 1), zoom); if (t < 1 || was !== basin.show.value) onDirty?.();
+    }
+    {      // San Diego: fetched past zoom 11 with the city in or near the picture, takes over from 14 to 20
+      const { x: bx, y: bz, z: bw, w: bh } = sdBox.value;
+      if (!sdAsked && zoom > 11 && Math.hypot(Math.max(bx - x, 0, x - bx - 1 / bw), Math.max(bz - z, 0, z - bz - 1 / bh)) < 500 / zoom) void askSd();
+      if (sd) {
+        const kmPerPx = Math.max(1260, 1080 * innerHeight / innerWidth) / innerHeight / zoom, t = sdSince ? ease((performance.now() - sdSince) / 900) : 0, was = sdShow.value;
+        sdShow.value = ease((zoom - 13) / 7) * t; sd.update(zoom, 1.4 / kmPerPx * (isPhone ? 1.5 : 1), kmPerPx * (isPhone ? 0.7 : 1)); if (t < 1 || was !== sdShow.value) onDirty?.();
+      }
     }
     uFar.value = 1 - ease((zoom - 1.5) / 2.3);
     near.value = zoom > 2.8 ? 1 : 0; sea.value = uFar.value < 0.01 ? 1 : 0;
