@@ -1285,12 +1285,13 @@ body[data-sky="night"] #cal-stage {
 .cal-lead[data-accent="gold"]{border-top-color:rgb(255 240 212 / 95%)}
 .cal-lead[data-accent="gold"]::before{background:var(--gold)}
 .cal-lead[hidden]{display:none}
-/* close-up landmarks: a small name above, on a hairline that ends at the roof */
-.cal-pin--landmark.cal-pin--close:not(.cal-pin--water){padding:1px 3px;font-size:10px;font-weight:600;letter-spacing:.05em;line-height:13px}
-.cal-pin--landmark.cal-pin--close.cal-pin--featured{box-shadow:none;color:var(--mint)}
+/* close-up landmarks: Newark's quiet dark tag, held above the roof by a hairline */
+.cal-pin--landmark.cal-pin--chip{padding:0 6px;border:1px solid rgb(238 242 241 / 20%);border-radius:4px;background:rgb(16 21 27 / 86%);font-size:10.5px;font-weight:600;letter-spacing:.01em;line-height:16px;text-transform:none;text-shadow:none;color:#eef2ef}
+.cal-pin--city.cal-pin--flip{flex-direction:row-reverse}
+.cal-pin--landmark.cal-pin.cal-pin--featured.cal-pin--featured{box-shadow:none;color:var(--mint)}
 .cal-lead--sight{z-index:5;border-top-color:rgb(255 255 255 / 88%);box-shadow:0 0 0 .5px rgb(6 14 18 / 45%)}
 .cal-lead--sight::before{left:-1.5px;top:-2px;width:3px;height:3px;background:#fff;box-shadow:0 0 0 1px rgb(6 14 18 / 60%)}
-@media (max-width:759px){.cal-pin--landmark.cal-pin--close:not(.cal-pin--water){font-size:9.5px;letter-spacing:.04em}}
+@media (max-width:759px){.cal-pin--landmark.cal-pin--chip{padding:0 5px;font-size:10px;line-height:15px}}
 .cal-pin--exhibit::after{content:"";position:absolute;inset:-10px -5px}      /* the tap area is taller than the name */
 
 /* phone: one row of views at the top with a slim status line under it, and one bar at the bottom that also holds the credits */
