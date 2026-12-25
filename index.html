@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Live Miniatures: 3D Miniature Maps of Airports, a City and a Port</title>
-<meta name="description" content="3D miniature maps of real places: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, and a container port with real ships from a recorded day. By Justin Terranova.">
+<title>Live Miniatures: 3D Maps of Airports, Cities and Ports</title>
+<meta name="description" content="3D miniature maps of real places: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, two ports with recorded or simulated ships, Sacramento and California.">
 <meta name="author" content="Justin Terranova">
 <meta name="theme-color" content="#070403">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -17,7 +17,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://liveminiatures.com/">
 <meta property="og:title" content="Live Miniatures: real places, built small">
-<meta property="og:description" content="3D miniature maps of real places you can turn and zoom: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, and a container port with real ships from a recorded day. Created by Justin Terranova.">
+<meta property="og:description" content="3D miniature maps you can turn and zoom: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, two ports with recorded or simulated ships, Sacramento and California. Created by Justin Terranova.">
 <meta property="og:image" content="https://liveminiatures.com/media/og-home-dome.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="A 3D miniature of San Francisco and the bay under a glass dome on a brass-rimmed turntable, with soft clouds drifting inside the dome.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Live Miniatures: real places, built small">
-<meta name="twitter:description" content="3D miniature maps of real places you can turn and zoom: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, and a container port with real ships from a recorded day. Created by Justin Terranova.">
+<meta name="twitter:description" content="3D miniature maps you can turn and zoom: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, two ports with recorded or simulated ships, Sacramento and California. Created by Justin Terranova.">
 <meta name="twitter:image" content="https://liveminiatures.com/media/og-home-dome.jpg">
 <meta name="twitter:image:alt" content="A 3D miniature of San Francisco and the bay under a glass dome on a brass-rimmed turntable, with soft clouds drifting inside the dome.">
 <script type="application/ld+json">
@@ -37,7 +37,7 @@
    "@id": "https://liveminiatures.com/#website",
    "url": "https://liveminiatures.com/",
    "name": "Live Miniatures",
-   "description": "3D miniature maps of real places: live airport maps of Newark and San Jose, San Francisco in today’s sun and weather, and a container port with real ships from a recorded day. Created by Justin Terranova.",
+   "description": "3D miniature maps of real places: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, two ports with recorded or simulated ships, Sacramento and California. Created by Justin Terranova.",
    "inLanguage": "en",
    "creator": {
     "@id": "https://liveminiatures.com/#creator"
@@ -53,7 +53,7 @@
    "@type": "CollectionPage",
    "@id": "https://liveminiatures.com/#page",
    "url": "https://liveminiatures.com/",
-   "name": "Live Miniatures: 3D Miniature Maps of Airports, a City and a Port",
+   "name": "Live Miniatures: 3D Maps of Airports, Cities and Ports",
    "isPartOf": {
     "@id": "https://liveminiatures.com/#website"
    },
@@ -114,7 +114,7 @@
      {
       "@type": "ListItem",
       "position": 4,
-      "name": "Port of New York and New Jersey (Port Newark and Elizabeth)",
+      "name": "New York Harbor (Port Newark and Elizabeth)",
       "item": {
        "@type": "Map",
        "@id": "https://liveminiatures.com/port/#map",
@@ -138,18 +138,47 @@
         "@id": "https://liveminiatures.com/#creator"
        }
       }
+     },
+     {
+      "@type": "ListItem",
+      "position": 6,
+      "name": "Sacramento, California",
+      "item": {
+       "@type": "Map",
+       "@id": "https://liveminiatures.com/sacramento/#map",
+       "name": "Downtown Sacramento, 3D miniature map",
+       "url": "https://liveminiatures.com/sacramento/",
+       "creator": {
+        "@id": "https://liveminiatures.com/#creator"
+       }
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 7,
+      "name": "California",
+      "item": {
+       "@type": "Map",
+       "@id": "https://liveminiatures.com/cali/#map",
+       "name": "California, 3D terrain miniature map",
+       "url": "https://liveminiatures.com/cali/",
+       "creator": {
+        "@id": "https://liveminiatures.com/#creator"
+       }
+      }
      }
     ]
    },
-   "description": "3D miniature maps of real places: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, and a container port with real ships from a recorded day. By Justin Terranova."
+   "description": "3D miniature maps of real places: live flights at Newark and San Jose airports, San Francisco in today’s sun and weather, two ports with recorded or simulated ships, Sacramento and California."
   }
  ]
 }
 </script>
 <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="assets/turntable-d23d5e09.js">
+<link rel="modulepreload" href="assets/turntable-9d70ab5c.js">
 <link rel="modulepreload" href="assets/three-0.160.0.module.min.js">
+<link rel="modulepreload" href="assets/mini-6b1536fd.js">
 <script>
 // The stand needs WebGL and modules; without them the page shows the plain collection list instead.
 try { var c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl');
@@ -189,7 +218,7 @@ a{color:inherit}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
 .brand{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;font:600 14px/1 "Geist",sans-serif;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
 .mark{width:7px;height:7px;transform:rotate(45deg);background:var(--brass);box-shadow:0 0 10px rgba(210,172,104,.6)}
-.bar nav{display:flex;gap:clamp(18px,2.6vw,30px);font-size:14px}
+.bar nav{display:flex;align-items:center;gap:clamp(18px,2.6vw,30px);font-size:14px}
 .bar nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--sub);text-decoration:none}
 .bar nav a:hover{color:var(--ink)}
 
@@ -203,6 +232,7 @@ a{color:inherit}
 .tt-hero .by a{color:var(--sub);text-underline-offset:3px}
 .tt-hero .by a:hover{color:var(--ink)}
 .tt-stage,.tt-arrows,.tt-info,.tt-rail{display:none}
+.tt-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .tt-on .tt-hero .tt-no,html:not(.tt-on) .tt-hero .tt-yes{display:none}
 .tt-on .hall{min-height:max(680px,100svh);display:grid;grid-template-columns:minmax(300px,430px) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:24px;padding-bottom:26px}
 .tt-on .tt-stage{display:block;position:absolute;inset:0;z-index:0;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
@@ -233,7 +263,7 @@ a{color:inherit}
 .tt-thumb{text-decoration:none;display:flex;align-items:baseline;gap:16px;width:100%;padding:11px 0 11px 16px;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;color:var(--dim);font:400 19px/1.2 var(--serif);text-align:left;transition:color .2s,box-shadow .2s}
 .tt-thumb:last-child{border-bottom:1px solid var(--line)}
 .tt-thumb img{display:none}
-.tt-n{font:500 11.5px/1 var(--mono);letter-spacing:.1em;color:#6e5c46;transition:color .2s}
+.tt-n{font:500 11.5px/1 var(--mono);letter-spacing:.1em;color:#8a7760;transition:color .2s}
 .tt-thumb:hover{color:var(--sub)}
 .tt-thumb:hover .tt-n{color:#a8875a}
 .tt-thumb[aria-current=true]{color:var(--ink);box-shadow:inset 2px 0 var(--brass)}
@@ -269,7 +299,7 @@ a{color:inherit}
 .tt-on #collection{display:none}
 
 /* Collection list */
-main{position:relative}
+main{position:relative;outline:0}
 .shelf{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:14px 0 18px;border-top:1px solid var(--line);font:500 12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .shelf h2{font:inherit;color:var(--ink)}
 .shelf span{color:var(--dim)}
@@ -318,7 +348,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 
 .foot{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--line)}
 .foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-block:22px 30px;font:400 12.5px/1.5 var(--mono);color:var(--dim)}
-.foot-in a{color:var(--sub);text-decoration:none}
+.foot-in a{color:var(--sub);text-underline-offset:3px;text-decoration-thickness:1px}
 .foot-in a:hover{color:var(--brass)}
 
 @media (max-width:900px){.rack{grid-template-columns:minmax(0,1fr)}.tile{flex-direction:row}.shot{flex:0 0 42%;aspect-ratio:auto;min-height:150px;border-bottom:0;border-right:1px solid var(--edge)}.cap{justify-content:center}.cap>div{flex:none}}
@@ -336,7 +366,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   .tt-arrows.nudge .tt-arr{animation:tt-nudge 1.7s ease .1s}
   @keyframes tt-nudge{40%{transform:scale(1.18);background:rgba(210,172,104,.3);box-shadow:0 0 18px rgba(210,172,104,.45)}}
   .tt-on .tt-info{margin:0;border:0;padding-top:2px;text-align:center;max-width:none}
-  .tt-kind{justify-content:center}
+  .tt-kind{justify-content:center;gap:6px 10px;font-size:11.5px;letter-spacing:.04em}
   .tt-desc{margin-inline:auto}
   .tt-info h2{margin-top:10px}
   .tt-desc{margin-top:8px;font-size:16px;line-height:1.45;min-height:2.9em}
@@ -344,7 +374,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   .tt-count{display:block;margin-top:12px;font-size:11.5px}
   .tt-dots{display:flex;align-items:center;justify-content:center;gap:4px;min-height:40px;margin-top:2px}
   .tt-d{width:28px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
-  .tt-d::after{content:"";width:8px;height:8px;border-radius:50%;background:#4a3a2e;transition:background .2s,transform .2s}
+  .tt-d::after{content:"";width:8px;height:8px;border-radius:50%;background:#80705c;transition:background .2s,transform .2s}
   .tt-d[aria-current=true]::after{background:var(--brass);transform:scale(1.25)}
   .tt-pn{width:44px;height:44px;border:0;background:none;color:var(--brass);font-size:22px;cursor:pointer}
   .tt-on .tt-rail{display:grid;grid-template-columns:minmax(0,1fr);gap:0;max-width:none;margin:26px clamp(16px,4.5vw,48px) 0;padding-top:6px}
@@ -362,6 +392,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   .thumb{width:112px}
 }
 @media (max-width:420px){.bar nav{gap:18px}.brand{font-size:13px;letter-spacing:.12em}}
+@media (max-width:379px){.bar nav a[href*="justinterranova"]{display:none}}
 @media (prefers-reduced-motion:reduce){.tt-tip.invite{animation:none}}
 @media (prefers-reduced-motion:reduce){.tt-stage canvas,.tt-thumb img,.tile,.go,.go::after{transition:none}.tile:hover{transform:none}}
 
@@ -379,7 +410,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 <script src="/assets/creator-menu-313f9a50665f.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#tt-info">Skip to the models</a>
+<a class="skip" href="#main">Skip to the models</a>
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="./"><svg class="lm-stand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-4 9 4-9 4-9-4Zm0 0v3l9 4 9-4V9M12 16v4m-4 1h8"/><path d="m7.5 8.8 4.5-2 4.5 2-4.5 2z" fill="#e7bc7d33" stroke-width=".8"/></svg>Live Miniatures</a>
@@ -393,6 +424,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   </div>
 </header>
 
+<main id="main" tabindex="-1">
 <section class="hall" id="hall" aria-label="The miniatures on the stand">
   <div class="tt-hero">
     <h1>Real places, built small. <span class="h1c">Live data.</span> <span class="h1b tt-yes">Built from real map data, with live weather, sunlight and flights.</span> <span class="h1b tt-no">Pick one and step inside.</span></h1>
@@ -404,68 +436,70 @@ section+section{margin-top:clamp(44px,6vw,72px)}
     <button type="button" class="tt-arr" id="tt-prev" aria-label="Previous model">‹</button>
     <button type="button" class="tt-arr" id="tt-next" aria-label="Next model">›</button>
   </div>
-  <div class="tt-info" id="tt-info" aria-live="polite">
+  <div class="tt-info" id="tt-info">
+    <p class="tt-say" id="tt-say" role="status"></p>
     <div class="tt-kind"><span id="tt-kind">Airport · EWR</span><span class="tt-badge" id="tt-badge">Live</span><span class="tt-clock" id="tt-clock"></span></div>
     <h2 id="tt-name">Newark Airport</h2>
     <p class="tt-desc" id="tt-desc">Newark Liberty International, with live flights on the runways and the AirTrain modeled.</p>
     <a class="tt-go" id="tt-go" href="ewr/">Open live view <span aria-hidden="true">→</span></a>
-    <p class="tt-count" id="tt-count">1 / 4 · click the model to open it</p>
+    <p class="tt-count" id="tt-count">1 / 7 · click the model to open it</p>
     <div class="tt-dots" id="tt-dots"></div>
   </div>
   <nav class="tt-rail" id="tt-rail" aria-label="The collection"></nav>
 </section>
 
-<main class="wrap">
+<div class="wrap">
   <section id="collection" aria-labelledby="live-h">
-    <div class="shelf"><h2 id="live-h">The collection</h2><span>Each in its own local time</span></div>
+    <div class="shelf"><h2 id="live-h">The collection</h2><span>Real places, built small</span></div>
     <ul class="rack">
       <li>
         <a class="tile ewr" href="ewr/" data-key="ewr" data-mini="assets/mini-ewr-51496f29.json" data-live="https://tiny-ewr-relay.vercel.app/api/live" data-name="Newark Airport" data-short="Newark Airport" data-kind="Airport · EWR" data-tz="America/New_York" data-px="46">
-          <div class="shot"><img src="media/ewr-day.webp" data-sun="40.69,-74.17" data-day="media/ewr-day.webp" data-dusk="media/ewr-dusk.webp" data-night="media/ewr-night.webp" width="873" height="660" alt="3D miniature of Newark Airport (Newark Liberty International) with live aircraft on the runways"></div>
+          <div class="shot"><img loading="lazy" src="media/ewr-day.webp" data-sun="40.69,-74.17" data-day="media/ewr-day.webp" data-dusk="media/ewr-dusk.webp" data-night="media/ewr-night.webp" width="873" height="660" alt="3D miniature of Newark Airport (Newark Liberty International) with live aircraft on the runways"></div>
           <div class="cap"><div><div class="meta"><span>Airport · EWR</span><span class="live">Live</span></div><h3>Newark Airport</h3><p>Newark Liberty International, with live flights on the runways and the AirTrain modeled.</p></div><span class="go">Open live view</span></div>
         </a>
       </li>
       <li>
         <a class="tile city" href="sf/" data-key="sf" data-mini="assets/mini-sf-23729cae.json" data-name="The City of San Francisco" data-short="The City of San Francisco" data-kind="City · California" data-tz="America/Los_Angeles" data-px="50">
-          <div class="shot"><img src="media/sf.webp" srcset="media/sf-640.webp 640w, media/sf.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" data-sun="37.78,-122.42" data-day="media/sf.webp" data-day-set="media/sf-640.webp 640w, media/sf.webp 900w" data-dusk="media/sf-dusk.webp" data-dusk-set="media/sf-dusk-640.webp 640w, media/sf-dusk.webp 900w" data-night="media/sf-night.webp" data-night-set="media/sf-night-640.webp 640w, media/sf-night.webp 900w" width="900" height="675" alt="3D miniature of San Francisco and the bay, with the Golden Gate Bridge and the Bay Bridge"></div>
+          <div class="shot"><img loading="lazy" src="media/sf.webp" srcset="media/sf-640.webp 640w, media/sf.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" data-sun="37.78,-122.42" data-day="media/sf.webp" data-day-set="media/sf-640.webp 640w, media/sf.webp 900w" data-dusk="media/sf-dusk.webp" data-dusk-set="media/sf-dusk-640.webp 640w, media/sf-dusk.webp 900w" data-night="media/sf-night.webp" data-night-set="media/sf-night-640.webp 640w, media/sf-night.webp 900w" width="900" height="675" alt="3D miniature of San Francisco and the bay, with the Golden Gate Bridge and the Bay Bridge"></div>
           <div class="cap"><div><div class="meta"><span>City · California</span><span class="live">Live</span></div><h3>The City of San Francisco</h3><p>The city and the bay, block by block, in today’s light and weather.</p></div><span class="go">Open live view</span></div>
         </a>
       </li>
       <li>
         <a class="tile sjc" href="sjc/" data-key="sjc" data-mini="assets/mini-sjc-aa0fd9db.json" data-name="San Jose Airport" data-short="San Jose Airport" data-kind="Airport · SJC" data-tz="America/Los_Angeles" data-px="58">
-          <div class="shot"><img src="media/sjc-day.webp" data-sun="37.36,-121.93" data-day="media/sjc-day.webp" data-dusk="media/sjc-dusk.webp" data-night="media/sjc-night.webp" width="880" height="509" alt="3D miniature of San Jose airport with live aircraft"></div>
+          <div class="shot"><img loading="lazy" src="media/sjc-day.webp" data-sun="37.36,-121.93" data-day="media/sjc-day.webp" data-dusk="media/sjc-dusk.webp" data-night="media/sjc-night.webp" width="880" height="509" alt="3D miniature of San Jose airport with live aircraft"></div>
           <div class="cap"><div><div class="meta"><span>Airport · SJC</span><span class="live">Live</span></div><h3>San Jose Airport</h3><p>Mineta San Jose International, with live flights over the South Bay.</p></div><span class="go">Open live view</span></div>
         </a>
       </li>
       <li>
-        <a class="tile port" href="port/" data-key="port" data-mini="assets/mini-port-ff6d3118.json" data-ships="assets/mini-port-ships-6da0d68b.json" data-name="New York Harbor" data-short="New York Harbor" data-kind="Shipping port · NY &amp; NJ" data-px="50">
+        <a class="tile port" href="port/" data-key="port" data-mini="assets/mini-port-ff6d3118.json" data-ships="assets/mini-port-ships-6da0d68b.json" data-name="New York Harbor" data-short="New York Harbor" data-kind="Port · NY &amp; NJ" data-px="50">
           <div class="shot"><img src="media/port-dec22b.webp" srcset="media/port-dec22b-640.webp 640w, media/port-dec22b.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" width="900" height="675" alt="3D model of the Port of New York and New Jersey container terminals at Port Newark and Elizabeth"></div>
-          <div class="cap"><div><div class="meta"><span>Shipping port · NY &amp; NJ</span><span class="live sim">Recorded ships</span></div><h3>New York Harbor</h3><p>The container terminals at Port Newark and Elizabeth, with real ships from a recorded day.</p></div><span class="go">Open the model</span></div>
+          <div class="cap"><div><div class="meta"><span>Port · NY &amp; NJ</span><span class="live sim">Recorded ships</span></div><h3>New York Harbor</h3><p>The container terminals at Port Newark and Elizabeth, with real ships from a recorded day.</p></div><span class="go">Open the model</span></div>
         </a>
       </li>
       <li>
-        <a class="tile port" href="charleston/" data-key="charleston" data-mini="assets/mini-charleston-8747c6f0.json" data-name="Port of Charleston" data-short="Port of Charleston" data-kind="Shipping port · South Carolina" data-px="50">
+        <a class="tile port" href="charleston/" data-key="charleston" data-mini="assets/mini-charleston-8747c6f0.json" data-name="Port of Charleston" data-short="Port of Charleston" data-kind="Port · South Carolina" data-px="50">
           <div class="shot"><img src="media/charleston.webp" srcset="media/charleston-640.webp 640w, media/charleston.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" width="900" height="675" alt="3D miniature of the Port of Charleston: container cranes and stacks at Wando Welch, with a simulated ship on the Wando River" loading="lazy"></div>
-          <div class="cap"><div><div class="meta"><span>Shipping port · South Carolina</span><span class="live sim">Simulated</span></div><h3>Port of Charleston</h3><p>The Wando Welch, Leatherman and Columbus Street terminals, the Ravenel Bridge and the harbor. The ships are simulated.</p></div><span class="go">Open the model</span></div>
+          <div class="cap"><div><div class="meta"><span>Port · South Carolina</span><span class="live sim">Simulated</span></div><h3>Port of Charleston</h3><p>Three terminals, the Ravenel Bridge and the harbor. The ships are simulated.</p></div><span class="go">Open the model</span></div>
         </a>
       </li>
-    <li><a class="tile city" href="sacramento/" data-key="sacramento" data-name="Sacramento Miniature" data-short="Sacramento" data-kind="City · California" data-tz="America/Los_Angeles" data-px="50"><div class="thumb"><img src="media/sacramento-day-dec9.webp" alt="Downtown Sacramento in miniature, with the State Capitol, skyline and river." width="960" height="600" loading="lazy"></div><div class="cap"><div><div class="meta"><span>City · California</span><span class="live sim">City model</span></div><h3>Sacramento Miniature</h3><p>Explore downtown Sacramento in 3D, with a Construction view for scheduled Caltrans highway closures and city excavation restrictions.</p></div><span class="go">Open the model</span></div></a></li>
-<li><a class="tile city" href="cali/" data-key="cali" data-mini="assets/mini-cali-cf858451.json" data-name="California Miniature" data-short="California" data-kind="State · California" data-tz="America/Los_Angeles" data-px="50"><div class="thumb"><img src="media/cali.webp" alt="California’s coastline and mountains in a 3D terrain miniature." width="960" height="600" loading="lazy"></div><div class="cap"><div><div class="meta"><span>State · California</span><span class="live sim">Public preview</span></div><h3>California Miniature</h3><p>Explore California as a 3D terrain miniature, with a closer Bay Area view and links to the city miniatures.</p></div><span class="go">Open the model</span></div></a></li>
+    <li><a class="tile city" href="sacramento/" data-key="sacramento" data-mini="assets/mini-sacramento-405fa3cb.json" data-name="Sacramento" data-short="Sacramento" data-kind="City · California" data-tz="America/Los_Angeles" data-px="50"><div class="thumb"><img src="media/sacramento-day-dec9.webp" alt="Downtown Sacramento in miniature, with the State Capitol, skyline and river." width="960" height="600" loading="lazy"></div><div class="cap"><div><div class="meta"><span>City · California</span><span class="live sim">City model</span></div><h3>Sacramento</h3><p>Downtown Sacramento in 3D, with a Construction view of scheduled highway closures.</p></div><span class="go">Open the model</span></div></a></li>
+<li><a class="tile city" href="cali/" data-key="cali" data-mini="assets/mini-cali-cf858451.json" data-name="California" data-short="California" data-kind="State · California" data-tz="America/Los_Angeles" data-px="50"><div class="thumb"><img src="media/cali.webp" alt="California’s coastline and mountains in a 3D terrain miniature." width="960" height="600" loading="lazy"></div><div class="cap"><div><div class="meta"><span>State · California</span><span class="live sim">Preview</span></div><h3>California</h3><p>The whole state as a 3D terrain miniature, with closer views of its regions.</p></div><span class="go">Open the model</span></div></a></li>
 </ul>
   </section>
   <section id="about-models" aria-labelledby="notes-h">
     <div class="shelf"><h2 id="notes-h">About the models</h2><span>Built from public data</span></div>
-    <p class="lead">Live Miniatures is a small collection of live miniature maps of real places, made by Justin Terranova: Newark Liberty and San Jose airports with real flights, the city of San Francisco in today’s sun and weather, and a container port in New Jersey. Each is a 3D model you can turn and zoom in the browser.</p>
+    <p class="lead">Live Miniatures is a small collection of miniature maps of real places, made by Justin Terranova: Newark and San Jose airports with live flights, San Francisco in today’s sun and weather, New York Harbor with real ships from a recorded day, the Port of Charleston with simulated ships, downtown Sacramento, and California. Each is a 3D model you can turn and zoom in the browser.</p>
     <div class="notes">
       <div><h3>Live 3D airport maps</h3><p>The Newark Liberty (EWR) and San Jose (SJC) miniatures are live 3D flight maps you can turn and zoom: the aircraft are real flights from public ADS-B data, and the runways in use come from the published ATIS broadcasts.</p></div>
       <div><h3>A city in today’s light</h3><p>San Francisco is a 3D map of the city and the bay, from the Golden Gate Bridge to the Bay Bridge, lit by where the sun is over the city right now and dimmed under today’s cloud.</p></div>
-      <div><h3>A port in miniature</h3><p>The Port of New York and New Jersey model shows the container terminals at Port Newark and Elizabeth, on Newark Bay. Its ships are real but not live: the small model and the map both replay September 22 to 23, 2026, from NOAA and U.S. Coast Guard public data. The weather and water levels come from the National Weather Service and NOAA.</p></div>
+      <div><h3>A port in miniature</h3><p>New York Harbor shows the container terminals at Port Newark and Elizabeth, on Newark Bay. Its ships are real but not live: the small model and the map both replay September 22 to 23, 2026, from NOAA and U.S. Coast Guard public data. The weather and water levels come from the National Weather Service and NOAA.</p></div>
     </div>
     <p class="more">Each model is built from OpenStreetMap and other public data and runs in the browser, on a phone or a computer, with nothing to install. <a href="about/">How the models are made</a></p>
   </section>
+</div>
 </main>
 <script src="/sky.js"></script>
-<script type="module" src="assets/turntable-d23d5e09.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
+<script type="module" src="assets/turntable-9d70ab5c.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">
