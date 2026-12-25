@@ -3,7 +3,7 @@
 // of the stands. City Hall, U.S. Bank Tower and Wilshire Grand are not here: OpenStreetMap maps them in parts, so la-city.js builds them.
 // Simplified: roof shapes, the steel sails of Disney Hall, stand tiers and their profile. Heights follow the close-up's one rule (low
 // things about 1.8 times life, towers about 2.3). Drawn larger so they can be found: the observatory 1.7 times, the Hollywood Sign 4.
-import { floodlit } from './sac-city.js?v=pass31-dec25';
+import { floodlit } from './sac-city.js?v=pass32-dec25';
 
 export function landmarks({ T, group, ground, latLonToWorld, tallOf, casts, beacons, data }) {
   const lifts = [], { bowls, rings } = data, spot = (x, z) => [data.x0 + x / 1000, data.z0 + z / 1000];
