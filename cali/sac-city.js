@@ -4,7 +4,7 @@
 // Freeways, ramps and main streets are laid as crisp lines at their mapped width (lanes) with decks where OpenStreetMap
 // has a bridge, and the rivers get a stone bank; nothing grows or stands on a road, a deck or the water.
 import * as T from './vendor/three.module.js';
-import { windowNight, sunShift, castShadows } from './ground.js?v=pass29-dec25';
+import { windowNight, sunShift, castShadows } from './ground.js?v=pass30-dec25';
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));      // lets a frame through between the heavy steps
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -98,7 +98,7 @@ export const put = (a, i, x, y, z, w, h, d, r) => { const c = Math.cos(r), s = M
 async function loadWays(core) {
   try {
     if (typeof DecompressionStream === 'undefined') return null;
-    const q = await fetch('./ground/sac-ways.bin.gz?v=pass29-dec25'); if (!q.ok) return null;
+    const q = await fetch('./ground/sac-ways.bin.gz?v=pass30-dec25'); if (!q.ok) return null;
     const v = new DataView(await new Response(q.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const n = v.getUint16(0, true), cAt = 4 + n + n % 2, out = []; let total = 0, k = 0;
     for (let i = 0; i < n; i++) total += v.getUint16(cAt + i * 2, true);
