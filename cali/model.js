@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { createBayDetailController } from './bay-detail.js?v=pass23-dec24';
-import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace } from './surround.js?v=pass23-dec24';
+import { createClouds } from './clouds.js?v=pass23-dec24';
+import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace, quietLakes } from './surround.js?v=pass23-dec24';
 import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass23-dec24';
 import { createSocalGround } from './ground-socal.js?v=pass23-dec24';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
@@ -1128,7 +1129,7 @@ try {
     roughness: 0.94,
     metalness: 0.01,
   });
-  groundClip.patch(terrainMat); socalGround.patch(terrainMat); townGlow(terrainMat, windowNight, 'vMapUv'); moonlit(terrainMat, windowNight, moonRelief);
+  groundClip.patch(terrainMat); socalGround.patch(terrainMat); townGlow(terrainMat, windowNight, 'vMapUv'); moonlit(terrainMat, windowNight, moonRelief); quietLakes(terrainMat, windowNight);
   // after dark every town in the state is lit from real built-up land; fetched the first time it is night
   const terrainNightTint = new T.Color('#aca6c4');
   const terrainWideNight = new T.Color(1.86, 1.76, 1.80);
@@ -1263,7 +1264,7 @@ try {
         const offshoreFog = 1 - smoothstep(14, 74, trueDist + fogNoise);
         const shelfAlpha = oceanMask * offshoreFog * northFade * southFade;
 
-        const shallow = 1 - smoothstep(0.0, 9.0, trueDist);
+        const shallow = (1 - smoothstep(0.0, 4.0, trueDist)) * 0.7 * smoothstep(0.25, 0.75, fbm2(px * 0.11 + 5.2, py * 0.11 + 1.9));      // narrow and broken, never an even rim
         const shelf = 1 - smoothstep(4.5, 30.0, trueDist);
         const midSlope = 1 - smoothstep(14.0, 52.0, trueDist);
         const contourBand = 2.5 * Math.exp(-Math.pow((trueDist - 12) / 4.5, 2));
@@ -1904,6 +1905,9 @@ try {
   const weatherCanopy = buildWeatherCanopy();
   weatherCanopy.renderOrder = 2.8;          // over the ground sheets, under roads and lights
   weatherGroup.add(weatherCanopy);
+  // by default the sky is separate soft clouds; the draped sheet above is only for Use: Weather, where it carries the temperatures
+  const awayKm = (wx, wz) => FRAME.step * (sampleDistToLand(wx, wz) + Math.hypot(Math.max(0, FRAME.x - wx, wx - FRAME.x - (FRAME.w - 1) * FRAME.step), Math.max(0, FRAME.z - wz, wz - FRAME.z - (FRAME.h - 1) * FRAME.step)) / FRAME.step);
+  let clouds = null;
 
   // Animated wind flow streamlines (180 trails x 4 segments = 720 segments in 1 draw call)
   const WIND_COUNT = 180;
@@ -2109,6 +2113,11 @@ try {
 
     // 1. Paint IDW-interpolated regional air-mass thermal field + cloud/fog + rain + Sierra snow
     const size = weatherCanvas.width;
+    const thermalMode = activeUseCase === 'weather';
+    if (!clouds) { clouds = createClouds({ dusk: windowNight, elev: sampleElev, away: awayKm }); weatherGroup.add(clouds.mesh); }
+    clouds.mesh.visible = !thermalMode; weatherCanopy.visible = thermalMode;
+    if (!thermalMode) clouds.paint(pts);
+    else {
     const img = weatherCtx.createImageData(size, size);
     const data = img.data;
 
@@ -2126,9 +2135,9 @@ try {
         const dLand = sampleDistToLand(wx, wz);
         const wxGx = Math.max(0, Math.min(FRAME.w - 1, Math.round((wx - FRAME.x) / FRAME.step)));
         const wxGz = Math.max(0, Math.min(FRAME.h - 1, Math.round((wz - FRAME.z) / FRAME.step)));
-        const overPac = isPacific[wxGz * FRAME.w + wxGx] > 0;
+        const overPac = isPacific[wxGz * FRAME.w + wxGx] > 0 || waterCell[wxGz * FRAME.w + wxGx] > 0;      // the channel between the islands is sea too, or it is left as dark dashes
         // Keep clouds strictly over California + immediate Pacific coast (zero ghostly overhang into black Nevada/Oregon void)
-        const stateAirMask = (overPac ? (1 - smoothstep(2, 22, dLand)) : (1 - smoothstep(0, 2.5, dLand))) * edgeMask;
+        const stateAirMask = (overPac ? (1 - smoothstep(2, 22, dLand)) : (1 - smoothstep(0, 22, dLand))) * edgeMask;
         if (stateAirMask <= 0.005) {
           const o = (py * size + px) * 4;
           data[o + 3] = 0;
@@ -2162,7 +2171,6 @@ try {
         // Realistic live sky in Default mode (clear skies stay 100% clear; real cloud cover, rain & snow render where they actually are!).
         // Full thermal air-mass color wash activates when the user picks Use: Weather.
         const noise = fbm2(u * 8.2 + 1.3, v * 8.2 + 2.1);
-        const thermalMode = typeof activeUseCase !== 'undefined' && activeUseCase === 'weather';
         let r = 232;
         let g = 240;
         let b = 248;
@@ -2224,6 +2232,7 @@ try {
     }
     weatherCtx.putImageData(img, 0, 0);
     weatherTex.needsUpdate = true;
+    }
 
     // 2. Populate fast wind vector field grid for 60fps streamline advection
     for (let j = 0; j < WIND_GRID_N; j++) {

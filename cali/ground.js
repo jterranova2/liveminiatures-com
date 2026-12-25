@@ -3,7 +3,7 @@
 // Baked by tools/cali/norcal-ground/bake.py from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If any file fails to load the page keeps its statewide ground and the older Bay sheets.
 import * as T from './vendor/three.module.js';
-import { wideLook, townGlow, moonlit } from './surround.js?v=pass23-dec24';
+import { wideLook, townGlow, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass23-dec24';
 
 const DIR = './ground/';
 const V = '?v=pass23-dec24';
@@ -141,15 +141,16 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, transparent: true, normalMap: ntex, normalMapType: T.ObjectSpaceNormalMap,
       emissive: new T.Color('#ffffff'), emissiveIntensity: 0 });
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod, uSOn: clip.south.on, uSBox: clip.south.box, uKOn, uKBox, uUse, uUseBox });
+      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod, uSOn: clip.south.on, uSBox: clip.south.box, uKOn, uKBox, uUse, uUseBox }, kind === 'close' ? {} : shoreUniforms);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // Wide views: the sheet takes the statewide picture's broad colour (its own fine detail stays) and lets the
       // open sea fade out, so it never reads as a pasted square. Close up it is simply itself.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uSOn, uKOn; uniform sampler2D uLand; uniform vec4 uFrame, uSBox, uKBox;${kind === 'close' ? ' uniform sampler2D uUse; uniform vec4 uUseBox;' : ''}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uSOn, uKOn; uniform sampler2D uLand; uniform vec4 uFrame, uSBox, uKBox;${kind === 'close' ? ' uniform sampler2D uUse; uniform vec4 uUseBox;' : `\n${SHORE}`}`)
         .replace('#include <map_fragment>', `
 { vec4 px = texture2D(map, vMapUv);
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
+  ${kind === 'close' ? '' : 'px.rgb = shoreWater(px.rgb, vWxz, 1.0 - uDusk);'}
   ${main ? `float sea = clamp((1.0 - px.a) * 2.0, 0.0, 1.0);
   vec3 low = textureLod(map, vMapUv, uLod).rgb, wide = textureLod(uLand, (vWxz - uFrame.xy) * uFrame.zw, 5.5).rgb;
   vec3 k = clamp(wide / max(low, vec3(0.02)), vec3(0.6), vec3(2.2));
@@ -179,7 +180,7 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk${main || south ? ' * (1.0 - uFar)' : ' * 0.5'});
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= e.x * e.y * a; }`);
     };
-    mat.customProgramCacheKey = () => `ground${kind}10`;
+    mat.customProgramCacheKey = () => `ground${kind}11`;
     if (main) townGlow(mat, windowNight, '((vWxz - uFrame.xy) * uFrame.zw)');
     if (main) moonlit(mat, windowNight, wideLook);
     const mesh = new T.Mesh(geo, mat);

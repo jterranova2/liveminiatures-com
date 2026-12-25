@@ -11,6 +11,43 @@ const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 -
 // How much of the wide look is on, 0 to 1. The other regions keep their own look until someone zooms well out of them.
 export const wideLook = { value: 0 };
 
+// Real detail round the state in one grey picture (tools/cali/bake_near.py): how shallow the sea and bays are, and next door's fine relief.
+const NEAR = { x0: -505, x1: 545, z0: -560, z1: 590 };
+const uNear = { value: null }, uNearOn = { value: 0 }, uNearBox = { value: new T.Vector4(NEAR.x0, NEAR.z0, 1 / (NEAR.x1 - NEAR.x0), 1 / (NEAR.z1 - NEAR.z0)) };
+export function loadNear(isPhone, done) {
+  new T.TextureLoader().loadAsync(`./near-dec25${isPhone ? '-phone' : ''}.webp?v=pass23-dec24`).then((t) => { t.flipY = false; t.anisotropy = 4; uNear.value = t; uNearOn.value = 1; done(); }).catch(() => {});
+}
+// The painted sheets shade water by its distance from the nearest shore, which drew the same pale rim round every coast, pond and
+// channel. By day that rim is taken back to the open water's own blue; pale water stays only where the real floor is shallow, in uneven patches.
+export const shoreUniforms = { uNear, uNearOn, uNearBox };
+export const SHORE = `uniform sampler2D uNear; uniform float uNearOn; uniform vec4 uNearBox;
+float shoreHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float shoreNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(shoreHash(i), shoreHash(i + vec2(1.0, 0.0)), f.x), mix(shoreHash(i + vec2(0.0, 1.0)), shoreHash(i + vec2(1.0)), f.x), f.y); }
+vec3 shoreWater(vec3 px, vec2 xz, float day) {
+  float wet = smoothstep(0.0, 0.07, px.b - px.r) * smoothstep(-0.02, 0.05, px.b * 1.25 - px.g * 0.9) * day;
+  if (wet <= 0.0) return px;
+  float s = texture2D(uNear, (xz - uNearBox.xy) * uNearBox.zw).r * uNearOn, rim = smoothstep(0.09, 0.26, px.r);
+  float n = smoothstep(0.22, 0.78, shoreNoise(xz / 5.1 + 200.0) * 0.6 + shoreNoise(xz / 1.7 + 600.0) * 0.4);
+  vec3 open = mix(px, vec3(0.060, 0.232, 0.330) * (1.0 - 0.10 * smoothstep(0.1, 0.3, px.r)), 0.94 * smoothstep(0.060, 0.078, px.r));
+  float pale = smoothstep(0.60, 0.93, s) * (0.16 + 0.40 * n) + rim * smoothstep(0.52, 0.72, s) * n * 0.55;
+  return mix(px, mix(open, vec3(0.155, 0.425, 0.450), min(pale, 0.8)), wet);
+}`;
+// the same for the lakes and rivers of the statewide picture, which has its own blues
+export function quietLakes(mat, dusk) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (s, r) => {
+    prev?.call(mat, s, r);
+    s.uniforms.uLakeDusk = dusk;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLakeDusk;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+{ vec3 c = diffuseColor.rgb; float wet = smoothstep(0.03, 0.10, c.b - c.r) * smoothstep(-0.02, 0.05, c.b * 1.25 - c.g * 0.9) * (1.0 - uLakeDusk);
+  diffuseColor.rgb = mix(c, vec3(0.034, 0.150, 0.268), 0.80 * wet * smoothstep(0.035, 0.09, c.r)); }`);
+  };
+  const own = `${key()}|lakes`;
+  mat.customProgramCacheKey = () => own;
+}
+
 // Moonlight on the hills after dark: a cool light from the north-west, the same side as the night sun, that never lets the far
 // side of a ridge go black. Flat ground and anything already lit by its own lamps gets almost none, so the towns stay the subject.
 // moonRelief is on in every wide view and all over Southern California; the Bay and Sacramento close-ups keep their own night.
@@ -35,7 +72,8 @@ export function moonlit(mat, dusk, amount) {
   mat.customProgramCacheKey = () => own;
 }
 
-// After dark in the widest views each town is a small tight cluster of its own street lights with a soft halo round it,
+// After dark in the widest views light follows density: a big city glows from a warm white middle and dims toward its suburbs, a small
+// town is a small soft point,
 // from the same land cover. Everywhere else the lamps are left exactly as they are.
 // at: shader code for a point's place in the state picture.
 const uTowns = { value: null };
@@ -65,10 +103,14 @@ if (uWideLook > 0.5) {      // the shore and the state line, smoothed evenly eit
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef USE_EMISSIVEMAP
 if (uWideLook > 0.0) {
-  float t0 = texture2D(uTowns, ${at}).r, t1 = textureLod(uTowns, ${at}, 3.2).r, t2 = textureLod(uTowns, ${at}, 4.6).r;
+  vec2 tq = ${at}, tt = 1.0 / vec2(textureSize(uTowns, 0));
+  float t0 = texture2D(uTowns, tq, 0.6).r, t1 = textureLod(uTowns, tq, 3.2).r, t2 = textureLod(uTowns, tq, 4.6).r, near = 0.0, broad = 0.0;
+  for (int i = 0; i < 4; i++) { vec2 o = tt * vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0); near += 0.25 * textureLod(uTowns, tq + o * 14.0, 4.8).r; broad += 0.25 * textureLod(uTowns, tq + o * 32.0, 6.0).r; }
   float small = 1.0 - smoothstep(0.08, 0.34, t2);      // a city already has plenty of lamps; out of town each one counts
-  totalEmissiveRadiance *= mix(vec3(1.0), vec3(0.62, 0.40, 0.19), uWideLook);      // sodium amber, so a big city is gold and not white
-  totalEmissiveRadiance += (1.0 - 0.85 * wideWet) * uWideLook * uWideDusk * (vec3(1.0, 0.57, 0.22) * t0 * (0.15 + 0.62 * small) + vec3(1.0, 0.50, 0.18) * (t1 * (0.05 + 0.27 * small) + t2 * 0.06));
+  float mid = min(1.0, 0.62 * smoothstep(0.08, 0.44, near) + 0.44 * smoothstep(0.10, 0.60, broad));      // 0 at the edge of town, 1 in the middle of a big city
+  vec3 lamp = mix(vec3(1.0, 0.75, 0.48), vec3(1.0, 0.83, 0.58), mid);
+  totalEmissiveRadiance *= mix(vec3(1.0), lamp * (0.08 + 0.45 * mid * mid), uWideLook);
+  totalEmissiveRadiance += (1.0 - 0.85 * wideWet) * uWideLook * uWideDusk * lamp * (mix(t0, t1, 0.30) * (0.09 + 0.28 * small + 0.30 * mid * mid) + t1 * (0.02 + 0.10 * small + 0.10 * mid) + t2 * (0.015 + 0.30 * mid * mid * mid));
 }
 #endif`);
   };
@@ -96,9 +138,10 @@ export function createSurround({ scene, dusk, oceanMat, isPhone, instant, onDirt
 
   const mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uMap, uBox, uOn: around, uDusk: dusk, uClose: close, uBaja: baja, uBajaOn: bajaOn, uBajaN: bajaN, uBajaNOn: bajaNOn, uCalmLod: { value: isPhone ? 4.2 : 5.0 }, uMoon: moonRelief },
+    uniforms: { uMap, uBox, uOn: around, uDusk: dusk, uClose: close, uBaja: baja, uBajaOn: bajaOn, uBajaN: bajaN, uBajaNOn: bajaNOn, uCalmLod: { value: isPhone ? 4.2 : 5.0 }, uMoon: moonRelief, uNear, uNearOn, uNearBox },
     vertexShader: 'varying vec2 vXz; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXz = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform sampler2D uBaja, uBajaN; uniform float uOn, uDusk, uClose, uBajaOn, uBajaNOn, uCalmLod, uMoon; varying vec2 vXz;
+    fragmentShader: `uniform sampler2D uMap; uniform vec4 uBox; uniform sampler2D uBaja, uBajaN; uniform float uOn, uDusk, uClose, uBajaOn, uBajaNOn, uCalmLod, uMoon; uniform sampler2D uNear; uniform float uNearOn; uniform vec4 uNearBox; varying vec2 vXz;
+float lineTo(vec2 a, vec2 b) { vec2 d = b - a; return distance(vXz, a + d * clamp(dot(vXz - a, d) / dot(d, d), 0.0, 1.0)); }
 void main() {
   vec2 uv = (vXz - uBox.xy) * uBox.zw;
   // from up close the raised border shows a sliver of what lies under it: carry Baja's ground on beneath, not the sea
@@ -112,12 +155,16 @@ void main() {
   vec2 st = 0.5 * exp2(uCalmLod) / vec2(textureSize(uMap, 0));
   vec4 broad = 0.25 * (textureLod(uMap, uv + st, uCalmLod) + textureLod(uMap, uv - st, uCalmLod) + textureLod(uMap, uv + vec2(st.x, -st.y), uCalmLod) + textureLod(uMap, uv + vec2(-st.x, st.y), uCalmLod));
   broad.rgb /= max(broad.a, 0.12);                             // the picture is empty under the state: without this the border would go dark
-  float calm = mix(0.66, 0.40, uClose) * (1.0 - sea) * (1.0 - smoothstep(-0.02, 0.02, broad.b - broad.r)) * smoothstep(0.12, 0.35, broad.a);
+  float calm = mix(mix(0.40, 0.66, uDusk), 0.40, uClose) * (1.0 - sea) * (1.0 - smoothstep(-0.02, 0.02, broad.b - broad.r)) * smoothstep(0.12, 0.35, broad.a);
   px.rgb *= pow(clamp(dot(broad.rgb, vec3(0.30, 0.58, 0.12)) / max(dot(px.rgb, vec3(0.30, 0.58, 0.12)), 0.002), 0.3, 3.0), calm);
   px.rgb = max(mix(vec3(dot(px.rgb, vec3(0.30, 0.58, 0.12))), px.rgb, 1.0 + 0.18 * (1.0 - sea)), 0.0) * mix(1.0, 0.90, (1.0 - sea) * (1.0 - uClose));      // a shade deeper and richer, so it never pales
+  // in the wide views it is one quiet, nearly neutral earth, with the finer relief laid in
+  { vec2 q = (vXz - uNearBox.xy) * uNearBox.zw; float dry = (1.0 - sea) * (1.0 - uClose);
+    if (min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)) > 0.0) px.rgb *= 1.0 + 1.5 * (texture2D(uNear, q).r - 0.5) * uNearOn * dry * (1.0 - 0.6 * uDusk);
+    px.rgb = mix(px.rgb, dot(px.rgb, vec3(0.30, 0.58, 0.12)) * vec3(1.16, 1.0, 0.78), 0.72 * dry); }
   // the picture's packing leaves colour blotches on dark land; up close the land keeps one earth colour and only its light and shade
   px.rgb = mix(px.rgb, dot(px.rgb, vec3(0.30, 0.58, 0.12)) * vec3(1.14, 1.0, 0.68), 0.6 * uClose * (1.0 - sea));
-  vec3 day = px.rgb * mix(mix(vec3(0.50), vec3(1.10), uClose), vec3(0.94), sea);
+  vec3 day = px.rgb * mix(mix(vec3(0.40), vec3(1.10), uClose), vec3(0.94), sea);
   vec2 bj = (vXz - vec2(170.0, 490.0)) / vec2(230.0, 160.0), be = smoothstep(vec2(0.0), vec2(0.09), min(bj, 1.0 - bj));
   bj = (sqrt(1.0 + 8.0 * clamp(bj, 0.0, 1.0)) - 1.0) * 0.5;      // the picture is finest along the border and the coast
   vec4 fine = texture2D(uBaja, bj);
@@ -135,6 +182,9 @@ void main() {
   // the light falls off evenly with distance from the state, land sooner than water, and is gone before the picture ends
   float far = length((vXz - vec2(-20.0, -10.0)) / vec2(1.12, 1.0));
   float land = mix(1.0, 0.42, smoothstep(mix(420.0, 560.0, uClose), 1050.0, far)), water = mix(1.0, 0.34, smoothstep(420.0, 1050.0, far));
+  // in the wide views the land falls away with its distance from California's own border, so no side of it is left bright
+  float gap = min(min(lineTo(vec2(-425.0, -531.0), vec2(-53.0, -531.0)), lineTo(vec2(-53.0, -531.0), vec2(-53.0, -199.0))), min(min(lineTo(vec2(-53.0, -199.0), vec2(423.0, 243.0)), lineTo(vec2(423.0, 243.0), vec2(440.0, 500.0))), lineTo(vec2(200.0, 516.0), vec2(440.0, 500.0))));
+  land = mix(mix(0.24, 0.98, exp(-gap / 330.0)), land, max(uClose, uDusk));
   vec2 e = smoothstep(0.0, 0.10, min(uv, 1.0 - uv));
   c *= mix(land, water, sea) * e.x * e.y;
   gl_FragColor = linearToOutputTexel(vec4(c, 1.0));
@@ -157,9 +207,11 @@ void main() {
   };
   oceanMat.needsUpdate = true;
 
-  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass23-dec24`).then((t) => {
+  new T.TextureLoader().loadAsync(`./surround-dec25${isPhone ? '-phone' : ''}.webp?v=pass23-dec24`).then((t) => {
     t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; uMap.value = t; loaded = true; last = performance.now(); onDirty();
   }).catch(() => {});
+
+  loadNear(isPhone, onDirty);
 
   const fetchBaja = (name, map, on) => new T.TextureLoader().loadAsync(`./${name}.webp?v=pass23-dec24`)
     .then((t) => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; map.value = t; on.value = 1; onDirty(); }).catch(() => {});
