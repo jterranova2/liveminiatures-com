@@ -5,6 +5,14 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California round 30 (Dec 25, live as `pass30-dec25`): San Diego and Tijuana meet cleanly
+
+- **Newark score of round 29: 6/8 desktop, 6/8 phone** (opening 2, terrain 2, material 1, hierarchy 1), with one hard failure, the blurred bright strip at Tijuana. Presets 7; Los Angeles middle zooms 5 and 5, close-up 7 and 6; San Diego 5 and 4.
+- **This round fixes that strip:** Tijuana is calm land with thin main roads, dimmer than San Diego at night (`sd-city.js`, `sd-south.webp`, `sd-south.bin.gz`; old lights dimmed in `surround.js`). Some day variety between San Diego quarters, illustrative.
+- **Lake Tahoe:** an invented slope hides the brown cut edge north of the lake in closer views (`tahoe.js`). The widest views keep the edge.
+- **Checked:** visual check 12/12, 22 opening views, San Diego and Tijuana at both widths noon and night, seven searches, Reset, no page errors. **Not checked:** a real phone, dusk. One helper run measured a 231 ms pause as San Diego arrives; not measured again yet.
+- **Next, from the score:** Los Angeles day tones, night brightness across the close-up's edge, a focal point at middle zooms, sharper hills, landmark pins; a real San Diego city level; label fixes. In work.
+
 ## California round 29 (Dec 25, live as `pass29-dec25`): one lit Los Angeles, a San Diego close-up, middle-zoom names
 
 - **Los Angeles** (`ground-socal.js`, `la-basin.js`, `la-city.js`): an even night glow over the whole built basin at every zoom step, so freeways no longer stand alone over a dark plain; block texture by day; a skyline that stays solid; greener trees, darker roads and lower Hollywood Hills up close. The grain, window glow and extra homes are illustrative.
