@@ -555,7 +555,7 @@ def bake_sacramento():
     inside = lambda xs, ys, e=12: min(xs) > x0 + e and max(xs) < x1 - e and min(ys) > y0 + e and max(ys) < y1 - e
     GW = 200; GH = round(GW * sh / sw)
     lm = Image.fromarray((land * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)).resize((GW, GH), Image.LANCZOS)
-    out = dict(key='sacramento', cap=.17, aspect=round(sh / sw, 5), metres=sw, origin=dict(lat=lat0, lon=lon0), box=[x0, y0, x1, y1],
+    out = dict(key='sacramento', cap=.17, exag=2.6, aspect=round(sh / sw, 5), metres=sw, origin=dict(lat=lat0, lon=lon0), box=[x0, y0, x1, y1],
                grid=dict(w=GW, h=GH, b64=base64.b64encode(lm.tobytes()).decode()), runways=[], buildings=[], lanes={'taxi': [], 'ships': []})
     caps = 0
     for t in meta['tall']:

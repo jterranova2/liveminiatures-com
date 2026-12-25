@@ -87,7 +87,7 @@ function merge(list) {
    the model then shows only those, and none if the recording doesn't load), planes (false keeps every plane off the model)} */
 export function buildMini(d, tex, o) {
   const W = o.W, D = W * d.aspect, TOP = o.top, BASE = o.base, clip = o.clip;
-  const EXAG = o.exag || 3.4;
+  const EXAG = o.exag || d.exag || 3.4;      /* a bake can set its own height stretch */
   const g = new THREE.Group();
   const gw = d.grid.w, gh = d.grid.h;
   const raw = Uint8Array.from(atob(d.grid.b64), c => c.charCodeAt(0));
