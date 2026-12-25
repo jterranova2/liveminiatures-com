@@ -123,14 +123,14 @@ if (kind < 5.5 && uDusk > 0.0) {      // near: single lamps, as in the close-up;
   float gap = kind == 3.0 ? 0.105 : kind == 2.0 ? 0.100 : kind == 1.0 ? 0.062 : 0.078, k = vK.z / gap, far = smoothstep(0.22, 0.60, fwidth(k));
   vec2 p = vec2((fract(k) - 0.5) * gap, x - (mod(floor(k), 2.0) * 2.0 - 1.0) * hw * 0.55); float d = dot(p, p);
   vec3 tone = vec3(1.0, 0.70, 0.42);      // the close-up's lamplight
-  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), dens = 0.42 + 0.58 * exp(-dot(vXz - vec2(101.482, 348.296), vXz - vec2(101.482, 348.296)) / 210.0), glow = kind == 3.0 ? 0.21 : kind == 2.0 ? 0.09 : (kind == 1.0 ? 0.27 : kind == 5.0 ? 0.075 : 0.165) * dens;
-  totalEmissiveRadiance += uDusk * mix(tone * (lit + 0.085) * 0.62, vec3(1.0, 0.68, 0.37) * glow * 0.85, uFarLook);
+  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), dens = 0.42 + 0.58 * exp(-dot(vXz - vec2(101.482, 348.296), vXz - vec2(101.482, 348.296)) / 210.0), glow = kind == 3.0 ? 0.52 : kind == 2.0 ? 0.17 : (kind == 1.0 ? 0.20 : kind == 5.0 ? 0.028 : 0.110) * dens, rank = kind == 3.0 ? 1.60 : kind == 5.0 ? 0.34 : kind == 0.0 ? 0.62 : 1.0;      // the order the eye reads: freeways, avenues, main streets, then small streets as a faint glow
+  totalEmissiveRadiance += uDusk * mix(tone * (lit + 0.085) * 0.62 * rank, (kind == 3.0 ? vec3(1.0, 0.75, 0.45) : vec3(1.0, 0.66, 0.35)) * glow * 0.85, uFarLook);
 } else if (kind == 9.0 && uDusk > 0.0) {      // runway edge lights, both sides
   float k = vK.z / 0.060, far = smoothstep(0.22, 0.60, fwidth(k)); vec2 p = vec2((fract(k) - 0.5) * 0.060, abs(x) - hw * 0.92); float r = 0.0035 + 0.6 * fwidth(x);
   totalEmissiveRadiance += uDusk * vec3(1.0, 0.92, 0.74) * mix(1.1 * exp(-dot(p, p) / (r * r)), 0.34, far);
 }` : '#include <emissivemap_fragment>');
   };
-  mat.customProgramCacheKey = () => `labasin10${part}${isPhone}`; return mat;
+  mat.customProgramCacheKey = () => `labasin11${part}${isPhone}`; return mat;
 }
 
 // under: height of the wide sheet. city: what buildLaCity returned. basin: the uniforms the ground sheets read (ground-socal.js)

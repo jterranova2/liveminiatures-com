@@ -14,7 +14,7 @@
 import * as T from './vendor/three.module.js';
 import { litWindows, windowNight, castShadows, loadSacCover } from './ground.js?v=pass33-dec25';
 import { buildSacCity } from './sac-city.js?v=pass33-dec25';
-import { basin, closeBox, tallShow } from './ground-socal.js?v=pass33-dec25';
+import { basin, closeBox, skyline as oneSkyline, tallShow } from './ground-socal.js?v=pass33-dec25';
 import { blockTop, sdSettle, sdShow, towerFoot } from './socal-blocks.js?v=pass33-dec25';
 
 const DEG = Math.PI / 180;
@@ -1908,6 +1908,10 @@ export function createStatewideCitiesController({
     const [x, z] = latLonToWorld(la, lo), [ax, az] = latLonToWorld(aLa, aLo);
     return { x, z, reach, ax, az, spread, broad, high, least: least / 1000, gap };
   });
+  // downtown's landmark towers above, and the real building each one is: as placed there, then its mapped middle, height in metres and how high it is modelled
+  const REAL = [[34.0510, -118.2545, 34.05107, -118.25442, 310, 2.51], [34.0500, -118.2595, 34.05013, -118.2601, 263, 2.18], [34.0493, -118.2568, 34.04923, -118.25699, 263, 2.15], [34.0512, -118.2512, 34.05146, -118.25165, 228, 1.94], [34.0522, -118.2520, 34.05227, -118.2514, 176, 1.48],
+    [34.0503, -118.2530, 34.05007, -118.25307, 228, 1.88], [34.0508, -118.2560, 34.0508, -118.25764, 212, 1.68], [34.0518, -118.2566, 34.05155, -118.25695, 213, 1.62], [34.0504, -118.2582, 34.05073, -118.2592, 219, 1.56], [34.0537, -118.2427, 34.05367, -118.24275, 138, 1.42]]
+    .map(([la, lo, rLa, rLo, m, tall]) => { const [x, z] = latLonToWorld(la, lo), [rx, rz] = latLonToWorld(rLa, rLo); return { x, z, rx, rz, m, tall }; });
   const hubOf = (x, z) => HUBS.find((q) => Math.hypot(x - q.x, z - q.z) < q.reach);
   const grow = { value: new T.Vector2(1, 1) }, skyline = [], farOff = { value: 0 };
   let yielded = 0, grown = -1, skyGround = null;
@@ -1924,9 +1928,11 @@ export function createStatewideCitiesController({
     grow.value.setScalar(ease(8.5, 13));
     // Los Angeles' towers come down more slowly, so on the screen they never lose height while someone zooms in. (The old pace holds elsewhere.)
     const slow = Math.min(1 - ease(8.5, 42), Math.max(0, (64 / zoom - 1) / 2.6));
-    if (g + slow * 10 === grown) return false;
-    grown = g + slow * 10; metrics.skyline = g; farOff.value = g;
-    for (const place of skyline) place(g, slow);
+    // past zoom 21 each of them settles onto the real building it stands for, at the height the close-up draws it, so the hand-over changes no tower
+    const near = ease(21, 31), key = zoom > 21 ? 100 + Math.min(zoom, 150) : g + slow * 10;
+    if (key === grown) return false;
+    grown = key; metrics.skyline = g; farOff.value = g;
+    for (const place of skyline) place(g, slow, near, zoom);
     return true;
   }
   // after dark, from far off, the panes are drawn larger too, so a downtown tower shows lit windows and not a brown wall
@@ -1954,7 +1960,7 @@ if (uYMend > 0.0) { vec2 a = instanceMatrix[3].xz - vec2(80.423, 351.944), b = i
         .replace('#include <lights_physical_fragment>', `{ vec2 q = vYxz - (uYBox.xy + uYBox.zw) * 0.5 - vec2(2.17, 2.93); float k = uYMend * uYDusk * exp(-dot(q, q) / 3.5); totalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 0.45 * k) + diffuseColor.rgb * vec3(0.17, 0.16, 0.15) * k; }\n#include <lights_physical_fragment>`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (uYield > 0.0) { vec2 h = (uYBox.zw - uYBox.xy) * 0.5, q = abs(vYxz - uYBox.xy - h) - h + 4.0; if (4.0 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0) > 0.25 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(0.55, 1.0, uYield)) discard; }`);
     };
-    mat.customProgramCacheKey = () => `${key}yield5${foot}`;
+    mat.customProgramCacheKey = () => `${key}yield6${foot}`;
     sdSettle(mat, foot);      // and around San Diego's close-up
   };
   const glow = (mat) => {
@@ -2009,8 +2015,12 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
       const q = hubOf(x, z);
       if (q) {
         const s = m.scale.clone(), up = m.position.y - ground(x, z), on = towerFoot(q.ax + (x - q.ax) * q.spread, q.az + (z - q.az) * q.spread);      // on: the raised block it stands on in the wide view
-        skyline.push((old, slow) => {
-          const g = q.z < 440 ? slow : old, kw = 1 + (q.spread - 1) * g, kb = 1 + (q.broad * 0.82 - 1) * g, kh = 1 + (q.high - 1) * g, wx = q.ax + (x - q.ax) * kw, wz = q.az + (z - q.az) * kw;
+        const real = REAL.find((p) => Math.hypot(p.x - x, p.z - z) < 0.02); let skin = null; m.traverse((p) => { if (p.isMesh) skin ||= p.material.color; });
+        if (real && !real.told) { real.told = true; oneSkyline.towers.push({ x: real.rx, z: real.rz, reach: 0.045, color: skin.clone() }); }
+        skyline.push((old, slow, near, zoom) => {
+          if (real && near === 1 && tallShow.value === 1) return;
+          const g = q.z < 440 ? slow : old; let kw = 1 + (q.spread - 1) * g, kb = 1 + (q.broad * 0.82 - 1) * g, kh = 1 + (q.high - 1) * g, wx = q.ax + (x - q.ax) * kw, wz = q.az + (z - q.az) * kw;
+          if (real && near) { wx += (real.rx - wx) * near; wz += (real.rz - wz) * near; kb += (0.30 * (1 + oneSkyline.wide(zoom)) - kb) * near; kh += (oneSkyline.high(real.m, zoom) / (real.tall * K) - kh) * near; }
           m.scale.set(s.x * kb, s.y * kh, s.z * kb); m.position.set(wx, (g ? ground(wx, wz) : ground(x, z)) + up * kh + on * old, wz);
         });
       }
@@ -2054,23 +2064,29 @@ transformed.xz *= uGrow.x; transformed.y = (transformed.y - ${floor}) * uGrow.y 
     for (const core of [true, false]) {
       const list = keep.filter((i) => Boolean(hubOf(x[i], z[i])) === core).map((i) => standOn(box(i, core ? 0.10 : 0.07)));
       const mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), core ? base : far, list.length), casts = list.filter((q) => q.h > 0.187), shade = castShadows(T, casts);
-      const put = (m, n, q, far, isShade, lift = far) => {      // lift: how far its city block still stands up
-        const { hub } = q, kw = hub ? 1 + (hub.spread - 1) * far : 1, kb = !hub ? 1 : q.far ? 1 + (hub.broad - 1) * far : 1 - far, kh = !hub ? 1 : q.far ? 1 + (hub.high - 1) * far : 1 - far;
+      const put = (m, n, q, far, isShade, lift = far, near = 0, zoom = 0) => {      // lift: how far its city block still stands up
+        const { hub } = q, kw = hub ? 1 + (hub.spread - 1) * far * (1 - near) : 1, kb = !hub ? 1 : q.far ? 1 + (hub.broad - 1) * far : 1 - far, kh = !hub ? 1 : q.far ? 1 + (hub.high - 1) * far : 1 - far;
         const wx = far ? hub.ax + (q.wx - hub.ax) * kw : q.wx, wz = far ? hub.az + (q.wz - hub.az) * kw : q.wz;
-        const g = (far ? skyGround(wx, wz) : q.g) + (isShade ? 0 : q.on * lift), tall = q.h * kh, side = far ? Math.max(q.w, q.d) * kb : 0;      // from far off a slab stands as a square tower
+        const g = (far ? skyGround(wx, wz) : q.g) + (isShade ? 0 : q.on * lift), side = far ? Math.max(q.w, q.d) * kb : 0; let tall = q.h * kh;      // from far off a slab stands as a square tower
         o.position.set(wx, isShade ? g + 0.03 : g + (tall - sink) * 0.5, wz); o.scale.set(q.w * kb * (1 - far * 0.6) + side * far * 0.6, isShade ? tall : tall + sink, q.d * kb * (1 - far * 0.6) + side * far * 0.6);
+        if (near) {      // Los Angeles: toward the close-up's own height and breadth (less what the shader takes off once la-basin.js is in)
+          const m = q.h / 0.0034, t = Math.max(0, Math.min(1, (m - 45) / 85)), k = (1 + t * t * (3 - 2 * t) * oneSkyline.wide(zoom)) / 1.45 / (1 - 0.30 * basin.set.value), to = (oneSkyline.high(m, zoom)) / (1 - 0.36 * basin.set.value);
+          tall += (to - tall) * near; o.position.y = isShade ? g + 0.03 : g + (tall - sink) * 0.5; o.scale.y = isShade ? tall : tall + sink; o.scale.x += (q.w * k - o.scale.x) * near; o.scale.z += (q.d * k - o.scale.z) * near;
+        }
         if (hub && !q.far && far > 0.97) o.scale.setScalar(0);
         o.rotation.set(0, q.rot, 0); o.updateMatrix(); m.setMatrixAt(n, o.matrix);
       };
       list.forEach((q, n) => {
         const pal = q.h > 0.31 ? ['#fff2da', '#f2dcb8', '#cfd8d8', '#fff8ea', '#e8c9a4', '#e2e4dc'] : ['#fbf0da', '#f0e0c4', '#e6d6b8', '#e8dcc6', '#f2e8d6'];
-        put(mesh, n, q, 0, false); mesh.setColorAt(n, c.set(pal[Math.floor(r() * pal.length)]));
+        put(mesh, n, q, 0, false); mesh.setColorAt(n, c.set(pal[Math.floor(r() * pal.length)])); if (q.hub?.z < 440) oneSkyline.towers.push({ x: q.wx, z: q.wz, reach: 0.03, color: c.clone() });
       });
       if (core) {
         shade.material.opacity = 0.36; yielding(shade.material, '0.0');
         const all = [...list.map((q, n) => [mesh, n, q, false]), ...casts.map((q, n) => [shade, n, q, true])];
-        skyline.push((g, slow) => {
-          for (const [m, n, q, isShade] of all) put(m, n, q, q.hub.z < 440 ? slow : g, isShade, g);
+        const [bx0, bz0, bx1, bz1] = closeBox.value.toArray(), inBox = (q) => q.wx > bx0 + 0.6 && q.wx < bx1 - 0.6 && q.wz > bz0 + 0.6 && q.wz < bz1 - 0.6;
+        skyline.push((g, slow, near, zoom) => {
+          const done = near === 1 && tallShow.value === 1;
+          for (const [m, n, q, isShade] of all) if (q.hub.z >= 440) put(m, n, q, g, isShade, g); else if (!done || !inBox(q)) put(m, n, q, slow, isShade, g, near, zoom);
           mesh.instanceMatrix.needsUpdate = shade.instanceMatrix.needsUpdate = true;
         });
       } else { growing(shade.material, '0.0'); yielding(shade.material, '0.0'); mesh.geometry.setAttribute('aOn', new T.InstancedBufferAttribute(Float32Array.from(list, (q) => q.on), 1)); }

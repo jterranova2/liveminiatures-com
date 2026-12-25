@@ -25,7 +25,8 @@ ${inst ? '' : `attribute vec3 aInfo;${la ? ' varying float vTop;' : ''}`} varyin
   vP = (wm * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(wm) * (objectNormal / vec3(dot(c0, c0), dot(c1, c1), dot(c2, c2))));
   vId = fract(sin(dot(wm[3].xz, vec2(12.9898, 78.233))) * 43758.5453); vUp = transformed.y * length(c1);`
     : 'vP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = objectNormal; vId = aInfo.x; vUp = vP.y - aInfo.y;' + (la ? ' vTop = aInfo.z > 0.0 ? (position.y - aInfo.y) / (aInfo.z - aInfo.y) : 0.0;' : '')}
-  vec2 q = vP.xz - vec2(${core[0].toFixed(3)}, ${core[1].toFixed(3)}); vCore = exp(-dot(q, q) / ${la ? '3.2' : '1.7'}); }`);
+  vec2 q = vP.xz - vec2(${core[0].toFixed(3)}, ${core[1].toFixed(3)}); vCore = exp(-dot(q, q) / ${la ? '3.2' : '1.7'});${la ? ' vec2 a = vP.xz - vec2(97.27, 347.05), b = vP.xz - vec2(94.61, 342.65); vCore = max(vCore, max(0.62 * exp(-a.x * a.x / 2.6 - a.y * a.y / 0.40), 0.58 * exp(-b.x * b.x / 1.8 - b.y * b.y / 0.45)));      // Koreatown along Wilshire and Hollywood are lit centres too' : ''}
+}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vP; varying vec3 vWN; varying float vId; varying float vUp; varying float vCore; uniform float uWinN; uniform vec2 uSun;${la && kind === 'towers' ? ' varying float vTop;' : ''}
 float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`)
@@ -33,7 +34,7 @@ float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453
 { float wall = 1.0 - smoothstep(0.35, 0.6, vWN.y), day = 1.0 - uWinN;
   ${homes ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.70, 0.63), wall * 0.8);' : ''}
   float facing = dot(normalize(vWN.xz + vec2(1e-5)), -normalize(uSun + vec2(1e-5)));
-  vec3 lit = mix(vec3(0.50, 0.55, 0.66), vec3(1.16, 1.10, 1.00), smoothstep(-0.35, 0.65, facing));
+  vec3 lit = mix(${la ? 'vec3(0.42, 0.47, 0.58), vec3(1.32, 1.23, 1.08)' : 'vec3(0.50, 0.55, 0.66), vec3(1.16, 1.10, 1.00)'}, smoothstep(-0.35, 0.65, facing));
   float side = ${trees ? '0.75 * (1.0 - smoothstep(0.75, 1.0, vWN.y))' : homes ? 'max(wall, 0.44 * (1.0 - smoothstep(0.90, 0.99, vWN.y)))' : 'wall'};
   diffuseColor.rgb *= mix(vec3(1.0), lit, side * day);
   ${trees || homes ? `diffuseColor.rgb *= 1.0 + ${trees ? '0.22' : '0.16'} * day;` : 'diffuseColor.rgb *= 1.0 + 0.30 * day * (1.0 - wall);'}
@@ -59,7 +60,7 @@ if (abs(vWN.y) < 0.5) {
   totalEmissiveRadiance += vec3(1.0, 0.60, 0.26) * uWinN * exp(-vUp / ${la ? '0.040' : '0.028'}) * (0.05 + ${la ? '0.50' : '0.42'} * vCore);        // street light on the lowest floors
 ${la && kind === 'towers' ? '  totalEmissiveRadiance += vec3(0.95, 0.86, 0.70) * uWinN * smoothstep(0.90, 0.955, vTop) * (0.50 + 0.40 * step(0.35, f.x));\n' : ''}}${la ? 'else totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.050, 0.038, 0.027), vec3(0.056, 0.046, 0.040), vCore) * uWinN;' : ''}`);
   };
-  mat.customProgramCacheKey = () => `${place}${kind}2`;      // the middle of town is written into the shader, so each city has its own
+  mat.customProgramCacheKey = () => `${place}${kind}3`;      // the middle of town is written into the shader, so each city has its own
   return mat;
 }
 
@@ -192,10 +193,10 @@ if (road > 0.5 && uWinN > 0.0) {                          // street lamps: a poi
   vec2 p = vec2((fract(k) - 0.5) * gap, vW.x - (mod(floor(k), 2.0) * 2.0 - 1.0) * vW.z * 0.55); float d = dot(p, p);
   vec3 tone = ${place === 'la' ? 'vec3(1.0, 0.70, 0.42)' : 'kind > 1.5 ? vec3(1.0, 0.56, 0.20) : vec3(1.0, 0.68, 0.36)'};
   float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far);
-  totalEmissiveRadiance += tone * (lit + 0.055) * uWinN * (${place === 'la' ? '0.50 + 0.36 * vMid' : '0.45 + 0.75 * vMid'});
+  totalEmissiveRadiance += tone * (lit + 0.055) * uWinN * (${place === 'la' ? '(0.50 + 0.36 * vMid) * (kind > 2.5 ? 1.60 : kind > 0.5 ? 1.0 : 0.62)' : '0.45 + 0.75 * vMid'});
 }`);
   };
-  mat.customProgramCacheKey = () => `${place}ways3`;
+  mat.customProgramCacheKey = () => `${place}ways4`;
   const roads = new T.Mesh(geo, mat); roads.renderOrder = 2.62; roads.frustumCulled = false; roads.name = 'sacramento-roads';
   // the shade a raised deck throws on the ground beside it
   sunShift.value ||= new T.Vector2();
