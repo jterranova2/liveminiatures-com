@@ -4,16 +4,16 @@
 // Freeways, ramps and main streets are laid as crisp lines at their mapped width (lanes) with decks where OpenStreetMap
 // has a bridge, and the rivers get a stone bank; nothing grows or stands on a road, a deck or the water.
 import * as T from './vendor/three.module.js';
-import { windowNight, sunShift, castShadows } from './ground.js?v=pass24-dec24';
+import { windowNight, sunShift, castShadows } from './ground.js?v=pass25-dec25';
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));      // lets a frame through between the heavy steps
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const tallOf = (m) => m / 1000 * (1.8 + 1.4 * clamp((m - 14) / 60, 0, 1));
+export const tallOf = (m) => m / 1000 * (1.8 + 1.4 * clamp((m - 14) / 60, 0, 1));
 const CORE = [38.5790, -121.4945];
 
 // Shared surface: the sunny side of every wall is warm, the other cool and darker; after dark each building keeps
 // its own hours, so some stand nearly empty and some glow, with street light washing the lowest floors.
-function cityLook(mat, kind, core) {
+export function cityLook(mat, kind, core, place = 'sac') {
   const homes = kind === 'homes', trees = kind === 'trees';
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uWinN: windowNight, uSun: sunShift });
@@ -59,17 +59,17 @@ if (abs(vWN.y) < 0.5) {
   totalEmissiveRadiance += vec3(1.0, 0.60, 0.26) * uWinN * exp(-vUp / 0.028) * (0.05 + 0.42 * vCore);        // street light on the lowest floors
 }`);
   };
-  mat.customProgramCacheKey = () => `sac${kind}1`;
+  mat.customProgramCacheKey = () => `${place}${kind}1`;      // the middle of town is written into the shader, so each city has its own
   return mat;
 }
 
 // Landmarks are floodlit from the ground up: brightest low down, and one side always a little quieter, so they keep their shape.
-function floodlit(color, glow, rough = 0.85) {
+export function floodlit(color, glow, rough = 0.85, foot = 0.11) {
   const mat = new T.MeshStandardMaterial({ color, roughness: rough, metalness: 0.03 });
   mat.onBeforeCompile = (s) => {
-    s.uniforms.uWinN = windowNight; s.uniforms.uGlow = { value: glow };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHigh; varying vec3 vWN;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvHigh = (modelMatrix * vec4(transformed, 1.0)).y - 0.11; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    s.uniforms.uWinN = windowNight; s.uniforms.uGlow = { value: glow }; s.uniforms.uFoot = { value: foot };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHigh; varying vec3 vWN; uniform float uFoot;')
+      .replace('#include <project_vertex>', `#include <project_vertex>\nvHigh = (modelMatrix * vec4(transformed, 1.0)).y - uFoot; vWN = normalize(mat3(modelMatrix) * objectNormal);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHigh; varying vec3 vWN; uniform float uWinN, uGlow;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.82, 0.58) * uGlow * uWinN * (0.45 + 0.75 * exp(-max(vHigh, 0.0) / 0.07)) * (0.62 + 0.38 * dot(vWN, vec3(0.45, -0.25, 0.85)));`);
@@ -79,7 +79,7 @@ totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.82, 0.58) * uGlow * uWin
 }
 
 // Shadows of things too small for a box shadow: the roof outline, slid along the ground.
-function flatShadows(geo, n, opacity) {
+export function flatShadows(geo, n, opacity) {
   sunShift.value ||= new T.Vector2();
   const mat = new T.MeshBasicMaterial({ color: '#1d2a26', transparent: true, opacity, depthWrite: false, side: T.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -8, stencilWrite: true, stencilRef: 0, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp });
@@ -92,13 +92,13 @@ function flatShadows(geo, n, opacity) {
   mat.customProgramCacheKey = () => 'sacflat';
   const m = new T.InstancedMesh(geo, mat, n); m.renderOrder = 2.7; m.frustumCulled = false; return m;
 }
-const put = (a, i, x, y, z, w, h, d, r) => { const c = Math.cos(r), s = Math.sin(r), k = i * 16; a[k] = c * w; a[k + 1] = 0; a[k + 2] = -s * w; a[k + 3] = 0; a[k + 4] = 0; a[k + 5] = h; a[k + 6] = 0; a[k + 7] = 0; a[k + 8] = s * d; a[k + 9] = 0; a[k + 10] = c * d; a[k + 11] = 0; a[k + 12] = x; a[k + 13] = y; a[k + 14] = z; a[k + 15] = 1; };
+export const put = (a, i, x, y, z, w, h, d, r) => { const c = Math.cos(r), s = Math.sin(r), k = i * 16; a[k] = c * w; a[k + 1] = 0; a[k + 2] = -s * w; a[k + 3] = 0; a[k + 4] = 0; a[k + 5] = h; a[k + 6] = 0; a[k + 7] = 0; a[k + 8] = s * d; a[k + 9] = 0; a[k + 10] = c * d; a[k + 11] = 0; a[k + 12] = x; a[k + 13] = y; a[k + 14] = z; a[k + 15] = 1; };
 
 // Freeways, ramps, main streets and river banks, baked by tools/cali/norcal-ground/sac_ways.py (the file format is described there).
 async function loadWays(core) {
   try {
     if (typeof DecompressionStream === 'undefined') return null;
-    const q = await fetch('./ground/sac-ways.bin.gz?v=pass24-dec24'); if (!q.ok) return null;
+    const q = await fetch('./ground/sac-ways.bin.gz?v=pass25-dec25'); if (!q.ok) return null;
     const v = new DataView(await new Response(q.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const n = v.getUint16(0, true), cAt = 4 + n + n % 2, out = []; let total = 0, k = 0;
     for (let i = 0; i < n; i++) total += v.getUint16(cAt + i * 2, true);
@@ -114,7 +114,7 @@ async function loadWays(core) {
 }
 
 // One mesh for every road and bank. Lower decks are laid first and nothing writes depth, so crossings stack the right way up.
-function buildWays(ways, ground, core, onEdge) {
+export function buildWays(ways, ground, core, onEdge, place = 'sac') {
   const P = [], N = [], A = [], I = [], S = [], SA = [], SI = [], parts = [];
   const main = ways.filter((w) => w.kind === 4).sort((a, b) => b.p.length - a.p.length)[0];
   let turn = 0; if (main) main.p.forEach(([x, z], i) => { const [x1, z1] = main.p[(i + 1) % main.p.length]; turn += x * z1 - x1 * z; });
@@ -195,7 +195,7 @@ if (road > 0.5 && uWinN > 0.0) {                          // street lamps: a poi
   totalEmissiveRadiance += tone * (lit + 0.055) * uWinN * (0.45 + 0.75 * vMid);
 }`);
   };
-  mat.customProgramCacheKey = () => 'sacways1';
+  mat.customProgramCacheKey = () => `${place}ways1`;
   const roads = new T.Mesh(geo, mat); roads.renderOrder = 2.62; roads.frustumCulled = false; roads.name = 'sacramento-roads';
   // the shade a raised deck throws on the ground beside it
   sunShift.value ||= new T.Vector2();
@@ -254,13 +254,13 @@ function buildKeepOff(map, ways, toWorld, core) {
   return (x, z) => { const i = Math.floor((x - X) / RC), j = Math.floor((z - Z) / RC); return i < 0 || j < 0 || i >= RN || j >= RN ? 0 : g[j * RN + i]; };
 }
 
-function houseShape() {
+export function houseShape() {
   const v = [], q = 0.5, e = 0.60, tri = (...p) => p.forEach((r) => v.push(...r));
   const A = [-q, 0, -q], B = [q, 0, -q], C = [q, 0, q], D = [-q, 0, q], A1 = [-q, e, -q], B1 = [q, e, -q], C1 = [q, e, q], D1 = [-q, e, q], R0 = [-q, 1, 0], R1 = [q, 1, 0];
   tri(D, C, C1, D, C1, D1, B, A, A1, B, A1, B1, C, B, B1, C, B1, C1, A, D, D1, A, D1, A1, C1, B1, R1, A1, D1, R0, D1, C1, R1, D1, R1, R0, B1, A1, R0, B1, R0, R1);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
 }
-function crownShape() {        // a tree crown without the faces nobody sees
+export function crownShape() {        // a tree crown without the faces nobody sees
   const g = new T.IcosahedronGeometry(1, 0), p = g.attributes.position, v = [];
   for (let i = 0; i < p.count; i += 3) if (p.getY(i) + p.getY(i + 1) + p.getY(i + 2) > -1.4) for (let k = 0; k < 3; k++) v.push(p.getX(i + k), p.getY(i + k) + 0.8, p.getZ(i + k));
   const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(v, 3)); o.computeVertexNormals(); return o;

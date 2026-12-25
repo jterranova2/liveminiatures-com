@@ -7,10 +7,10 @@
 // rest are estimated from footprint and use, and where few buildings are mapped the satellite's built-up land stands in (blocks.py).
 // Everything is one mesh and one shadow. On the way in the blocks settle into the painted streets and are gone by zoom 24.
 import * as T from './vendor/three.module.js';
-import { sunShift, windowNight } from './ground.js?v=pass24-dec24';
+import { sunShift, windowNight } from './ground.js?v=pass25-dec25';
 
 // the Los Angeles basin with Riverside and Temecula, San Diego County, the Coachella Valley, Lancaster and Palmdale
-const AREAS = ['la', 'sd', 'cv', 'av'], URL_ = (area) => `./ground-socal/${area}-blocks.bin.gz?v=pass24-dec24`;
+const AREAS = ['la', 'sd', 'cv', 'av'], URL_ = (area) => `./ground-socal/${area}-blocks.bin.gz?v=pass25-dec25`;
 const KX = 111.32 * Math.cos(37.2 * Math.PI / 180), X0 = 0.4 * KX, Z0 = (37.2 - 34.42) * 110.57, CELL = 0.05, STEP = 1 / 80;
 // homes, denser streets, offices, works, park, airfield, runway, loose leafy suburb
 const TONES = ['#d8bd90', '#f8d2a2', '#fff6e4', '#c9bda6', '#7f9f58', '#b2b18f', '#d6d1bd', '#cdbd92'];

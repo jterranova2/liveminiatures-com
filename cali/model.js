@@ -1,12 +1,12 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass24-dec24';
-import { createClouds } from './clouds.js?v=pass24-dec24';
-import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace, quietLakes } from './surround.js?v=pass24-dec24';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass24-dec24';
-import { createSocalGround } from './ground-socal.js?v=pass24-dec24';
+import { createBayDetailController } from './bay-detail.js?v=pass25-dec25';
+import { createClouds } from './clouds.js?v=pass25-dec25';
+import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace, quietLakes } from './surround.js?v=pass25-dec25';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass25-dec25';
+import { createSocalGround } from './ground-socal.js?v=pass25-dec25';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass24-dec24';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass25-dec25';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -61,7 +61,7 @@ const weatherBadge = document.querySelector('#cal-weather-badge');
 
 // Opening straight onto Sacramento: its files start downloading with the terrain instead of after it
 if (/^(sac|sacramento)$/i.test(new URLSearchParams(location.search).get('preset') || '')) {
-  for (const f of ['sac-public-data/map.json', 'sac-public-data/blocks.bin', 'ground/sac-lots.bin.gz?v=pass24-dec24', 'ground/sac-ways.bin.gz?v=pass24-dec24', 'ground/sac-cover.bin.gz?v=pass24-dec24']) {
+  for (const f of ['sac-public-data/map.json', 'sac-public-data/blocks.bin', 'ground/sac-lots.bin.gz?v=pass25-dec25', 'ground/sac-ways.bin.gz?v=pass25-dec25', 'ground/sac-cover.bin.gz?v=pass25-dec25']) {
     const l = document.createElement('link');
     l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = new URL(f, import.meta.url).href;
     document.head.append(l);
@@ -196,6 +196,15 @@ const REGIONAL_PLACES = [
   { name: 'Death Valley', lat: 36.2419, lon: -116.8258, text: 'Death\nValley', at: [36.46, -117.02], layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 1.8, zoom: 3.5, note: 'Badwater Basin (-282 ft) · Eastern Mojave', aliases: ['death valley', 'badwater'] },
   { name: 'State Capitol', lat: 38.5766, lon: -121.4936, lift: 0.05, side: 1, gap: 16, needsSac: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 60, minZoom: 20, note: 'California State Capitol · Sacramento', aliases: ['capitol', 'state capitol'] },
   { name: 'Tower Bridge', lat: 38.5792, lon: -121.5098, lift: 0.03, needsSac: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 60, minZoom: 20, note: 'Tower Bridge · Sacramento River', aliases: ['tower bridge'] },
+  { name: 'City Hall', lat: 34.0537, lon: -118.243, lift: 0.33, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Los Angeles City Hall · 1928', aliases: ['la city hall', 'los angeles city hall'] },
+  { name: 'U.S. Bank Tower', lat: 34.05106, lon: -118.25444, lift: 0.72, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 150, minZoom: 40, note: 'Downtown Los Angeles', aliases: ['us bank tower', 'library tower'] },
+  { name: 'Wilshire Grand', lat: 34.05015, lon: -118.25955, lift: 0.78, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.3, zoom: 150, minZoom: 40, note: 'Tallest tower in California', aliases: ['wilshire grand center'] },
+  { name: 'Crypto.com Arena', lat: 34.043, lon: -118.2673, lift: 0.19, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 150, minZoom: 40, note: 'Downtown Los Angeles', aliases: ['staples center', 'crypto arena'] },
+  { name: 'Disney Hall', lat: 34.0553, lon: -118.2498, lift: 0.17, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.35, zoom: 150, minZoom: 40, note: 'Walt Disney Concert Hall', aliases: ['walt disney concert hall'] },
+  { name: 'Dodger Stadium', lat: 34.0738, lon: -118.24, lift: 0.2, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Elysian Park · Los Angeles', aliases: ['dodgers'] },
+  { name: 'Hollywood Sign', lat: 34.13412, lon: -118.32167, lift: 0.16, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.15, zoom: 150, minZoom: 40, note: 'Mount Lee · Hollywood Hills', aliases: ['hollywood sign'] },
+  { name: 'Griffith Observatory', lat: 34.11825, lon: -118.30036, lift: 0.17, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Griffith Park · Los Angeles', aliases: ['observatory'] },
+  { name: 'LA Memorial Coliseum', lat: 34.0139, lon: -118.2879, lift: 0.18, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.3, zoom: 150, minZoom: 40, note: 'Exposition Park · Los Angeles', aliases: ['coliseum'] },
   { name: 'Sacramento River', lat: 38.5480, lon: -121.5122, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['sacramento river'] },
   { name: 'American River', lat: 38.5906, lon: -121.4560, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['american river'] },
   { name: 'Yosemite', lat: 37.7456, lon: -119.5936, side: -1, mark: 'dot', layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.9, zoom: 3.8, note: 'Glacial valley · Central Sierra Nevada', aliases: ['yosemite', 'yosemite valley', 'half dome', 'tioga'] },
@@ -682,6 +691,7 @@ const camera = new T.OrthographicCamera(-1, 1, 1, -1, 5, 5500);
 
 let renderer;
 let controls;
+let laStands = false;      // true once the Los Angeles close-up is built
 
 try {
   renderer = new T.WebGLRenderer({ stencil: true, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -717,11 +727,11 @@ try {
   controls.listenToKeyEvents(canvas);
 
   const [res, land, ground, stateLine] = await Promise.all([
-    fetch('./height-dec22b.bin?v=pass24-dec24'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass24-dec24'),
+    fetch('./height-dec22b.bin?v=pass25-dec25'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass25-dec25'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
-    fetch('./state-line.json?v=pass24-dec24').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('./state-line.json?v=pass25-dec25').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -767,7 +777,7 @@ try {
   const groundClip = makeGroundClip(ground);
   // Southern California has its own sheet, fetched only when someone goes there
   const socalGround = createSocalGround({
-    scene, baseElev: norcalElev, elevScale: FRAME.elevScale, land, frame: FRAME, isPhone: IS_NARROW, dusk: windowNight,
+    scene, baseElev: norcalElev, elevScale: FRAME.elevScale, land, frame: FRAME, isPhone: IS_NARROW, dusk: windowNight, latLonToWorld,
     maxAnisotropy: Math.min(renderer.capabilities.getMaxAnisotropy(), 8), onDirty: () => { dirty = true; },
     warm: async (mesh, maps) => {
       mesh.visible = true; await renderer.compileAsync(mesh, camera, scene); mesh.visible = false;
@@ -781,6 +791,8 @@ try {
         pin.pos.y += sampleElev(pin.pos.x, pin.pos.z) - norcalElev(pin.pos.x, pin.pos.z); pin.ground = null;
       }
     },
+    // the Los Angeles close-up has finer hills: its landmarks' names settle onto them
+    onClose: ({ ground: g, box: b }) => { laStands = true; for (const pin of pinItems) if (pin.pos.x > b.x0 && pin.pos.x < b.x1 && pin.pos.z > b.z0 && pin.pos.z < b.z1) { pin.pos.y += g(pin.pos.x, pin.pos.z) - sampleElev(pin.pos.x, pin.pos.z); pin.ground = null; } },
   });
   const sampleElev = socalGround.elev;
   let groundSheet = null;
@@ -1175,7 +1187,7 @@ try {
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
     loadTowns(() => { dirty = true; });
-    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass24-dec24').then((t) => {
+    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass25-dec25').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();
@@ -2550,6 +2562,7 @@ try {
       gap: place.gap || 0,
       mark: Boolean(place.mark),
       needsSac: Boolean(place.needsSac),
+      needsLa: Boolean(place.needsLa),
       pos: spotAt(place.at || [place.lat, place.lon]),
       valleyPos: place.atValley ? spotAt(place.atValley) : null,
       estW: place.name.length * 6.8 + 20,
@@ -2769,10 +2782,10 @@ try {
     controls.update();
   }
 
-  // Sacramento has real buildings to look at, so the camera may go closer there than anywhere else
-  const [sacX, sacZ] = latLonToWorld(38.5790, -121.4945);
+  // Sacramento and central Los Angeles have real buildings to look at, so the camera may go closer there than anywhere else
+  const [sacX, sacZ] = latLonToWorld(38.5790, -121.4945), [dtlaX, dtlaZ] = latLonToWorld(34.0720, -118.2800);
   function setReach(tx, tz) {
-    if (Math.hypot(tx - sacX, tz - sacZ) < 12) controls.maxZoom = 360.0;
+    if (Math.hypot(tx - sacX, tz - sacZ) < 12 || Math.hypot(tx - dtlaX, tz - dtlaZ) < 9) controls.maxZoom = 360.0;
     else if (camera.zoom <= 240) controls.maxZoom = 240.0;
   }
 
@@ -3309,6 +3322,7 @@ try {
       if (pin.lead) pin.lead.hidden = true;
       // a landmark is named once its model stands, not before
       if (pin.needsSac && !(cityShown?.sacVisible && cityShown.sacLandmarks)) { pin.el.hidden = true; continue; }
+      if (pin.needsLa && !laStands) { pin.el.hidden = true; continue; }
       if (!layerState[pin.layer] || camera.zoom < (pin.minZoom || 0)) {
         pin.el.hidden = true;
         continue;

@@ -4,11 +4,11 @@
 // or zooms into that area. Baked by tools/cali/socal-ground/ from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If a file fails to load, the statewide ground simply stays.
 import * as T from './vendor/three.module.js';
-import { loadBlocks, buildBlocks } from './socal-blocks.js?v=pass24-dec24';
-import { moonRelief, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass24-dec24';
+import { loadBlocks, buildBlocks } from './socal-blocks.js?v=pass25-dec25';
+import { moonRelief, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass25-dec25';
 
 const DIR = './ground-socal/';
-const V = '?v=pass24-dec24';
+const V = '?v=pass25-dec25';
 const X = (lon) => (lon + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), Z = (lat) => (37.2 - lat) * 110.57;
 const BOX = { x0: X(-120.15), x1: X(-115.25), z0: Z(35.65), z1: Z(32.33) }, CORE = { x0: X(-119.35), x1: X(-116.55), z0: Z(34.70), z1: Z(32.33) };
 // the Mexican border: a point on it and its northward direction, set a hair inside the line so the cut is always on painted ground
@@ -23,13 +23,15 @@ const inside = (x, z) => {
 // (settled), and the old ground under the sheet a little lower still (drop), so there is no step where it is cut away.
 const settled = (c, f) => c * (1 + (RELIEF - 1) * f);
 const drop = (c, f) => f * Math.min(3, 0.15 + 0.6 * Math.max(0, c));
+// The Los Angeles close-up (la-city.js, loaded only when someone zooms in there): how far it has taken over, 0 to 1, and where it lies.
+export const closeShow = { value: 0 }, closeBox = { value: new T.Vector4(X(-118.355), Z(34.150), X(-118.205), Z(34.003)) };
 const breath = () => new Promise((r) => setTimeout(r, 0));
 
 // baseElev: the page's heights without this sheet. dusk: the shared night value. onReady runs once the sheet is showing.
-export function createSocalGround({ scene, baseElev, elevScale, land, frame, isPhone, maxAnisotropy, dusk, warm, onDirty, onReady }) {
+export function createSocalGround({ scene, baseElev, elevScale, land, frame, isPhone, maxAnisotropy, dusk, warm, latLonToWorld, onDirty, onReady, onClose }) {
   const on = { value: 0 }, near = { value: 0 }, sea = { value: 0 }, box = { value: new T.Vector4(BOX.x0, BOX.z0, 1 / (BOX.x1 - BOX.x0), 1 / (BOX.z1 - BOX.z0)) };
   const uFar = { value: 0 };
-  let at = null, sheet = null, blocks = null, seen = 0, asked = false, night = 0, nightAsked = false;
+  let city = null, cityAsked = false, citySince = 0, build2 = null, at = null, sheet = null, blocks = null, seen = 0, asked = false, night = 0, nightAsked = false;
   const size = isPhone ? '-phone' : '';
 
   // Cuts the sheet's solid middle out of the old ground, and (onlyNear) out of the drawn highways once zoomed in.
@@ -141,13 +143,14 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     const uCore = { value: core }, uWideN = { value: none }, uCoreN = { value: none }, uLine = { value: LINE };
     const uCBox = { value: new T.Vector4(CORE.x0, CORE.z0, 1 / (CORE.x1 - CORE.x0), 1 / (CORE.z1 - CORE.z0)) };
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine }, shoreUniforms);
+      Object.assign(s.uniforms, { uHole: closeShow, uHBox: closeBox, uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine }, shoreUniforms);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;').replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // alpha is a key: land 1, open sea two thirds, across the border 0. How far out the sea is shows in its own blue.
       // In the wide views the sheet takes the statewide picture's broad colour, so it never reads as a pasted square.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW; vec2 laUv;\n' + SHORE)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uHole; uniform vec4 uHBox; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW; vec2 laUv;\n' + SHORE)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(texture2D(uWideN, vMapUv).rgb, texture2D(uCoreN, laUv).rgb, laW);')
         .replace('#include <map_fragment>', `
+if (uHole >= 1.0) { vec2 h = (uHBox.zw - uHBox.xy) * 0.5, q = abs(vWxz - uHBox.xy - h) - h + 4.0; if (4.0 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0) > 0.22) discard; }      // under the solid middle of the Los Angeles close-up
 { laUv = (vWxz - uCBox.xy) * uCBox.zw; vec2 ce = smoothstep(0.0, 0.07, vec2(min(laUv.x, 1.0 - laUv.x), laUv.y)); laW = ce.x * ce.y;
   vec4 px = mix(texture2D(map, vMapUv), texture2D(uCore, laUv), laW);
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
@@ -178,6 +181,12 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     await warm?.(mesh, [map, ntex, core]);
     const tw = await tall, pieces = await cut; await breath();
     scene.add(mesh); mesh.visible = true;
+    // the close-up stands on this mesh's own surface (its triangles, not the finer grid they were read from)
+    const sx = (BOX.x1 - BOX.x0) / nx, sz = (BOX.z1 - BOX.z0) / nz, Y = (i, j) => pos[(j * (nx + 1) + i) * 3 + 1];
+    build2 = { old: { day: core, night: null, nightNow: uCoreN, box: uCBox.value }, under: (x, z) => {
+      const u = (x - BOX.x0) / sx, v = (z - BOX.z0) / sz, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, b = Y(i + 1, j), c = Y(i, j + 1);
+      return s + t <= 1 ? Y(i, j) + (b - Y(i, j)) * s + (c - Y(i, j)) * t : Y(i + 1, j + 1) + (c - Y(i + 1, j + 1)) * (1 - s) + (b - Y(i + 1, j + 1)) * (1 - t);
+    } };
     sheet = { mesh, mat, uWideN, uCoreN, lit: false }; at = read; on.value = 1;
     setNight(night);
     onReady?.(tw); onDirty?.();
@@ -195,6 +204,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     sheet.mat.color.copy(dayTint).lerp(tmp.copy(nightTint).lerp(wideNight, uFar.value), night);
     sheet.mat.emissiveIntensity = sheet.lit ? night * (0.95 + 1.3 * uFar.value) : 0;
     blocks?.update(seen, sheet.mat.color, sheet.mat.emissiveIntensity);
+    city?.update(seen, sheet.mat.color, night * 0.95);
   }
   function setNight(n) {
     night = n; light();
@@ -207,10 +217,27 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     if (asked || typeof DecompressionStream === 'undefined') return;
     asked = true; build().catch(() => {});
   }
+  async function askCity() {
+    cityAsked = true;
+    try {
+      const { buildLaCity } = await import('./la-city.js?v=pass25-dec25');
+      build2.old.night = sheet.uCoreN.value;      // the old lamp picture, if it is already here
+      const c = await buildLaCity({ ...build2, k0: elevScale * RELIEF, show: closeShow, dusk, latLonToWorld, isPhone, maxAnisotropy, warm, onDirty });
+      scene.add(c.group); city = c; citySince = performance.now(); c.start(); onClose?.(c); onDirty?.();
+    } catch (e) { console.warn('[la-city] the close-up did not load; the painted city stays', e); }
+  }
   function update(zoom, x, z, preset) {
     seen = zoom;
     if (!asked && (preset === 'socal' || (zoom > 3.6 && inside(x, z) > 0.02))) ask();
     if (!sheet) return;
+    // fetched a little before it is needed: past zoom 15, with Los Angeles in or near the picture
+    const { x: hx0, y: hz0, z: hx1, w: hz1 } = closeBox.value;
+    if (!cityAsked && zoom > 15 && Math.hypot(Math.max(hx0 - x, 0, x - hx1), Math.max(hz0 - z, 0, z - hz1)) < 700 / zoom) void askCity();
+    if (city) {
+      const t = Math.min(1, (performance.now() - citySince) / 700), was = closeShow.value;
+      closeShow.value = ease((zoom - 18) / 7) * ease(t);
+      if (t < 1 || was !== closeShow.value) onDirty?.();
+    }
     uFar.value = 1 - ease((zoom - 1.5) / 2.3);
     near.value = zoom > 2.8 ? 1 : 0; sea.value = uFar.value < 0.01 ? 1 : 0;
     light();
