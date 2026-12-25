@@ -2,13 +2,13 @@
    painted quietly so the state stays the subject.
    python -I bake_surround.py <z7 tile folder> <cache> <cali folder> [quality]
    Heights and sea depths: AWS Terrain Tiles (terrarium). fetched by fetch_surround_tiles.py. Boundary: state-boundary-census.json (see bake_state_edge.py).
-   Writes surround-dec22.webp and a smaller surround-dec22-phone.webp; the alpha is 0 well inside the state, where the page's own lakes show instead."""
+   Writes surround-dec25.webp and a smaller surround-dec25-phone.webp; the alpha is 0 well inside the state, where the page's own lakes show instead."""
 import sys, os, json, math
 import numpy as np, cv2
 from PIL import Image
 from scipy import ndimage as ndi
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from baja_palette import southern
-t7, cache, cali = sys.argv[1:4]; Q = int(sys.argv[4]) if len(sys.argv) > 4 else 36
+t7, cache, cali = sys.argv[1:4]; Q = int(sys.argv[4]) if len(sys.argv) > 4 else 46
 f32 = np.float32; blur = lambda a, s: cv2.GaussianBlur(a.astype(f32), (0, 0), s)
 sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)).astype(f32)
 hx = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], f32)
@@ -52,10 +52,12 @@ v = lambda s: s[..., None]
 # ---- sea floor: real depth, pale over the shelf, one step down over the borderland round the Channel Islands, then the deep
 depth = np.maximum(0, -blur(np.minimum(elev, 0), .8 * U)); broad = np.maximum(0, -blur(np.minimum(elev, 0), 7 * U)); d = .45 * depth + .55 * broad
 soft = blur(bank * sm(5, 14, dist), 5 * U); wide = np.maximum(0, -blur(np.minimum(elev, -45), 16 * U)); d += (np.maximum(d, wide) - d) * soft
-stops = [(0, '#4d94a6'), (60, '#3d85a0'), (180, '#2f7194'), (700, '#235d83'), (1500, '#1b4e74'), (2600, '#133d60'), (3600, '#0e304f'), (4800, '#0a2541')]
+stops = [(0, '#357d95'), (60, '#2f7391'), (180, '#29698b'), (700, '#235d83'), (1500, '#1b4e74'), (2600, '#133d60'), (3600, '#0e304f'), (4800, '#0a2541')]
 xs = np.sqrt([s[0] for s in stops]); col = np.stack([np.interp(np.sqrt(d), xs, [hx(s[1])[i] for s in stops]) for i in range(3)], -1).astype(f32)
+rng = np.random.default_rng(3); uneven = sum(k * cv2.resize(blur(rng.standard_normal((int(H / c) + 2, int(W / c) + 2)), 1.0), (W, H), interpolation=cv2.INTER_CUBIC) for c, k in ((14, 2.4), (5, 1.5)))
 calm = 1 - .8 * soft; hs = calm * (.55 * shade(blur(elev, 1.0 * U), 5) + .5 * shade(blur(elev, 4 * U), 9)); col *= v(1 + np.clip(hs, -.5, .5) * .62)
-col += v(sm(9, 0, dist)) * np.array([22, 34, 30], f32)
+# pale water only where the floor really is shallow, so it is narrow off a steep coast and broad on the flats; no even band along every shore
+col += v(sm(32, 2, depth) * sm(26, 0, dist) * (.35 + .65 * sm(-1.2, 1.4, uneven))) * np.array([20, 30, 25], f32)
 # ---- land next door: one muted earth colour, real relief, darker close to the state so its raised edge stands clear
 e1 = blur(elev, .45); hl = 1.0 * shade(e1, 4.2) + .22 * shade(blur(elev, 4.5), 7)
 # broad natural colour only, by climate: green and wet west of the Cascades, sage and tan in the Great Basin, California's own desert sand in the south
@@ -70,6 +72,6 @@ out = land + (col - land) * v(seaA); out += (col[idx[0], idx[1]] - out) * v(unde
 under = np.maximum(under, seaA); gap = cv2.distanceTransform((poly == 0).astype(np.uint8), cv2.DIST_L2, 5) * PX; out *= v(1 - .40 * np.exp(-gap / 9) * (1 - under))
 # ---- alpha: gone 9 km inside the coast and border
 inn = cv2.distanceTransform(own.astype(np.uint8), cv2.DIST_L2, 5) * PX; alpha = 1 - sm(8, 13, inn)
-img = np.dstack([np.clip(out, 0, 255), alpha * 255]).round().astype(np.uint8); f = f'{cali}/surround-dec22.webp'
+img = np.dstack([np.clip(out, 0, 255), alpha * 255]).round().astype(np.uint8); f = f'{cali}/surround-dec25.webp'
 Image.fromarray(img, 'RGBA').save(f, quality=Q, method=6, alpha_quality=60); print(W, H, os.path.getsize(f) / 1e3, 'KB')
 f = f.replace('.webp', '-phone.webp'); Image.fromarray(img, 'RGBA').resize((1408, round(1408 * H / W)), Image.LANCZOS).save(f, quality=Q, method=6, alpha_quality=60); print('phone', os.path.getsize(f) / 1e3, 'KB')

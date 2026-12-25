@@ -5,7 +5,7 @@
 // If a file fails to load, the statewide ground simply stays.
 import * as T from './vendor/three.module.js';
 import { loadBlocks, buildBlocks } from './socal-blocks.js?v=pass23-dec24';
-import { moonRelief, moonlit } from './surround.js?v=pass23-dec24';
+import { moonRelief, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass23-dec24';
 
 const DIR = './ground-socal/';
 const V = '?v=pass23-dec24';
@@ -141,11 +141,11 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
     const uCore = { value: core }, uWideN = { value: none }, uCoreN = { value: none }, uLine = { value: LINE };
     const uCBox = { value: new T.Vector4(CORE.x0, CORE.z0, 1 / (CORE.x1 - CORE.x0), 1 / (CORE.z1 - CORE.z0)) };
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine });
+      Object.assign(s.uniforms, { uDusk: dusk, uFar, uLand, uFrame, uLod, uCore, uCBox, uWideN, uCoreN, uLine }, shoreUniforms);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;').replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // alpha is a key: land 1, open sea two thirds, across the border 0. How far out the sea is shows in its own blue.
       // In the wide views the sheet takes the statewide picture's broad colour, so it never reads as a pasted square.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW; vec2 laUv;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk; uniform sampler2D uLand, uCore, uWideN, uCoreN; uniform vec4 uFrame, uCBox, uLine; float laW; vec2 laUv;\n' + SHORE)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(texture2D(uWideN, vMapUv).rgb, texture2D(uCoreN, laUv).rgb, laW);')
         .replace('#include <map_fragment>', `
 { laUv = (vWxz - uCBox.xy) * uCBox.zw; vec2 ce = smoothstep(0.0, 0.07, vec2(min(laUv.x, 1.0 - laUv.x), laUv.y)); laW = ce.x * ce.y;
@@ -153,6 +153,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
   float wet = 1.0 - smoothstep(0.70, 0.95, px.a), here = smoothstep(0.25, 0.45, px.a);
   float sea = wet * (1.0 - smoothstep(0.036, 0.110, px.r));
+  px.rgb = shoreWater(px.rgb, vWxz, 1.0 - uDusk);
   vec3 low = textureLod(map, vMapUv, uLod).rgb, wide = textureLod(uLand, (vWxz - uFrame.xy) * uFrame.zw, 5.5).rgb;
   vec3 k = clamp(wide / max(low, vec3(0.02)), vec3(0.6), vec3(1.8));
   float dry = smoothstep(-0.02, 0.05, max(px.r, px.g) - px.b);
@@ -170,7 +171,7 @@ float laTaper = uLaUp > 0.5 ? mix(0.42, 1.0, smoothstep(0.0, 45.0, length(laD)))
   rim *= mix(1.0, smoothstep(-14.0, -0.5, bd), wet * smoothstep(${X(-117.35).toFixed(1)}, ${X(-117.16).toFixed(1)}, vWxz.x));      // off Tijuana the sea hands over to the wide sea floor
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= rim * here * (1.0 - sea * uFar); }`);
     };
-    mat.customProgramCacheKey = () => 'groundsocal2';
+    mat.customProgramCacheKey = () => 'groundsocal3';
     moonlit(mat, dusk, moonRelief);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'socal-ground'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false;
