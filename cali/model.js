@@ -1,12 +1,12 @@
 import * as T from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { createBayDetailController } from './bay-detail.js?v=pass28-dec25';
-import { createClouds } from './clouds.js?v=pass28-dec25';
-import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace, quietLakes } from './surround.js?v=pass28-dec25';
-import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass28-dec25';
-import { createSocalGround } from './ground-socal.js?v=pass28-dec25';
+import { createBayDetailController } from './bay-detail.js?v=pass29-dec25';
+import { createClouds } from './clouds.js?v=pass29-dec25';
+import { createSurround, wideLook, moonRelief, moonlit, townGlow, loadTowns, earthFace, quietLakes } from './surround.js?v=pass29-dec25';
+import { windowNight, loadGroundHeights, makeGroundClip, createGroundSheet, aimShadows } from './ground.js?v=pass29-dec25';
+import { createSocalGround } from './ground-socal.js?v=pass29-dec25';
 import { installAlertCameras } from './alert-cameras.js?v=tour-dec11';
-import { createStatewideCitiesController } from './statewide-cities.js?v=pass28-dec25';
+import { createStatewideCitiesController } from './statewide-cities.js?v=pass29-dec25';
 
 const stage = document.querySelector('#cal-stage');
 const statusEl = document.querySelector('#cal-status');
@@ -61,7 +61,7 @@ const weatherBadge = document.querySelector('#cal-weather-badge');
 
 // Opening straight onto Sacramento: its files start downloading with the terrain instead of after it
 if (/^(sac|sacramento)$/i.test(new URLSearchParams(location.search).get('preset') || '')) {
-  for (const f of ['sac-public-data/map.json', 'sac-public-data/blocks.bin', 'ground/sac-lots.bin.gz?v=pass28-dec25', 'ground/sac-ways.bin.gz?v=pass28-dec25', 'ground/sac-cover.bin.gz?v=pass28-dec25']) {
+  for (const f of ['sac-public-data/map.json', 'sac-public-data/blocks.bin', 'ground/sac-lots.bin.gz?v=pass29-dec25', 'ground/sac-ways.bin.gz?v=pass29-dec25', 'ground/sac-cover.bin.gz?v=pass29-dec25']) {
     const l = document.createElement('link');
     l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = new URL(f, import.meta.url).href;
     document.head.append(l);
@@ -286,7 +286,7 @@ const ROAD_TIER_1 = [
   [
     [40.17, -122.22], [39.73, -121.84], [39.36, -121.69], [39.14, -121.62], [38.75, -121.55],
     [38.57, -121.47], [38.41, -121.38], [38.13, -121.26], [37.96, -121.26], [37.64, -121.00],
-    [37.32, -120.538], [37.30, -120.48], [36.96, -120.06], [36.74, -119.79], [36.21, -119.34], [35.77, -119.25],
+    [37.32, -120.538], [37.30, -120.48], [36.96, -120.06], [36.74, -119.79], [36.21, -119.34], [35.77, -119.25], [35.60, -119.20],
     [35.37, -119.02], [35.01, -118.96],
   ],
   // I-10: Santa Monica / LA -> San Bernardino -> Banning -> Palm Springs / Indio -> Blythe / AZ
@@ -734,11 +734,11 @@ try {
   controls.listenToKeyEvents(canvas);
 
   const [res, land, ground, stateLine] = await Promise.all([
-    fetch('./height-dec22b.bin?v=pass28-dec25'),
-    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass28-dec25'),
+    fetch('./height-dec22b.bin?v=pass29-dec25'),
+    new T.TextureLoader().loadAsync('./land-coast-dec22b.webp?v=pass29-dec25'),
     loadGroundHeights(FRAME.elevScale),
     // the real inland border, Oregon to Mexico, in hundredths of a page unit (tools/cali/bake_state_edge.py)
-    fetch('./state-line.json?v=pass28-dec25').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('./state-line.json?v=pass29-dec25').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   if (!res.ok) throw new Error('Failed to fetch height.bin');
   const height = new Int16Array(await res.arrayBuffer());
@@ -1194,7 +1194,7 @@ try {
     if (n <= 0.02 || stateNightAsked) return;
     stateNightAsked = true;
     loadTowns(() => { dirty = true; });
-    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass28-dec25').then((t) => {
+    new T.TextureLoader().loadAsync('./state-night-dec22.webp?v=pass29-dec25').then((t) => {
       t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       terrainMat.emissive.set('#ffffff'); terrainMat.emissiveMap = t; terrainMat.needsUpdate = true;
       applyAstronomicalLighting();

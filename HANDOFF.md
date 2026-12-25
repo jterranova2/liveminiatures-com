@@ -15,6 +15,15 @@
 - **Next (local):** `cali/round-28-la` (basin glow and texture at middle zooms, steady skyline), `cali/round-29-cities` (San Diego, pale smudges, night seam), `cali/round-29-names` (middle-zoom names, search views).
 - **Open:** Mount Shasta is unnamed on the phone state view; + on a phone zooms to the screen centre. Test browsers now start muted.
 
+## California, San Diego close-up (Dec 25, branch `cali/round-29-cities`, for round 29)
+
+- New `cali/sd-city.js`, asked for by `ground-socal.js` past zoom 11 near San Diego and shown from zoom 13 to 20. Data: `cali/ground-socal/sd-city.bin.gz` (140 KB) and `sd-city-more.bin.gz` (74 KB, small streets, desktop only).
+- Real (OpenStreetMap): shore, bays, streets, freeways, runways, piers, parks, lakes, and the place, size, turn and use of about 9,900 larger buildings. Estimated: most building heights, and road widths. Illustrative: small roofs between streets, lit windows, shade between blocks, and heights drawn 1.8 times life (Coronado Bridge about twice).
+- Buildings mapped at 22 m or more are left out of the file: they stand already as the real towers of `tall.bin`. Inside the San Diego box those towers and the wide view's blocks step down (`sdSettle`, `sdShow`, `sdBox` in `socal-blocks.js`), and the wide view's oversized Coronado Bridge is swapped for a slim one on the same line (`swapBridge` in `statewide-cities.js`).
+- Rebuild: `python tools/cali/socal-ground/sd_extract.py` then `sd_bake.py <cache> cali/ground-socal` (cache file `socal/sd-close-osm.npz`).
+- The pale patches round Los Angeles were office blocks painted near white. Southern California's `office` tone in `socal-blocks.js` is now a shade off the houses; the Bay keeps its own.
+- Highways no longer stop dead at the edge of the northern ground: they fade over about 40 km (`makeGroundClip` in `ground.js`), and CA-99 now passes the end of CA-46 (one waypoint in `model.js`).
+
 ## California, city ground by day (Dec 25, live since round 28)
 
 - **Why:** the round 27 review put the Bay and Southern California openings at 6/8: slabs with dark cracks, no visible centres.

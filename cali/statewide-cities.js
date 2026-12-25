@@ -12,10 +12,10 @@
 // Strictly WGS84-grounded onto California's terrain (1 unit = 1 km, latLonToWorld + sampleElev)
 // with synchronized day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows, windowNight, castShadows, loadSacCover } from './ground.js?v=pass28-dec25';
-import { buildSacCity } from './sac-city.js?v=pass28-dec25';
-import { basin, closeBox, tallShow } from './ground-socal.js?v=pass28-dec25';
-import { blockTop, towerFoot } from './socal-blocks.js?v=pass28-dec25';
+import { litWindows, windowNight, castShadows, loadSacCover } from './ground.js?v=pass29-dec25';
+import { buildSacCity } from './sac-city.js?v=pass29-dec25';
+import { basin, closeBox, tallShow } from './ground-socal.js?v=pass29-dec25';
+import { blockTop, sdSettle, sdShow, towerFoot } from './socal-blocks.js?v=pass29-dec25';
 
 const DEG = Math.PI / 180;
 
@@ -374,7 +374,7 @@ export function createStatewideCitiesController({
   // PART A — Immediate Statewide 3D Cities (visible at zoom >= 1.55)
   // =========================================================================
   const stateSparkles = [];
-  const stateBridgeLights = [];
+  const stateBridgeLights = [], sdOld = { meshes: [], from: 0, to: 0, away: false, keep: null };      // the wide view's Coronado Bridge, which the close-up (sd-city.js) replaces
   const stateBeacons = [];
 
   // Shared matte architectural palette
@@ -1074,6 +1074,7 @@ export function createStatewideCitiesController({
   // Emerald Plaza cluster
   addHeroBox(32.7152, -117.1660, 0.28, 1.28, 0.24, 0.08, mGlassSlate, false);
 
+  const sdLights = stateBridgeLights.length;
   // Coronado Bridge on its real line (OpenStreetMap): out of Coronado, round the bend, then north-east to Barrio Logan
   {
     const ctrlLL = [
@@ -1103,7 +1104,7 @@ export function createStatewideCitiesController({
       const seg = new T.Mesh(new T.BoxGeometry(deckW, deckH, segLen + 0.03), mBridgeBlue);
       seg.position.copy(A).lerp(B, 0.5);
       seg.lookAt(B);
-      heroGroup.add(seg);
+      heroGroup.add(seg); sdOld.meshes.push(seg);
 
       // Subtle concrete piers under every other span
       if (i % 2 === 1 && i < deckPts.length - 2) {
@@ -1112,12 +1113,13 @@ export function createStatewideCitiesController({
         const pier = new T.Mesh(new T.BoxGeometry(deckW * 0.68, ph, 0.055), mPier);
         pier.position.set(A.x, pierBase + ph * 0.5, A.z);
         pier.rotation.y = yaw;
-        heroGroup.add(pier);
+        heroGroup.add(pier); sdOld.meshes.push(pier);
       }
       if (i % 2 === 0) {
         stateBridgeLights.push(new T.Vector3(A.x, A.y + deckH + 0.04, A.z));
       }
     }
+    sdOld.from = sdLights; sdOld.to = stateBridgeLights.length;
     const apex = curve.getPoint(0.5);
     stateBeacons.push(new T.Vector3(apex.x, apex.y + 0.12, apex.z));
     metrics.statewideHeroLandmarks++;
@@ -1785,8 +1787,8 @@ export function createStatewideCitiesController({
       try {
         // homes for streets the building file has no footprints on
         const lotsReady = !hasGround || typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/sac-lots.bin.gz?v=pass28-dec25').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/sac-meta.json?v=pass28-dec25').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/sac-lots.bin.gz?v=pass29-dec25').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/sac-meta.json?v=pass29-dec25').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         if (hasGround) void loadSacCover();
         const fetches = [
@@ -1909,7 +1911,14 @@ export function createStatewideCitiesController({
   const hubOf = (x, z) => HUBS.find((q) => Math.hypot(x - q.x, z - q.z) < q.reach);
   const grow = { value: new T.Vector2(1, 1) }, skyline = [], farOff = { value: 0 };
   let yielded = 0, grown = -1, skyGround = null;
+  function swapBridge() {
+    const away = sdShow.value > 0.5; if (away === sdOld.away) return; sdOld.away = away;
+    for (const m of sdOld.meshes) m.visible = !away;
+    const a = deckMesh?.instanceMatrix; if (!a) return; if (away) sdOld.keep = a.array.slice(sdOld.from * 16, sdOld.to * 16);
+    a.array.set(away ? new Float32Array(sdOld.keep.length) : sdOld.keep, sdOld.from * 16); a.needsUpdate = true;
+  }
   function growFor(zoom) {
+    swapBridge();
     const ease = (a, b) => { const t = Math.max(0, Math.min(1, (zoom - a) / (b - a))); return t * t * (3 - 2 * t); };
     const g = 1 - ease(8.5, 24);
     grow.value.setScalar(ease(8.5, 13));
@@ -1941,7 +1950,8 @@ if (uYSet > 0.0) { vec2 g = (instanceMatrix[3].xz - uYBas.xy) * uYBas.zw, e = sm
         .replace('#include <lights_physical_fragment>', `{ vec2 q = vYxz - (uYBox.xy + uYBox.zw) * 0.5 - vec2(2.17, 2.93); float k = uYMend * uYDusk * exp(-dot(q, q) / 3.5); totalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 0.45 * k) + diffuseColor.rgb * vec3(0.17, 0.16, 0.15) * k; }\n#include <lights_physical_fragment>`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (uYield > 0.0) { vec2 h = (uYBox.zw - uYBox.xy) * 0.5, q = abs(vYxz - uYBox.xy - h) - h + 4.0; if (4.0 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0) > 0.25 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(0.55, 1.0, uYield)) discard; }`);
     };
-    mat.customProgramCacheKey = () => `${key}yield3${foot}`;
+    mat.customProgramCacheKey = () => `${key}yield4${foot}`;
+    sdSettle(mat, foot);      // and around San Diego's close-up
   };
   const glow = (mat) => {
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();

@@ -6,9 +6,9 @@
 // Illustrative: the single roofs, yards, warehouses and trees between the streets, on the ground and standing up near the close-up's rim. They only follow how
 // built-up that square really is; no roof here is a mapped building.
 import * as T from './vendor/three.module.js';
-import { sunShift } from './ground.js?v=pass28-dec25';
-import { flatShadows, put } from './sac-city.js?v=pass28-dec25';
-import { due, lines, pack, rest } from './la-city.js?v=pass28-dec25';
+import { sunShift } from './ground.js?v=pass29-dec25';
+import { flatShadows, put } from './sac-city.js?v=pass29-dec25';
+import { due, lines, pack, rest } from './la-city.js?v=pass29-dec25';
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

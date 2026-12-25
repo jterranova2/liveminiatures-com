@@ -3,10 +3,10 @@
 // Baked by tools/cali/norcal-ground/bake.py from OpenStreetMap, ESA WorldCover and AWS Terrain Tiles.
 // If any file fails to load the page keeps its statewide ground and the older Bay sheets.
 import * as T from './vendor/three.module.js';
-import { wideLook, townGlow, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass28-dec25';
+import { wideLook, townGlow, moonlit, SHORE, shoreUniforms } from './surround.js?v=pass29-dec25';
 
 const DIR = './ground/';
-const V = '?v=pass28-dec25';
+const V = '?v=pass29-dec25';
 const FEATHER = 0.085;            // share of the sheet that blends into the statewide ground at each edge
 const RELIEF = 0.56;              // finer hills are steeper, so they are drawn a little lower than the statewide ones
 
@@ -72,7 +72,7 @@ export function makeGroundClip(ground) {
   // the strip around Monterey Bay (south sheet): its box, and how far it has taken over (0 to 1)
   const south = { on: { value: 0 }, box: { value: new T.Vector4() } };
   const patch = (mat, edge = 0.97, onlyNear = false) => {
-    if (!m) return;
+    if (!m) return; const fade = onlyNear ? 'f' : '';
     const prev = mat.onBeforeCompile;
     mat.onBeforeCompile = (s, r) => {
       prev?.call(mat, s, r);
@@ -81,10 +81,12 @@ export function makeGroundClip(ground) {
         .replace('#include <project_vertex>', '#include <project_vertex>\nvGxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGxz; uniform float uGOn, uSOn; uniform vec4 uGBox, uSBox;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-{ vec2 g = (vGxz - uGBox.xy) * uGBox.zw; vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); if (uGOn > 0.5 && e.x * e.y > ${edge.toFixed(2)}) discard;
+${fade ? '{ if (uGOn > 0.5) { vec2 lo = uGBox.xy - vGxz, d = max(lo, -lo - 1.0 / uGBox.zw); if (max(d.x, d.y) < -8.0) discard; } vec2 g, e;' : `{ vec2 g = (vGxz - uGBox.xy) * uGBox.zw; vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); if (uGOn > 0.5 && e.x * e.y > ${edge.toFixed(2)}) discard;`}
   if (uSOn > 0.0) { g = (vGxz - uSBox.xy) * uSBox.zw; e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(g, 1.0 - g)); if (e.x * e.y > ${edge.toFixed(2)} && ${GRAIN} < uSOn) discard; } }`);
+      // a drawn highway thins out over the last stretch before the sheet, whose own painted roads carry on, so it never stops in open land
+      if (fade) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{ vec2 lo = uGBox.xy - vGxz, d = max(lo, -lo - 1.0 / uGBox.zw); if (uGOn > 0.5) diffuseColor.a *= smoothstep(-8.0, 34.0, max(d.x, d.y)); }');
     };
-    mat.customProgramCacheKey = () => `gclip${edge}${prev ? 'p' : ''}`;
+    mat.customProgramCacheKey = () => `gclip${edge}${fade}${prev ? 'p' : ''}`;
   };
   return { on, near, south, patch };
 }
