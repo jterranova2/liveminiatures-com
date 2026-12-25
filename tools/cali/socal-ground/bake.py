@@ -200,13 +200,16 @@ pre = 'wide-' if WIDE else ''
 save(day, pre + 'day.webp', 72 if WIDE else 76); save(half(day), pre + 'day-phone.webp', 66 if WIDE else 70); save(night, pre + 'night.webp', 60 if WIDE else 66); save(half(night), pre + 'night-phone.webp', 62)
 if not WIDE: sys.exit()
 mos = blur(mos, 1.6)
+RIVERS = [(34.19, 34.275, -118.45, -118.36), (34.148, 34.19, -118.51, -118.405), (34.14, 34.20, -118.33, -118.20), (34.107, 34.14, -118.285, -118.17), (33.90, 34.107, -118.25, -118.17), (34.06, 34.115, -118.03, -117.96), (33.92, 34.05, -118.17, -118.04), (34.00, 34.05, -118.41, -118.34), (33.80, 33.85, -117.90, -117.84), (33.66, 33.70, -117.87, -117.77)]
 def heights(HW, nm):
     HH = round(HW * TH / TW); hlon = (X0 + np.arange(HW) / (HW - 1) * (X1 - X0)) / KX - 119.4; hlat = 37.2 - (Z0 + np.arange(HH) / (HH - 1) * (Z1 - Z0)) / KY
     hh = np.maximum(dem(hlat, hlon), 1.5); ww = cv2.resize(wmask, (HW, HH), interpolation=cv2.INTER_AREA); hh = np.where((ww > .5) & (hh < 60), 0, hh); hh = blur(hh, .7)
     lk, nk = ndi.label(ww > .3, np.ones((3, 3))); bx_ = ndi.find_objects(lk)
     for i, s in enumerate(bx_, 1):                                # reservoirs lie flat at their own level
         s = tuple(slice(max(0, q.start - 1), q.stop + 1) for q in s); m = lk[s] == i; v = np.percentile(hh[s][m], 12)
-        if np.percentile(hh[s][m], 90) - v > 12: ww[s][m] = 0; continue      # a river runs downhill: laid flat, it became a trench (level_channels.py mended the shipped files)
+        # a river runs downhill: laid flat, it became a trench. Mountain lakes spread as much on this coarse grid, so the channels are named (level_channels.py, which mended the shipped files, has the same list)
+        a_, o_ = hlat[s[0]].mean(), hlon[s[1]].mean()
+        if np.percentile(hh[s][m], 90) - v > 12 and any(a < a_ < b and c < o_ < d for a, b, c, d in RIVERS): ww[s][m] = 0; continue
         if v > 20: hh[s][ndi.binary_dilation(m)] = v; ww[s][m] = 0
     q = np.round(np.where(ww > .5, 0, hh) / 4).astype(np.int32); dl = np.diff(q, axis=1, prepend=0).astype(np.int16)
     open(f'{out}/{nm}', 'wb').write(gzip.compress(dl.tobytes(), 9, mtime=0)); log(nm, HW, HH, os.path.getsize(f'{out}/{nm}') / 1e6); return HH

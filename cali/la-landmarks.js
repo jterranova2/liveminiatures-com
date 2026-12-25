@@ -51,8 +51,8 @@ export function landmarks({ T, group, ground, latLonToWorld, tallOf, casts, beac
   // ---- the arena: a glass drum under a shallow round roof
   {
     const r = pairs(rings.arena), m = middle(r), y = level(r), g = stand(m.x, m.z, y), h = tallOf(30);
-    block(g, r, -0.02, h * 0.72, mat('#aeb9c0', 0.55, y)); block(g, r, h * 0.72, h * 0.84, mat('#e8e6df', 0.8, y), 1.03);
-    add(g, new T.SphereGeometry(1, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale((m.x1 - m.x0) * 0.46, h * 0.30, (m.z1 - m.z0) * 0.46), mat('#dfe1e0', 0.35, y), 0, h * 0.82, 0);
+    block(g, r, -0.02, h * 0.72, mat('#c3d2dc', 1.25, y)); block(g, r, h * 0.72, h * 0.84, mat('#f1ece0', 1.35, y), 1.03);      // after dark the glass and the crown are lit, the roof is not
+    add(g, new T.SphereGeometry(1, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale((m.x1 - m.x0) * 0.46, h * 0.30, (m.z1 - m.z0) * 0.46), mat('#dfe1e0', 0.06, y), 0, h * 0.82, 0);
     casts.push({ wx: m.x, wz: m.z, w: (m.x1 - m.x0) * 0.8, d: (m.z1 - m.z0) * 0.8, h, rot: 0, g: y });
   }
   // ---- Walt Disney Concert Hall: the pale stone base on its real outline, and steel sails leaning out around the hall
@@ -86,8 +86,8 @@ export function landmarks({ T, group, ground, latLonToWorld, tallOf, casts, beac
   {
     const [cx, cz] = latLonToWorld(34.13412, -118.32167), k = 4, H = 0.0137 * k, wide = 0.0094 * k, step = 0.0121 * k, w = 0.0022 * k, turn = -0.10, white = mat('#fbfaf5', 1.0, ground(cx, cz), T.DoubleSide);
     const L = { H: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0.5, 1, 0.5]], O: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0, 1, 0], [0, 1, 1, 1]], L: [[0, 0, 0, 1], [0, 0, 1, 0]], Y: [[0.5, 0, 0.5, 0.5], [0.5, 0.5, 0, 1], [0.5, 0.5, 1, 1]], W: [[0, 1, 0.25, 0], [0.25, 0, 0.5, 0.75], [0.5, 0.75, 0.75, 0], [0.75, 0, 1, 1]], D: [[0, 0, 0, 1], [0, 0, 0.75, 0], [0, 1, 0.75, 1], [0.75, 0, 1, 0.25], [0.75, 1, 1, 0.75], [1, 0.25, 1, 0.75]] };
-    // the feet follow one straight line up the slope, so the letters stay a row
-    const end = (s) => ground(cx + s * 4 * step * Math.cos(turn), cz - s * 4 * step * Math.sin(turn)), ya = end(-1), yb = end(1), lie = (t) => ya + (yb - ya) * t; let up = 0; for (let i = 0; i <= 8; i++) up = Math.max(up, ground(cx + (i - 4) * step * Math.cos(turn), cz - (i - 4) * step * Math.sin(turn)) - lie(i / 8));
+    // the feet follow one straight line, half as steep as the slope, so the letters stay a row
+    const end = (s) => ground(cx + s * 4 * step * Math.cos(turn), cz - s * 4 * step * Math.sin(turn)), y0 = end(-1), y1 = end(1), ya = y0 * 0.75 + y1 * 0.25, yb = y1 * 0.75 + y0 * 0.25, lie = (t) => ya + (yb - ya) * t; let up = 0; for (let i = 0; i <= 8; i++) up = Math.max(up, ground(cx + (i - 4) * step * Math.cos(turn), cz - (i - 4) * step * Math.sin(turn)) - lie(i / 8));
     [...'HOLLYWOOD'].forEach((ch, i) => {
       const off = (i - 4) * step, x = cx + off * Math.cos(turn), z = cz - off * Math.sin(turn), g = stand(x, z, lie(i / 8) + up + 0.002); g.rotation.y = turn;
       for (const [x0, y0, x1, y1] of L[ch]) {
