@@ -4,7 +4,7 @@
 // Real (OpenStreetMap, baked by tools/cali/socal-ground/sd_extract.py and sd_bake.py): the shore, every street, freeway, runway, railway, pier, park and
 // lake; the place, size, turn and use of the larger buildings; how much of each 250 m square buildings cover; tree cover from ESA WorldCover.
 // Estimated: most building heights (few are mapped here) and all road widths; farther out roads are drawn wider than life so they can be seen.
-// Illustrative: the ships at the Navy piers, the small roofs between the streets close in, the shade from one block to the next, lit windows,
+// Illustrative: the small roofs between the streets close in, the shade from one block to the next, lit windows,
 // and the heights as drawn (1.8 times life, the Coronado Bridge about twice). Towers of 22 m and more come from statewide-cities.js.
 import * as T from './vendor/three.module.js';
 import { sunShift } from './ground.js?v=pass28-dec25';
@@ -24,12 +24,21 @@ const EDGE = 'float edgeOf(vec2 xz) { vec2 g = (xz - uSdBox.xy) * uSdBox.zw, e =
 
 // ---- the land painted once, as plain facts: red is water, green parks and lawns, blue paving (works and shops a little, piers fully)
 const FACT = { 13: '#000000', 7: '#00002c', 6: '#000058', 12: '#003848', 1: '#00b000', 3: '#009000', 2: '#00e000', 9: '#ff0000', 14: '#0000ff' };
+function paint(g, w, h, k, x0, z0, kinds, counts, pts, fact) {
+  g.fillStyle = '#ff0000'; g.fillRect(0, 0, w, h);
+  for (let i = 0, a = 0; i < kinds.length; i++) { g.fillStyle = fact[kinds[i]]; g.beginPath(); for (let q = 0; q < counts[i]; q++, a += 2) { const x = (pts[a] - x0) * k, y = (pts[a + 1] - z0) * k; if (q) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); g.fill(); }
+}
 async function facts(d, polys, isPhone) {
-  const w = isPhone ? 2048 : 3072, k = w / (d.x1 - d.x0), c = document.createElement('canvas'); c.width = w; c.height = Math.round((d.z1 - d.z0) * k);
-  const g = c.getContext('2d', { alpha: false }); g.fillStyle = '#ff0000'; g.fillRect(0, 0, c.width, c.height);
-  for (let i = 0; i < polys.length; i++) { if (due()) await rest(); const p = polys[i]; g.fillStyle = FACT[d.polyK[i]]; g.beginPath(); for (let q = 0; q < p.length; q++) { const x = (p[q][0] - d.x0) * k, y = (p[q][1] - d.z0) * k; if (q) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); g.fill(); }
-  // handed over as a finished bitmap, made off the page's own thread
-  const t = new T.Texture(await createImageBitmap(c, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; return t;
+  const w = isPhone ? 2048 : 3072, k = w / (d.x1 - d.x0), h = Math.round((d.z1 - d.z0) * k), look = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  const job = [w, h, k, d.x0, d.z0, Uint8Array.from(d.polyK), Uint32Array.from(polys, (p) => p.length), Float32Array.from(polys.flat(2)), FACT]; let bmp = null, url = '', worker = null;
+  // painted off the page's own thread, so arriving never waits on it; on the page only where a browser cannot
+  try {
+    url = URL.createObjectURL(new Blob([`${paint}\nonmessage = async (e) => { const [w, h] = e.data, c = new OffscreenCanvas(w, h), g = c.getContext('2d', { alpha: false, willReadFrequently: true }); paint(g, ...e.data); const b = await createImageBitmap(c, ${JSON.stringify(look)}); postMessage(b, [b]); };`], { type: 'text/javascript' }));
+    worker = new Worker(url); bmp = await new Promise((ok, no) => { worker.onmessage = (e) => ok(e.data); worker.onerror = no; setTimeout(no, 8000); worker.postMessage(job); });
+  } catch { bmp = null; }
+  worker?.terminate(); if (url) URL.revokeObjectURL(url);
+  if (!bmp) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d', { alpha: false }), ...job); bmp = await createImageBitmap(c, look); }
+  const t = new T.Texture(bmp); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; return t;
 }
 
 // The ground: the sheet's own surface (its very triangles) over the city, wearing the drawn picture. Open sea and the far rim stay the sheet's.
@@ -46,7 +55,7 @@ function ground(d, s, u, dusk, moon) {
     Object.assign(q.uniforms, u);
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vXz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvXz = position.xz;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vXz; uniform float uShow, uDusk, uFarLook; uniform vec4 uSdBox, uLine, uOldBox; uniform sampler2D uFacts, uCover, uOld, uOldN; uniform vec2 uCore; float town, water, park; vec3 land;
+varying vec2 vXz; uniform float uShow, uDusk, uFarLook, uFine; uniform vec4 uSdBox, uLine, uOldBox; uniform sampler2D uFacts, uCover, uOld, uOldN; uniform vec2 uCore; float town, water, park; vec3 land;
 ${NOISE}
 ${EDGE}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.55 * town));')
@@ -75,7 +84,7 @@ ${EDGE}`)
       .replace('#include <emissivemap_fragment>', `{ vec2 q = vXz - uCore; float core = exp(-dot(q, q) / 2.2), l = dot(textureLod(uOldN, (vXz - uOldBox.xy) * uOldBox.zw, LOD - 0.7).rgb, vec3(0.30, 0.59, 0.11)), grain = 0.55 + 0.9 * bn(vXz * vec2(9.0, 8.0) + 11.0);
   // the wide view's own picture of the lit streets, a little soft, makes the glow round the crisp lines drawn over it
   vec3 glow = textureLod(uOldN, (vXz - uOldBox.xy) * uOldBox.zw, mix(2.0, 0.6, uFarLook)).rgb; float dry = 1.0 - water * smoothstep(0.03, 0.12, l);
-  vec3 lamps = glow * mix(0.62, 0.92, uFarLook) * dry + vec3(1.0, 0.63, 0.31) * (0.030 * smoothstep(0.02, 0.42, land.r) * grain + 0.10 * l * (1.0 - 0.6 * park)) * town + vec3(1.0, 0.66, 0.36) * 0.12 * core * (1.0 - water);
+  vec3 lamps = glow * mix(0.92, 0.66, uFine) * dry + vec3(1.0, 0.63, 0.31) * (0.030 * smoothstep(0.02, 0.42, land.r) * grain + 0.10 * l * (1.0 - 0.6 * park)) * town + vec3(1.0, 0.66, 0.36) * 0.08 * core * (1.0 - water);
   totalEmissiveRadiance = lamps * uDusk; }`);
     for (const k of ['LOD']) q.fragmentShader = q.fragmentShader.replaceAll(k, s.isPhone ? '3.2' : '4.2');
   };
@@ -212,7 +221,7 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
     const prev = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uRise = rise; s.vertexShader = shadow ? s.vertexShader.replace('uniform vec2 uSun;', 'uniform vec2 uSun; uniform float uRise;').replace('uSun * length', 'uSun * uRise * length') : s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uRise;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y *= uRise;');
       // street light on the walls and roofs, so an unlit block is never a black speck on the lit ground
       if (!shadow) { s.uniforms.uSdDusk = dusk; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSdDusk;').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(0.40, 0.27, 0.15) * uSdDusk;\n#include <opaque_fragment>'); } }; m.customProgramCacheKey = () => `${key}sdrise`; return m; };
-  lift(mat, false); const parts = new Map(), ships = [], stand = [], S = isPhone ? 20 : 12; let bx = 0, bz = 0;
+  lift(mat, false); const parts = new Map(), stand = [], S = isPhone ? 20 : 12; let bx = 0, bz = 0;
   for (let i = 0; i < d.bW.length; i++) {
     if ((i & 127) === 0 && due()) await rest(); bx = (bx + d.bX[i]) & 65535; bz = (bz + d.bZ[i]) & 65535; const x = d.x0 + bx * 0.005, z = d.z0 + bz * 0.005, w = d.bW[i] * 0.002, e = d.bD[i] * 0.002, far = Math.hypot(x - core[0], z - core[1]);
     if (isPhone && w * e < (far < 3 ? 0.0004 : 0.0016)) continue; if ((x - sheet.line.x) * sheet.line.z + (z - sheet.line.y) * sheet.line.w < 0.9) continue;      // none past the border's soft edge
@@ -225,19 +234,6 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
     m.computeBoundingSphere(); sh.boundingSphere = m.boundingSphere; stand.push(m, sh); group.add(sh, m); await breathe();
   }
 
-  // ---- gray ships beside the Navy's long piers (32nd Street and Point Loma): the piers are mapped, the ships are made up
-  const [nx0, nz1] = latLonToWorld(32.640, -117.150), [nx1, nz0] = latLonToWorld(32.693, -117.105);
-  for (let i = 0; i < polys.length; i++) if (d.polyK[i] === 14) {
-    const p = polys[i]; let best = 0, A, B; for (let a = 0; a < p.length; a++) { const b = (a + 1) % p.length, L = Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1]); if (L > best) { best = L; A = p[a]; B = p[b]; } }
-    if (best < 0.20 || A[0] < nx0 || A[0] > nx1 || A[1] < nz0 || A[1] > nz1) continue;
-    const mx = p.reduce((s, q) => s + q[0], 0) / p.length, mz = p.reduce((s, q) => s + q[1], 0) / p.length, ux = (B[0] - A[0]) / best, uz = (B[1] - A[1]) / best, cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2, across = (cx - mx) * -uz + (cz - mz) * ux > 0 ? 1 : -1;
-    for (const side of [1, -1]) if (mixUp(i * 3 + side) > 0.28) { const off = side > 0 ? 0.016 : -(0.016 + 2 * Math.abs((cx - mx) * -uz + (cz - mz) * ux)), l = 0.13 + 0.05 * mixUp(i * 5 + side); ships.push([cx - uz * off * across, cz + ux * off * across, l, -Math.atan2(uz, ux)]); }
-  }
-  if (ships.length) {
-    const hull = new T.Shape([[-0.5, -0.5], [0.22, -0.5], [0.5, 0], [0.22, 0.5], [-0.5, 0.5]].map(([a, b]) => new T.Vector2(a, b))), g = new T.ExtrudeGeometry(hull, { depth: 1, bevelEnabled: false }).rotateX(-Math.PI / 2), gray = lift(cityLook(new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 }), 'blocks', core, 'sd'), false);
-    const m = new T.InstancedMesh(g, gray, ships.length), house = new T.InstancedMesh(cube, gray, ships.length); m.name = house.name = 'sd-ships';
-    ships.forEach(([x, z, l, r], i) => { put(m.instanceMatrix.array, i, x, 0.012, z, l, 0.012, 0.018, r); put(house.instanceMatrix.array, i, x, 0.022, z, l * 0.36, 0.022, 0.011, r); m.setColorAt(i, col.set('#a4adb1')); house.setColorAt(i, col.set('#bcc3c5')); }); stand.push(m, house); group.add(m, house);
-  }
   await breathe();
 
   // ---- the small streets come last; a phone is not sent them, and shows the main ones over the same varied ground
@@ -250,7 +246,7 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
   const all = [...group.children]; let shown = 0; for (const m of all) m.visible = false;
   const apply = () => { all.forEach((m, i) => { m.visible = i < shown && (!fine.includes(m) || u.uFine.value > 0.01) && (!stand.includes(m) || rise.value > 0.02) && (m.name !== 'sd-bridge' || sdShow.value > 0.5); }); };
   return {
-    group, counts: { strips: (big.length + tiles.reduce((s, t) => s + t.length, 0)) / 10, buildings: stand.reduce((s, m) => s + m.count, 0), ships: ships.length },
+    group, counts: { strips: (big.length + tiles.reduce((s, t) => s + t.length, 0)) / 10, buildings: stand.reduce((s, m) => s + m.count, 0) },
     // one piece a frame, and only then does it fade in
     start(done) { const next = () => { shown++; apply(); onDirty(); if (shown < all.length) requestAnimationFrame(next); else done(); }; group.visible = true; requestAnimationFrame(next); },
     update(zoom, near, kmPerPx) { u.uPx.value = kmPerPx; u.uGold.value = 1 - ease(16, 30, zoom); u.uFarLook.value = 1 - ease(70, 170, near); u.uFine.value = ease(20, 42, near); rise.value = ease(17, 27, zoom); group.visible = shown < all.length || sdShow.value > 0.002; apply(); },
