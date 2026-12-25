@@ -1,3 +1,12 @@
+## California round 22 (Dec 24): Sacramento's real freeways and rivers, Bay town blocks, real San Jose towers
+
+- **Live.** Build `pass22-dec24`, owner: the California Mini session. Full visual check passed at both widths, search tested in a browser, no page errors. Not scored against Newark yet.
+- **Sacramento:** freeways, ramps and main streets are crisp asphalt at widths from mapped lanes, on raised decks; rivers have their mapped shoreline and banks (`cali/ground/sac-ways.bin.gz`, `tools/cali/norcal-ground/sac_ways.py`). Trees and houses keep off freeways, bridges and water. Lamp spacing is illustrative.
+- **Bay:** each block between main streets has its own tone, in SoCal's clay colours. San Jose's skyline is 76 mapped OpenStreetMap buildings, drawn larger than life; some, such as Adobe's, have no mapped height and are missing.
+- **SoCal at night:** Palm Springs and the Coachella Valley are clearly lit; downtown Los Angeles and Long Beach keep their streets.
+- **Still weak:** a pale slab lies on the American River (phone, upper right; there since round 20); distant Sacramento houses read as a carpet; Los Angeles at noon still needs building mass.
+- **Next, round 23 (local `cali/round-23-la`, `cali/round-23-view`):** Los Angeles as real city blocks (roofs still too dark), a new SoCal opening with less ocean, moonlit hills (still too strong), calmer land outside the state. `la-mass.npz`, needed by `blocks.py`, is kept in `review/cali-ground-cache`.
+
 ## California round 21 (Dec 24): Southern California fourth pass, real Baja, correct search
 
 - **Active again** (Justin, Dec 24: "Just wake them all up. Let's go."). Build `pass21-dec22`, owner: the California Mini session.
@@ -9,7 +18,6 @@
 - **Outlines (after):** the building-outline layer is off at first; it drew stray boxes on phones.
 - **Credit (after):** linked "© OpenStreetMap contributors" in the footer (desktop) and the details panel (both).
 - **Still weak, biggest first:** Los Angeles at noon is one brown texture and needs building mass; Palm Springs' lights are too faint (the outer picture is still baking; the inner one, with streets visible in the downtown glow, is in); mountains too black at night; land outside the state too busy; Sacramento's freeways wide and soft; SoCal's opening is about 40% ocean.
-- **Next:** round 22, on local branches `cali/round-22-sac` (Sacramento close-up) and `cali/round-22-bay` (Bay town blocks, real San Jose towers), plus the new SoCal night pictures. Then score against Newark again.
 
 ## Homepage and shared pages, Dec 24, 2026
 
