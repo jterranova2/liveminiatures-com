@@ -8,6 +8,34 @@
   <meta name="description" content="A 3D miniature map of the Port of Charleston, South Carolina: the Wando Welch, Leatherman and Columbus Street terminals, the Ravenel Bridge and the harbor, with simulated ships. Created by Justin Terranova.">
   <meta name="author" content="Justin Terranova">
   <title>Port of Charleston: 3D Miniature Port Map · Live Miniatures</title>
+  <!-- The opening picture (scripts/posters.mjs): which one, if any, matches the view and light this visit opens on. Before the stylesheets, so that it need not wait for them. -->
+  <script>
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search), read = function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+        // Another opening view: named in the link, or layers or a view kept from last time (ops.ts).
+        if (['v', 'view', 'data', 'ghost', 'ask', 'tight'].some(function (k) { return q.has(k); })) return;
+        var layers = read('chs-data-layers-v1'), last = read('chs-data-view-v1');
+        if (Array.isArray(layers) && (layers.length || (last && last.view))) return;
+        // The two screens it is shot for; in between, the map opens on other framings.
+        var w = innerWidth, h = innerHeight, phone = w <= 640 && h > w;
+        if (!phone && !(w > 900 && h > 560 && w > h)) return;
+        // Day or night, as daylight.ts has it: the link's time, the Light menu's choice, else the sun over Charleston, dark from two degrees down.
+        var at = q.get('at') || '', hm = /^(\d{1,2}):(\d{2})$/.exec(at), t = Date.parse(hm ? '2026-09-02T' + hm[1].padStart(2, '0') + ':' + hm[2] + ':00-04:00' : at), light = null, night;
+        try { light = localStorage.getItem('charleston-light'); } catch (e) {}
+        if (isNaN(t) && (light === 'day' || light === 'night')) night = light === 'night';
+        else {
+          if (isNaN(t)) t = Date.now();
+          var R = Math.PI / 180, d = t / 864e5 - 10957.5, g = (357.529 + 0.98560028 * d) * R, l = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R, e = 23.437 * R;
+          var ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)), dec = Math.asin(Math.sin(e) * Math.sin(l)), H = (280.46062 + 360.98564737 * d - 79.91) * R - ra, la = 32.8 * R;
+          night = Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H) < Math.sin(-2 * R);
+        }
+        var src = window.__poster = './poster-' + (phone ? 'phone-' : '') + (night ? 'night' : 'day') + '.webp', p = document.createElement('link');
+        p.rel = 'preload'; p.as = 'image'; p.fetchPriority = 'high'; p.href = src;
+        document.head.appendChild(p);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="preload" href="./data/map.json" as="fetch" type="application/json" crossorigin>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f8ea6'/%3E%3Cpath d='M5 19h22l-3 6H8z' fill='%231f2428'/%3E%3Crect x='9' y='13' width='5' height='6' fill='%23c8553d'/%3E%3Crect x='14' y='13' width='5' height='6' fill='%23d9a441'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,15 +44,15 @@
   <!-- The map has its own zoom buttons (as the San Francisco map); tell the site's helper script not to add a second pair. -->
   <script>window.__lmMapUi = true;</script>
   <script src="/t.js" defer></script>
-  <script type="module" crossorigin src="./assets/index-PNMNjHQ7.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Cza44u1T.css">
+  <script type="module" crossorigin src="./assets/index-CNYdrSD2.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BD-DD5XL.css">
 <link rel="canonical" href="https://liveminiatures.com/charleston/">
   <meta property="og:type" content="website"><meta property="og:site_name" content="Live Miniatures"><meta property="og:url" content="https://liveminiatures.com/charleston/"><meta property="og:locale" content="en_US">
   <meta property="og:title" content="Port of Charleston: 3D Miniature Port Map · Live Miniatures"><meta property="og:description" content="A 3D miniature map of the Port of Charleston, South Carolina: the Wando Welch, Leatherman and Columbus Street terminals, the Ravenel Bridge and the harbor, with simulated ships. Created by Justin Terranova.">
-  <meta property="og:image" content="https://liveminiatures.com/media/og-charleston-a32afe9c.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Container cranes, stacks and simulated ships on the Charleston harbor miniature.">
-  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Port of Charleston: 3D Miniature Port Map · Live Miniatures"><meta name="twitter:description" content="A 3D miniature map of the Port of Charleston, South Carolina: the Wando Welch, Leatherman and Columbus Street terminals, the Ravenel Bridge and the harbor, with simulated ships. Created by Justin Terranova."><meta name="twitter:image" content="https://liveminiatures.com/media/og-charleston-a32afe9c.jpg"><meta name="twitter:image:alt" content="Container cranes, stacks and simulated ships on the Charleston harbor miniature.">
+  <meta property="og:image" content="https://liveminiatures.com/media/og-charleston-17a494fb.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Container cranes, stacks and simulated ships on the Charleston harbor miniature.">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Port of Charleston: 3D Miniature Port Map · Live Miniatures"><meta name="twitter:description" content="A 3D miniature map of the Port of Charleston, South Carolina: the Wando Welch, Leatherman and Columbus Street terminals, the Ravenel Bridge and the harbor, with simulated ships. Created by Justin Terranova."><meta name="twitter:image" content="https://liveminiatures.com/media/og-charleston-17a494fb.jpg"><meta name="twitter:image:alt" content="Container cranes, stacks and simulated ships on the Charleston harbor miniature.">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://liveminiatures.com/charleston/#page","url":"https://liveminiatures.com/charleston/","name":"Port of Charleston: 3D Miniature Port Map · Live Miniatures","description":"A 3D miniature map of the Port of Charleston, South Carolina: the Wando Welch, Leatherman and Columbus Street terminals, the Ravenel Bridge and the harbor, with simulated ships. Created by Justin Terranova.","primaryImageOfPage":{"@type":"ImageObject","url":"https://liveminiatures.com/media/og-charleston-a32afe9c.jpg","width":1200,"height":630},"creator":{"@id":"https://liveminiatures.com/#creator"},"mainEntity":{"@id":"https://liveminiatures.com/charleston/#map"}},{"@type":"Map","@id":"https://liveminiatures.com/charleston/#map","name":"Port of Charleston, 3D miniature port map","url":"https://liveminiatures.com/charleston/","description":"A 3D miniature map of the Port of Charleston, South Carolina: the Wando Welch, Leatherman and Columbus Street terminals, the Ravenel Bridge and the harbor, with simulated ships. Created by Justin Terranova.","image":"https://liveminiatures.com/media/og-charleston-a32afe9c.jpg","creator":{"@id":"https://liveminiatures.com/#creator"},"creditText":"Created by Justin Terranova","isAccessibleForFree":true,"inLanguage":"en","about":{"@type":"Place","name":"Port of Charleston","geo":{"@type":"GeoCoordinates","latitude":32.83,"longitude":-79.9},"address":{"@type":"PostalAddress","addressLocality":"Charleston","addressRegion":"SC","addressCountry":"US"}}},{"@type":"Person","@id":"https://liveminiatures.com/#creator","name":"Justin Terranova","url":"https://www.justinterranova.com/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://liveminiatures.com/charleston/#page","url":"https://liveminiatures.com/charleston/","name":"Port of Charleston: 3D Miniature Port Map · Live Miniatures","description":"A 3D miniature map of the Port of Charleston, South Carolina: the Wando Welch, Leatherman and Columbus Street terminals, the Ravenel Bridge and the harbor, with simulated ships. Created by Justin Terranova.","primaryImageOfPage":{"@type":"ImageObject","url":"https://liveminiatures.com/media/og-charleston-17a494fb.jpg","width":1200,"height":630},"creator":{"@id":"https://liveminiatures.com/#creator"},"mainEntity":{"@id":"https://liveminiatures.com/charleston/#map"}},{"@type":"Map","@id":"https://liveminiatures.com/charleston/#map","name":"Port of Charleston, 3D miniature port map","url":"https://liveminiatures.com/charleston/","description":"A 3D miniature map of the Port of Charleston, South Carolina: the Wando Welch, Leatherman and Columbus Street terminals, the Ravenel Bridge and the harbor, with simulated ships. Created by Justin Terranova.","image":"https://liveminiatures.com/media/og-charleston-17a494fb.jpg","creator":{"@id":"https://liveminiatures.com/#creator"},"creditText":"Created by Justin Terranova","isAccessibleForFree":true,"inLanguage":"en","about":{"@type":"Place","name":"Port of Charleston","geo":{"@type":"GeoCoordinates","latitude":32.83,"longitude":-79.9},"address":{"@type":"PostalAddress","addressLocality":"Charleston","addressRegion":"SC","addressCountry":"US"}}},{"@type":"Person","@id":"https://liveminiatures.com/#creator","name":"Justin Terranova","url":"https://www.justinterranova.com/"}]}</script>
   <style>.lm-bar{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;height:40px;box-sizing:border-box;margin:0;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));background:#0a0c0d;border-bottom:1px solid #1f2629;color:#eef2f1}.lm-fs{flex:none;min-height:40px;padding:0;border:0;background:none;color:inherit;cursor:pointer}</style>
   <link rel="stylesheet" href="/assets/map-cycle-944c0d5bd388.css">
   <link rel="stylesheet" href="/assets/gallery-header-85bab047f611.css">
@@ -36,6 +64,9 @@
 </head>
 <body>
 <nav class="lm-bar lm-cycle-header" aria-label="Live Miniatures site"><a class="lm-cycle-home" href="/" aria-label="Live Miniatures home" title="Home"><svg class="lm-stand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-4 9 4-9 4-9-4Zm0 0v3l9 4 9-4V9M12 16v4m-4 1h8"/><path d="m7.5 8.8 4.5-2 4.5 2-4.5 2z" fill="#e7bc7d33" stroke-width=".8"/></svg><span class="lm-cycle-brand" aria-hidden="true">Live Miniatures</span><span class="lm-cycle-split" aria-hidden="true"></span><svg class="lm-home-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3.5 11 8.5-7 8.5 7M6.3 9.3v10h11.4v-10M10 19.3v-5h4v5"/></svg></a><div class="lm-cycle-middle"><a class="lm-cycle-step" href="/port/" aria-label="Previous miniature: New York Harbor" title="Previous: New York Harbor"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8l5 4"/></svg></a><p class="lm-cycle-title" aria-current="page" aria-label="Port of Charleston"><span class="lm-cycle-long" aria-hidden="true">Port of Charleston</span><span class="lm-cycle-short" aria-hidden="true">Port of Charleston</span></p><a class="lm-cycle-step" href="/sacramento/" aria-label="Next miniature: Sacramento" title="Next: Sacramento"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 5 4-5 4"/></svg></a></div><div class="lm-cycle-actions"><details class="lm-creator-menu"><summary class="lm-header-creator" aria-label="Creator menu" title="Creator menu"><svg class="lm-creator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18h16M6 14v-3m4 3V6m4 8V9m4 5V4"/></svg><span class="lm-action-text">Creator</span><span class="lm-creator-caret" aria-hidden="true"></span></summary><div class="lm-creator-panel"><a href="/creator/#traffic" rel="nofollow">Traffic</a><details class="lm-in-progress"><summary>In progress</summary><div class="lm-progress-results" aria-live="polite"></div></details></div></details><button class="lm-fs lm-cycle-full" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg class="lm-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="lm-enter" d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/><path class="lm-exit" d="M5 9h4V5m10 4h-4V5M5 15h4v4m10-4h-4v4"/></svg><span class="lm-action-text">Full screen</span></button></div></nav>
+  <!-- Under the canvas and out of reach of taps and screen readers. It shows only once its file has loaded, and only if the map is not up by then; main.ts takes it away. -->
+  <img id="poster" alt="" aria-hidden="true" draggable="false" decoding="sync" onload="if (!document.body.classList.contains('ready')) document.body.classList.add('posted', 'held')">
+  <script>if (window.__poster) document.getElementById('poster').src = window.__poster;</script>
   <canvas id="scene" role="application" aria-label="Map of the Port of Charleston. Drag to move, scroll or pinch to zoom. On a keyboard, arrow keys move it and plus and minus zoom."></canvas>
   <div id="vignette" aria-hidden="true"></div>
   <div id="labels" aria-hidden="true"></div>
@@ -45,19 +76,20 @@
     <div class="sf-toolbar-row">
       <div class="sf-view-tools">
         <header class="bar">
-          <div class="titles"><h1>Port of Charleston Miniature</h1></div>
+          <div class="titles"><h1>Port of Charleston Miniature</h1><p class="credit">Created by Justin Terranova</p></div>
           <p id="mode" class="pill sim">Simulated</p>
           <button id="more" class="chev" type="button" aria-expanded="false" aria-controls="details" aria-label="Show details"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
         </header>
         <label class="sf-use-case"><span>Use case</span><select id="sf-use-case" aria-label="Use case"><option value="default">Default</option></select></label>
         <details class="sf-layer-menu"><summary aria-label="Layers (simulated)">Layers · Off</summary><fieldset class="sf-layer-choices"></fieldset></details>
+        <label class="sf-use-case sf-light"><span>Light</span><select id="sf-light" aria-label="Light on the map"><option value="now">Now</option></select></label>
       </div>
       <div class="sf-location-tools">
         <form class="sf-search" id="sf-search-form" role="search" aria-label="Search Port of Charleston">
           <input id="sf-search" type="search" list="sf-search-list" placeholder="Search terminal, ship, bridge…" autocomplete="off" spellcheck="false" aria-label="Search terminals, simulated ships, or landmarks">
           <datalist id="sf-search-list"></datalist>
-          <button type="submit" id="sf-search-go" class="sf-search-btn">Find</button>
           <button type="button" id="sf-search-clear" class="sf-search-btn sf-search-clear" hidden aria-label="Clear search">Clear</button>
+          <button type="submit" id="sf-search-go" class="sf-search-btn">Find</button>
         </form>
         <p id="wxchip" class="wxchip" role="status" title="Charleston weather and water (NWS, NOAA)">Reading the weather…</p>
       </div>
@@ -68,17 +100,17 @@
       <p class="intro">A small paper model of the Port of Charleston, South Carolina: the Wando Welch, Leatherman and Columbus Street terminals, the Wando and Cooper rivers, the Ravenel Bridge and the harbor.</p>
       <p class="summary" id="wxsummary">Reading the weather…</p>
       <p class="fine" id="wxtide"></p>
-      <p class="mode"><span class="pill sim">Simulated</span> Ship traffic, terminal moves, the yard trucks and every data layer are invented: made-up names on made-up courses, not live positions. Only the map, the crane counts, the weather and the water levels are real.</p>
-      <p class="fine">With a mouse: drag to move, right-drag or Shift-drag to tilt and turn, scroll to zoom. On a touch screen: drag to move, pinch to zoom, slide two fingers together to tilt and turn. The light is held at mid-morning.</p>
+      <p class="mode"><span class="pill sim">Simulated</span> Ship traffic, terminal moves, the yard trucks and every data layer are invented: made-up names on made-up courses, not live positions. Only the map, the crane counts, the pause at Leatherman, the regular gate hours, the weather and the water levels are real.</p>
+      <p class="fine">With a mouse: drag to move, right-drag or Shift-drag to tilt and turn, scroll to zoom. On a touch screen: drag to move, pinch to zoom, slide two fingers together to tilt and turn. Tap or click a ship to see its details. The sky follows the weather reading above while it is current; day and night follow the real sun over Charleston, and the lamps come on at dusk; the Light menu holds it at day or night instead.</p>
       <h2>About this map</h2>
-      <p class="fine">Wando Welch Terminal on the Wando River, Leatherman Terminal up the Cooper, Columbus Street Terminal on the peninsula, Drum Island, Patriots Point with the carrier Yorktown, and Fort Sumter at the harbor mouth. Crane counts (15 at Wando Welch, 5 at Leatherman) are from SC Ports’ public pages. Where OpenStreetMap has no buildings along a street, small houses, sheds and trees are filled in for looks.</p>
+      <p class="fine">Wando Welch Terminal on the Wando River, Leatherman Terminal up the Cooper, Columbus Street Terminal on the peninsula, Drum Island, Patriots Point with the carrier Yorktown, and Fort Sumter at the harbor mouth. Crane counts (15 at Wando Welch, 5 at Leatherman) are from SC Ports’ public pages. SC Ports paused work at Leatherman on August 1, 2026, and news reports still had it paused in late October, so it stands idle here. North Charleston Terminal is farther up the Cooper, off the top of this map. Small boats are drawn larger than life. Where OpenStreetMap has no buildings along a street, small houses, sheds and trees are filled in for looks.</p>
       <p class="fine">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, ODbL. Weather: <a href="https://www.weather.gov" target="_blank" rel="noopener">National Weather Service</a>. Water levels and tides: <a href="https://tidesandcurrents.noaa.gov" target="_blank" rel="noopener">NOAA</a>.</p>
       <p class="fine">Not affiliated with or endorsed by SC Ports, any terminal operator or any carrier.</p>
       <p class="fine"><a class="wayhome" href="https://liveminiatures.com/">Live Miniatures &larr; All maps</a></p>
     </div>
   </aside>
 
-  <aside id="alert" class="sheet now" hidden aria-live="polite"><div><b>Next arrival</b><span id="nowline">Silver Plover, inbound up the harbor</span><small>Simulated ship, not a live position</small></div><button id="nowgo" type="button">Show</button></aside>
+  <aside id="alert" class="sheet now" hidden><div><b>Next arrival</b><span id="nowline">Silver Plover, inbound up the harbor</span><small>Simulated ship, not a live position</small></div><button id="nowgo" type="button">Show</button></aside>
 
   <div class="sf-camera-controls" role="group" aria-label="Camera">
     <button type="button" data-sf-camera="tilted" aria-pressed="true">Tilted</button>
@@ -103,6 +135,6 @@
   <p id="gesture" class="gesture">Drag · tilt · zoom</p>
   <p id="sf-osm-credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · NWS · NOAA</p>
   <p id="status" role="status"><span class="wait">Unfolding the harbor…</span><span class="bad">The map could not load. Please refresh.</span></p>
-  <noscript>Port of Charleston Miniature needs JavaScript.</noscript>
+  <noscript>Port of Charleston Miniature needs JavaScript.</noscript>
 </body>
 </html>
