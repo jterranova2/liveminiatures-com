@@ -148,6 +148,22 @@ Answers the round 23 Newark review (6/8 at both widths). Not scored again yet.
 - **Credit (after):** linked "© OpenStreetMap contributors" in the footer (desktop) and the details panel (both).
 - **Still weak, biggest first:** Los Angeles at noon is one brown texture and needs building mass; Palm Springs' lights are too faint (the outer picture is still baking; the inner one, with streets visible in the downtown glow, is in); mountains too black at night; land outside the state too busy; Sacramento's freeways wide and soft; SoCal's opening is about 40% ocean.
 
+## Map ratings by GPT, Dec 25, 2026 (Justin asked for all maps rated on their own merits, by GPT)
+
+- **How:** gpt-6.3-astra (Codex, default settings with no extended reasoning) scored four pictures of each live map: desktop and phone, opening and zoomed in, taken 9:15 to 9:30 AM PT. Two rounds in opposite picture order, averaged. Scale 1 to 10: 5-6 decent but unfinished, 7 good, 8 very good, 9 excellent. Pictures only: motion, speed, sound and night were not judged. This is not the Newark side-by-side release review.
+
+| Map | Overall | Phone | Biggest thing holding it back |
+|---|---|---|---|
+| California (round 31) | 9 | 9.25 | clouds look pasted on and hide roads and land |
+| San Jose Airport | 8.75 | 9 | broad repeating grass; identical white parked planes |
+| Port of Charleston | 8.75 | 8.25 | steep phone angle: cranes cover the docked ships |
+| Newark Airport | 8.5 | 7.25 | black fade takes much of the phone's opening view |
+| San Francisco | 8 | 7.5 | plain, featureless buildings up close |
+| New York Harbor | 7.5 | 6.5 | phone shows mostly water and houses; black space past the map edge |
+| Sacramento | 6.5 | 7 | dim, flat light; grey-beige buildings blend together |
+
+- **Screenshot tip:** `/ewr/` and `/sjc/` are frames from another address, so Puppeteer draws them at half size in 2x phone shots. Launch with `--disable-site-isolation-trials --disable-features=IsolateOrigins,site-per-process`. The site itself is fine.
+
 ## Homepage and shared pages, Dec 24, 2026
 
 - **Sacramento has a real table model.** `python -I tools/mini/bake.py sacramento` bakes it from the Sacramento map's own files (it reads the page's script for the names in use, so rerun it after a new Sacramento build). All seven models are now 3D.
