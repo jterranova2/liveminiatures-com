@@ -6,7 +6,7 @@
 // Projects directly into California's exact WGS84 world space (1 unit = 1 km, latLonToWorld + sampleElev)
 // with zero page reload, zero private grid data, and synchronized astronomical day/night lighting.
 import * as T from './vendor/three.module.js';
-import { litWindows, castShadows, sunShift, windowNight, groundPaint } from './ground.js?v=pass21-dec22';
+import { litWindows, castShadows, sunShift, windowNight, groundPaint } from './ground.js?v=pass22-dec24';
 
 const DEG = Math.PI / 180;
 const BAY_LAT0 = 37.775;
@@ -1619,12 +1619,12 @@ void main() { vec2 e = smoothstep(0.0, 0.2, min(vUv2, 1.0 - vUv2)); gl_FragColor
       try {
         // towns around the Bay: buildings along the real streets, baked with the ground sheet
         const townReady = typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          fetch('./ground/bay-blocks.bin.gz?v=pass21-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
-          fetch('./ground/meta.json?v=pass21-dec22').then((r) => (r.ok ? r.json() : null)),
+          fetch('./ground/bay-blocks.bin.gz?v=pass22-dec24').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          fetch('./ground/meta.json?v=pass22-dec24').then((r) => (r.ok ? r.json() : null)),
         ]).then(([b, m]) => (b && m ? { b, m } : null)).catch(() => null);
         const islandReady = typeof DecompressionStream === 'undefined' ? null : Promise.all([
-          new T.TextureLoader().loadAsync('./ground/islands.webp?v=pass21-dec22'),
-          fetch('./ground/islands.bin.gz?v=pass21-dec22').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
+          new T.TextureLoader().loadAsync('./ground/islands.webp?v=pass22-dec24'),
+          fetch('./ground/islands.bin.gz?v=pass22-dec24').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)),
         ]).then(([tex, b]) => { if (!b) return null; tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; return { tex, h: new Uint8Array(b) }; }).catch(() => null);
         const fetches = [
           fetch('./bay-public-data/sf-map.json').then((r) => { if (!r.ok) throw new Error('sf-map.json'); return r.json(); }),

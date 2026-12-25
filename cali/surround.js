@@ -16,7 +16,7 @@ export const wideLook = { value: 0 };
 // at: shader code for a point's place in the state picture.
 const uTowns = { value: null };
 export function loadTowns(done) {
-  new T.TextureLoader().loadAsync('./state-towns-dec22b.webp?v=pass21-dec22').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
+  new T.TextureLoader().loadAsync('./state-towns-dec22b.webp?v=pass22-dec24').then((t) => { t.flipY = false; t.anisotropy = 4; uTowns.value = t; done(); }).catch(() => {});
 }
 export function townGlow(mat, windowNight, at) {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
@@ -124,11 +124,11 @@ void main() {
   };
   oceanMat.needsUpdate = true;
 
-  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass21-dec22`).then((t) => {
+  new T.TextureLoader().loadAsync(`./surround-dec22${isPhone ? '-phone' : ''}.webp?v=pass22-dec24`).then((t) => {
     t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; uMap.value = t; loaded = true; last = performance.now(); onDirty();
   }).catch(() => {});
 
-  const fetchBaja = (name, map, on) => new T.TextureLoader().loadAsync(`./${name}.webp?v=pass21-dec22`)
+  const fetchBaja = (name, map, on) => new T.TextureLoader().loadAsync(`./${name}.webp?v=pass22-dec24`)
     .then((t) => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; map.value = t; on.value = 1; onDirty(); }).catch(() => {});
 
   // called each drawn frame; asks for another while the look is still easing in or out
