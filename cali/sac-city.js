@@ -55,9 +55,9 @@ if (abs(vWN.y) < 0.5) {
   vec3 tone = id3 > ${la && kind === 'towers' ? '0.42' : '0.86'} ? vec3(0.80, 0.90, 1.0) : mix(vec3(1.0, 0.54, 0.22), vec3(1.0, 0.78, 0.52), fract(id3 * 7.0));
   diffuseColor.rgb *= 1.0 - (1.0 - uWinN) * 0.30 * mix(glass, 0.34, far);
   totalEmissiveRadiance += tone * uWinN * mix(glass * on * (0.20 + 1.15 * b * b), busy * 0.22, far) * (0.8 + 1.5 * vCore);
-  totalEmissiveRadiance += diffuseColor.rgb * ${la ? kind === 'towers' ? 'mix(vec3(0.10, 0.10, 0.12), vec3(0.165, 0.170, 0.205), vCore)' : 'mix(vec3(0.075, 0.065, 0.065), vec3(0.120, 0.092, 0.070), vCore)' : 'vec3(0.10, 0.11, 0.15)'} * uWinN;                                 // sky glow, so no wall goes black
+  totalEmissiveRadiance += diffuseColor.rgb * ${la ? kind === 'towers' ? 'mix(vec3(0.10, 0.10, 0.12), vec3(0.165, 0.170, 0.205), vCore)' : 'mix(vec3(0.100, 0.074, 0.050), vec3(0.130, 0.096, 0.066), vCore)' : 'vec3(0.10, 0.11, 0.15)'} * uWinN;                                 // sky glow, so no wall goes black
   totalEmissiveRadiance += vec3(1.0, 0.60, 0.26) * uWinN * exp(-vUp / ${la ? '0.040' : '0.028'}) * (0.05 + ${la ? '0.50' : '0.42'} * vCore);        // street light on the lowest floors
-${la && kind === 'towers' ? '  totalEmissiveRadiance += vec3(0.80, 0.90, 1.05) * uWinN * vTop * (0.55 + 0.45 * step(0.35, f.x));\n' : ''}}${la ? 'else totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.038, 0.034, 0.036), vec3(0.052, 0.045, 0.045), vCore) * uWinN;' : ''}`);
+${la && kind === 'towers' ? '  totalEmissiveRadiance += vec3(0.80, 0.90, 1.05) * uWinN * vTop * (0.55 + 0.45 * step(0.35, f.x));\n' : ''}}${la ? 'else totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.050, 0.038, 0.027), vec3(0.056, 0.046, 0.040), vCore) * uWinN;' : ''}`);
   };
   mat.customProgramCacheKey = () => `${place}${kind}1`;      // the middle of town is written into the shader, so each city has its own
   return mat;

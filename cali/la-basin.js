@@ -101,7 +101,7 @@ ${part === 'roof' ? `
   vec3 c = kind == 3.0 ? vec3(0.255, 0.250, 0.238) : kind == 2.0 ? vec3(0.300, 0.293, 0.275) : kind == 1.0 ? vec3(0.430, 0.415, 0.375) : kind == 5.0 ? vec3(0.350, 0.330, 0.290) : kind == 0.0 ? vec3(0.500, 0.478, 0.425)
     : kind == 6.0 ? vec3(0.47, 0.45, 0.38) : kind == 7.0 ? vec3(0.70, 0.60, 0.42) : kind == 8.0 ? vec3(0.27, 0.24, 0.20) : vec3(0.215, 0.215, 0.220);
   // from farther out cream streets and gray freeways; the wide picture's gold (uGold) is gone by zoom 32
-  vec3 wide = kind == 3.0 ? mix(vec3(0.320, 0.312, 0.292), vec3(0.72, 0.45, 0.13), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.70, 0.49, 0.20), uGold) : kind == 5.0 ? mix(vec3(0.56, 0.51, 0.41), vec3(0.62, 0.52, 0.36), uGold) : mix(vec3(0.66, 0.60, 0.48), vec3(0.74, 0.62, 0.42), uGold);
+  vec3 wide = kind == 3.0 ? mix(vec3(0.320, 0.312, 0.292), vec3(0.72, 0.45, 0.13), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.70, 0.49, 0.20), uGold) : kind == 5.0 ? mix(vec3(0.47, 0.43, 0.345), vec3(0.62, 0.52, 0.36), uGold) : mix(kind == 1.0 ? vec3(0.60, 0.545, 0.435) : vec3(0.52, 0.47, 0.375), vec3(0.74, 0.62, 0.42), uGold);
   if (kind < 5.5) c = mix(c, wide, uFarLook);
   if (kind == 3.0) {      // the same shoulders and lanes as the close-up's freeways
     float inner = hw - 0.0022, near = 1.0 - uFarLook, lane = mark(mod(x + inner, 0.0041) - 0.00205, 0.0007) * step(abs(x), inner - 0.002);
@@ -112,18 +112,18 @@ ${part === 'roof' ? `
   diffuseColor.rgb = c * mix(1.0, kind > 5.5 ? 0.30 : mix(0.22, 0.10, uFarLook), uDusk);
   // a street thinner than its line on the screen is drawn fainter instead
   float thin = kind == 5.0 ? mix(0.35, 1.0, smoothstep(0.25, 1.0, vK.y / hw)) : kind == 8.0 ? 0.35 + 0.5 * uFine : 1.0;
-  if (kind != 3.0) thin *= 1.0 - uDusk * uFarLook * (kind == 1.0 || kind == 2.0 ? 0.35 : kind == 0.0 ? 0.55 : 0.75);      // after dark, seen from farther out, small streets all but vanish
+  if (kind != 3.0) thin *= 1.0 - uDusk * uFarLook * (kind == 1.0 || kind == 2.0 ? 0.25 : kind == 0.0 ? 0.40 : 0.50);      // after dark, seen from farther out, small streets sink into the glow of the town
   diffuseColor.a = aa * seen * thin * (kind == 5.0 ? mix(0.9, 0.85, uFine) : kind == 7.0 ? 0.75 * smoothstep(hw, hw * 0.55, d) : 1.0);`} }`}`)
       .replace('#include <emissivemap_fragment>', part === 'road' ? `#include <emissivemap_fragment>
 if (kind < 5.5 && uDusk > 0.0) {      // near: single lamps, as in the close-up; from farther out the whole road glows
   float gap = kind == 3.0 ? 0.105 : kind == 2.0 ? 0.100 : kind == 1.0 ? 0.062 : 0.078, k = vK.z / gap, far = smoothstep(0.22, 0.60, fwidth(k));
   vec2 p = vec2((fract(k) - 0.5) * gap, x - (mod(floor(k), 2.0) * 2.0 - 1.0) * hw * 0.55); float d = dot(p, p);
   vec3 tone = vec3(1.0, 0.64, 0.32);      // the close-up's lamplight
-  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), glow = kind == 3.0 ? 0.50 : kind == 1.0 ? 0.15 : kind == 2.0 ? 0.13 : kind == 5.0 ? 0.03 : 0.075;
+  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), glow = kind == 3.0 ? 0.27 : kind == 1.0 ? 0.135 : kind == 2.0 ? 0.10 : kind == 5.0 ? 0.050 : 0.090;
   totalEmissiveRadiance += uDusk * mix(tone * (lit + 0.085) * 0.62, vec3(1.0, 0.57, 0.23) * glow, uFarLook);
 }` : '#include <emissivemap_fragment>');
   };
-  mat.customProgramCacheKey = () => `labasin2${part}${isPhone}`; return mat;
+  mat.customProgramCacheKey = () => `labasin3${part}${isPhone}`; return mat;
 }
 
 // under: height of the wide sheet. city: what buildLaCity returned. basin: the uniforms the ground sheets read (ground-socal.js)
@@ -171,7 +171,7 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
   add(rows, 'roof', 2.53, fine); add(mainGeo, 'side', 2.58, fine); add(mainGeo, 'road', 2.59);
 
   // ---- the painted roofs nearest the close-up stand up, thinning outward (illustrative, see the top)
-  const kit = city.kit, homes = [], shops = [], trees = [], reach = isPhone ? 1.5 : 4.4, far = isPhone ? 3.5 : 8, taken = new Set(); const cell = (x, z) => Math.floor((x - d.x0) / 0.014) * 8192 + Math.floor((z - d.z0) / 0.014);
+  const kit = city.kit, homes = [], shops = [], trees = [], reach = isPhone ? 3.2 : 7.5, far = isPhone ? 5 : 10, taken = new Set(); const cell = (x, z) => Math.floor((x - d.x0) / 0.014) * 8192 + Math.floor((z - d.z0) / 0.014);
   for (const h of city.homes) { if (due()) await rest(); if (rim(h[0], h[1]) < 1.9) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) taken.add(cell(h[0] + a * 0.010, h[1] + b * 0.010)); }
   await breathe(); let tick = 0;
   for (const s of small) {
@@ -182,7 +182,7 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
       const u0 = (k + 0.5) * lot - along; if (u0 < 0) continue;
       const h = lotHash(k, side, seed), a = (h & 255) / 255, b = (h >>> 8 & 255) / 255, c = (h >>> 16 & 255) / 255, e = (h >>> 24) / 255, half = isHome ? [lot * (0.29 + 0.13 * b), 0.0050 + 0.0028 * c] : [lot * (0.34 + 0.14 * b), 0.008 + 0.006 * c], v = ((isHome ? 0.0125 : 0.0135) + half[1]) * side;
       const x = ax + dx * u0 - dz * v, z = az + dz * u0 + dx * v, [cov, works] = built(x, z), out = rim(x, z); if (a > cov * (isHome ? 1.9 : 1.55) || works > 0.5 || out > 1.7) continue;
-      const luck = (mixUp(h) & 1023) / 1023; if (isHome ? luck < ease(0.4, reach, -out) || (isPhone && luck < 0.65 + 0.35 * ease(0, reach, -out)) : luck < ease(far * 0.5, far, -out)) continue;
+      const luck = (mixUp(h) & 1023) / 1023; if (isHome ? luck < ease(reach * 0.45, reach, -out) || (isPhone && luck < 0.55 + 0.45 * ease(reach * 0.4, reach, -out)) : luck < ease(far * 0.5, far, -out)) continue;
       if (taken.has(cell(x, z))) continue; taken.add(cell(x, z));
       (isHome ? homes : shops).push([x, z, half[0] * 2, half[1] * 2, turn, e, c]);
       if (isHome && b > 0.42) { const t = (k + 0.15 + 0.7 * c) * lot - along, w = (0.0305 - 0.002 * e) * side; trees.push([ax + dx * t - dz * w, az + dz * t + dx * w, 0.0055 + 0.003 * e]); }
@@ -221,16 +221,16 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
   };
   await raise(homes, kit.house, kit.homeMat, 'la-rim-homes', (a, i, q, y, dig) => put(a, i, q[0], y, q[1], q[2], 0.0095 + q[6] * 0.004 + dig, q[3], q[4]), (q) => col.copy(q[5] > 0.5 ? TILE : q[5] > 0.28 ? PALE : GREY).lerp(PALE, 0.25 + 0.45 * q[6]).multiplyScalar(0.94 + 0.16 * q[6]), quad); await breathe();
   await raise(shops, kit.cube, kit.flatMat, 'la-rim-shops', (a, i, q, y, dig) => put(a, i, q[0], y, q[1], q[2], 0.010 + q[6] * 0.009 + dig, q[3], q[4]), (q) => col.set(FLAT[Math.floor(q[5] * 3.99)]).multiplyScalar(0.92 + 0.12 * q[6]), quad); await breathe();
-  await raise(sheds, kit.cube, kit.flatMat, 'la-sheds', (a, i, q, y, dig) => put(a, i, q[0], y, q[1], q[2], 0.016 + q[6] * 0.012 + dig, q[3], q[4]), (q) => col.set(SHED[Math.floor(q[5] * 4.99)]).multiplyScalar(0.92 + 0.12 * q[6]), quad); await breathe();
+  await raise(sheds, kit.cube, kit.shedMat, 'la-sheds', (a, i, q, y, dig) => put(a, i, q[0], y, q[1], q[2], 0.016 + q[6] * 0.012 + dig, q[3], q[4]), (q) => col.set(SHED[Math.floor(q[5] * 4.99)]).multiplyScalar(0.92 + 0.12 * q[6]), quad); await breathe();
   await raise(trees, kit.crown, kit.treeMat, 'la-rim-trees', (a, i, q, y) => put(a, i, q[0], y + 0.003, q[1], q[2], q[2] * 1.15, q[2], i % 7), (q) => col.set(GREENS[Math.floor(q[2] * 1e5) % 4]), new T.CircleGeometry(1, 7).rotateX(-Math.PI / 2)); await breathe();
 
   await warm(group, [tex, cover]);
   basin.paint.value = tex; basin.cover.value = cover;
   const parts = [...group.children]; for (const m of parts) m.visible = false; let shown = 0, now = 0, upTo = 0, coming = false; const late = [...fine, ...stand], next = () => { upTo++; apply(); onDirty(); if (upTo < late.length) requestAnimationFrame(next); };
-  const apply = () => { const f = u.uFine.value > 0.01; if (f && !coming) { coming = true; requestAnimationFrame(next); } parts.forEach((m, i) => { m.visible = i < shown && (!late.includes(m) || late.indexOf(m) < upTo) && (!fine.includes(m) || f) && (!stand.includes(m) || kit.small.value > 0.01) && (!lanes.includes(m) || now > 30); }); };
+  const apply = () => { const f = u.uFine.value > 0.01; if (f && !coming) { coming = true; requestAnimationFrame(next); } parts.forEach((m, i) => { m.visible = i < shown && (!late.includes(m) || late.indexOf(m) < upTo) && (!fine.includes(m) || f) && (!stand.includes(m) || kit.small.value > 0.01 || (now > 38 && /^la-(rim-shops|sheds)$/.test(m.name))) && (!lanes.includes(m) || now > 30); }); };
   const live = () => { shown++; apply(); onDirty(); if (shown < parts.length) requestAnimationFrame(live); };
   return {
     group, counts: { strips: small.length + big.length, homes: homes.length, shops: shops.length, trees: trees.length, sheds: sheds.length }, start(done) { window.__basinIn = this.counts; requestAnimationFrame(live); done(); },
-    update(zoom, kmPerPx, real) { now = zoom; group.visible = basin.show.value > 0.002; u.uPx.value = kmPerPx; u.uGold.value = 1 - ease(20, 32, real); u.uFarLook.value = 1 - ease(50, 125, zoom); u.uFine.value = ease(42, 95, zoom); u.uSide.value = ease(75, 135, zoom); apply(); },
+    update(zoom, kmPerPx, real) { now = zoom; group.visible = basin.show.value > 0.002; u.uPx.value = kmPerPx; u.uGold.value = 1 - ease(20, 32, real); u.uFarLook.value = 1 - ease(50, 125, zoom); u.uFine.value = ease(28, 66, zoom); u.uSide.value = ease(75, 135, zoom); apply(); },
   };
 }

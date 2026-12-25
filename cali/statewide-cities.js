@@ -1938,10 +1938,10 @@ if (uYSet > 0.0) { vec2 g = (instanceMatrix[3].xz - uYBas.xy) * uYBas.zw, e = sm
   vYxz = (modelMatrix * yp).xz; }`).replace('vec4 mvPosition = viewMatrix * wp;', 'vYxz = wp.xz; vec4 mvPosition = viewMatrix * wp;');      // a flat shadow works out its own place
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vYxz; uniform float uYield, uYMend, uYDusk; uniform vec4 uYBox;')
         // after dark downtown Los Angeles stays the brightest place on the way in
-        .replace('#include <lights_physical_fragment>', `{ vec2 q = vYxz - (uYBox.xy + uYBox.zw) * 0.5 - vec2(2.17, 2.93); float k = uYMend * uYDusk * exp(-dot(q, q) / 3.5); totalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 0.9 * k) + diffuseColor.rgb * vec3(0.34, 0.33, 0.34) * k; }\n#include <lights_physical_fragment>`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        .replace('#include <lights_physical_fragment>', `{ vec2 q = vYxz - (uYBox.xy + uYBox.zw) * 0.5 - vec2(2.17, 2.93); float k = uYMend * uYDusk * exp(-dot(q, q) / 3.5); totalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 0.45 * k) + diffuseColor.rgb * vec3(0.17, 0.16, 0.15) * k; }\n#include <lights_physical_fragment>`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (uYield > 0.0) { vec2 h = (uYBox.zw - uYBox.xy) * 0.5, q = abs(vYxz - uYBox.xy - h) - h + 4.0; if (4.0 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0) > 0.25 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(0.55, 1.0, uYield)) discard; }`);
     };
-    mat.customProgramCacheKey = () => `${key}yield2${foot}`;
+    mat.customProgramCacheKey = () => `${key}yield3${foot}`;
   };
   const glow = (mat) => {
     const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
