@@ -57,7 +57,7 @@ export async function buildNear({ u, floor, big, small, stand, core, isPhone }) 
   for (const [i, p] of air.entries()) if (d.airK[i] > 2) { if (due()) await rest(); const v = p.map(([x, z]) => new T.Vector2(x, z)); if (T.ShapeUtils.isClockWise(v)) v.reverse(); for (const f of T.ShapeUtils.triangulateShape(v, [])) for (const k of f) { pos.push(v[k].x, floor(v[k].x, v[k].y) + 0.003, v[k].y); col.push(...paint[d.airK[i]]); } }
   for (const [i, p] of air.entries()) if (d.airK[i] === 2) strip(p, 0.0115, paint[2]); for (const [i, p] of air.entries()) if (d.airK[i] === 2) strip(p, 0.0011, paint[1]);
   const flat = new T.BufferGeometry(); flat.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); flat.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-  const paved = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), pave = new T.Mesh(flat, paved); pave.name = 'sd-paving'; pave.renderOrder = 2.56; pave.frustumCulled = false; group.add(pave); await breathe();
+  const paved = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), pave = new T.Mesh(flat, paved); pave.name = 'sd-paving'; pave.renderOrder = 2.56; pave.frustumCulled = false; group.add(pave); await breathe();
 
   // ---- everything that stands rises together, and after dark keeps a little street light
   const rising = (m, shadow, key) => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uUp = up; s.uniforms.uSdDusk = windowNight;
