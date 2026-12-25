@@ -5,6 +5,15 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California, city ground by day (Dec 25, branch `cali/round-28-cities`, not live, not scored)
+
+- **Why:** the round 27 review put the Bay and Southern California openings at 6/8: slabs with dark cracks, no visible centres.
+- **Blocks:** finer cuts and narrower streets; by day low suburbs have soft edges and a faint shared shadow, only centres have dark sides. Files: `la` 46 KB, `sd` 13 KB, `cv` 3 KB, `av` 2 KB, Bay 62 KB. No new draw calls.
+- **Centres** (`CENTRES` in `tools/cali/socal-ground/blocks.py`): places and their order are real (volume of mapped tall buildings); height, width and the gentle rise around them are drawn.
+- **Colour:** one set of tones for both regions (`TONES` in `cali/socal-blocks.js`). Industry is greyer from mapped use, suburbs greener from satellite tree cover (now in the file's `tone` byte), centres paler. The slow drift between districts is drawn.
+- **Rebuild:** all five block files together, because the `tone` byte changed meaning.
+- **Known weak:** zooming into Los Angeles or San Diego, the cream blocks give way to the older clay-orange painted ground from about zoom 14, until the drawn basin takes over near 28. `melt` in `SOCAL` sets when; a later melt, or a cream tint like the Bay's `bayTone`, is untested.
+
 ## California round 27 (Dec 25, live as `pass27-dec25`): crisp ground around the Los Angeles close-up
 
 - **What:** fixes the two hard failures the round 25 review found. The basin from the San Fernando Valley to Long Beach is drawn from real shapes (roads, parks, water, runways) in `cali/la-basin.js`, so the close-up no longer ends in blur, and gold freeways turn to thin gray ones by about zoom 32. Downtown keeps its height on screen on the way in. Painted roofs fill phone blocks. Downtown is the brightest spot at night.
