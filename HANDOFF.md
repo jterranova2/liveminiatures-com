@@ -5,7 +5,16 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
-## California round 33 (Dec 25, live as `pass33-dec25`): El Centro search fixed
+## California round 34 (Dec 25, live as `pass34-dec25`): Los Angeles light and skyline, Tijuana, Lake Tahoe
+
+- **Los Angeles** (`ground-socal.js`, `la-basin.js`, `la-city.js`, `la-pack.js`): one skyline from zoom 21 to close-up; at night bright freeways, dimmer main roads, faint side streets, warm pools at downtown, Hollywood and Wilshire; clearer noon districts; greenery carried past the detail edge (how green each block is there is illustrative). The five data files are packed tighter with nothing dropped: about 1,178 KB desktop and 617 KB phone on zooming in, down from 1,319 and 660. The old files, the input for `tighten.py`, are in `review/cali-ground-cache/la-tighten-source`. **Older notes below name the old `la-*.bin.gz` files.**
+- **San Diego and Tijuana** (`sd-city.js`, `sd-border.js`, `tj-blocks.bin.gz`): homes, industry and parks separate at middle zooms; Tijuana has low blocks along its real main roads (the blocks are illustrative), a crisp shore, lower hills and islands.
+- **Search and names** (`model.js`, `tahoe.js`): Lake Tahoe nearer the middle, Barstow named and framed on its junction, closer phone landmark views, San Diego Airport written out, a quiet Mexico name, no stripes at El Centro.
+- **Checked:** visual check 12/12, 22 opening views (only names differ), Los Angeles, San Diego and Tijuana at both widths noon and night, fifteen searches, Reset, no page errors. Night arrivals level with round 33 (57 ms at worst against 51). Typical frame 6 ms, as in round 33. Two single pauses in round 34 (2.1 s over the Bay at night, whose code did not change, and 1.3 s over Los Angeles at phone width) did not come back in the repeat runs; the PC was busy. First San Diego arrival at phone width: 296 ms. **Not checked:** a real phone, an idle PC, dusk.
+- **Tests and the weather service:** Open-Meteo allows a daily number of requests per internet address, and each map load counts as 24. The tests used it up on Dec 25, so the map said "Weather unavailable" on this PC. Test scripts must use stand-in weather.
+- **Known weak:** zooming into the Bay Area (oversized cubes, few streets, blue-black at night); towns north of Bakersfield nearly dark at night, with brightness seams at Monterey and San Luis Obispo; pale phone noon in Los Angeles. In work.
+
+## California round 33 (Dec 25, was live as `pass33-dec25`): El Centro search fixed
 
 - **Fixes the hard failure from the round 32 score** (`model.js` only): the El Centro search opens at zoom 13 (14 on phone) on the whole farm valley and the Salton Sea, not on fat gold roads over blurred ground.
 - State roads stay about 2 px wide up close, everywhere. Interstate 8 follows its real OpenStreetMap route (the coast nudge had been moving roads below sea level). The cut face along Mexico east of El Centro is a low bank. Fresno, Redding, Chico, San Luis Obispo and Eureka open a little further out on desktop.
