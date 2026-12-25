@@ -29,13 +29,15 @@ function start() {
     return {
       name: t.dataset.name, short: t.dataset.short || t.dataset.name, kind: t.dataset.kind, tz: t.dataset.tz || null,
       badge: badge ? badge.textContent.trim() : '', sim: badge ? badge.classList.contains('sim') : false,
-      img: img.getAttribute('src'), sun: ['sun', 'day', 'dusk', 'night'].map(k => img.dataset[k] ? ` data-${k}="${img.dataset[k]}"` : '').join(''), thumb: img.currentSrc || img.getAttribute('src'),
+      img: img.getAttribute('src'), sun: ['sun', 'day', 'dusk', 'night'].map(k => img.dataset[k] ? ` data-${k}="${k === 'sun' ? img.dataset[k] : small(img.dataset[k])}"` : '').join(''), thumb: small(img.getAttribute('src')),
       w: +img.getAttribute('width') || 4, h: +img.getAttribute('height') || 3,
       desc: p ? p.textContent.trim() : '', href: t.href, go: go ? go.textContent.trim() : 'Open',
       mini: t.dataset.mini || null, live: t.dataset.live || null, ships: t.dataset.ships || null
     };
   });
 
+  /* the phone list has its own small pictures: media/<name>-rail.webp, 288 by 180 */
+  function small(u) { return u.replace(/(-640)?\.webp$/, '-rail.webp'); }
   const canvas = $('tt-c'), stage = $('tt-stage'), hall = $('hall'), info = $('tt-info');
   const phoneQ = matchMedia('(max-width:899px)');
   const coarse = matchMedia('(pointer:coarse)').matches;

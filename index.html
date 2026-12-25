@@ -176,7 +176,7 @@
 </script>
 <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="assets/turntable-f63d1b56.js">
+<link rel="modulepreload" href="assets/turntable-c6b1dfd3.js">
 <link rel="modulepreload" href="assets/three-0.160.0.module.min.js">
 <link rel="modulepreload" href="assets/mini-70745178.js">
 <script>
@@ -392,6 +392,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
   .thumb{width:112px}
 }
 @media (max-width:420px){.bar nav{gap:18px}.brand{font-size:13px;letter-spacing:.12em}}
+@media (min-width:441px) and (max-width:480px){.brand{font-size:12.5px;letter-spacing:.1em;gap:8px}.bar nav{gap:12px;font-size:13px}}
 @media (max-width:379px){.bar nav a[href*="justinterranova"]{display:none}}
 @media (prefers-reduced-motion:reduce){.tt-tip.invite{animation:none}}
 @media (prefers-reduced-motion:reduce){.tt-stage canvas,.tt-thumb img,.tile,.go,.go::after{transition:none}.tile:hover{transform:none}}
@@ -472,8 +473,11 @@ section+section{margin-top:clamp(44px,6vw,72px)}
       </li>
       <li>
         <a class="tile port" href="port/" data-key="port" data-mini="assets/mini-port-ff6d3118.json" data-ships="assets/mini-port-ships-6da0d68b.json" data-name="New York Harbor" data-short="New York Harbor" data-kind="Port · NY &amp; NJ" data-px="50">
-          <div class="shot"><img src="media/port-dec22b.webp" srcset="media/port-dec22b-640.webp 640w, media/port-dec22b.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" width="900" height="675" alt="3D model of the Port of New York and New Jersey container terminals at Port Newark and Elizabeth"></div>
-          <div class="cap"><div><div class="meta"><span>Port · NY &amp; NJ</span><span class="live sim">Recorded ships</span></div><h3>New York Harbor</h3><p>The container terminals at Port Newark and Elizabeth, with real ships from a recorded day.</p></div><span class="go">Open the model</span></div>
+          <div class="shot"><img src="media/port-dec22b.webp" srcset="media/port-dec22b-640.webp 640w, media/port-dec22b.webp 900w" sizes="(max-width:640px) 100vw, (max-width:900px) 42vw, 400px" width="900" height="675" alt="3D model of the Port of New York and New Jersey container terminals at Port Newark and Elizabeth" loading="lazy"></div>
+          <div class="cap"><div><div class="meta"><span>Port · NY &amp; NJ</span><span class="live sim">Recorded ships</span></div><h3>New York Harbor</h3><p>The container terminals at Port Newark and Elizabeth, with real ships from a recorded day.</p></div>
+      <div><h3>The Port of Charleston</h3><p>Three container terminals, the Ravenel Bridge and the harbor in South Carolina. The ships are simulated. The weather and water levels are real.</p></div>
+      <div><h3>Downtown Sacramento</h3><p>The Capitol, the skyline and the river, with a Construction view of scheduled highway closures and city excavation restrictions.</p></div>
+      <div><h3>All of California</h3><p>The whole state as a terrain miniature, with closer views of the Bay Area, Sacramento and Southern California.</p></div><span class="go">Open the model</span></div>
         </a>
       </li>
       <li>
@@ -482,8 +486,8 @@ section+section{margin-top:clamp(44px,6vw,72px)}
           <div class="cap"><div><div class="meta"><span>Port · South Carolina</span><span class="live sim">Simulated</span></div><h3>Port of Charleston</h3><p>Three terminals, the Ravenel Bridge and the harbor. The ships are simulated.</p></div><span class="go">Open the model</span></div>
         </a>
       </li>
-    <li><a class="tile city" href="sacramento/" data-key="sacramento" data-mini="assets/mini-sacramento-405fa3cb.json" data-name="Sacramento" data-short="Sacramento" data-kind="City · California" data-tz="America/Los_Angeles" data-px="50"><div class="thumb"><img src="media/sacramento-day-dec9.webp" alt="Downtown Sacramento in miniature, with the State Capitol, skyline and river." width="960" height="600" loading="lazy"></div><div class="cap"><div><div class="meta"><span>City · California</span><span class="live sim">City model</span></div><h3>Sacramento</h3><p>Downtown Sacramento in 3D, with a Construction view of scheduled highway closures.</p></div><span class="go">Open the model</span></div></a></li>
-<li><a class="tile city" href="cali/" data-key="cali" data-mini="assets/mini-cali-cf858451.json" data-name="California" data-short="California" data-kind="State · California" data-tz="America/Los_Angeles" data-px="50"><div class="thumb"><img src="media/cali.webp" alt="California’s coastline and mountains in a 3D terrain miniature." width="960" height="600" loading="lazy"></div><div class="cap"><div><div class="meta"><span>State · California</span><span class="live sim">Preview</span></div><h3>California</h3><p>The whole state as a 3D terrain miniature, with closer views of its regions.</p></div><span class="go">Open the model</span></div></a></li>
+    <li><a class="tile city" href="sacramento/" data-key="sacramento" data-mini="assets/mini-sacramento-405fa3cb.json" data-name="Sacramento" data-short="Sacramento" data-kind="City · California" data-tz="America/Los_Angeles" data-px="50"><div class="shot"><img src="media/sacramento-day-dec9.webp" alt="Downtown Sacramento in miniature, with the State Capitol, skyline and river." width="960" height="600" loading="lazy"></div><div class="cap"><div><div class="meta"><span>City · California</span><span class="live sim">City model</span></div><h3>Sacramento</h3><p>Downtown Sacramento in 3D, with a Construction view of scheduled highway closures.</p></div><span class="go">Open the model</span></div></a></li>
+<li><a class="tile city" href="cali/" data-key="cali" data-mini="assets/mini-cali-cf858451.json" data-name="California" data-short="California" data-kind="State · California" data-tz="America/Los_Angeles" data-px="50"><div class="shot"><img src="media/cali.webp" alt="California’s coastline and mountains in a 3D terrain miniature." width="960" height="600" loading="lazy"></div><div class="cap"><div><div class="meta"><span>State · California</span><span class="live sim">Preview</span></div><h3>California</h3><p>The whole state as a 3D terrain miniature, with closer views of its regions.</p></div><span class="go">Open the model</span></div></a></li>
 </ul>
   </section>
   <section id="about-models" aria-labelledby="notes-h">
@@ -499,7 +503,7 @@ section+section{margin-top:clamp(44px,6vw,72px)}
 </div>
 </main>
 <script src="/sky.js"></script>
-<script type="module" src="assets/turntable-f63d1b56.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
+<script type="module" src="assets/turntable-c6b1dfd3.js" onerror="document.documentElement.classList.remove('tt-on')"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">
