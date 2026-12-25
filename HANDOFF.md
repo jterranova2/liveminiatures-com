@@ -5,7 +5,14 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
-## California round 32 (Dec 25, live as `pass32-dec25`): the border, one Los Angeles night, smoother movement
+## California round 33 (Dec 25, live as `pass33-dec25`): El Centro search fixed
+
+- **Fixes the hard failure from the round 32 score** (`model.js` only): the El Centro search opens at zoom 13 (14 on phone) on the whole farm valley and the Salton Sea, not on fat gold roads over blurred ground.
+- State roads stay about 2 px wide up close, everywhere. Interstate 8 follows its real OpenStreetMap route (the coast nudge had been moving roads below sea level). The cut face along Mexico east of El Centro is a low bank. Fresno, Redding, Chico, San Luis Obispo and Eureka open a little further out on desktop.
+- **Checked:** visual check 12/12, 22 opening views the same as round 32, six searches at both widths by day and El Centro and Fresno at night, Reset, no page errors. **Not checked:** a real phone, dusk, speed (no timing run for this small change).
+- **Known weak:** faint vertical stripes on the bank at the lower right of the El Centro view; the gold roads are painted into `ground-socal/wide-day.webp` and still widen when zooming in by hand; Barstow shows plain desert and no name.
+
+## California round 32 (Dec 25, was live as `pass32-dec25`): the border, one Los Angeles night, smoother movement
 
 - **Newark score of round 32: 6/8 desktop, 6/8 phone** (opening 2, terrain 2, material and light 1, hierarchy 1 at both widths), with one hard failure on desktop: the new El Centro search view (fat gold roads over blurred ground). Regions, desktop and phone: statewide, NorCal, Bay, Central Valley and SoCal opening 7, 7; Sacramento 8, 7; Los Angeles middle zooms 5, 5 and close-up 6, 5; San Diego middle zooms 6, 5 and close-up 7, 7; the border 4, 4. Biggest items after El Centro: Los Angeles towers that change between zoom 28 and 60, every street alike at night, khaki noon ground, detail edges, Tijuana without buildings. In work for round 33.
 - **Border and Tijuana** (`sd-border.js`, `baja-dec25.webp`, `sd-hills-south.webp`): hills carry on across the Mexican border, Tijuana has towns, main roads and lamps, one sharp set of Coronado Islands. Its small streets, blocks and roofs are illustrative.
