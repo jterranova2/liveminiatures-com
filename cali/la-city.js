@@ -98,7 +98,7 @@ async function paint(d, polys, main, mini, rail, old, isPhone, yards) {
     g.drawImage(m, 0, 0, s.width, s.height); return s;
   };
   const trace = (g, p, s, shut) => { g.moveTo(...px(p[0]).map((v) => v * s)); for (let i = 1; i < p.length; i++) { const [a, b] = px(p[i]); g.lineTo(a * s, b * s); } if (shut) g.closePath(); };
-  const road = async (g, list, s, style, km, floor = 0) => { g.strokeStyle = style; g.lineWidth = Math.max(floor, km * k * s); g.beginPath(); for (const p of list) trace(g, p, s); g.stroke(); if (due()) await rest(); };
+  const road = async (g, list, s, style, km, floor = 0) => { g.strokeStyle = style; g.lineWidth = Math.max(floor, km * k * s); g.beginPath(); let i = 0; for (const p of list) { trace(g, p, s); if ((++i & 31) === 0 && due()) { g.stroke(); await rest(); g.beginPath(); } } g.stroke(); if (due()) await rest(); };
   const byKind = (q) => main.filter((w) => w.kind === q).map((w) => w.p);
 
   const [day, g] = sheet(W); g.lineJoin = g.lineCap = 'round'; g.imageSmoothingQuality = 'high';
