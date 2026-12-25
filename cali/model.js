@@ -84,6 +84,10 @@ const FRAME = {
   elevScale: 0.0112,
 };
 
+// names compare and make ids without their accents, so San José is found however it is typed
+const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const slug = (s) => fold(s).replace(/[^a-z0-9]+/g, '-');
+
 const latLonToWorld = (lat, lon) => [
   (lon + 119.4) * 111.32 * Math.cos(37.2 * DEG),
   (37.2 - lat) * 110.57,
@@ -130,8 +134,8 @@ const DETAIL_CATALOG = [
   },
   {
     id: 'sjc',
-    name: 'San Jose Airport',
-    shortName: 'San Jose Airport',
+    name: 'San José Airport',
+    shortName: 'San José Airport',
     kind: 'exhibit',
     tier: 'airport',
     center: [37.3639, -121.9289],
@@ -143,7 +147,7 @@ const DETAIL_CATALOG = [
     accent: 'gold',
     accentHex: '#f2ce94',
     dashed: false,
-    note: 'Nested airport miniature · Norman Y. Mineta San Jose International',
+    note: 'Nested airport miniature · Norman Y. Mineta San José International',
     aliases: ['sjc', 'san jose airport', 'mineta', 'airport'],
   },
   {
@@ -161,7 +165,7 @@ const DETAIL_CATALOG = [
     accent: 'mint',
     accentHex: '#8ed4c0',
     dashed: true,
-    note: 'San Francisco Bay, from the Golden Gate to San Jose',
+    note: 'San Francisco Bay, from the Golden Gate to San José',
     aliases: ['bay', 'bay area', 'sf bay area', 'silicon valley'],
   },
 ];
@@ -177,7 +181,7 @@ const REGIONAL_PLACES = [
   { name: 'Santa Barbara', lat: 34.4208, lon: -119.6982, layer: 'cities', kind: 'city', priority: 1.95, zoom: 7.5, note: 'Santa Barbara Channel · South Central Coast', aliases: ['santa barbara', 'sb'] },
   { name: 'Monterey', lat: 36.6002, lon: -121.8947, layer: 'cities', kind: 'city', priority: 2.0, zoom: 7.5, note: 'Monterey Bay · Central Coast', aliases: ['monterey', 'monterey bay', 'carmel'] },
   { name: 'Palm Springs', lat: 33.8303, lon: -116.5453, layer: 'cities', kind: 'city', priority: 2.0, zoom: 7.5, note: 'Coachella Valley · Colorado Desert', aliases: ['palm springs', 'coachella', 'indio'] },
-  { name: 'San Jose', lat: 37.3382, lon: -121.8863, layer: 'cities', kind: 'city', priority: 2.3, zoom: 11.5, note: 'Santa Clara Valley · South Bay', aliases: ['san jose', 'sj', 'south bay'] },
+  { name: 'San José', lat: 37.3382, lon: -121.8863, layer: 'cities', kind: 'city', priority: 2.3, zoom: 11.5, note: 'Santa Clara Valley · South Bay', aliases: ['san jose', 'sj', 'south bay'] },
   { name: 'Oakland', lat: 37.8044, lon: -122.2712, layer: 'cities', kind: 'city', priority: 2.1, zoom: 13.5, minZoom: 4.5, note: 'East Bay shoreline', aliases: ['oakland', 'east bay'] },
   { name: 'Berkeley', lat: 37.8715, lon: -122.2730, layer: 'cities', kind: 'city', priority: 2.2, zoom: 14.5, minZoom: 5.5, note: 'East Bay · UC Berkeley & Campanile', aliases: ['berkeley', 'uc berkeley', 'campanile'] },
   { name: 'San Mateo', lat: 37.5630, lon: -122.3255, layer: 'cities', kind: 'city', priority: 2.4, zoom: 12.5, minZoom: 5.5, note: 'Mid-Peninsula shoreline', aliases: ['san mateo', 'peninsula'] },
@@ -189,22 +193,22 @@ const REGIONAL_PLACES = [
   { name: 'Chico', lat: 39.7285, lon: -121.8375, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.6, note: 'Northern Sacramento Valley', aliases: ['chico'] },
   { name: 'El Centro', lat: 32.7920, lon: -115.5631, layer: 'cities', kind: 'city', priority: 2.6, zoom: 3.7, note: 'Imperial Valley', aliases: ['el centro', 'imperial valley'] },
 
-  { name: 'Sierra Nevada', lat: 37.45, lon: -118.85, at: [38.05, -120.42], atValley: [37.12, -119.22], layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 1.7, zoom: 2.3, note: '400-mile granite mountain range along eastern California', aliases: ['sierra', 'sierra nevada', 'sierras'] },
+  { name: 'Sierra Nevada', lat: 37.45, lon: -118.85, at: [38.05, -120.42], atPhone: [38.25, -120.073], textPhone: 'Sierra\nNevada', atValley: [37.12, -119.22], layer: 'landmarks', kind: 'landmark', subtype: 'range', priority: 1.7, zoom: 2.3, note: '400-mile granite mountain range along eastern California', aliases: ['sierra', 'sierra nevada', 'sierras'] },
   { name: 'Lake Tahoe', lat: 39.0968, lon: -120.0324, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 1.7, zoom: 3.8, note: 'Alpine lake · Northern Sierra crest', aliases: ['tahoe', 'lake tahoe'] },
-  { name: 'Mount Shasta', lat: 41.4092, lon: -122.1949, side: 1, gap: 12, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 3.8, note: '14,179 ft stratovolcano · Cascade Range', aliases: ['mt shasta', 'mount shasta', 'shasta'] },
+  { name: 'Mount Shasta', lat: 41.4092, lon: -122.1949, side: 1, mark: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 3.8, note: '14,179 ft stratovolcano · Cascade Range', aliases: ['mt shasta', 'mount shasta', 'shasta'] },
   { name: 'Mount Whitney', lat: 36.5786, lon: -118.2920, side: 1, mark: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.8, zoom: 3.9, note: '14,505 ft · Highest summit in the contiguous U.S.', aliases: ['mt whitney', 'mount whitney', 'whitney'] },
-  { name: 'Death Valley', lat: 36.2419, lon: -116.8258, text: 'Death\nValley', at: [36.46, -117.02], layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 1.8, zoom: 3.5, note: 'Badwater Basin (-282 ft) · Eastern Mojave', aliases: ['death valley', 'badwater'] },
+  { name: 'Death Valley', lat: 36.2419, lon: -116.8258, text: 'Death\nValley', at: [36.46, -117.02], atPhone: [36.38, -117.42], layer: 'landmarks', kind: 'landmark', subtype: 'valley', priority: 1.8, zoom: 3.5, note: 'Badwater Basin (-282 ft) · Eastern Mojave', aliases: ['death valley', 'badwater'] },
   { name: 'State Capitol', lat: 38.5766, lon: -121.4936, lift: 0.05, side: 1, gap: 16, needsSac: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 60, minZoom: 20, note: 'California State Capitol · Sacramento', aliases: ['capitol', 'state capitol'] },
   { name: 'Tower Bridge', lat: 38.5792, lon: -121.5098, lift: 0.03, needsSac: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 60, minZoom: 20, note: 'Tower Bridge · Sacramento River', aliases: ['tower bridge'] },
-  { name: 'City Hall', lat: 34.0537, lon: -118.243, lift: 0.33, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Los Angeles City Hall · 1928', aliases: ['la city hall', 'los angeles city hall'] },
-  { name: 'U.S. Bank Tower', lat: 34.05106, lon: -118.25444, lift: 0.72, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 150, minZoom: 40, note: 'Downtown Los Angeles', aliases: ['us bank tower', 'library tower'] },
-  { name: 'Wilshire Grand', lat: 34.05015, lon: -118.25955, lift: 0.78, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.3, zoom: 150, minZoom: 40, note: 'Tallest tower in California', aliases: ['wilshire grand center'] },
-  { name: 'Crypto.com Arena', lat: 34.043, lon: -118.2673, lift: 0.19, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 150, minZoom: 40, note: 'Downtown Los Angeles', aliases: ['staples center', 'crypto arena'] },
-  { name: 'Disney Hall', lat: 34.0553, lon: -118.2498, lift: 0.17, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.35, zoom: 150, minZoom: 40, note: 'Walt Disney Concert Hall', aliases: ['walt disney concert hall'] },
-  { name: 'Dodger Stadium', lat: 34.0738, lon: -118.24, lift: 0.2, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Elysian Park · Los Angeles', aliases: ['dodgers'] },
-  { name: 'Hollywood Sign', lat: 34.13412, lon: -118.32167, lift: 0.16, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.15, zoom: 150, minZoom: 40, note: 'Mount Lee · Hollywood Hills', aliases: ['hollywood sign'] },
-  { name: 'Griffith Observatory', lat: 34.11825, lon: -118.30036, lift: 0.17, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Griffith Park · Los Angeles', aliases: ['observatory'] },
-  { name: 'LA Memorial Coliseum', lat: 34.0139, lon: -118.2879, lift: 0.18, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.3, zoom: 150, minZoom: 40, note: 'Exposition Park · Los Angeles', aliases: ['coliseum'] },
+  { name: 'City Hall', lat: 34.0537, lon: -118.243, lift: 0.33, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 100, note: 'Los Angeles City Hall · 1928', aliases: ['la city hall', 'los angeles city hall'] },
+  { name: 'U.S. Bank Tower', lat: 34.05106, lon: -118.25444, lift: 0.72, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 150, minZoom: 130, note: 'Downtown Los Angeles', aliases: ['us bank tower', 'library tower'] },
+  { name: 'Wilshire Grand', lat: 34.05015, lon: -118.25955, lift: 0.78, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.3, zoom: 150, minZoom: 90, note: 'Tallest tower in California', aliases: ['wilshire grand center'] },
+  { name: 'Crypto.com Arena', lat: 34.043, lon: -118.2673, lift: 0.09, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.25, zoom: 150, minZoom: 90, note: 'Downtown Los Angeles', aliases: ['staples center', 'crypto arena'] },
+  { name: 'Disney Hall', lat: 34.0553, lon: -118.2498, lift: 0.09, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.35, zoom: 150, minZoom: 150, note: 'Walt Disney Concert Hall', aliases: ['walt disney concert hall'] },
+  { name: 'Dodger Stadium', lat: 34.0738, lon: -118.24, lift: 0.18, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Elysian Park · Los Angeles', aliases: ['dodgers'] },
+  { name: 'Hollywood Sign', lat: 34.13412, lon: -118.32167, lift: 0.1, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.15, zoom: 150, minZoom: 40, note: 'Mount Lee · Hollywood Hills', aliases: ['hollywood sign'] },
+  { name: 'Griffith Observatory', lat: 34.11825, lon: -118.30036, lift: 0.08, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.2, zoom: 150, minZoom: 40, note: 'Griffith Park · Los Angeles', aliases: ['observatory'] },
+  { name: 'LA Memorial Coliseum', lat: 34.0139, lon: -118.2879, lift: 0.18, needsLa: true, layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 2.3, zoom: 150, minZoom: 90, note: 'Exposition Park · Los Angeles', aliases: ['coliseum'] },
   { name: 'Sacramento River', lat: 38.5480, lon: -121.5122, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['sacramento river'] },
   { name: 'American River', lat: 38.5906, lon: -121.4560, lift: 0.3, layer: 'landmarks', kind: 'landmark', subtype: 'water', priority: 2.3, zoom: 34, minZoom: 20, note: 'River · Sacramento', aliases: ['american river'] },
   { name: 'Yosemite', lat: 37.7456, lon: -119.5936, side: -1, mark: 'dot', layer: 'landmarks', kind: 'landmark', subtype: 'peak', priority: 1.9, zoom: 3.8, note: 'Glacial valley · Central Sierra Nevada', aliases: ['yosemite', 'yosemite valley', 'half dome', 'tioga'] },
@@ -406,7 +410,7 @@ const WEATHER_STATIONS = [
   { id: 'sacramento', short: 'Sac', lat: 38.58, lon: -121.49, pin: true },
   { id: 'sf', short: 'SF', lat: 37.77, lon: -122.42, pin: true },
   { id: 'oakland', short: 'Oakland', lat: 37.80, lon: -122.27, pin: false },
-  { id: 'san-jose', short: 'San Jose', lat: 37.34, lon: -121.89, pin: false },
+  { id: 'san-jose', short: 'San José', lat: 37.34, lon: -121.89, pin: false },
   { id: 'monterey', short: 'Monterey', lat: 36.60, lon: -121.89, pin: true },
   { id: 'fresno', short: 'Fresno', lat: 36.74, lon: -119.79, pin: true },
   { id: 'yosemite', short: 'Yosemite', lat: 37.75, lon: -119.59, pin: false },
@@ -444,7 +448,7 @@ const REGION_PRESETS = {
     ? { lat: 38.5768, lon: -121.5000, zoom: 285.0, polar: 0.90, azimuth: -0.80 }
     : { lat: 38.5765, lon: -121.4965, zoom: 290.0, polar: 0.95, azimuth: -0.82 },
   valley: IS_NARROW
-    ? { lat: 36.85, lon: -119.85, zoom: 2.15, polar: 0.44, azimuth: -0.08 }
+    ? { lat: 37.10, lon: -120.42, zoom: 3.7, polar: 0.44, azimuth: 0.56 }      // turned so the valley runs up the screen, Sacramento at the top and Bakersfield above the buttons
     : { lat: 36.85, lon: -119.85, zoom: 2.40, polar: 0.48, azimuth: -0.14 },
   socal: IS_NARROW
     ? { lat: 33.735, lon: -117.55, zoom: 8.3, polar: 0.66, azimuth: 0.60 }        // the coast runs down the left side, Los Angeles at the top, San Diego above the buttons
@@ -453,7 +457,7 @@ const REGION_PRESETS = {
 
 // Focused geographic bounds per region chunk so labels outside the active chunk stay out of your way
 const PHONE_WIDE_HIDE = new Set(['Chico', 'San Luis Obispo', 'El Centro']);
-const DESK_WIDE_HIDE = new Set([...PHONE_WIDE_HIDE, 'Stockton', 'San Jose', 'Santa Rosa', 'Santa Barbara', 'Palm Springs']);
+const DESK_WIDE_HIDE = new Set([...PHONE_WIDE_HIDE, 'Stockton', 'San José', 'Santa Rosa', 'Santa Barbara', 'Palm Springs']);
 // the whole state names only a few natural features; the rest wait for a closer view
 const PHONE_WIDE_NATURE = new Set(['Sierra Nevada', 'Death Valley']);
 const DESK_WIDE_NATURE = new Set([...PHONE_WIDE_NATURE, 'Mount Shasta', 'Lake Tahoe', 'Mojave Desert']);
@@ -2354,12 +2358,13 @@ try {
   }
 
   // The clouds fade out in the close views, so when it is cloudy there the badge says it and says they are hidden.
+  // The time is the reading's own, never the previewed one.
   function weatherWords() {
     const at = controls.target, seen = weatherState.stations;
     let near = -1, best = Infinity;
     weatherStationMeta.forEach((m, i) => { const d = (m.wx - at.x) ** 2 + (m.wz - at.z) ** 2; if (d < best) { best = d; near = i; } });
     const hidden = camera.zoom > 4.3 && activeUseCase !== 'weather' && seen && seen[near] && Number(seen[near].cloud) >= 40;
-    return hidden ? `Cloudy now, hidden up close · Open-Meteo · ${weatherState.observedLabel} PT` : `Current weather · Open-Meteo model · ${weatherState.observedLabel} PT`;
+    return hidden ? `Cloudy now, hidden up close, ${weatherState.observedLabel} PT · Open-Meteo` : `Weather now, ${weatherState.observedLabel} PT · Open-Meteo`;
   }
 
   async function ensureLiveWeather() {
@@ -2519,7 +2524,7 @@ try {
   for (const place of REGIONAL_PLACES) {
     const [wx, wz] = latLonToWorld(place.lat, place.lon);
     searchCatalog.push({
-      id: place.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      id: slug(place.name),
       name: place.name,
       shortName: place.name,
       wx,
@@ -2543,13 +2548,22 @@ try {
     if (place.side) el.classList.add(place.side < 0 ? 'cal-pin--left' : 'cal-pin--right');
     if (place.lift !== undefined) el.classList.add('cal-pin--close');
     stage.append(el);
+    // a Los Angeles landmark's name stands above it on a fine line, so the landmark itself stays in view
+    let lead = null;
+    if (place.needsLa) {
+      lead = document.createElement('span');
+      lead.className = 'cal-lead cal-lead--sight';
+      lead.setAttribute('aria-hidden', 'true');
+      lead.hidden = true;
+      stage.append(lead);
+    }
 
     const spotAt = ([lat, lon]) => {
       const [x, z] = latLonToWorld(lat, lon);
       return new T.Vector3(x, sampleElev(x, z) + (place.lift ?? (place.side ? 0 : place.kind === 'landmark' ? 7.5 : 5.0)), z);
     };
     pinItems.push({
-      id: place.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      id: slug(place.name),
       name: place.name,
       lat: place.lat,
       lon: place.lon,
@@ -2558,6 +2572,7 @@ try {
       kind: place.kind,
       priority: place.priority,
       el,
+      lead,
       side: place.side || 0,
       gap: place.gap || 0,
       mark: Boolean(place.mark),
@@ -2565,6 +2580,8 @@ try {
       needsLa: Boolean(place.needsLa),
       pos: spotAt(place.at || [place.lat, place.lon]),
       valleyPos: place.atValley ? spotAt(place.atValley) : null,
+      phonePos: place.atPhone ? spotAt(place.atPhone) : null,
+      texts: place.textPhone ? [place.text || place.name, place.textPhone] : null,
       estW: place.name.length * 6.8 + 20,
       estH: 22,
     });
@@ -2572,7 +2589,7 @@ try {
 
   for (const spot of SEARCH_ONLY) {
     const [wx, wz] = latLonToWorld(spot.lat, spot.lon);
-    searchCatalog.push({ ...spot, id: `find-${spot.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, shortName: spot.name, wx, wz, url: null, presetKey: null, ensureLayer: null });
+    searchCatalog.push({ ...spot, id: `find-${slug(spot.name)}`, shortName: spot.name, wx, wz, url: null, presetKey: null, ensureLayer: null });
   }
 
   for (const hwy of HIGHWAY_SEARCH_ENTRIES) {
@@ -2854,6 +2871,28 @@ try {
     }
   }
 
+  // The lit region follows the camera: it stays while its own ground is in view and changes once the camera is plainly somewhere else.
+  const inBox = (key, lat, lon, slack = 0) => { const b = REGION_FOCUS_BOUNDS[key]; return lat > b.minLat - slack && lat < b.maxLat + slack && lon > b.minLon - slack && lon < b.maxLon + slack; };
+  const HOLD_ZOOM = { norcal: 1.25, bay: 4.5, sacramento: 10, valley: 1.25, socal: 2 };
+  function regionAt(lat, lon, zoom) {
+    if (zoom >= 14 && inBox('sacramento', lat, lon)) return 'sacramento';
+    if (zoom >= (activePreset ? 6 : 4.6) && inBox('bay', lat, lon)) return 'bay';      // a search lands on a Bay place a little wider
+    if (zoom < 1.9) return 'state';
+    if (lat < 35.15 && inBox('socal', lat, lon)) return zoom < 2.6 ? 'state' : 'socal';
+    if (lat < 38.3 && inBox('valley', lat, lon) && lon > -119.5 - (lat - 35.1) * 0.75) return 'valley';      // east of the Coast Ranges
+    return inBox('norcal', lat, lon) ? 'norcal' : inBox('socal', lat, lon) ? 'socal' : 'state';
+  }
+  function followRegion() {
+    const zoom = camera.zoom, lat = 37.2 - controls.target.z / 110.57, lon = controls.target.x / (111.32 * Math.cos(37.2 * DEG)) - 119.4;
+    const next = regionAt(lat, lon, zoom), closeUp = next === 'sacramento' || next === 'bay';
+    if (next === activePreset) return;
+    if (activePreset === 'state' && zoom < 4.2) return;
+    const held = HOLD_ZOOM[activePreset] && zoom >= HOLD_ZOOM[activePreset] && inBox(activePreset, lat, lon, 0.3);
+    if (held && (!closeUp || activePreset === 'bay' || activePreset === 'sacramento')) return;
+    setPresetState(next);
+    dirty = true;
+  }
+
   function goToPreset(key, { instant = false, arrival = false } = {}) {
     alertCameras.close();
     const preset = REGION_PRESETS[key] || REGION_PRESETS.state;
@@ -3064,13 +3103,13 @@ try {
 
   // --- Client-Side Local Search (Zero Outbound Requests) ---
   function findBestPlace(query) {
-    const q = query.trim().toLowerCase().replace(/^(?:highway|hwy|route|freeway)\s+(?=\d)/, '');
+    const q = fold(query.trim()).replace(/^(?:highway|hwy|route|freeway)\s+(?=\d)/, '');
     if (!q) return null;
 
     let best = null;
     let bestScore = -1;
     for (const item of searchCatalog) {
-      const names = [item.name, item.shortName, ...item.aliases].map((s) => s.toLowerCase());
+      const names = [item.name, item.shortName, ...item.aliases].map(fold);
       let score = -1;
       for (const n of names) {
         if (n === q) score = Math.max(score, 100);
@@ -3192,7 +3231,7 @@ try {
   const _proj = new T.Vector3();
 
   // names that would sit right on the small thing they name step aside, in screen pixels
-  const SKYLINE_KM = { 'Los Angeles': 3.8, 'San Diego': 2.8, 'Long Beach': 2.0, 'San Jose': 1.2 };
+  const SKYLINE_KM = { 'Los Angeles': 3.8, 'San Diego': 2.8, 'Long Beach': 2.0, 'San José': 1.2 };
   const LABEL_ASIDE = { 'Lake Tahoe': [-42, -15], 'Salton Sea': [-6, -20], 'Channel Islands': [52, 30] };
   // where a linked name may stand, in pixels from its city to the name's near end; the first clear place wins
   const EXHIBIT_ASIDE = {
@@ -3293,6 +3332,31 @@ try {
       pin.el.hidden = pin.lead.hidden = true;
     };
 
+    // straight up from the landmark's top to its name; where names would meet, one shifts to the side or stands higher
+    const placeSight = (pin) => {
+      _proj.copy(pin.pos).project(camera);
+      const sx = (_proj.x + 1) * w * 0.5, sy = (1 - _proj.y) * h * 0.5;
+      pin.el.hidden = false;
+      const halfW = (pin.el.offsetWidth || pin.estW) * 0.5, halfH = (pin.el.offsetHeight || pin.estH) * 0.5;
+      const hit = (x, y, hw, hh) => placed.some((o) => Math.abs(o.x - x) < o.halfW + hw && Math.abs(o.y - y) < o.halfH + hh);
+      if (Math.abs(_proj.z) < 1 && sx > 10 && sx < w - 10 && sy < h - bottomSafe) {
+        for (const rise of w < 760 ? [20, 38] : [22, 40, 58]) {
+          for (const side of [0, -1, 1]) {
+            const x = sx + side * (halfW - 5), y = sy - rise - halfH, foot = y + halfH, mid = (sy + foot) / 2;
+            if (x - halfW < 6 || x + halfW > w - 6 || y - halfH < topSafe) continue;
+            if (hit(x, y, halfW + 5, halfH + 3) || hit(sx, mid, 2, (sy - foot) / 2)) continue;
+            placed.push({ x, y, halfW: halfW + 5, halfH: halfH + 3 }, { x: sx, y: mid, halfW: 3, halfH: (sy - foot) / 2 });
+            pin.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
+            pin.lead.style.width = `${(sy - foot).toFixed(1)}px`;
+            pin.lead.style.transform = `translate(${Math.round(sx) + 0.5}px, ${sy.toFixed(1)}px) rotate(-90deg)`;
+            pin.lead.hidden = false;
+            return;
+          }
+        }
+      }
+      pin.el.hidden = true;
+    };
+
     // 1. Live weather microclimate pills show in Use: Weather mode (Default keeps live clouds/wind uncluttered!)
     const showWxPins = layerState.weather && activeUseCase === 'weather' && Boolean(weatherState.stations) && !weatherState.error;
     for (const st of weatherStationMeta) {
@@ -3323,7 +3387,9 @@ try {
       // a landmark is named once its model stands, not before
       if (pin.needsSac && !(cityShown?.sacVisible && cityShown.sacLandmarks)) { pin.el.hidden = true; continue; }
       if (pin.needsLa && !laStands) { pin.el.hidden = true; continue; }
-      if (!layerState[pin.layer] || camera.zoom < (pin.minZoom || 0)) {
+      // a phone shows the same ground in half the pixels, so all but the first Los Angeles names wait a little longer there
+      const from = pin.needsLa && pin.id === featuredPinId ? 40 : pin.needsLa && w < 760 && pin.minZoom > 40 ? pin.minZoom * 1.4 : pin.minZoom || 0;
+      if (!layerState[pin.layer] || camera.zoom < from) {
         pin.el.hidden = true;
         continue;
       }
@@ -3339,16 +3405,19 @@ try {
         pin.el.hidden = true;
         continue;
       }
+      // among the towers the landmarks speak for the city
+      if (pin.id === 'los-angeles' && laStands && camera.zoom >= (w < 760 ? 150 : 110)) { pin.el.hidden = true; continue; }
       if (focusBox && pin.id !== featuredPinId && (pin.lat < focusBox.minLat || pin.lat > focusBox.maxLat || pin.lon < focusBox.minLon || pin.lon > focusBox.maxLon)) {
         pin.el.hidden = true;
         continue;
       }
       if(pin.kind==='camera'&&visibleCameras>=cameraCap&&pin.el.getAttribute('aria-pressed')!=='true'){pin.el.hidden=true;continue;}
       if (pin.kind === 'exhibit') { placeExhibit(pin, camera.zoom > 6 ? (w < 760 ? EXHIBIT_ASIDE_PHONE : EXHIBIT_ASIDE_BAY)[pin.id] || EXHIBIT_ASIDE[pin.id] : EXHIBIT_ASIDE[pin.id]); continue; }
+      if (pin.needsLa) { placeSight(pin); continue; }
       // a plain name has a bare dot, so the dot sits exactly on the town and the name runs beside it
       const plain = pin.kind === 'city';
       // where a downtown stands enlarged, the name steps clear to its right and the dot stays on the spot
-      const past = camera.zoom < 4 ? 0 : SKYLINE_KM[pin.name] * ((pin.name === 'San Jose' ? bayDetail?.getMetrics().skyline : statewideCities?.getMetrics().skyline) || 0) || 0;
+      const past = camera.zoom < 4 ? 0 : SKYLINE_KM[pin.name] * ((pin.name === 'San José' ? bayDetail?.getMetrics().skyline : statewideCities?.getMetrics().skyline) || 0) || 0;
       const aside = past ? [Math.max(0, past * camera.zoom * h / (camera.top - camera.bottom) - 9), 0] : LABEL_ASIDE[pin.name];
       if (plain) pin.el.style.setProperty('--dot-back', `${past ? -Math.round(aside[0]) : 0}px`);
       if (plain) { pin.el.hidden = false; pin.ground ||= new T.Vector3(pin.pos.x, sampleElev(pin.pos.x, pin.pos.z), pin.pos.z); }
@@ -3356,7 +3425,9 @@ try {
       let nudgeX = aside ? aside[0] : 0;
       if (plain) nudgeX += pin.el.offsetWidth * 0.5 - 7;
       else if (pin.side) { pin.el.hidden = false; nudgeX = pin.side * (pin.el.offsetWidth * 0.5 - (pin.mark ? 8 : 0) + pin.gap); }
-      const at = plain ? pin.ground : activePreset === 'valley' && pin.valleyPos ? pin.valleyPos : pin.pos;
+      const snug = tight && pin.phonePos && !(activePreset === 'valley' && pin.valleyPos);      // the small phone map keeps the name on its own ground
+      if (pin.texts && pin.el.textContent !== pin.texts[snug ? 1 : 0]) { pin.el.textContent = pin.texts[snug ? 1 : 0]; pin.el.classList.toggle('cal-pin--two', snug); }
+      const at = plain ? pin.ground : snug ? pin.phonePos : activePreset === 'valley' && pin.valleyPos ? pin.valleyPos : pin.pos;
       if (tryPlace(at, pin.el, pin.estW, pin.estH, 8, 5, false, nudgeX, aside ? aside[1] : 0) && pin.kind === 'camera') visibleCameras++;
     }
 
@@ -3449,7 +3520,7 @@ try {
 
     if (!dirty && !moved) return;
     dirty = false;
-    if (!activeFlight) setReach(controls.target.x, controls.target.z);
+    if (!activeFlight) { setReach(controls.target.x, controls.target.z); followRegion(); }
 
     if (layerState.roads) {
       updateRoadDetailForZoom();
@@ -3495,7 +3566,7 @@ try {
   statusEl.hidden = true;
   stage.dataset.ready = 'true';
 } catch {
-  statusEl.textContent = '3D is unavailable here. Open Map information above to visit San Francisco, Bay Area, Sacramento, or San Jose Airport.';
+  statusEl.textContent = '3D is unavailable here. Open Map information above to visit San Francisco, Bay Area, Sacramento, or San José Airport.';
   detailsEl.hidden = false;
   infoToggle.setAttribute('aria-expanded', 'true');
 }
