@@ -5,6 +5,22 @@
 - **Homepage:** the harbor tile has `data-planes="none"` (no invented planes over the harbor model); scripts are now `turntable-90072680.js` and `mini-4fb92f1e.js`. The other models are unchanged.
 - **Pictures:** `media/port-dec24*.webp`, `media/og-port-ded4f411.jpg`, `port/poster-*.webp`.
 
+## California round 26 (Dec 25, live as `pass26-dec25`): Bay Area blocks, clearer names, phone Central Valley
+
+- **Names:** Los Angeles landmark names are smaller and stand above the place on a fine line; three show from zoom 40 to 90, the rest closer in. Range names sit on their ranges on phone. "San José" has its accent; search ignores accents.
+- **Weather badge:** "Weather now, 12:00 PT · Open-Meteo", or "Cloudy now, hidden up close, ...". The time is the reading's own.
+- **Region tab and names follow the camera.** After a search or a drag, Reset goes to the opening of the region you are in (this replaces the round 23 note).
+- **Phone Central Valley** opens on Sacramento to Bakersfield.
+- Not scored against Newark yet.
+
+### Bay Area by day
+
+- **City blocks:** `cali/bay-blocks.js` stands the Bay's towns up by day with the shared code and cream tones of `socal-blocks.js` (Southern California's shapes, shader and zoom steps are unchanged). File: `cali/ground/bay-land-blocks.bin.gz`, 53 KB, 3,670 pieces drawn, two draw calls. Outlines, uses, San Francisco's heights and all buildings of 20 m and more are mapped; how much stands on every other block is estimated from built-up land, home streets and use.
+- **Town centres (drawn, in true order):** 23 centres are lifted at their real places by the volume of their mapped buildings of 20 m and more within 0.9 km (`CENTRES` in `blocks.py`). Seven with none mapped (Napa, Livermore and others) share the lowest step.
+- **Hills and edges:** on leafy slopes (satellite tree cover) and beside open hills, blocks are cut along every street and pieces are left out by chance, so the green shows. Runways are single thin strips on their mapped lines. Colours are the Bay's own (`TONES`, `vary` in `bay-blocks.js`); the drift between districts is drawn.
+- **With the older detail (`bay-detail.js`):** while the blocks stand, the small houses lie down and towers, landmarks and their shadows rise onto their block (`aSeat`). The blocks sink into the painted streets from zoom 21 to 40, and after dark they lie flat, so the night picture is the old one. The Port of Oakland keeps its own yards.
+- **Ground:** `bayTone` in `ground.js` turns the salmon town paint to cream by day in the nearer views only. The Delta's checkerboard is covered by its real 2023 fields (`cali/ground/delta-fields.webp`, 57 KB). Angel Island is lower and smoother.
+- **Rebuild:** `norcal-ground/bay_mass.py`, then `socal-ground/blocks.py ... bay`; `norcal-ground/delta_fields.py`. `bay-mass.npz` and `bay-osm.npz` are kept in `review/cali-ground-cache`.
 ## California round 25 (Dec 25, live as `pass25-dec25`): Los Angeles close-up
 
 - **What:** zooming into central Los Angeles (downtown to Hollywood, Griffith Park, Koreatown, USC; about 13 by 16 km) fades in real buildings from zoom 18 to 25, with freeways, streets, parks, trees, lit windows and nine named landmarks. Names wait for their models. Zoom goes to 360 there, as in Sacramento.

@@ -17,6 +17,20 @@ const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 -
 // the painted sheet itself, for anything standing on it that wants the colour of its own neighbourhood
 export const groundPaint = { map: { value: null }, box: { value: new T.Vector4() } };
 
+// The painted Bay towns are salmon clay. By day in the nearer views this turns them to the cream stone of their raised blocks (bay-blocks.js),
+// here and in everything that borrows the paint. Freeways are yellower and brighter than the clay and keep their colour; so do hills and trees.
+// It stops short of Sacramento, which has its own sheet and look, and is off in the wide views and after dark.
+export const bayTone = {
+  uniforms: { uBayCream: { value: 0 } },
+  head: `
+uniform float uBayCream;
+vec3 bayCream(vec3 c, vec2 at) {
+  float here = max(1.0 - smoothstep(${((-121.75 + 119.4) * 88.67).toFixed(1)}, ${((-121.55 + 119.4) * 88.67).toFixed(1)}, at.x), smoothstep(${((37.2 - 38.34) * 110.57).toFixed(1)}, ${((37.2 - 38.24) * 110.57).toFixed(1)}, at.y));
+  float clay = smoothstep(1.17, 1.38, c.r / max(c.g, 0.001)) * (1.0 - smoothstep(0.72, 0.92, c.r)) * smoothstep(0.02, 0.08, c.r) * smoothstep(0.165, 0.215, c.b / max(c.r, 0.001));
+  return mix(c, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(1.25, 1.05, 0.72), 0.88 * clay * here * uBayCream);
+}`,
+};
+
 export async function loadGroundHeights(elevScale) {
   return loadHeights(elevScale, '');
 }
@@ -35,7 +49,7 @@ async function loadHeights(elevScale, pre) {
     for (let j = 0; j < hh; j++) { let s = 0; for (let i = 0; i < hw; i++) { s += d[j * hw + i]; h[j * hw + i] = s * m.q * elevScale * RELIEF; } }
     if (!pre) {      // Angel Island has its own finer shape on top (bay-detail.js), so here it lies low beneath it
       const X = (lon) => (lon + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), cx = (X(-122.4315) - m.x0) / (m.x1 - m.x0) * (hw - 1), cz = ((37.2 - 37.8625) * 110.57 - m.z0) / (m.z1 - m.z0) * (hh - 1), r = 1.7 / (m.x1 - m.x0) * (hw - 1);
-      for (let j = Math.floor(cz - r); j <= cz + r; j++) for (let i = Math.floor(cx - r); i <= cx + r; i++) h[j * hw + i] *= 0.45;
+      for (let j = Math.floor(cz - r); j <= cz + r; j++) for (let i = Math.floor(cx - r); i <= cx + r; i++) h[j * hw + i] *= 0.2;
     }
     const inside = (x, z) => {
       const u = (x - m.x0) / (m.x1 - m.x0), v = (z - m.z0) / (m.z1 - m.z0);
@@ -105,6 +119,8 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   const dayTint = new T.Color('#ffffff'), nightTint = new T.Color(1.22, 1.12, 1.20), wideNight = new T.Color(1.42, 1.36, 1.44), wideMoon = new T.Color(2.10, 2.10, 2.72), tmpTint = new T.Color();
 
   const uKOn = { value: 0 }, uKBox = { value: new T.Vector4(0, 0, 1, 1) };
+  // the Delta's real fields (tools/cali/norcal-ground/delta_fields.py; the box is printed there), over the drawn checkerboard
+  const uField = { value: null }, uFieldOn = { value: 0 }, uFieldBox = { value: new T.Vector4(-232.2496, -134.9388, 1 / 97.532, 1 / 123.892) };
   const uUse = { value: null }, uUseBox = { value: new T.Vector4(0, 0, 1, 1) };
   function useMap(c) {
     const px = new Uint8Array(c.w * c.h * 4);
@@ -141,17 +157,21 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     const mat = new T.MeshStandardMaterial({ roughness: 0.93, metalness: 0, transparent: true, normalMap: ntex, normalMapType: T.ObjectSpaceNormalMap,
       emissive: new T.Color('#ffffff'), emissiveIntensity: 0 });
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod, uSOn: clip.south.on, uSBox: clip.south.box, uKOn, uKBox, uUse, uUseBox }, kind === 'close' ? {} : shoreUniforms);
+      Object.assign(s.uniforms, { uDusk: windowNight, uFar, uLand, uFrame, uLod, uSOn: clip.south.on, uSBox: clip.south.box, uKOn, uKBox, uUse, uUseBox }, kind === 'close' ? {} : shoreUniforms, main ? { uField, uFieldOn, uFieldBox, ...bayTone.uniforms } : {});
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvWxz = transformed.xz;');
       // Wide views: the sheet takes the statewide picture's broad colour (its own fine detail stays) and lets the
       // open sea fade out, so it never reads as a pasted square. Close up it is simply itself.
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uSOn, uKOn; uniform sampler2D uLand; uniform vec4 uFrame, uSBox, uKBox;${kind === 'close' ? ' uniform sampler2D uUse; uniform vec4 uUseBox;' : `\n${SHORE}`}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vWxz; uniform float uFar, uLod, uDusk, uSOn, uKOn; uniform sampler2D uLand; uniform vec4 uFrame, uSBox, uKBox;${kind === 'close' ? ' uniform sampler2D uUse; uniform vec4 uUseBox;' : `\n${SHORE}`}${main ? `uniform sampler2D uField; uniform float uFieldOn; uniform vec4 uFieldBox;${bayTone.head}` : ''}`)
         .replace('#include <map_fragment>', `
 { vec4 px = texture2D(map, vMapUv);
   vec2 e = smoothstep(0.0, ${FEATHER.toFixed(3)}, min(vMapUv, 1.0 - vMapUv));
   ${kind === 'close' ? '' : 'px.rgb = shoreWater(px.rgb, vWxz, 1.0 - uDusk);'}
-  ${main ? `float sea = clamp((1.0 - px.a) * 2.0, 0.0, 1.0);
+  ${main ? `if (uFieldOn > 0.0) { vec2 g = (vWxz - uFieldBox.xy) * uFieldBox.zw, q = smoothstep(0.0, 0.06, min(g, 1.0 - g)); vec4 f = texture2D(uField, g);
+    float road = max(smoothstep(1.18, 1.38, px.r / max(px.g, 0.001)), smoothstep(0.52, 0.72, px.b / max(px.g, 0.001)));      // roads, towns and water stay as painted
+    px.rgb = mix(px.rgb, f.rgb, 0.86 * f.a * q.x * q.y * (1.0 - road) * uFieldOn); }
+  px.rgb = bayCream(px.rgb, vWxz);
+  float sea = clamp((1.0 - px.a) * 2.0, 0.0, 1.0);
   vec3 low = textureLod(map, vMapUv, uLod).rgb, wide = textureLod(uLand, (vWxz - uFrame.xy) * uFrame.zw, 5.5).rgb;
   vec3 k = clamp(wide / max(low, vec3(0.02)), vec3(0.6), vec3(2.2));
   float dry = smoothstep(-0.02, 0.05, max(px.r, px.g) - px.b);
@@ -180,14 +200,20 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
   px.rgb *= mix(vec3(1.0), vec3(0.46, 0.38, 0.30), pale * uDusk${main || south ? ' * (1.0 - uFar)' : ' * 0.5'});
   diffuseColor.rgb *= px.rgb; diffuseColor.a *= e.x * e.y * a; }`);
     };
-    mat.customProgramCacheKey = () => `ground${kind}11`;
+    mat.customProgramCacheKey = () => `ground${kind}12`;
     if (main) townGlow(mat, windowNight, '((vWxz - uFrame.xy) * uFrame.zw)');
     if (main) moonlit(mat, windowNight, wideLook);
     const mesh = new T.Mesh(geo, mat);
     mesh.renderOrder = main ? 2 : south ? 2.2 : 2.5; mesh.visible = false; mesh.frustumCulled = false;
     if (!main) { mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -4; }
     scene.add(mesh);
-    return { mesh, mat, nightAsked: false };
+    // the height of the drawn surface itself, on its own triangles, for what must lie exactly on it
+    const Y = (i, j) => pos[(j * (nx + 1) + i) * 3 + 1];
+    const surface = (x, z) => {
+      const u = Math.max(0, Math.min(nx - 0.001, (x - box.x0) / (box.x1 - box.x0) * nx)), v = Math.max(0, Math.min(nz - 0.001, (z - box.z0) / (box.z1 - box.z0) * nz)), i = u | 0, j = v | 0, s = u - i, t = v - j, b = Y(i + 1, j), c = Y(i, j + 1);
+      return s + t <= 1 ? Y(i, j) + (b - Y(i, j)) * s + (c - Y(i, j)) * t : Y(i + 1, j + 1) + (c - Y(i + 1, j + 1)) * (1 - s) + (b - Y(i + 1, j + 1)) * (1 - t);
+    };
+    return { mesh, mat, surface, nightAsked: false };
   }
 
   const load = async (name) => {
@@ -203,10 +229,10 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     sh.mat.emissiveIntensity = sh.mat.emissiveMap ? night * (0.92 + 2.1 * uFar.value) : 0;
     if (night > 0.02 && !sh.nightAsked) {
       sh.nightAsked = true;
-      load(nightName).then((t) => { sh.mat.emissiveMap = t; sh.mat.needsUpdate = true; apply(night); }).catch(() => {});
+      load(nightName).then((t) => { sh.mat.emissiveMap = t; if (sh === main) nightMap.value = t; sh.mat.needsUpdate = true; apply(night); }).catch(() => {});
     }
   }
-  const main = makeSheet(m, isPhone ? 300 : 620, 0, 'main');
+  const nightMap = { value: null }, main = makeSheet(m, isPhone ? 300 : 620, 0, 'main');
   main.mesh.name = 'norcal-ground';
   function apply(n) {
     night = n;
@@ -240,9 +266,16 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
       clip.south.box.value.set(b.x0, b.z0, 1 / (b.x1 - b.x0), 1 / (b.z1 - b.z0)); sou = sh; apply(night);
     } catch { /* the statewide ground carries on there */ }
   }
+  let fieldsAsked = false;
+  async function askFields() {
+    fieldsAsked = true;
+    try { uField.value = await load('delta-fields'); onDirty?.(); } catch { /* the drawn fields stay */ }
+  }
   const [sx, sz] = [(-121.4944 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180), (37.2 - 38.5816) * 110.57];
   function update(zoom, x, z) {
     uFar.value = 1 - ease((zoom - 3.2) / 4.8);
+    bayTone.uniforms.uBayCream.value = (1 - uFar.value) * (1 - windowNight.value); uFieldOn.value = uField.value ? 1 - uFar.value : 0;
+    if (!fieldsAsked && zoom > 5 && x < -100 && z > -190 && z < 40) void askFields();
     clip.near.value = clip.on.value && zoom > 3.6 ? 1 : 0;     // the drawn highways run right through the sheet in wide views
     tint(main);
     if (main.mat.emissiveMap) main.mat.emissiveIntensity = night * (0.92 + 2.1 * uFar.value);
@@ -256,7 +289,8 @@ export function createGroundSheet({ scene, ground, clip, coarseElev, land, frame
     if (sac) { sac.mesh.visible = zoom > 14; uKOn.value = sac.mesh.visible ? 1 : 0; }
     else if (!sacAsked && zoom > 24 && Math.hypot(x - sx, z - sz) < 45) void askSac();
   }
-  return { ready, setNight: apply, update, farness: () => uFar.value, covers: (x, z) => (main.mesh.visible && ground.inside(x, z) > 0.5) || (clip.south.on.value > 0.5 && sou.inside(x, z) > 0.5) };
+  const paper = { surface: main.surface, day: groundPaint.map, night: nightMap, box: groundPaint.box, color: () => main.mat.color, glow: () => main.mat.emissiveIntensity };
+  return { ready, paper, setNight: apply, update, farness: () => uFar.value, covers: (x, z) => (main.mesh.visible && ground.inside(x, z) > 0.5) || (clip.south.on.value > 0.5 && sou.inside(x, z) > 0.5) };
 }
 
 // Lit windows after dark: a small warm grid on the walls of anything that uses the material. From far away the
