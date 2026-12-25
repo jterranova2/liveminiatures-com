@@ -44,7 +44,7 @@ const RIM = 'float rimKm(vec2 p) { vec2 h = (uRim.zw - uRim.xy) * 0.5, q = abs(p
 
 // part: 'roof' the houses and shops along a street, 'side' its pavement, 'road' the street itself
 function look(part, u, isPhone) {
-  const mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.94, metalness: 0, transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -10 });
+  const mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.94, metalness: 0, transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -10 });
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aA, aB; attribute vec4 aI; uniform float uPx, uGold, uDusk; varying vec4 vS; varying vec4 vK; varying vec2 vXz; varying vec2 vDir;')
@@ -93,7 +93,7 @@ ${part === 'roof' ? `
   float far = smoothstep(0.006, 0.013, w), full = smoothstep(0.04, 0.34, land.r) * (1.0 - smoothstep(small > 0.5 ? 0.028 : 0.030, small > 0.5 ? 0.036 : 0.046, v)) * 0.50;
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(vec3(0.284, 0.282, 0.220), vec3(0.158, 0.208, 0.096), land.b), vec3(0.40, 0.385, 0.345), max(works, 1.0 - small)) * mix(1.0, 0.40, uDusk), far); diffuseColor.a = mix(a, full, far) * seen * uFine; }`
     : `
-{ float d = length(vec2(max(0.0, max(-vS.x, vS.x - vS.z)), x)), w = max(length(vec2(dFdx(d), dFdy(d))), 1e-6), aa = clamp((${part === 'side' ? 'hw + 0.0036' : 'hw'} - d) / w + 0.5, 0.0, 1.0); vec2 mid = vXz - vec2(${((-118.2555 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180)).toFixed(3)}, ${((37.2 - 34.0500) * 110.57).toFixed(3)}); float core = exp(-dot(mid, mid) / 7.0);
+{ float d = length(vec2(max(0.0, max(-vS.x, vS.x - vS.z)), x)), w = max(length(vec2(dFdx(d), dFdy(d))), 1e-6), aa = clamp((${part === 'side' ? 'hw + 0.0036' : 'hw'} - d) / w + 0.5, 0.0, 1.0); vec2 mid = vXz - vec2(${((-118.2555 + 119.4) * 111.32 * Math.cos(37.2 * Math.PI / 180)).toFixed(3)}, ${((37.2 - 34.0500) * 110.57).toFixed(3)}); vec2 m1 = vXz - vec2(80.423, 351.944), m2 = vXz - vec2(107.113, 379.255), m3 = vXz - vec2(94.611, 342.878); float core = clamp(exp(-dot(mid, mid) / 7.0) + 0.7 * (exp(-dot(m1, m1) / 2.2) + exp(-dot(m2, m2) / 2.2) + exp(-dot(m3, m3) / 2.2)), 0.0, 1.0);
   ${part === 'side' ? `
   if (kind == 2.0 || kind > 5.5) discard;
   // from farther out the shops along the avenues read as one pale, broken strip on both sides (where the gaps fall is made up)
@@ -101,7 +101,7 @@ ${part === 'roof' ? `
   float along = step(0.0, vS.x) * step(vS.x, vS.z), row = clamp((0.075 - abs(x)) / w + 0.5, 0.0, 1.0) * along * strip * step(0.34, lot) * (1.0 - core);
   diffuseColor.rgb = mix(vec3(0.58, 0.55, 0.48), vec3(0.66, 0.615, 0.52) * (0.80 + 0.40 * lot), strip) * mix(1.0, 0.40, uDusk); diffuseColor.a = seen * max(aa * uSide * (kind > 4.5 ? 0.45 : 0.75), row * 0.50 * uFine * (1.0 - uDusk));`
       : `
-  vec3 c = kind == 3.0 ? vec3(0.255, 0.250, 0.238) : kind == 2.0 ? vec3(0.300, 0.293, 0.275) : kind == 1.0 ? vec3(0.325, 0.320, 0.302) : kind == 5.0 ? vec3(0.262, 0.256, 0.240) : kind == 0.0 ? vec3(0.375, 0.366, 0.340)
+  vec3 c = kind == 3.0 ? vec3(0.255, 0.250, 0.238) : kind == 2.0 ? vec3(0.300, 0.293, 0.275) : kind == 1.0 ? vec3(0.520, 0.492, 0.420) : kind == 5.0 ? vec3(0.300, 0.292, 0.225) : kind == 0.0 ? vec3(0.420, 0.402, 0.335)
     : kind == 6.0 ? vec3(0.47, 0.45, 0.38) : kind == 7.0 ? vec3(0.70, 0.60, 0.42) : kind == 8.0 ? vec3(0.27, 0.24, 0.20) : vec3(0.215, 0.215, 0.220);
   // from farther out cream streets and gray freeways; the wide picture's gold (uGold) is gone by zoom 32
   vec3 wide = kind == 3.0 ? mix(vec3(0.215, 0.215, 0.220), vec3(0.72, 0.45, 0.13), uGold) : kind == 2.0 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.70, 0.49, 0.20), uGold) : kind == 5.0 ? mix(vec3(0.47, 0.43, 0.345), vec3(0.62, 0.52, 0.36), uGold) : mix(kind == 1.0 ? vec3(0.60, 0.545, 0.435) : vec3(0.52, 0.47, 0.375), vec3(0.74, 0.62, 0.42), uGold);
@@ -116,18 +116,21 @@ ${part === 'roof' ? `
   // a street thinner than its line on the screen is drawn fainter instead
   float thin = kind == 5.0 ? mix(0.35, 1.0, smoothstep(0.25, 1.0, vK.y / hw)) : kind == 8.0 ? 0.35 + 0.5 * uFine : 1.0;
   if (kind == 5.0 || kind == 0.0) thin *= mix(1.0, kind == 5.0 ? 0.50 : 0.62, uFarLook * (1.0 - uDusk) * (1.0 - uGold));      // by day small streets sink back too, so the freeways stay clear
-  if (kind != 3.0) thin *= 1.0 - uDusk * uFarLook * (kind == 1.0 || kind == 2.0 ? 0.25 : kind == 0.0 ? 0.40 : 0.50);      // after dark, seen from farther out, small streets sink into the glow of the town
+  if (kind != 3.0) thin *= 1.0 - uDusk * uFarLook * (kind == 2.0 ? 0.25 : kind == 1.0 ? 0.0 : kind == 0.0 ? 0.15 : 0.35);      // after dark, seen from farther out, small streets sink into the glow of the town
   diffuseColor.a = aa * seen * thin * (kind == 5.0 ? mix(0.9, 0.85, uFine) : kind == 7.0 ? 0.75 * smoothstep(hw, hw * 0.55, d) : 1.0);`} }`}`)
       .replace('#include <emissivemap_fragment>', part === 'road' ? `#include <emissivemap_fragment>
 if (kind < 5.5 && uDusk > 0.0) {      // near: single lamps, as in the close-up; from farther out the whole road glows
   float gap = kind == 3.0 ? 0.105 : kind == 2.0 ? 0.100 : kind == 1.0 ? 0.062 : 0.078, k = vK.z / gap, far = smoothstep(0.22, 0.60, fwidth(k));
   vec2 p = vec2((fract(k) - 0.5) * gap, x - (mod(floor(k), 2.0) * 2.0 - 1.0) * hw * 0.55); float d = dot(p, p);
-  vec3 tone = vec3(1.0, 0.64, 0.32);      // the close-up's lamplight
-  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), glow = kind == 3.0 ? 0.27 : kind == 1.0 ? 0.135 : kind == 2.0 ? 0.10 : kind == 5.0 ? 0.050 : 0.090;
-  totalEmissiveRadiance += uDusk * mix(tone * (lit + 0.085) * 0.62, vec3(1.0, 0.66, 0.34) * glow * 0.80, uFarLook);
+  vec3 tone = vec3(1.0, 0.70, 0.42);      // the close-up's lamplight
+  float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far), dens = 0.42 + 0.58 * exp(-dot(vXz - vec2(101.482, 348.296), vXz - vec2(101.482, 348.296)) / 210.0), glow = kind == 3.0 ? 0.21 : kind == 2.0 ? 0.09 : (kind == 1.0 ? 0.27 : kind == 5.0 ? 0.075 : 0.165) * dens;
+  totalEmissiveRadiance += uDusk * mix(tone * (lit + 0.085) * 0.62, vec3(1.0, 0.68, 0.37) * glow * 0.85, uFarLook);
+} else if (kind == 9.0 && uDusk > 0.0) {      // runway edge lights, both sides
+  float k = vK.z / 0.060, far = smoothstep(0.22, 0.60, fwidth(k)); vec2 p = vec2((fract(k) - 0.5) * 0.060, abs(x) - hw * 0.92); float r = 0.0035 + 0.6 * fwidth(x);
+  totalEmissiveRadiance += uDusk * vec3(1.0, 0.92, 0.74) * mix(1.1 * exp(-dot(p, p) / (r * r)), 0.34, far);
 }` : '#include <emissivemap_fragment>');
   };
-  mat.customProgramCacheKey = () => `labasin7${part}${isPhone}`; return mat;
+  mat.customProgramCacheKey = () => `labasin10${part}${isPhone}`; return mat;
 }
 
 // under: height of the wide sheet. city: what buildLaCity returned. basin: the uniforms the ground sheets read (ground-socal.js)
@@ -218,7 +221,7 @@ export async function buildLaBasin({ under, city, basin, dusk, isPhone, maxAniso
     const n = land[(j * d.gw + i) * 4 + 2] / 255 * (isPhone ? 9 : 42) * (1 - ease(far * 0.4, far, -out)); for (let k = 0; k < n; k++) { const h = mixUp((j * 512 + i) * 64 + k); trees.add(x + (h & 1023) / 4096, z + (h >>> 10 & 1023) / 4096, 0.007 + (h >>> 20 & 255) / 255 * 0.005); }
   } }
   await breathe();
-  const col = new T.Color(), TILE = new T.Color('#c0805f'), PALE = new T.Color('#d5cec0'), GREY = new T.Color('#978d80'), FLAT = ['#e2d6be', '#cfc8bb', '#c9ab90', '#ebe4d4'], SHED = ['#cfccc3', '#b3b6b5', '#dcd8cd', '#9aa0a2', '#a39c90'], GREENS = ['#4f8040', '#437237', '#64904a', '#3c6a34'];
+  const col = new T.Color(), TILE = new T.Color('#c0805f'), PALE = new T.Color('#d5cec0'), GREY = new T.Color('#978d80'), FLAT = ['#e2d6be', '#cfc8bb', '#c9ab90', '#ebe4d4'], SHED = ['#c2baa9', '#aaa497', '#cfc8b8', '#98938a', '#a39a89'], GREENS = ['#4f8040', '#437237', '#64904a', '#3c6a34'];
   const quad = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), stand = [];
   const raise = async (all, geo, mat, name, place, tint, shadow) => {
     const parts = new Map(), S = isPhone ? 6 : 5, W = all.wide, A = all.a, q = new Array(W).fill(0), shade = shadeTiles(shadow, 0.34, kit.shorten);

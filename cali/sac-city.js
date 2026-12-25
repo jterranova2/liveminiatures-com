@@ -24,7 +24,7 @@ ${inst ? '' : `attribute vec3 aInfo;${la ? ' varying float vTop;' : ''}`} varyin
 { ${inst ? `mat4 wm = modelMatrix * instanceMatrix; vec3 c0 = wm[0].xyz, c1 = wm[1].xyz, c2 = wm[2].xyz;
   vP = (wm * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(wm) * (objectNormal / vec3(dot(c0, c0), dot(c1, c1), dot(c2, c2))));
   vId = fract(sin(dot(wm[3].xz, vec2(12.9898, 78.233))) * 43758.5453); vUp = transformed.y * length(c1);`
-    : 'vP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = objectNormal; vId = aInfo.x; vUp = vP.y - aInfo.y;' + (la ? ' vTop = aInfo.z > 0.0 ? smoothstep(0.88, 0.95, (position.y - aInfo.y) / (aInfo.z - aInfo.y)) : 0.0;' : '')}
+    : 'vP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = objectNormal; vId = aInfo.x; vUp = vP.y - aInfo.y;' + (la ? ' vTop = aInfo.z > 0.0 ? (position.y - aInfo.y) / (aInfo.z - aInfo.y) : 0.0;' : '')}
   vec2 q = vP.xz - vec2(${core[0].toFixed(3)}, ${core[1].toFixed(3)}); vCore = exp(-dot(q, q) / ${la ? '3.2' : '1.7'}); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vP; varying vec3 vWN; varying float vId; varying float vUp; varying float vCore; uniform float uWinN; uniform vec2 uSun;${la && kind === 'towers' ? ' varying float vTop;' : ''}
@@ -57,9 +57,9 @@ if (abs(vWN.y) < 0.5) {
   totalEmissiveRadiance += tone * uWinN * mix(glass * on * (0.20 + 1.15 * b * b), busy * 0.22, far) * (0.8 + 1.5 * vCore);
   totalEmissiveRadiance += diffuseColor.rgb * ${la ? kind === 'towers' ? 'mix(vec3(0.10, 0.10, 0.12), vec3(0.165, 0.170, 0.205), vCore)' : 'mix(vec3(0.100, 0.074, 0.050), vec3(0.130, 0.096, 0.066), vCore)' : 'vec3(0.10, 0.11, 0.15)'} * uWinN;                                 // sky glow, so no wall goes black
   totalEmissiveRadiance += vec3(1.0, 0.60, 0.26) * uWinN * exp(-vUp / ${la ? '0.040' : '0.028'}) * (0.05 + ${la ? '0.50' : '0.42'} * vCore);        // street light on the lowest floors
-${la && kind === 'towers' ? '  totalEmissiveRadiance += vec3(0.80, 0.90, 1.05) * uWinN * vTop * (0.55 + 0.45 * step(0.35, f.x));\n' : ''}}${la ? 'else totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.050, 0.038, 0.027), vec3(0.056, 0.046, 0.040), vCore) * uWinN;' : ''}`);
+${la && kind === 'towers' ? '  totalEmissiveRadiance += vec3(0.95, 0.86, 0.70) * uWinN * smoothstep(0.90, 0.955, vTop) * (0.50 + 0.40 * step(0.35, f.x));\n' : ''}}${la ? 'else totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.050, 0.038, 0.027), vec3(0.056, 0.046, 0.040), vCore) * uWinN;' : ''}`);
   };
-  mat.customProgramCacheKey = () => `${place}${kind}1`;      // the middle of town is written into the shader, so each city has its own
+  mat.customProgramCacheKey = () => `${place}${kind}2`;      // the middle of town is written into the shader, so each city has its own
   return mat;
 }
 
@@ -81,7 +81,7 @@ totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.82, 0.58) * uGlow * uWin
 // Shadows of things too small for a box shadow: the roof outline, slid along the ground.
 export function flatShadows(geo, n, opacity) {
   sunShift.value ||= new T.Vector2();
-  const mat = new T.MeshBasicMaterial({ color: '#1d2a26', transparent: true, opacity, depthWrite: false, side: T.DoubleSide,
+  const mat = new T.MeshBasicMaterial({ color: '#1d2a26', transparent: true, opacity, depthWrite: false, side: T.DoubleSide, forceSinglePass: true,
     polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -8, stencilWrite: true, stencilRef: 0, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp });
   mat.onBeforeCompile = (s) => {
     s.uniforms.uSun = sunShift; s.uniforms.uDusk = windowNight;
@@ -157,7 +157,7 @@ export function buildWays(ways, ground, core, onEdge, place = 'sac') {
   parts.sort((a, b) => a[0] - b[0]);
   for (const [, a, b, side] of parts) { if (side) for (const o of [0, 2]) I.push(a + o, a + o + 1, b + o, a + o + 1, b + o + 1, b + o); else I.push(a, a + 1, b, a + 1, b + 1, b); }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); geo.setAttribute('aWay', new T.Float32BufferAttribute(A, 4)); geo.setIndex(I);
-  const lay = { transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -10 };
+  const lay = { transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -10 };
   const mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.94, metalness: 0, ...lay });
   mat.onBeforeCompile = (s) => {
     s.uniforms.uWinN = windowNight;
@@ -176,7 +176,7 @@ float kind = floor(vW.w + 0.5), road = step(kind, 3.5);
     c = mix(vec3(0.045, 0.115, 0.135), vec3(0.44, 0.39, 0.30), smoothstep(-0.0015, 0.0025, x));
     diffuseColor.a = smoothstep(-0.011, -0.001, x) * (1.0 - smoothstep(0.006, 0.015, x)) * mix(0.88, 0.45, uWinN);
   } else {
-    c = kind > 2.5 ? vec3(0.255, 0.250, 0.238) : kind > 1.5 ? vec3(0.300, 0.293, 0.275) : ${place === 'la' ? 'kind > 0.5 ? vec3(0.325, 0.320, 0.302) : vec3(0.400, 0.390, 0.362)' : 'kind > 0.5 ? vec3(0.430, 0.415, 0.375) : vec3(0.560, 0.535, 0.475)'};
+    c = kind > 2.5 ? vec3(0.255, 0.250, 0.238) : kind > 1.5 ? vec3(0.300, 0.293, 0.275) : ${place === 'la' ? 'kind > 0.5 ? vec3(0.520, 0.492, 0.420) : vec3(0.420, 0.402, 0.335)' : 'kind > 0.5 ? vec3(0.430, 0.415, 0.375) : vec3(0.560, 0.535, 0.475)'};
     if (kind > 1.5) {
       float inner = hw - 0.0022;
       c = mix(c, vec3(0.42, 0.41, 0.38), smoothstep(inner, inner + 0.0008, abs(x)));
@@ -190,12 +190,12 @@ float kind = floor(vW.w + 0.5), road = step(kind, 3.5);
 if (road > 0.5 && uWinN > 0.0) {                          // street lamps: a point of light and its pool on the road, one side then the other
   float gap = kind > 2.5 ? 0.105 : kind > 1.5 ? 0.100 : kind > 0.5 ? 0.062 : 0.078, k = vW.y / gap, far = smoothstep(0.22, 0.60, fwidth(k));
   vec2 p = vec2((fract(k) - 0.5) * gap, vW.x - (mod(floor(k), 2.0) * 2.0 - 1.0) * vW.z * 0.55); float d = dot(p, p);
-  vec3 tone = ${place === 'la' ? 'vec3(1.0, 0.64, 0.32)' : 'kind > 1.5 ? vec3(1.0, 0.56, 0.20) : vec3(1.0, 0.68, 0.36)'};
+  vec3 tone = ${place === 'la' ? 'vec3(1.0, 0.70, 0.42)' : 'kind > 1.5 ? vec3(1.0, 0.56, 0.20) : vec3(1.0, 0.68, 0.36)'};
   float lit = mix(1.05 * exp(-d / 0.000030) + 0.17 * exp(-d / 0.00085), 0.14, far);
-  totalEmissiveRadiance += tone * (lit + 0.055) * uWinN * (${place === 'la' ? '0.42 + 0.70 * vMid' : '0.45 + 0.75 * vMid'});
+  totalEmissiveRadiance += tone * (lit + 0.055) * uWinN * (${place === 'la' ? '0.50 + 0.36 * vMid' : '0.45 + 0.75 * vMid'});
 }`);
   };
-  mat.customProgramCacheKey = () => `${place}ways1`;
+  mat.customProgramCacheKey = () => `${place}ways3`;
   const roads = new T.Mesh(geo, mat); roads.renderOrder = 2.62; roads.frustumCulled = false; roads.name = 'sacramento-roads';
   // the shade a raised deck throws on the ground beside it
   sunShift.value ||= new T.Vector2();
