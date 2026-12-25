@@ -22,7 +22,7 @@
 - Buildings mapped at 22 m or more are left out of the file: they stand already as the real towers of `tall.bin`. Inside the San Diego box those towers and the wide view's blocks step down (`sdSettle`, `sdShow`, `sdBox` in `socal-blocks.js`), and the wide view's oversized Coronado Bridge is swapped for a slim one on the same line (`swapBridge` in `statewide-cities.js`).
 - Rebuild: `python tools/cali/socal-ground/sd_extract.py` then `sd_bake.py <cache> cali/ground-socal` (cache file `socal/sd-close-osm.npz`).
 - After dark San Diego follows Los Angeles: one even glow over built land, thin freeways, downtown brightest, no halo. The coast up to 75 km away dims with it (`groundsocal10`).
-- South of the border: `sd-south.webp` (47 KB) and `sd-south.bin.gz` (9 KB), baked by `tools/cali/socal-ground/sd_south.py`. Real relief, built-up land, water and main roads, drawn flat and quieter than San Diego, only while the close-up shows.
+- South of the border: `sd-south.webp` (51 KB) and `sd-south.bin.gz` (10 KB), baked by `tools/cali/socal-ground/sd_south.py`. Real relief, built-up land, water and main roads, drawn flat and quieter than San Diego, only while the close-up shows.
 - Day quarters (clay roofs, pale concrete, older streets) are illustrative. From zoom 28 to 40 downtown keeps extra height (`sdTall`), settling by zoom 72.
 - North of Lake Tahoe, in the closer views, a made-up slope hides the cut edge: California's own ground mirrored across the line (`tahoe.js`). The widest views keep the cut edge.
 - The pale patches round Los Angeles were office blocks painted near white. Southern California's `office` tone in `socal-blocks.js` is now a shade off the houses; the Bay keeps its own.

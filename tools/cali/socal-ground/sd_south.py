@@ -6,7 +6,7 @@ import sys, os, json, math, gzip
 import numpy as np, cv2
 from PIL import Image
 cache, src, out = sys.argv[1:4]; f32 = np.float32
-KX, KY = 111.32 * math.cos(math.radians(37.2)), 110.57; X0, X1, Z0, Z1 = 189.0, 277.0, 511.0, 566.0; PX = .055; W, H = round((X1 - X0) / PX), round((Z1 - Z0) / PX)
+KX, KY = 111.32 * math.cos(math.radians(37.2)), 110.57; X0, X1, Z0, Z1 = 189.0, 277.0, 507.0, 566.0; PX = .055; W, H = round((X1 - X0) / PX), round((Z1 - Z0) / PX)
 lon = (X0 + (np.arange(W) + .5) * PX) / KX - 119.4; lat = 37.2 - (Z0 + (np.arange(H) + .5) * PX) / KY; blur = lambda a, s: cv2.GaussianBlur(a.astype(f32), (0, 0), s)
 sm = lambda a, b, t: (lambda q: q * q * (3 - 2 * q))(np.clip((t - a) / (b - a), 0, 1)).astype(f32)
 cov = np.zeros((H, W), np.uint8)

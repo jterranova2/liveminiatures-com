@@ -20,7 +20,7 @@ const HALF = { 0: 0.0056, 20: 0.0076, 1: 0.0096, 2: 0.0040, 3: 0.0125, 5: 0.0048
 const LOT = 0.0175, SHOP = 0.032;
 const NOISE = `float bh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float bn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bh(i), bh(i + vec2(1.0, 0.0)), f.x), mix(bh(i + vec2(0.0, 1.0)), bh(i + 1.0), f.x), f.y); }`;
-const EDGE = 'float edgeOf(vec2 xz) { vec2 g = (xz - uSdBox.xy) * uSdBox.zw, e = smoothstep(0.0, 0.05, min(g, 1.0 - g)); return e.x * e.y * smoothstep(0.1, 1.6, dot(xz - uLine.xy, uLine.zw)); }';
+const EDGE = 'float edgeOf(vec2 xz) { vec2 g = (xz - uSdBox.xy) * uSdBox.zw, e = smoothstep(0.0, 0.05, min(g, 1.0 - g)); e.y = mix(e.y, smoothstep(0.0, 0.05, g.y) * smoothstep(0.0, 0.004, 1.0 - g.y), smoothstep(-1.0, 1.0, xz.x - uLine.x)); return e.x * e.y * smoothstep(0.0, 0.08, dot(xz - uLine.xy, uLine.zw)); }';
 
 // ---- the land painted once, as plain facts: red is water, green parks and lawns, blue paving (works and shops a little, piers fully)
 const FACT = { 13: '#000000', 7: '#00002c', 6: '#000058', 12: '#003848', 1: '#00b000', 3: '#009000', 2: '#00e000', 9: '#ff0000', 14: '#0000ff' };
@@ -107,7 +107,7 @@ async function south(u, maxAnisotropy) {
   tex.flipY = false; tex.colorSpace = T.NoColorSpace; tex.anisotropy = maxAnisotropy; const W = d.x1 - d.x0, H = d.z1 - d.z0;
   const uniforms = { ...u, uSouth: { value: tex }, uSoBox: { value: new T.Vector4(d.x0, d.z0, 1 / W, 1 / H) } };
   const HEAD = `varying vec2 vXz; uniform float uShow, uDusk, uFarLook; uniform vec4 uLine, uSoBox; uniform sampler2D uSouth;
-float rimOf(vec2 xz) { vec2 g = (xz - uSoBox.xy) * uSoBox.zw; return uShow * smoothstep(0.0, 0.10, g.x) * smoothstep(0.0, 0.22, 1.0 - g.x) * smoothstep(0.0, 0.26, 1.0 - g.y) * (1.0 - smoothstep(0.0, 0.6, dot(xz - uLine.xy, uLine.zw))); }`;
+float rimOf(vec2 xz) { vec2 g = (xz - uSoBox.xy) * uSoBox.zw; return uShow * smoothstep(0.0, 0.10, g.x) * smoothstep(0.0, 0.22, 1.0 - g.x) * smoothstep(0.0, 0.26, 1.0 - g.y) * (1.0 - smoothstep(1.4, 2.4, dot(xz - uLine.xy, uLine.zw))); }`;
   const mat = new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vXz; void main() { vXz = (modelMatrix * vec4(position, 1.0)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `${HEAD}
 ${NOISE}
 void main() {
@@ -261,7 +261,7 @@ export async function buildSdCity({ sheet, dusk, moon, latLonToWorld, isPhone, m
   lift(mat, false); const parts = new Map(), stand = [], S = isPhone ? 20 : 12; let bx = 0, bz = 0;
   for (let i = 0; i < d.bW.length; i++) {
     if ((i & 127) === 0 && due()) await rest(); bx = (bx + d.bX[i]) & 65535; bz = (bz + d.bZ[i]) & 65535; const x = d.x0 + bx * 0.005, z = d.z0 + bz * 0.005, w = d.bW[i] * 0.002, e = d.bD[i] * 0.002, far = Math.hypot(x - core[0], z - core[1]);
-    if (isPhone && w * e < (far < 3 ? 0.0004 : 0.0016)) continue; if ((x - sheet.line.x) * sheet.line.z + (z - sheet.line.y) * sheet.line.w < 0.9) continue;      // none past the border's soft edge
+    if (isPhone && w * e < (far < 3 ? 0.0004 : 0.0016)) continue; if ((x - sheet.line.x) * sheet.line.z + (z - sheet.line.y) * sheet.line.w < 0.5) continue;      // none past the border's soft edge
     const k = Math.floor((x - d.x0) / S) * 16 + Math.floor((z - d.z0) / S), q = [x, z, w, e, d.bR[i] / 64 * Math.PI, d.bH[i] * 0.0018, d.bU[i], i]; parts.get(k)?.push(q) ?? parts.set(k, [q]);
   }
   const cube = new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), roofline = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), col = new T.Color();
