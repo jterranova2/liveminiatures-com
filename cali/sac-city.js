@@ -266,8 +266,39 @@ export function crownShape() {        // a tree crown without the faces nobody s
   const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(v, 3)); o.computeVertexNormals(); return o;
 }
 
+// The State Capitol's own stone: lit warm from the south after dark, so each wall, column and the dome turn from light into shade
+function capitolStone(color, glow, windows = false) {
+  const mat = new T.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.02 });
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.uWinN = windowNight;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCapN, vCapP;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+mat4 capM = modelMatrix;
+#ifdef USE_INSTANCING
+capM = modelMatrix * instanceMatrix;
+#endif
+vCapN = normalize(mat3(capM) * objectNormal); vCapP = (capM * vec4(transformed, 1.0)).xyz;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCapN, vCapP; uniform float uWinN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float capWin = 0.0;
+${windows ? `if (abs(vCapN.y) < 0.3) {      // tall windows between the pilasters, in two rows
+  float u = dot(vCapP.xz, vec2(-vCapN.z, vCapN.x)) / 0.0125, v = (vCapP.y - uCapFoot) / 0.030, fu = max(fwidth(u), 0.001), fv = max(fwidth(v), 0.001);
+  float across = smoothstep(0.25 + fu, 0.25 - fu, abs(fract(u) - 0.5)), up = smoothstep(0.34 + fv, 0.34 - fv, abs(fract(v) - 0.5)) * step(0.0, v) * step(v, 2.0);
+  capWin = mix(across * up, 0.34, smoothstep(0.35, 0.8, fu)) * step(0.0, v);
+  diffuseColor.rgb *= 1.0 - 0.50 * capWin;
+}` : ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ float lit = 0.5 + 0.5 * dot(normalize(vCapN), vec3(-0.10, -0.20, 0.97));
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.74, 0.44) * uWinN * ${glow.toFixed(2)} * (0.14 + 0.86 * lit * lit) * (1.0 - 0.55 * max(vCapN.y, 0.0)); }`);
+    if (windows) { s.uniforms.uCapFoot = mat.userData.foot; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCapFoot;'); }
+  };
+  mat.userData.foot = { value: 0 };
+  mat.customProgramCacheKey = () => `capitol-${glow}-${windows}`;
+  return mat;
+}
+
 export async function buildSacCity({ map, blocks, lots, cover, sampleElev, toWorld, latLonToWorld, isPhone, rng }) {
-  const capitolMat = floodlit('#f3efe6', 0.95), goldMat = floodlit('#dba63a', 1.25), goldDarkMat = floodlit('#b88a2a', 1.0), steelMat = floodlit('#a3a9ad', 0.25);
+  const capitolMat = capitolStone('#efe8da', 0.62), capitolWall = capitolStone('#efe8da', 0.55, true), capitolShade = capitolStone('#a99c86', 0.30), goldMat = floodlit('#dba63a', 1.25), goldDarkMat = floodlit('#b88a2a', 1.0), steelMat = floodlit('#a3a9ad', 0.25);
   const group = new T.Group(), beacons = [], stats = {};
   const core = latLonToWorld(...CORE), ground = sheetFloor(lots?.m, sampleElev);
   const at = (x, z) => {          // what the land around a point is used for
@@ -328,7 +359,7 @@ export async function buildSacCity({ map, blocks, lots, cover, sampleElev, toWor
     if (capitol) {
       const m = new T.BufferGeometry(), keep = P.length; prism(grow(1.45), y0 - 0.05, top, new T.Color('#ffffff'), new T.Color('#ffffff'), 0, y0);
       m.setAttribute('position', new T.Float32BufferAttribute(P.splice(keep), 3)); m.setAttribute('normal', new T.Float32BufferAttribute(N.splice(keep), 3)); C.length = I.length = keep;
-      group.add(new T.Mesh(m, capitolMat)); continue;
+      capitolWall.userData.foot.value = y0 + 0.002; group.add(new T.Mesh(m, capitolWall)); continue;
     }
     const sink = y0 - 0.05, body = (k) => prism(ring, sink, y0 + h * k, wall, roof, id, y0), tier = (s, lo, hi, w = wall, r = roof) => prism(grow(s), y0 + h * lo, y0 + h * hi, w, r, id, y0);
     if (zig) { wall = new T.Color('#e2d3b0'); for (let i = 0; i < 6; i++) prism(grow(1 - i * 0.14), i ? y0 + h * i / 6 : sink, y0 + h * (i + 1) / 6, wall, roofTone(wall, 0.2), id, y0); }
@@ -429,10 +460,19 @@ export async function buildSacCity({ map, blocks, lots, cover, sampleElev, toWor
     const g = new T.Group(), y = ground(capX, capZ); g.position.set(capX, y - 0.045, capZ); g.scale.setScalar(1.42); g.rotation.y = -0.34;
     const add = (geo, h, mat = capitolMat) => { const m = new T.Mesh(geo, mat); m.position.y = h; g.add(m); return m; };
     add(new T.BoxGeometry(0.066, 0.022, 0.066), 0.088);
-    add(new T.CylinderGeometry(0.033, 0.035, 0.050, 20), 0.122); add(new T.CylinderGeometry(0.038, 0.038, 0.007, 20), 0.128);
-    add(new T.SphereGeometry(0.031, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.35, 1), 0.147);
-    add(new T.CylinderGeometry(0.008, 0.009, 0.026, 10), 0.198); add(new T.SphereGeometry(0.008, 10, 8), 0.216, goldMat);
-    for (const dx of [-1, 1]) for (let i = -3; i <= 3; i++) { const c = add(new T.CylinderGeometry(0.0022, 0.0022, 0.058, 5), 0.036); c.position.x = dx * 0.062; c.position.z = i * 0.0075; }
+    // the drum: a ring of columns standing clear of a shaded wall, a cornice, then the ribbed dome and its lantern
+    const many = (geo, mat, spots) => { const m = new T.InstancedMesh(geo, mat, spots.length), o = new T.Object3D(); spots.forEach(([x, yy, z, turn = 0], i) => { o.position.set(x, yy, z); o.rotation.y = turn; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.frustumCulled = false; g.add(m); };
+    const round = (n, r, yy) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a) * r, yy, Math.sin(a) * r, -a]; });
+    add(new T.CylinderGeometry(0.037, 0.038, 0.006, 32), 0.101); add(new T.CylinderGeometry(0.027, 0.027, 0.030, 32), 0.117, capitolShade);
+    many(new T.CylinderGeometry(0.0021, 0.0023, 0.028, 8), capitolMat, round(20, 0.0335, 0.117));
+    add(new T.CylinderGeometry(0.037, 0.036, 0.005, 32), 0.133); add(new T.CylinderGeometry(0.031, 0.031, 0.012, 32), 0.141, capitolShade); add(new T.CylinderGeometry(0.034, 0.033, 0.003, 32), 0.1475);
+    many(new T.BoxGeometry(0.0022, 0.011, 0.0042), capitolMat, round(16, 0.0315, 0.141));
+    add(new T.SphereGeometry(0.031, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.35, 1), 0.149);
+    const rib = new T.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * 1.32; return new T.Vector3(Math.cos(a) * 0.0313, Math.sin(a) * 0.0313 * 1.35, 0); }));
+    many(new T.TubeGeometry(rib, 12, 0.0011, 5), capitolMat, round(16, 0, 0.149));
+    add(new T.CylinderGeometry(0.0095, 0.0105, 0.003, 16), 0.191); add(new T.CylinderGeometry(0.0055, 0.0055, 0.016, 12), 0.200, capitolShade);
+    many(new T.CylinderGeometry(0.0011, 0.0011, 0.016, 5), capitolMat, round(8, 0.0078, 0.200));
+    add(new T.ConeGeometry(0.0095, 0.010, 16), 0.213); add(new T.SphereGeometry(0.0058, 12, 8), 0.220, goldMat);
     group.add(g);
   }
   {
