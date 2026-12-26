@@ -1,3 +1,9 @@
+## Dec 25: New York Harbor round 8 (Claude)
+
+- **What:** town blocks in Bayonne and Staten Island differ more in shade and color; the towns are a little lighter at night; the terminal at the far west edge has containers, cranes and a lit quay; the Staten Island ferries are drawn clear of the piers for nearly all of the day. The opening views have not moved.
+- **Engine** `port/assets/index-aTCM7uLp.js`, built from `Projects\harbor-port-reach7` (branch `swarm/port-round8`, `87f0b64`), with a new `port/data/ships.json`.
+- **Undo:** revert the commit titled "New York Harbor round 8". The previous engine `index-B1cobuEn.js` is still here.
+
 ## Dec 25: New York Harbor round 7 (Claude)
 
 - **What:** the phone opens on the terminals, cranes and docked ships; ground now reaches north and west to the edge of both opening views, so no black shows; the whole airport is there, without planes; Bergen Point is a building site; the map is called New York Harbor in titles, share text, `/room/` and the Newark and San Jose footers.
