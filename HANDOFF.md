@@ -1,3 +1,9 @@
+## Dec 25: New York Harbor round 9 (Claude)
+
+- **What:** on desktop and other wide screens the map opens a third closer and aimed at the terminals, so ships and cranes are bigger. Justin chose this view himself (Dec 25: "A, a third closer"). The phone held upright opens as before; the camera angle and how far out you can zoom have not changed. The two desktop loading pictures match the new view.
+- **Engine** `port/assets/index-CreVpx_O.js`, built from `Projects\harbor-port-reach7` (branch `swarm/port-round9`, `11e5a66`).
+- **Undo:** revert the commit titled "New York Harbor round 9". The previous engine `index-aTCM7uLp.js` is still here.
+
 ## Dec 25: New York Harbor round 8 (Claude)
 
 - **What:** town blocks in Bayonne and Staten Island differ more in shade and color; the towns are a little lighter at night; the terminal at the far west edge has containers, cranes and a lit quay; the Staten Island ferries are drawn clear of the piers for nearly all of the day. The opening views have not moved.
