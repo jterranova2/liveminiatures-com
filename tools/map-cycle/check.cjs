@@ -22,12 +22,12 @@ try{for(const w of [1440,390,320]){
    const hit=await p.$$eval('.lm-cycle-step',es=>es.every(e=>{const r=e.getBoundingClientRect(),a=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e===a||e.contains(a);}));
    assert.ok(hit);return nav.title;
  };
- const start=live?'https://www.justinterranova.com/ewr/':base+'/portfolio/ewr/';
+ const start=base+'/ewr/map/';
  const go=async(selector)=>{await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),p.click(selector)]);};
  await p.goto(base+'/ewr/?cycle='+Date.now(),{waitUntil:'domcontentloaded'});await checks('/ewr/');
  for(const path of ['/sf/','/sjc/','/port/','/ewr/']){await go('.lm-cycle-step:last-child');await checks(path);}
  await go('.lm-cycle-step:first-child');await checks('/port/');
- await p.goto(start+'?cycle='+Date.now(),{waitUntil:'domcontentloaded'});await checks(live?'/ewr/':'/portfolio/ewr/');
+ await p.goto(start+'?cycle='+Date.now(),{waitUntil:'domcontentloaded'});await checks('/ewr/map/');
  await go('.lm-cycle-home');assert.equal(new URL(p.url()).pathname,'/');
  console.log(w,'Home, wrap-around arrows, all four maps and standalone Newark verified');await p.close();
 }}finally{await b.close();if(!live)srv.close()}})().catch(e=>{console.error(e);srv.close();process.exitCode=1;});

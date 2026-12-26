@@ -1,4 +1,4 @@
-/* Live Miniatures visit counter, also used by the Newark map at justinterranova.com/ewr/.
+/* Live Miniatures visit counter.
    Anonymous and cookieless: each browser gets a random ID ('lm-vid'); no name or email is sent, and the IP address is
    never sent to or stored by this site. Sends 'view' when a page opens and 'leave' (seconds the page was on screen) when
    it is hidden or closed, to the creator menu (liveminiatures.com/admin/). Nobody can read the counts back except the

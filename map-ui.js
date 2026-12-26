@@ -2,7 +2,7 @@ const lmShortLandscape = '(orientation: landscape) and (max-height: 500px) and (
 const lmPhoneLayout = '(max-width: 600px), ' + lmShortLandscape;
 
 /* Live Miniatures: shared map controls (Justin, Dec 6).
-   Loaded by every map page: /sf/ and /port/ here, and justinterranova.com/ewr/ and /sjc/ (from this file).
+   Loaded by every map page: /sf/, /port/ and /ewr/map/ here, and justinterranova.com/sjc/ (from this file).
    1. Zoom in and out buttons, stacked just above the map's own corner button (Full screen on Newark, San Jose and
       the Port, Reset view on San Francisco), in that button's own look. A press sends the map a short run of small
       scroll-wheel steps at its centre, the same input the map already zooms on, so it glides rather than jumps and

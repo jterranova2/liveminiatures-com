@@ -103,7 +103,7 @@
   // ---------- visitors (the creator menu) ----------
   // Data comes from the database function lm_creator (lm_creator.sql). If that function isn't installed yet, the older
   // lm_control report is shown instead, so this page keeps working before and after the database step.
-  var SITES = [['liveminiatures.com', 'Live Miniatures'], ['justinterranova.com', 'Standalone Newark'], [null, 'All']];
+  var SITES = [['liveminiatures.com', 'Live Miniatures'], ['justinterranova.com', 'Newark (old address)'], [null, 'All']];
   function rangeName() { return state.days === 1 ? 'Last 24 hours' : 'Last ' + state.days + ' days'; }
   function scopeName() { return state.site === null ? 'Live Miniatures + standalone Newark' : SITES.find(function (s) { return s[0] === state.site; })[1]; }
   function trafficScope(label) {
@@ -112,7 +112,7 @@
   var MAPS = {
     'liveminiatures.com /': 'Live Miniatures home', 'liveminiatures.com /sjc/': 'San José airport', 'liveminiatures.com /sf/': 'San Francisco',
     'liveminiatures.com /port/': 'Port Newark and Elizabeth', 'liveminiatures.com /about/': 'About', 'liveminiatures.com /lab/': 'Workshop',
-    'liveminiatures.com /ewr/': 'Newark (Live Miniatures page)', 'justinterranova.com /ewr/': 'Newark airport'
+    'liveminiatures.com /ewr/': 'Newark (Live Miniatures page)', 'liveminiatures.com /ewr/map/': 'Newark (map alone)', 'justinterranova.com /ewr/': 'Newark (old address)'
   };
   function mapName(site, path) {
     var k = (site || 'liveminiatures.com') + ' ' + (path || '/');
@@ -661,12 +661,11 @@
   function siteTab() {
     var counted = true; try { counted = localStorage.getItem('lm-count') !== 'off'; } catch (e) {}
     var pages = [['Home', '/'], ['San José airport', '/sjc/'], ['San Francisco', '/sf/'], ['Port Newark and Elizabeth', '/port/'],
-      ['Progress', '/lab/'], ['Drafts (only you)', '/drafts/'], ['About', '/about/'], ['Newark airport', 'https://www.justinterranova.com/ewr/']];
+      ['Progress', '/lab/'], ['Drafts (only you)', '/drafts/'], ['About', '/about/'], ['Newark airport', '/ewr/']];
     view.innerHTML = '<div class="head"><div><p class="eyebrow">Shortcuts</p><h1>Site</h1><p>Signed in as ' + esc(state.user && state.user.email) + '.</p></div></div>' +
       '<div class="links">' + pages.map(function (p) { return '<a class="item" href="' + esc(p[1]) + '" target="_blank" rel="noopener"><h3>' + esc(p[0]) + '</h3><p class="when">' + esc(p[1].replace(/^https:\/\//, '')) + '</p></a>'; }).join('') + '</div>' +
       '<div class="panel" style="margin-top:22px;max-width:640px"><h2>This browser</h2><label class="switch"><input type="checkbox" id="cnt"' + (counted ? ' checked' : '') + '> Count my own visits from this browser</label>' +
-      '<p class="note" style="margin-top:10px">Off by default once you sign in here, so your own checking doesn’t inflate the numbers. Each browser and phone is set separately.</p>' +
-      '<p class="note">The Newark map lives on justinterranova.com, which keeps its own setting. Open <a href="https://www.justinterranova.com/ewr/?lm-count=off" target="_blank" rel="noopener">the Newark map with counting off</a> once in each browser you use, and your own visits there are left out too.</p></div>';
+      '<p class="note" style="margin-top:10px">Off by default once you sign in here, so your own checking doesn’t inflate the numbers. Each browser and phone is set separately.</p></div>';
     $('#cnt').addEventListener('change', function () { try { localStorage.setItem('lm-count', this.checked ? 'on' : 'off'); } catch (e) {} });
   }
 

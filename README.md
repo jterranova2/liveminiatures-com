@@ -31,7 +31,7 @@ GitHub Pages, if used later, should publish from this root. The lobby expects a 
 
 When a room is ready to live on this site, put its static build in a folder at the root:
 
-- `/ewr/` — EWR Miniature (today the live map is still at https://www.justinterranova.com/ewr/)
+- `/ewr/` — EWR Miniature: the page is `ewr/index.html`, the map it frames is the build in `ewr/map/`
 - `/sjc/` — SJC Miniature (today https://www.justinterranova.com/sjc/)
 - `/cali/` — California Grid Miniature: taken off the public site on Dec 4, 2026 until it reaches Newark's level
 
